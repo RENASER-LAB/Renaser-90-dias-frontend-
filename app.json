@@ -2,6 +2,7 @@
   "expo": {
     "name": "renaser",
     "slug": "renaser",
+    "scheme": "renaser",
     "version": "1.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -44,6 +45,35 @@
     "plugins": [
       "expo-font",
       "expo-web-browser",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "AccionesDeHoy",
+              "label": "NaSer: acciones de hoy",
+              "description": "Tus acciones de hoy y la que sigue. Tócala para completarla en NaSer.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "AccionesDeHoyPequeno",
+              "label": "NaSer: la que sigue",
+              "description": "Cuántas acciones cumpliste hoy y cuál sigue.",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       [
         "expo-secure-store",
         {

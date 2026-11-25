@@ -2,6 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import * as objetivosApi from '../api/objetivosApi';
+import { publicarEnElWidget } from '../../widget/almacen/copiaDelWidget';
+import { copiaParaElWidget } from '../../widget/utils/contenidoDelWidget';
 import type { RocaDiariaApi } from '../types/objetivos.types';
 
 /**
@@ -22,6 +24,8 @@ export function useAccionesDeHoy() {
       const deHoy = await objetivosApi.obtenerRocasDeHoy();
       if (esta !== consulta.current) return;
       setRocas(deHoy);
+      // Spec 059: lo mismo que se ve en Plan queda en el widget de la pantalla de inicio.
+      void publicarEnElWidget(copiaParaElWidget(deHoy, new Date()));
       setFallo(false);
     } catch {
       if (esta === consulta.current) setFallo(true);

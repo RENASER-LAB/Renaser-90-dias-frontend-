@@ -995,3 +995,11 @@ Apple rechazó NaSer 1.8.0 porque la app declara audio en segundo plano (`UIBack
   EAS Update, los interruptores del servidor, el paso a paso de «Correr con GPS», «Mi ingreso» sin cobro, la Pastilla como reproductor del sistema y Salud de Apple / Health Connect
   (solo lectura de pasos y distancia); las etiquetas de privacidad y la Data safety; la declaración de red social y el cuestionario de edad; y la lista de verificación previa a la subida.
 * **No cambia** nada de la app: es un documento. No tiene prueba automática (spec 060 FR-006 a FR-009); se contrasta con el código y la política en cada subida.
+## Decisión del dueño — 2026-11-25 — Widget de la pantalla de inicio con las acciones de hoy (spec 059)
+
+Pedido: en el podio casi nadie suma puntos por objetivos; «sea como sea quiero que cumplan». Aprobó la opción E del plan de rediseño («Fuera de la app»): un widget con «NaSer · hoy · 1 de 3» y cada acción con su hora y su estado, que lleva directo a completarla.
+Lo que cambia y nada más:
+* **Android**: dos widgets (mediano de 3 acciones y pequeño con el contador y la siguiente), con `react-native-android-widget` 0.26.0 y los colores de la app (claro y oscuro). Muestra lo último que la app guardó (con su hora, «al 10:45»); no hace pedidos ni guarda el token.
+* **Tocar una acción** abre su hoja (`renaser://objetivos/{fecha}?eje=`, la misma ruta de los avisos de acciones, D-218); **tocar el resto** abre Plan. El widget **no completa**: completar exige evidencia.
+* **Se agrega el esquema `renaser`** en `app.json`. **iOS queda fuera** de esta versión (decisión pendiente del dueño; ver la spec).
+No cambian: los cinco tabs, las alarmas, el recordatorio diario ni el backend. Hace falta un build nativo nuevo (APK/AAB). Spec: `docs/borradores/spec-059-widget.md`.
