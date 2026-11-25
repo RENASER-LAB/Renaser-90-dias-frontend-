@@ -4,7 +4,7 @@
 
 **Creada**: 2026-11-25
 
-**Estado**: Borrador. Android implementado y compilado; **iOS fuera de esta versión** (ver «Lo que no cubre»).
+**Estado**: Borrador. Android (`react-native-android-widget`) e iPhone (`expo-widgets`, WidgetKit) en el mismo cambio, por decisión del dueño del 2026-11-25.
 
 **Input**: en el podio casi nadie suma puntos por objetivos. El dueño: «sea como sea quiero que cumplan». Opción E del plan de rediseño («Fuera de la app»): un widget con las acciones de hoy de los objetivos («NaSer · hoy · 1 de 3», cada acción con su hora y su estado) que lleva directo a completarla.
 
@@ -19,7 +19,7 @@ Quien no abre la app no ve sus acciones del día. El widget las pone en la panta
 | Datos | `GET /api/v1/rocks/today` (`obtenerRocasDeHoy`), `useAccionesDeHoy` (Plan), el momento de `SincronizadorDeAcciones` (al abrir y al volver a primer plano) | `copiaParaElWidget` y el almacén `renaser.widget.accionesDeHoy` (AsyncStorage) |
 | Destino del toque | `anotarRutaDeAviso` y la ruta `/objetivos/{fecha}?eje=` de `rutaDelAvisoDeAccion.ts` (D-218), que ya abre `AbridorDeAvisos` | Una URL `renaser://objetivos/{fecha}[?eje=]` y `rutaDelEnlaceDelWidget`; el esquema `renaser` en `app.json` |
 | Colores | `src/theme/tokens.ts` (`light` y `dark`) | — |
-| Librería | `react-native-android-widget` 0.26.0 (plugin de Expo, MIT; peer `expo >= 54`) | Dos widgets: mediano (4×2) y pequeño (2×2) |
+| Librería | Android: `react-native-android-widget` 0.26.0 (plugin de Expo, MIT; peer `expo >= 54`). iPhone: `expo-widgets` 57.0.28 + `@expo/ui` 57.0.26 ([doc Expo 57](https://docs.expo.dev/versions/v57.0.0/sdk/widgets/)): extensión de widget y App Group `group.com.renaser.app` por config plugin | Dos widgets: mediano (4×2 / `systemMedium`) y pequeño (2×2 / `systemSmall`) |
 
 Backend: ninguno. Sin token nativo nuevo y sin pedidos desde el widget: muestra lo último que la app guardó y su hora («al 10:45»).
 
@@ -49,7 +49,7 @@ Backend: ninguno. Sin token nativo nuevo y sin pedidos desde el widget: muestra 
 
 ## Lo que no cubre
 
-- **iOS.** Expo 57 trae `expo-widgets` (solo iOS, y sus widgets se escriben con `@expo/ui`), pero exige App Group y un target de extensión nuevo con perfil de aprovisionamiento propio, justo mientras Apple tiene la app en revisión. No se puede probar sin Mac ni simulador; el dueño decide si se hace en una segunda entrega. El almacén y la lógica (`contenidoDelWidget`) no dependen de la plataforma.
+- **iPhone, lo que no se pudo probar sin Mac ni dispositivo:** el widget en pantalla, el toque que abre la app y el refresco a medianoche. En iPhone, el `Link` de cada fila solo existe en el widget mediano; el pequeño usa un único `widgetURL` (límite de WidgetKit) que abre la hoja de la siguiente. Hace falta, para la App Store, que el perfil de aprovisionamiento incluya el App Group y la extensión (`com.renaser.app.widgets`): EAS los registra en el primer build firmado, con las credenciales de Apple del dueño.
 - Completar la acción desde el widget (exige evidencia).
 - Fuente Inter dentro del widget (usa la del sistema; el plugin permite fuentes propias si se decide).
 - Widget configurable (qué eje mostrar) y vista previa del selector (sin imagen propia: Android usa el ícono).

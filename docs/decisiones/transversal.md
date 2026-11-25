@@ -999,7 +999,7 @@ Apple rechazó NaSer 1.8.0 porque la app declara audio en segundo plano (`UIBack
 
 Pedido: en el podio casi nadie suma puntos por objetivos; «sea como sea quiero que cumplan». Aprobó la opción E del plan de rediseño («Fuera de la app»): un widget con «NaSer · hoy · 1 de 3» y cada acción con su hora y su estado, que lleva directo a completarla.
 Lo que cambia y nada más:
-* **Android**: dos widgets (mediano de 3 acciones y pequeño con el contador y la siguiente), con `react-native-android-widget` 0.26.0 y los colores de la app (claro y oscuro). Muestra lo último que la app guardó (con su hora, «al 10:45»); no hace pedidos ni guarda el token.
+* **Android y iPhone, en el mismo cambio** (el dueño lo pidió así el 2026-11-25): dos widgets (mediano de 3 acciones y pequeño con el contador y la siguiente), con `react-native-android-widget` 0.26.0 (Android) y `expo-widgets` 57.0.28 (iPhone, App Group `group.com.renaser.app`) y los colores de la app (claro y oscuro). Muestra lo último que la app guardó (con su hora, «al 10:45»); no hace pedidos ni guarda el token.
 * **Tocar una acción** abre su hoja (`renaser://objetivos/{fecha}?eje=`, la misma ruta de los avisos de acciones, D-218); **tocar el resto** abre Plan. El widget **no completa**: completar exige evidencia.
-* **Se agrega el esquema `renaser`** en `app.json`. **iOS queda fuera** de esta versión (decisión pendiente del dueño; ver la spec).
+* **Se agrega el esquema `renaser`** en `app.json`.
 No cambian: los cinco tabs, las alarmas, el recordatorio diario ni el backend. Hace falta un build nativo nuevo (APK/AAB). Spec: `docs/borradores/spec-059-widget.md`.
