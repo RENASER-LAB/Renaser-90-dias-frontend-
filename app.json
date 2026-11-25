@@ -46,6 +46,22 @@
       "expo-font",
       "expo-web-browser",
       [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.renaser.app.widgets",
+          "groupIdentifier": "group.com.renaser.app",
+          "enablePushNotifications": false,
+          "widgets": [
+            {
+              "name": "AccionesDeHoy",
+              "displayName": "NaSer: acciones de hoy",
+              "description": "Tus acciones de hoy y la que sigue. Tócala para completarla en NaSer.",
+              "ios": { "supportedFamilies": ["systemSmall", "systemMedium"] }
+            }
+          ]
+        }
+      ],
+      [
         "react-native-android-widget",
         {
           "widgets": [

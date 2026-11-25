@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import type { RocaDiariaApi } from '../../../objetivos/types/objetivos.types';
 import {
   contenidoDelWidget,
@@ -29,7 +31,7 @@ describe('contenidoDelWidget (spec 059)', () => {
   it('sin programa o Día 0 no muestra acciones y abre Plan', () => {
     const c = contenidoDelWidget(copiaSinPrograma(AHORA), AHORA);
     expect(c.tipo).toBe('SIN_PROGRAMA');
-    expect(c.enlace).toBe('renaser://objetivos/2026-11-25');
+    expect(c.tipo === 'SIN_PROGRAMA' && c.enlace).toBe('renaser://objetivos/2026-11-25');
   });
 
   // spec 059 FR-003

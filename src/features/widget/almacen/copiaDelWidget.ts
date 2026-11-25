@@ -9,8 +9,8 @@ import { copiaValida, type CopiaDelWidget } from '../utils/contenidoDelWidget';
  */
 export const CLAVE_DE_LA_COPIA_DEL_WIDGET = 'renaser.widget.accionesDeHoy';
 
-/** El widget existe solo en Android (iOS queda fuera de esta versión, ver la spec 059). */
-export const HAY_WIDGET = Platform.OS === 'android';
+/** El widget existe en Android (`react-native-android-widget`) y en iPhone (`expo-widgets`); en la web no. */
+export const HAY_WIDGET = Platform.OS === 'android' || Platform.OS === 'ios';
 
 export async function leerLaCopiaDelWidget(): Promise<CopiaDelWidget | null> {
   try {
@@ -26,9 +26,16 @@ export async function publicarEnElWidget(copia: CopiaDelWidget): Promise<void> {
   if (!HAY_WIDGET) return;
   try {
     await AsyncStorage.setItem(CLAVE_DE_LA_COPIA_DEL_WIDGET, JSON.stringify(copia));
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { repintarElWidget } = require('../android/repintarElWidget') as typeof import('../android/repintarElWidget');
-    await repintarElWidget();
+    // Se cargan al usarse: cada plataforma trae solo su módulo nativo.
+    if (Platform.OS === 'android') {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { repintarElWidget } = require('../android/repintarElWidget') as typeof import('../android/repintarElWidget');
+      await repintarElWidget();
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { repintarElWidgetIOS } = require('../ios/repintarElWidgetIOS') as typeof import('../ios/repintarElWidgetIOS');
+      repintarElWidgetIOS(copia);
+    }
   } catch {
     // Sin widget en la pantalla de inicio, o sin almacenamiento: la app sigue igual.
   }

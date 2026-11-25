@@ -51,18 +51,14 @@ function Fila({ a, p }: { a: AccionVisible; p: Palette }) {
       }}
     >
       <Marca hecha={a.cumplida} p={p} esSiguiente={a.esSiguiente} />
-      <TextWidget
-        text={a.titulo}
-        maxLines={1}
-        truncate="END"
-        style={{
-          marginLeft: 10,
-          flex: 1,
-          fontSize: 14,
-          fontWeight: a.esSiguiente ? 'bold' : 'normal',
-          color: c(a.cumplida ? p.textSoft : p.text),
-        }}
-      />
+      <FlexWidget style={{ flex: 1, marginLeft: 10 }}>
+        <TextWidget
+          text={a.titulo}
+          maxLines={1}
+          truncate="END"
+          style={{ fontSize: 14, fontWeight: a.esSiguiente ? 'bold' : 'normal', color: c(a.cumplida ? p.textSoft : p.text) }}
+        />
+      </FlexWidget>
       {a.hora ? <TextWidget text={a.hora} style={{ marginLeft: 8, fontSize: 12, color: c(a.esSiguiente ? p.goldInk : p.textSoft) }} /> : <></>}
     </FlexWidget>
   );
