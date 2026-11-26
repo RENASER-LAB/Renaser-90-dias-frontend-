@@ -6,18 +6,10 @@ import { ApiError } from '../../../services/http/apiClient';
 import { anotarRutaDeAviso } from '../../mentor/notificaciones/rutaDeAviso';
 import * as objetivosApi from '../../objetivos/api/objetivosApi';
 import { HAY_WIDGET, publicarEnElWidget } from '../almacen/copiaDelWidget';
-import { copiaParaElWidget, copiaSinPrograma, copiaSinSesion, rutaDelEnlaceDelWidget } from '../utils/contenidoDelWidget';
+import { crearAtendedorDeUrls } from '../utils/atendedorDeUrls';
+import { copiaParaElWidget, copiaSinPrograma, copiaSinSesion } from '../utils/contenidoDelWidget';
 
-/** Un toque se atiende una sola vez: `getInitialURL` devuelve la misma URL de arranque mientras viva el proceso. */
-let ultimaUrlAtendida: string | null = null;
-
-function atenderUrl(url: string | null): void {
-  if (!url || url === ultimaUrlAtendida) return;
-  const ruta = rutaDelEnlaceDelWidget(url);
-  if (!ruta) return;
-  ultimaUrlAtendida = url;
-  anotarRutaDeAviso(ruta);
-}
+const atendedor = crearAtendedorDeUrls(anotarRutaDeAviso);
 
 /**
  * Spec 059: pone al día el widget de acciones de hoy y atiende sus toques. Vive en `App.tsx` junto a `SincronizadorDeAcciones`;
@@ -62,8 +54,8 @@ export function AnfitrionDelWidget(): null {
 
   useEffect(() => {
     if (!HAY_WIDGET) return;
-    void Linking.getInitialURL().then(atenderUrl).catch(() => {});
-    const suscripcion = Linking.addEventListener('url', ({ url }) => atenderUrl(url));
+    void Linking.getInitialURL().then(atendedor.inicial).catch(() => {});
+    const suscripcion = Linking.addEventListener('url', ({ url }) => atendedor.evento(url));
     return () => suscripcion.remove();
   }, []);
 
