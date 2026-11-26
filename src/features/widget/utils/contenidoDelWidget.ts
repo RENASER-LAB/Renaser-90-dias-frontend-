@@ -32,6 +32,8 @@ export interface CopiaDelWidget {
   /** Cuándo se escribió (ms desde 1970): es el «al 10:45» del widget. */
   escritaEn: number;
   acciones: AccionDeLaCopia[];
+  /** Cuántas acciones hay mañana, si la app lo sabe (para «Mañana te esperan N»). Opcional: sin dato, el widget no lo dice. */
+  manana?: number;
 }
 
 export type ContenidoDelWidget =
@@ -53,6 +55,8 @@ export type ContenidoDelWidget =
       siguiente: AccionVisible | null;
       /** Todo cumplido: el widget lo celebra en vez de resaltar una. */
       todoCumplido: boolean;
+      /** Solo con el día cumplido: cuántas acciones esperan mañana, si se sabe. */
+      manana: number | null;
       actualizadoA: string;
       /** Toque en el resto del widget: abre Plan. */
       enlaceDelPlan: string;
@@ -120,13 +124,24 @@ export function copiaValida(crudo: unknown): CopiaDelWidget | null {
     (a): a is AccionDeLaCopia =>
       !!a && typeof a.id === 'string' && typeof a.titulo === 'string' && typeof a.cumplida === 'boolean' && typeof a.eje === 'string',
   );
-  return { ...(c as CopiaDelWidget), acciones };
+  const manana = typeof c.manana === 'number' && c.manana > 0 ? Math.floor(c.manana) : undefined;
+  return { ...(c as CopiaDelWidget), acciones, manana };
 }
 
 /** «10:45», la hora local en que se escribió la copia. */
 export function horaDeLaCopia(escritaEn: number): string {
   const d = new Date(escritaEn);
   return `${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}
+
+/**
+ * Desde qué acción se dibuja la ruta (máximo tres nodos): la anterior a la siguiente, la siguiente y la que viene después. Si no hay
+ * siguiente (día cumplido), las tres últimas. La siguiente nunca queda fuera.
+ */
+export function ventanaDeLaRuta(total: number, iSiguiente: number): number {
+  const tope = Math.max(0, total - MAXIMO_DE_ACCIONES_VISIBLES);
+  if (iSiguiente < 0) return tope;
+  return Math.max(0, Math.min(iSiguiente - 1, tope));
 }
 
 /**
@@ -155,8 +170,7 @@ export function contenidoDelWidget(copia: CopiaDelWidget | null, ahora: Date): C
     esSiguiente: i === iSiguiente,
     enlace: enlaceDelWidget(copia.fecha, a.eje),
   }));
-  // Las visibles priorizan lo que falta: si hay más de tres, la siguiente nunca queda fuera.
-  const desde = iSiguiente > MAXIMO_DE_ACCIONES_VISIBLES - 1 ? iSiguiente - (MAXIMO_DE_ACCIONES_VISIBLES - 1) : 0;
+  const desde = ventanaDeLaRuta(deHoy.length, iSiguiente);
   const visibles = todas.slice(desde, desde + MAXIMO_DE_ACCIONES_VISIBLES);
   return {
     tipo: 'CON_ACCIONES',
@@ -167,6 +181,7 @@ export function contenidoDelWidget(copia: CopiaDelWidget | null, ahora: Date): C
     sobran: deHoy.length - visibles.length,
     siguiente: iSiguiente >= 0 ? todas[iSiguiente] : null,
     todoCumplido: iSiguiente < 0,
+    manana: iSiguiente < 0 && copia.fecha === hoy && copia.manana ? copia.manana : null,
     actualizadoA,
     enlaceDelPlan: enlaceDelWidget(copia.fecha),
   };

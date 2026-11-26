@@ -8,6 +8,7 @@ import {
   copiaSinSesion,
   copiaValida,
   rutaDelEnlaceDelWidget,
+  ventanaDeLaRuta,
 } from '../contenidoDelWidget';
 
 const AHORA = new Date(2026, 10, 25, 10, 45); // 25/11/2026 10:45 local
@@ -69,6 +70,31 @@ describe('contenidoDelWidget (spec 059)', () => {
     expect(c.visibles).toHaveLength(3);
     expect(c.visibles.some(v => v.esSiguiente)).toBe(true);
     expect(c.sobran).toBe(2);
+  });
+
+  // spec 059 FR-004
+  it('la ruta muestra la anterior, la siguiente y la que viene después', () => {
+    const rocas = ['a', 'b', 'c', 'd', 'e'].map((id, i) => roca({ id, posicion: i + 1, horaInicio: `0${i + 6}:00:00`, completada: i < 2 }));
+    const c = contenidoDelWidget(copiaParaElWidget(rocas, AHORA), AHORA);
+    if (c.tipo !== 'CON_ACCIONES') throw new Error('debía tener acciones');
+    expect(c.visibles.map(v => v.id)).toEqual(['b', 'c', 'd']);
+    expect(c.visibles[1].esSiguiente).toBe(true);
+    expect(ventanaDeLaRuta(5, 0)).toBe(0);
+    expect(ventanaDeLaRuta(5, 4)).toBe(2);
+    expect(ventanaDeLaRuta(5, -1)).toBe(2);
+    expect(ventanaDeLaRuta(2, 1)).toBe(0);
+  });
+
+  // spec 059 FR-011
+  it('día cumplido: «3 de 3» y, si la copia sabe cuántas esperan mañana, el número', () => {
+    const rocas = ['a', 'b', 'c'].map((id, i) => roca({ id, posicion: i + 1, completada: true }));
+    const sin = contenidoDelWidget(copiaParaElWidget(rocas, AHORA), AHORA);
+    const con = contenidoDelWidget({ ...copiaParaElWidget(rocas, AHORA), manana: 2 }, AHORA);
+    if (sin.tipo !== 'CON_ACCIONES' || con.tipo !== 'CON_ACCIONES') throw new Error('debía tener acciones');
+    expect([sin.todoCumplido, sin.cumplidas, sin.total, sin.manana]).toEqual([true, 3, 3, null]);
+    expect(con.manana).toBe(2);
+    expect(con.visibles.every(v => v.cumplida)).toBe(true);
+    expect(copiaValida({ ...copiaParaElWidget(rocas, AHORA), manana: -4 })?.manana).toBeUndefined();
   });
 
   // spec 059 FR-004
