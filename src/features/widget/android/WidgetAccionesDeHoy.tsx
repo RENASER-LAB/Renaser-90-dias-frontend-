@@ -18,7 +18,8 @@ const c = (valor: string) => valor as Color;
 const FENIX = require('../../../../assets/widget/fenix.png');
 
 interface Paleta {
-  fondo: string;
+  fondoDesde: string;
+  fondoHasta: string;
   borde: string;
   marca: string;
   contador: string;
@@ -37,12 +38,12 @@ interface Paleta {
 
 // Los valores del diseño aprobado; el oro y los oscuros son los de `tokens.ts` (`gold`, `onGold`, `goldInk`).
 const CLARA: Paleta = {
-  fondo: '#FBF8F1', borde: '#FBF8F1', marca: '#7E6531', contador: '#7E6531', suave: '#6A6358', texto: '#1E1B18', oro: '#B2924F',
+  fondoDesde: '#FDFBF6', fondoHasta: '#F3EBDA', borde: '#D8CAAE', marca: '#7E6531', contador: '#7E6531', suave: '#6A6358', texto: '#1E1B18', oro: '#B2924F',
   checkSobreOro: '#FFFFFF', siguienteFondo: '#FFFFFF', siguienteBorde: '#B2924F', siguienteHora: '#1E1B18', faltaFondo: '#EFE8DA',
   faltaHora: '#8A8276', lineaApagada: '#E6DCC8', rotulo: '#6A6358',
 };
 const OSCURA: Paleta = {
-  fondo: '#0F0D0A', borde: 'rgba(217,188,130,0.3)', marca: '#D9BC82', contador: '#E6C67F', suave: '#9C8A68', texto: '#F3EBDA', oro: '#B2924F',
+  fondoDesde: '#1F1A12', fondoHasta: '#0E0C09', borde: '#5C4B2A', marca: '#D9BC82', contador: '#E6C67F', suave: '#9C8A68', texto: '#F3EBDA', oro: '#B2924F',
   checkSobreOro: '#1A1509', siguienteFondo: '#1A1610', siguienteBorde: '#E6C67F', siguienteHora: '#E6C67F', faltaFondo: '#241F17',
   faltaHora: '#9C8A68', lineaApagada: '#3A3226', rotulo: '#9C8A68',
 };
@@ -123,8 +124,8 @@ function Caja({ p, children, enlace, justificar = 'center', relleno = 12 }: { p:
         width: 'match_parent',
         height: 'match_parent',
         padding: relleno,
-        borderRadius: 24,
-        backgroundColor: c(p.fondo),
+        borderRadius: 22,
+        backgroundGradient: { from: c(p.fondoDesde), to: c(p.fondoHasta), orientation: 'TL_BR' },
         borderWidth: 1,
         borderColor: c(p.borde),
         justifyContent: justificar,

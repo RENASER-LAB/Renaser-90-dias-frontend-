@@ -59,4 +59,4 @@ Backend: ninguno. Sin token nativo nuevo y sin pedidos desde el widget: muestra 
 - Completar la acción desde el widget (exige evidencia).
 - Fuente Inter dentro del widget (usa la del sistema; el plugin permite fuentes propias si se decide).
 - El fénix a color en el widget de iPhone (`expo-widgets` no carga imágenes propias): ahí la marca va en texto. El conteo «Mañana te esperan K»: la app aún no escribe `manana` en la copia.
-- Widget configurable (qué eje mostrar). La vista previa del selector de Android sí existe: `assets/widget/previa-mediano.png` y `previa-pequeno.png`, recortadas del widget real.
+- Widget configurable (qué eje mostrar). Fondo: degradado diagonal (claro `#FDFBF6`→`#F3EBDA`, oscuro `#1F1A12`→`#0E0C09`), esquinas de 22 dp y borde fino; sin marca de agua del fénix (la librería no permite posición absoluta ni opacidad). La vista previa del selector de Android sí existe: `assets/widget/previa-mediano.png` y `previa-pequeno.png`, recortadas del widget real.
