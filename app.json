@@ -14,6 +14,14 @@
         "NSSpeechRecognitionUsageDescription": "Renaser convierte tu voz en texto para que puedas hablarle al acompañante en vez de escribir.",
         "NSMicrophoneUsageDescription": "Renaser usa el micrófono para que puedas dictarle tus mensajes al acompañante.",
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1", "1C8F.1"]
+          }
+        ]
       }
     },
     "android": {
@@ -45,6 +53,7 @@
     "plugins": [
       "expo-font",
       "expo-web-browser",
+      "./plugins/withPrivacidadDelWidget",
       [
         "expo-widgets",
         {
