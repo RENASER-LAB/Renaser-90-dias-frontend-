@@ -4,10 +4,11 @@ import { AppState, Linking } from 'react-native';
 import { useAuth } from '../../../context/AuthContext';
 import { ApiError } from '../../../services/http/apiClient';
 import { anotarRutaDeAviso } from '../../mentor/notificaciones/rutaDeAviso';
+import { obtenerResumenHome } from '../../home/api/homeApi';
 import * as objetivosApi from '../../objetivos/api/objetivosApi';
 import { HAY_WIDGET, publicarEnElWidget } from '../almacen/copiaDelWidget';
 import { crearAtendedorDeUrls } from '../utils/atendedorDeUrls';
-import { copiaParaElWidget, copiaSinPrograma, copiaSinSesion } from '../utils/contenidoDelWidget';
+import { copiaParaElWidget, datosDelPrograma, copiaSinPrograma, copiaSinSesion } from '../utils/contenidoDelWidget';
 
 const atendedor = crearAtendedorDeUrls(anotarRutaDeAviso);
 
@@ -36,8 +37,9 @@ export function AnfitrionDelWidget(): null {
       if (enCurso) return;
       enCurso = true;
       try {
-        const rocas = await objetivosApi.obtenerRocasDeHoy();
-        await publicarEnElWidget(copiaParaElWidget(rocas, new Date()));
+        // El resumen de Hoy (`GET /home`, el que ya lee la app) trae el día del programa, la racha y el semáforo; si falla, el widget sigue con sus acciones.
+        const [rocas, resumen] = await Promise.all([objetivosApi.obtenerRocasDeHoy(), obtenerResumenHome().catch(() => null)]);
+        await publicarEnElWidget(copiaParaElWidget(rocas, new Date(), datosDelPrograma(resumen)));
       } catch (e) {
         // Sin programa (el servidor niega las acciones): el widget lo dice. Sin red u otro fallo: se deja la última copia.
         if (e instanceof ApiError && e.esProhibido) await publicarEnElWidget(copiaSinPrograma(new Date()));

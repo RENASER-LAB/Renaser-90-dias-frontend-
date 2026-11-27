@@ -12,5 +12,5 @@ import { widgetDeAccionesDeHoy } from './WidgetAccionesDeHoy';
 export async function tareaDelWidget(props: WidgetTaskHandlerProps): Promise<void> {
   if (props.widgetAction === 'WIDGET_DELETED' || props.widgetAction === 'WIDGET_CLICK') return;
   const copia = await leerLaCopiaDelWidget();
-  props.renderWidget(widgetDeAccionesDeHoy(props.widgetInfo.widgetName, contenidoDelWidget(copia, new Date())));
+  props.renderWidget(widgetDeAccionesDeHoy(props.widgetInfo.widgetName, contenidoDelWidget(copia, new Date()), props.widgetInfo.height, props.widgetInfo.width));
 }

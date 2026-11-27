@@ -1,0 +1,26 @@
+# W02 — Los enlaces del widget abren la app donde dicen: `renaser://objetivos/{fecha}?eje=EJE` abre Plan en ese eje (lo que toca la fila de un
+# eje del widget ancho) y `renaser://objetivos/{fecha}` abre Plan del día (lo que toca el resto del ancho y el cuadrado).
+# Es el mismo recorrido de W01 sin pasar por el launcher: sirve cuando Maestro no llega al widget.
+# spec 059 FR-005
+# Se corre con la fecha de hoy en Lima: `-e FECHA=$(.maestro/widget/datos.sh fecha)`.
+# antes: .maestro/widget/datos.sh tres-ejes
+# cuenta: aprendiz
+# corrido: 2026-11-27 (con openLink; el mismo enlace también con `adb shell am start -a android.intent.action.VIEW -d renaser://objetivos/2026-11-27?eje=TRABAJO`)
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- openLink: "renaser://objetivos/${FECHA}?eje=TRABAJO"
+- extendedWaitUntil:
+    visible: "Llamar a 3 clientes"
+    timeout: 20000
+- takeScreenshot: W02a-eje-negocio
+- openLink: "renaser://objetivos/${FECHA}?eje=RELACIONES"
+- extendedWaitUntil:
+    visible: "Cena sin celular"
+    timeout: 20000
+- takeScreenshot: W02b-eje-relaciones
+- openLink: "renaser://objetivos/${FECHA}"
+- extendedWaitUntil:
+    visible: "Agendar otro día"
+    timeout: 20000
+- takeScreenshot: W02c-plan-del-dia

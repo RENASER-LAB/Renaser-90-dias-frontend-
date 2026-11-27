@@ -7,7 +7,10 @@ import {
   copiaSinPrograma,
   copiaSinSesion,
   copiaValida,
+  datosDelPrograma,
+  programaDelWidget,
   rutaDelEnlaceDelWidget,
+  tituloDelDia,
   ventanaDeLaRuta,
 } from '../contenidoDelWidget';
 
@@ -138,5 +141,82 @@ describe('contenidoDelWidget (spec 059)', () => {
     expect(copiaValida({ version: 99 })).toBeNull();
     expect(copiaValida('basura')).toBeNull();
     expect(contenidoDelWidget(copiaValida(copiaSinSesion(AHORA)), AHORA).tipo).toBe('SIN_SESION');
+  });
+
+  // spec 059 FR-012
+  it('el día del programa lleva la duración de su formación y la racha; sin dato no se dice nada', () => {
+    const rocas = [roca({ id: 'a' })];
+    const programa = { diaPrograma: 12, duracionDias: 365, racha: 5, semaforo: { color: 'VERDE' as const, etiqueta: 'Va muy bien', porcentaje: 86 } };
+    const c = contenidoDelWidget(copiaParaElWidget(rocas, AHORA, programa), AHORA);
+    if (c.tipo !== 'CON_ACCIONES') throw new Error('debía tener acciones');
+    expect(c.programa).toEqual({ dia: 'Día 12 de 365', diaCorto: 'Día 12', racha: 'Racha de 5 días', semaforo: { estado: 'verde', palabra: 'En verde', porcentaje: 86 } });
+    expect(programaDelWidget({ diaPrograma: 3, duracionDias: null, racha: 1 })).toMatchObject({ dia: 'Día 3', racha: 'Racha de 1 día' });
+    // Día 0 (el programa no arrancó), racha 0 y sin semáforo: el widget no inventa nada.
+    expect(programaDelWidget({ diaPrograma: 0, duracionDias: 90, racha: 0 })).toEqual({ dia: null, diaCorto: null, racha: null, semaforo: null });
+    expect(programaDelWidget(undefined)).toEqual({ dia: null, diaCorto: null, racha: null, semaforo: null });
+  });
+
+  // spec 059 FR-012
+  it('el semáforo tiene los cuatro estados y un color desconocido o roto se descarta (nunca verde por falta de datos)', () => {
+    const palabras = (color: 'VERDE' | 'AMARILLO' | 'ROJO' | 'SIN_DATOS') =>
+      programaDelWidget({ semaforo: { color, etiqueta: null, porcentaje: null } }).semaforo;
+    expect([palabras('ROJO')?.estado, palabras('AMARILLO')?.estado, palabras('VERDE')?.estado, palabras('SIN_DATOS')?.estado]).toEqual(['rojo', 'ambar', 'verde', 'sinDatos']);
+    expect(palabras('AMARILLO')?.palabra).toBe('En ámbar');
+    const rota = copiaValida({ ...copiaParaElWidget([], AHORA), programa: { diaPrograma: 'doce', racha: -1, semaforo: { color: 'MORADO', porcentaje: 400 } } });
+    expect(rota?.programa).toEqual({ diaPrograma: null, duracionDias: null, racha: null, semaforo: null });
+    expect(copiaValida({ ...copiaParaElWidget([], AHORA), programa: { semaforo: { color: 'ROJO', etiqueta: '', porcentaje: 400 } } })?.programa?.semaforo).toEqual({ color: 'ROJO', etiqueta: null, porcentaje: null });
+  });
+
+  // spec 059 FR-012
+  it('los datos del programa salen del resumen de Hoy que la app ya lee, sin pedir nada nuevo', () => {
+    expect(datosDelPrograma(null)).toBeNull();
+    expect(datosDelPrograma({ diaPrograma: 7, rachaActual: 2, semaforo: { color: 'ROJO', etiqueta: null, porcentaje: 30 } })).toEqual({
+      diaPrograma: 7, duracionDias: 90, racha: 2, semaforo: { color: 'ROJO', etiqueta: null, porcentaje: 30 },
+    });
+    expect(datosDelPrograma({ diaPrograma: 7, duracionDias: 365, rachaActual: 0, semaforo: null })).toMatchObject({ duracionDias: 365, semaforo: null });
+  });
+
+  // spec 059 FR-012
+  it('sin acciones hoy el widget sigue diciendo el día del programa para invitar a agendar', () => {
+    const c = contenidoDelWidget(copiaParaElWidget([], AHORA, { diaPrograma: 12, duracionDias: 90, racha: 0 }), AHORA);
+    expect(c).toMatchObject({ tipo: 'SIN_ACCIONES', texto: 'Agenda tus acciones de hoy', programa: { dia: 'Día 12 de 90' } });
+  });
+
+  // spec 059 FR-014
+  it('los estados sin acciones traen título, detalle y botón: invitan a agendar o a entrar', () => {
+    expect(contenidoDelWidget(copiaParaElWidget([], AHORA), AHORA)).toMatchObject({
+      tipo: 'SIN_ACCIONES', titulo: 'Agenda tu día', detalle: 'Aún no eliges tus acciones de hoy', boton: 'Agendar en Plan', enlace: 'renaser://objetivos/2026-11-25',
+    });
+    expect(contenidoDelWidget(copiaSinSesion(AHORA), AHORA)).toMatchObject({
+      titulo: 'Entra a NaSer', detalle: 'Para ver tu semáforo y tus acciones', boton: 'Abrir NaSer', enlace: 'renaser://entrar',
+    });
+    expect(contenidoDelWidget(copiaSinPrograma(AHORA), AHORA)).toMatchObject({ titulo: 'Activa tu programa', boton: 'Abrir Plan' });
+    expect(contenidoDelWidget(null, AHORA)).toMatchObject({ tipo: 'SIN_DATOS', titulo: 'Abre NaSer', boton: 'Abrir NaSer' });
+  });
+
+  // spec 059 FR-014
+  it('el título del día: empieza, cuánto falta o cumplido', () => {
+    expect([tituloDelDia(0, 3), tituloDelDia(1, 3), tituloDelDia(2, 3), tituloDelDia(3, 3)]).toEqual(['Tu día empieza', 'Te faltan 2', 'Te falta 1', 'Día cumplido']);
+    const rocas = [
+      roca({ id: 'a', eje: 'CUERPO', titulo: 'Caminar', completada: true }),
+      roca({ id: 'b', eje: 'TRABAJO', titulo: 'Llamar', posicion: 2 }),
+      roca({ id: 'c', eje: 'RELACIONES', titulo: 'Cena', posicion: 3 }),
+    ];
+    const c = contenidoDelWidget(copiaParaElWidget(rocas, AHORA), AHORA);
+    if (c.tipo !== 'CON_ACCIONES') throw new Error('debía tener acciones');
+    expect(c.titulo).toBe('Te faltan 2');
+    expect(c.ejes).toBe('Cuerpo · Negocio · Relaciones');
+    expect(c.visibles.map(v => [v.eje, v.esSiguiente])).toEqual([['Cuerpo', false], ['Negocio', true], ['Relaciones', false]]);
+  });
+
+  // spec 059 FR-005
+  it('cada fila abre la hoja de SU eje y el resto del widget abre Plan del día', () => {
+    const rocas = [roca({ id: 'a', eje: 'CUERPO' }), roca({ id: 'b', eje: 'TRABAJO', posicion: 2 }), roca({ id: 'c', eje: 'RELACIONES', posicion: 3 })];
+    const c = contenidoDelWidget(copiaParaElWidget(rocas, AHORA), AHORA);
+    if (c.tipo !== 'CON_ACCIONES') throw new Error('debía tener acciones');
+    expect(c.visibles.map(v => v.enlace)).toEqual([
+      'renaser://objetivos/2026-11-25?eje=CUERPO', 'renaser://objetivos/2026-11-25?eje=TRABAJO', 'renaser://objetivos/2026-11-25?eje=RELACIONES',
+    ]);
+    expect(c.enlaceDelPlan).toBe('renaser://objetivos/2026-11-25');
   });
 });

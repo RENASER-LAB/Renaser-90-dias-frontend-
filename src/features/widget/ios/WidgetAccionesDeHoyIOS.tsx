@@ -7,6 +7,8 @@ import {
   foregroundStyle,
   frame,
   lineLimit,
+  padding,
+  strikethrough,
   strokeBorder,
   widgetURL,
   multilineTextAlignment,
@@ -20,138 +22,152 @@ import type { ContenidoDelWidget } from '../utils/contenidoDelWidget';
  * `contenidoDelWidget` y llega ya armado como props de cada entrada de la línea de tiempo (`repintarElWidgetIOS`).
  *
  * El cuerpo de la función `'widget'` corre en un entorno aislado: sin imports, sin variables del módulo, sin funciones auxiliares. Por eso
- * los colores (los de `tokens.ts`, copiados) y los textos van adentro. Mediano: hasta 3 acciones, cada una un `Link` a su hoja. Pequeño:
- * el contador y la siguiente; WidgetKit solo deja un `widgetURL` en el pequeño, que abre la hoja de la siguiente.
+ * los colores y los textos van adentro.
  *
- * Diseño aprobado el 26/11 (la ruta en chico), hasta donde WidgetKit lo permite: nodos redondos unidos por una línea, hecho en dorado
- * con ✓, el siguiente más grande con borde dorado y su hora, lo que falta apagado. Sin el fénix a color: `expo-widgets` no carga
- * imágenes propias en el widget, así que la marca va en texto. Sin dispositivo, no se pudo ver en pantalla.
+ * Diseño aprobado el 27/11 (propuesta 2), hasta donde WidgetKit lo permite: «Hoy · Día N» y el chip del semáforo (círculo con su
+ * símbolo ✓ ! × ·), el título del estado y la cuenta «N de 3», y una fila por acción con su eje (hecha con ✓ y tachada, la siguiente con
+ * anillo y en negrita). Mediano: cada fila es un `Link` a la hoja de su acción. Pequeño: el chip, «N de 3», una barra con un tramo por
+ * acción y los ejes; WidgetKit solo deja un `widgetURL` en el pequeño y abre Plan del día.
+ *
+ * Sin la imagen de fondo del fénix: `expo-widgets` no carga imágenes propias en el widget, así que el fondo es un color liso crema
+ * o negro. Sin dispositivo, no se pudo ver en pantalla.
  */
 export const NOMBRE_DEL_WIDGET_IOS = 'AccionesDeHoy';
 
 const AccionesDeHoyIOS = (props: ContenidoDelWidget, environment: WidgetEnvironment) => {
   'widget';
   const oscuro = environment.colorScheme === 'dark';
-  const fondo = oscuro ? '#0F0D0A' : '#FBF8F1';
-  const texto = oscuro ? '#F3EBDA' : '#1E1B18';
-  const suave = oscuro ? '#9C8A68' : '#6A6358';
-  const marca = oscuro ? '#D9BC82' : '#7E6531';
-  const contador = oscuro ? '#E6C67F' : '#7E6531';
-  const oro = '#B2924F';
-  const checkSobreOro = oscuro ? '#1A1509' : '#FFFFFF';
-  const siguienteFondo = oscuro ? '#1A1610' : '#FFFFFF';
-  const siguienteBorde = oscuro ? '#E6C67F' : '#B2924F';
-  const siguienteHora = oscuro ? '#E6C67F' : '#1E1B18';
-  const faltaFondo = oscuro ? '#241F17' : '#EFE8DA';
-  const faltaHora = oscuro ? '#9C8A68' : '#8A8276';
-  const lineaApagada = oscuro ? '#3A3226' : '#E6DCC8';
+  const fondo = oscuro ? '#0F0D0A' : '#FBF1DC';
+  const texto = oscuro ? '#F6F4EE' : '#1E1B18';
+  const suave = oscuro ? '#C5BEB3' : '#5B5448';
+  const marca = oscuro ? '#D6B26A' : '#8A6D2F';
+  const oro = oscuro ? '#D6B26A' : '#B08D4A';
+  const checkSobreOro = oscuro ? '#1A1612' : '#FFFFFF';
+  const vacioBorde = oscuro ? '#6E5D3C' : '#C9B48A';
+  const apagado = oscuro ? '#8F897F' : '#8C867B';
+  const barraApagada = oscuro ? '#3A3224' : '#E8DCC0';
+  const chipFondo = oscuro ? '#2A2418' : '#FFFFFF';
+  const circulos: any = { verde: '#2F8A4E', ambar: '#C27C12', rojo: '#C2453E', sinDatos: '#A39B8D' };
+  const tintas: any = oscuro
+    ? { verde: '#6FD08F', ambar: '#F0B75A', rojo: '#F08A83', sinDatos: '#B7AFA3' }
+    : { verde: '#2F8A4E', ambar: '#C27C12', rojo: '#C2453E', sinDatos: '#7A7366' };
+  const simbolos: any = { verde: '✓', ambar: '!', rojo: '×', sinDatos: '·' };
+  const palabras: any = { verde: 'En verde', ambar: 'En ámbar', rojo: 'En rojo', sinDatos: 'Sin dato' };
   const pequeno = environment.widgetFamily === 'systemSmall';
   const marco = frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' });
 
-  if (props.tipo !== 'CON_ACCIONES') {
-    const sinAcciones = props.tipo === 'SIN_ACCIONES';
+  const chip = (programa: any) => {
+    const estado = programa && programa.semaforo ? programa.semaforo.estado : 'sinDatos';
+    const pct = programa && programa.semaforo && programa.semaforo.porcentaje !== null ? ` · ${programa.semaforo.porcentaje} %` : '';
     return (
-      <VStack alignment="leading" spacing={4} modifiers={[widgetURL(props.enlace), containerBackground(fondo, 'widget'), marco]}>
-        <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(marca)]}>{sinAcciones ? 'NaSer · hoy' : 'NaSer'}</Text>
-        <Text modifiers={[font({ size: 18, weight: 'bold' }), foregroundStyle(texto), lineLimit(3)]}>{props.texto}</Text>
-        {sinAcciones ? <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(marca)]}>Toca para ir a Plan ›</Text> : null}
+      <HStack spacing={4} modifiers={[padding({ leading: 3, trailing: 8, vertical: 3 }), background(chipFondo), clipShape('capsule')]}>
+        <Text
+          modifiers={[
+            font({ size: 11, weight: 'bold' }),
+            foregroundStyle('#FFFFFF'),
+            frame({ width: 16, height: 16 }),
+            background(circulos[estado]),
+            clipShape('circle'),
+          ]}
+        >
+          {simbolos[estado]}
+        </Text>
+        <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(tintas[estado])]}>{`${palabras[estado]}${estado === 'sinDatos' ? '' : pct}`}</Text>
+      </HStack>
+    );
+  };
+
+  if (props.tipo !== 'CON_ACCIONES') {
+    const sinAgendar = props.tipo === 'SIN_ACCIONES';
+    return (
+      <VStack alignment="leading" spacing={5} modifiers={[widgetURL(props.enlace), containerBackground(fondo, 'widget'), marco]}>
+        {sinAgendar ? chip((props as any).programa) : <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(marca)]}>NaSer</Text>}
+        <Text modifiers={[font({ size: pequeno ? 16 : 20, weight: 'bold' }), foregroundStyle(texto), lineLimit(2)]}>{props.titulo}</Text>
+        <Text modifiers={[font({ size: 12 }), foregroundStyle(suave), lineLimit(2)]}>{props.detalle}</Text>
+        <Text
+          modifiers={[
+            font({ size: 12, weight: 'bold' }),
+            foregroundStyle(oscuro ? '#1A1612' : '#FFFFFF'),
+            padding({ horizontal: 12, vertical: 6 }),
+            background(oro),
+            clipShape('capsule'),
+          ]}
+        >
+          {props.boton}
+        </Text>
       </VStack>
     );
   }
 
-  const nodo = (a: any) => {
-    const lado = a.esSiguiente ? (pequeno ? 26 : 46) : pequeno ? 20 : 34;
-    const etiqueta = a.cumplida ? '✓' : pequeno ? '' : (a.hora ?? '');
-    const colorTexto = a.cumplida ? checkSobreOro : a.esSiguiente ? siguienteHora : faltaHora;
-    const relleno = a.cumplida ? oro : a.esSiguiente ? siguienteFondo : faltaFondo;
-    const modificadores = [
-      font({ size: a.cumplida ? 15 : 10, weight: 'bold' }),
-      foregroundStyle(colorTexto),
-      frame({ width: lado, height: lado }),
-      background(relleno),
-      clipShape('circle'),
-    ];
-    if (a.esSiguiente) modificadores.push(strokeBorder({ content: siguienteBorde, style: { lineWidth: pequeno ? 2 : 3 }, shape: 'circle' }));
-    return <Text modifiers={modificadores}>{etiqueta}</Text>;
-  };
-
-  const ruta = (acciones: any[], conEnlace: boolean) => (
-    <HStack spacing={0}>
-      {acciones.map((a: any, i: number) => (
-        <HStack key={a.id} spacing={0}>
-          {i > 0 ? (
-            <Rectangle
-              modifiers={[
-                foregroundStyle(acciones[i - 1].cumplida ? oro : lineaApagada),
-                frame({ minWidth: 6, maxWidth: 10000, height: 3 }),
-                clipShape('capsule'),
-              ]}
-            />
-          ) : null}
-          {conEnlace ? <Link destination={a.enlace}>{nodo(a)}</Link> : nodo(a)}
-        </HStack>
-      ))}
+  const cuenta = (tam: number) => (
+    <HStack spacing={2}>
+      <Text modifiers={[font({ size: tam, weight: 'bold' }), foregroundStyle(texto)]}>{String(props.cumplidas)}</Text>
+      <Text modifiers={[font({ size: Math.round(tam * 0.55), weight: 'bold' }), foregroundStyle(suave)]}>{` de ${props.total}`}</Text>
     </HStack>
   );
 
-  if (props.todoCumplido) {
+  if (pequeno) {
     return (
-      <VStack alignment="leading" spacing={4} modifiers={[widgetURL(props.enlaceDelPlan), containerBackground(fondo, 'widget'), marco]}>
-        <Text modifiers={[font({ size: 20, weight: 'bold' }), foregroundStyle(texto)]}>Día cumplido</Text>
-        <Text modifiers={[font({ size: 12 }), foregroundStyle(suave), lineLimit(2)]}>
-          {`${props.cumplidas} de ${props.total}${props.manana ? `. Mañana te esperan ${props.manana}.` : ''}`}
-        </Text>
-        {ruta(props.visibles, false)}
+      <VStack alignment="center" spacing={5} modifiers={[widgetURL(props.enlaceDelPlan), containerBackground(fondo, 'widget'), marco]}>
+        <Spacer />
+        {chip(props.programa)}
+        {cuenta(26)}
+        <HStack spacing={4}>
+          {Array.from({ length: Math.min(props.total, 8) }).map((_: any, i: number) => (
+            <Rectangle
+              key={String(i)}
+              modifiers={[foregroundStyle(i < props.cumplidas ? oro : barraApagada), frame({ minWidth: 10, maxWidth: 10000, height: 5 }), clipShape('capsule')]}
+            />
+          ))}
+        </HStack>
+        <Text modifiers={[font({ size: 10 }), foregroundStyle(suave), lineLimit(1)]}>{props.ejes}</Text>
       </VStack>
     );
   }
 
-  if (pequeno) {
-    const s = props.siguiente;
-    return (
-      <VStack
-        alignment="leading"
-        spacing={4}
-        modifiers={[widgetURL(s ? s.enlace : props.enlaceDelPlan), containerBackground(fondo, 'widget'), marco]}
-      >
-        <HStack>
-          <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(marca)]}>NaSer</Text>
-          <Spacer />
-          <Text modifiers={[font({ size: 15, weight: 'bold' }), foregroundStyle(contador)]}>{`${props.cumplidas}/${props.total}`}</Text>
-        </HStack>
-        {ruta(props.visibles, false)}
-        <Spacer />
-        <Text modifiers={[font({ size: 10, weight: 'bold' }), foregroundStyle(marca)]}>{s && s.hora ? `Sigue · ${s.hora}` : 'Sigue'}</Text>
-        <Text modifiers={[font({ size: 19, weight: 'bold' }), foregroundStyle(texto), lineLimit(1)]}>{s ? s.titulo : ''}</Text>
-      </VStack>
-    );
-  }
+  const fila = (a: any) => (
+    <Link key={a.id} destination={a.enlace}>
+      <HStack spacing={6}>
+        <Text
+          modifiers={[
+            font({ size: 10, weight: 'bold' }),
+            foregroundStyle(a.cumplida ? checkSobreOro : texto),
+            frame({ width: 16, height: 16 }),
+            background(a.cumplida ? oro : fondo),
+            clipShape('circle'),
+            strokeBorder({ content: a.cumplida || a.esSiguiente ? oro : vacioBorde, style: { lineWidth: 2 }, shape: 'circle' }),
+          ]}
+        >
+          {a.cumplida ? '✓' : ''}
+        </Text>
+        <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(marca), frame({ width: 64, alignment: 'leading' }), lineLimit(1)]}>{a.eje}</Text>
+        <Text
+          modifiers={[
+            font({ size: 12, weight: a.esSiguiente ? 'bold' : 'regular' }),
+            foregroundStyle(a.cumplida ? apagado : texto),
+            strikethrough({ isActive: a.cumplida, pattern: 'solid' }),
+            lineLimit(1),
+          ]}
+        >
+          {a.titulo}
+        </Text>
+      </HStack>
+    </Link>
+  );
 
   return (
-    <VStack alignment="leading" spacing={8} modifiers={[widgetURL(props.enlaceDelPlan), containerBackground(fondo, 'widget'), marco]}>
+    <VStack alignment="leading" spacing={5} modifiers={[widgetURL(props.enlaceDelPlan), containerBackground(fondo, 'widget'), marco]}>
       <HStack>
-        <Text modifiers={[font({ size: 13, weight: 'bold' }), foregroundStyle(marca)]}>NaSer · hoy</Text>
+        <Text modifiers={[font({ size: 11, weight: 'bold' }), foregroundStyle(marca)]}>{props.programa.diaCorto ? `Hoy · ${props.programa.diaCorto}` : 'Hoy'}</Text>
         <Spacer />
-        <Text modifiers={[font({ size: 26, weight: 'bold' }), foregroundStyle(contador)]}>{String(props.cumplidas)}</Text>
-        <Text modifiers={[font({ size: 12, weight: 'bold' }), foregroundStyle(suave)]}>{` de ${props.total}`}</Text>
+        {chip(props.programa)}
       </HStack>
-      {ruta(props.visibles, true)}
-      <HStack spacing={4}>
-        {props.visibles.map((a: any, i: number) => (
-          <Text
-            key={a.id}
-            modifiers={[
-              font({ size: 11, weight: a.esSiguiente ? 'bold' : 'regular' }),
-              foregroundStyle(a.esSiguiente ? texto : suave),
-              lineLimit(1),
-              frame({ maxWidth: 10000, alignment: i === 0 ? 'leading' : i === props.visibles.length - 1 ? 'trailing' : 'center' }),
-              multilineTextAlignment(i === 0 ? 'leading' : i === props.visibles.length - 1 ? 'trailing' : 'center'),
-            ]}
-          >
-            {a.titulo}
-          </Text>
-        ))}
+      <HStack>
+        <Text modifiers={[font({ size: 17, weight: 'bold' }), foregroundStyle(texto), lineLimit(1), multilineTextAlignment('leading')]}>{props.titulo}</Text>
+        <Spacer />
+        {cuenta(20)}
       </HStack>
+      {props.visibles.map((a: any) => fila(a))}
     </VStack>
   );
 };

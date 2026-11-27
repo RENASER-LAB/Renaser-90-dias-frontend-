@@ -9,6 +9,6 @@ export async function repintarElWidget(): Promise<void> {
   const copia = await leerLaCopiaDelWidget();
   const contenido = contenidoDelWidget(copia, new Date());
   for (const nombre of [NOMBRE_DEL_WIDGET_MEDIANO, NOMBRE_DEL_WIDGET_PEQUENO]) {
-    await requestWidgetUpdate({ widgetName: nombre, renderWidget: () => widgetDeAccionesDeHoy(nombre, contenido) });
+    await requestWidgetUpdate({ widgetName: nombre, renderWidget: info => widgetDeAccionesDeHoy(nombre, contenido, info.height, info.width) });
   }
 }
