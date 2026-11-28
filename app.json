@@ -54,6 +54,7 @@
       "expo-font",
       "expo-web-browser",
       "./plugins/withPrivacidadDelWidget",
+      "./plugins/withDisenoInicialDelWidget",
       [
         "expo-widgets",
         {

@@ -1020,3 +1020,8 @@ Pedido: «que el toque lo lleve directo a completar». Antes, tocar una fila abr
 * **Autorización en Plan** (solo para esto, pedido del dueño para el widget): `PlanScreen` recibe `abrirObjetivosCompletar` y, con la lectura de las acciones de hoy posterior al toque, abre la hoja de la primera acción pendiente del eje con el mismo camino de tocarla (Training con `abrirAccionId`). Sin pendientes se queda en el eje. No cambia ninguno de los cinco tabs.
 * **Solo el widget**: el enlace se convierte en `/objetivos/{fecha}?eje=EJE&completar=1`; la alarma local de una acción no lleva `completar` y abre como siempre.
 * **Pruebas**: `src/features/widget/utils/__tests__/tocarLaFilaCompleta.test.ts` (`// spec 059 FR-015`); Maestro `.maestro/widget/01` y `02`. Spec: `docs/borradores/spec-059-widget.md`.
+
+## Cambio — 2026-11-28 — Diseño inicial del widget de Android (spec 059)
+
+* **Qué pasaba.** Tras reiniciar el emulador los dos widgets se veían como un recuadro gris lila con el ícono del fénix y sin datos: es el `android:initialLayout="@layout/rn_widget"` que escribe `react-native-android-widget`, un lienzo vacío. Se queda así hasta que la tarea de JavaScript pinta; en debug esa tarea no corre sin la app abierta (el dev client no sabe de Metro), y abrir la app lo repinta con el diseño nuevo (comprobado el 28/11 en el emulador).
+* **Qué cambia.** `plugins/withDisenoInicialDelWidget.js` pone un diseño inicial de la marca («Abre NaSer para ver tus acciones», crema y oro; negro y oro de noche). Llega a un teléfono con el próximo build nativo. Prueba: `src/__tests__/disenoInicialDelWidget.test.ts` (`// spec 059 FR-016`).
