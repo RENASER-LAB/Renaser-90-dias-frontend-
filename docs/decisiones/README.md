@@ -41,7 +41,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 9 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
 | [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 19 |
-| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 28 |
+| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 33 |
 | [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 15 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
 
@@ -57,6 +57,9 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | 2026-11-27 | ninguno | Cambio | Consentimiento de la IA: el aviso nombra a Google (Gemini) y los datos que viajan, en el onboarding y antes del primer chat o de la primera voz con el acompañante (spec 060, Apple 5.1.2(i)); quien marca la casilla del onboarding queda con el aviso aceptado | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-11-25 | Hoy, Plan | Decisión | Widget de la pantalla de inicio con las acciones de hoy (spec 059) | [transversal.md](transversal.md) |  |
 | 2026-11-28 | Plan | Decisión del dueño | Tocar la fila del widget lleva directo a la hoja «Marcar como hecha» (spec 059, autorización solo para esto) | [transversal.md](transversal.md) |  |
+| 2026-11-28 | ninguno | Corrección | El widget no pisa su copia buena al arrancar la app: mientras la sesión carga no se publica nada (spec 059 FR-017) | [transversal.md](transversal.md) |  |
+| 2026-11-28 | ninguno | Cambio | Diseño inicial del widget de Android: la marca en vez del recuadro gris con el fénix (spec 059 FR-016) | [transversal.md](transversal.md) |  |
+| 2026-11-27 | Hoy, Plan | Decisión del dueño | Rediseño del widget de acciones de hoy: más datos, fondo en imagen acorde a SER (spec 059) | [transversal.md](transversal.md) |  |
 | 2026-11-24 | ninguno | Corrección | El permiso de iPhone trae el texto de escritura en Salud (lo exige Apple, error 90683) aunque la app solo lee pasos y distancia (issue #259) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-11-24 | Training | Decisión del dueño | La Pastilla Renacer funciona como un reproductor de música: controles en la pantalla bloqueada y el Centro de control, con el audio en segundo plano (issue #254, norma 2.5.4 de Apple) | [transversal.md](transversal.md) |  |
 | 2026-11-24 | Yo | Cambio | Yo → Preferencias: fila «Salud de Apple» solo en iOS, con el ícono oficial de Apple (autorización del dueño solo para esto; issue #255) | [yo.md](yo.md) |  |
