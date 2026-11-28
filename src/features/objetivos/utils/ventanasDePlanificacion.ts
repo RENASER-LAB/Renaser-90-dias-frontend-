@@ -149,6 +149,11 @@ export function textoDeLaFilaDeDias(): string {
     : 'Puedes agendar cualquier día que quede de la semana, y corregirlo hasta que llegue. La semana que viene se arma el domingo.';
 }
 
+/** La versión de una línea de `textoDeLaFilaDeDias`, para la hoja «Agendar mis acciones» (28/11: sin párrafo de reglas). */
+export function textoCortoDeLaFilaDeDias(): string {
+  return MOSTRAR_SEMANA_SIGUIENTE ? 'Hoy es domingo: agendas el lunes.' : 'Los días con candado ya no se agendan.';
+}
+
 /** Lo que dice la tarjeta de las acciones cuando todavía no hay nada agendado. Ver `textoDeLaFilaDeDias`. */
 export function textoParaEmpezarAAgendar(): string {
   return MOSTRAR_SEMANA_SIGUIENTE
