@@ -567,3 +567,9 @@ Pedido textual del dueño (28/11, tras ver el video del tutorial): el engranaje 
 
 > Nota de integración (28/11): al juntar la 070 y la 071, el botón «Organizar mi semana» y el «+» de la ruta ya no son dos entradas: la 070 quitó el botón y el nivel se llama «Agendar» (única entrada, mismo camino). Lo dicho arriba sobre «Organizar mi semana» queda superado por la entrada F de la 070.
 
+## Corrección — 2026-11-28 — tab `Plan`: la proyección del mes no inventa cifras con pocos días (issue #275)
+
+En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A este ritmo llegarías a 37 kg»: extrapolaba una recta con un solo día de datos. Sin tocar el backend ni los tabs:
+
+* **Menos de 7 días del programa: no hay proyección** (`DIAS_MINIMOS_PARA_PROYECTAR` en `recomendacionesDelFenix.ts`). La vista muestra «Hoy» y «Meta del mes», el gráfico sin la línea punteada y la frase «Con unos días más de avance te diremos si llegas a tu meta del mes.»
+* **Con 7 días o más, la recta se acota.** Hacia la meta, el tope es la meta de los 90 días del objetivo (`maestra.meta`; si no llega, la del mes). En contra, no se aleja del inicio más que la distancia inicio–meta. Nunca baja de 0 si inicio y meta no son negativos. Se eligió ese tope porque ya viaja con el objetivo (sin dato nuevo del servidor) y porque pasar de la meta final no tiene sentido en ninguna de las unidades del programa.
