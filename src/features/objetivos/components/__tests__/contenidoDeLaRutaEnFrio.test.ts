@@ -35,6 +35,12 @@ const base = {
 };
 function montar(extra: Record<string, unknown>) {
   act(() => { raiz = TestRenderer.create(React.createElement(ContenidoDeLaRuta, { ...base, ...extra } as never)); });
+  // La ruta dibuja los niveles recién cuando mide su ancho: sin esto, lo que «no se ve» tampoco se dibujó nunca y la prueba no probaría nada.
+  act(() => {
+    for (const x of raiz!.root.findAll(n => typeof n.type === 'string' && typeof n.props.onLayout === 'function')) {
+      x.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 600 } } });
+    }
+  });
 }
 
 describe('Plan como ruta sin las metas de 90 días', () => {
