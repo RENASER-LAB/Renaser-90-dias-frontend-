@@ -8,6 +8,7 @@ import { obtenerResumenHome } from '../../home/api/homeApi';
 import * as objetivosApi from '../../objetivos/api/objetivosApi';
 import { HAY_WIDGET, publicarEnElWidget } from '../almacen/copiaDelWidget';
 import { crearAtendedorDeUrls } from '../utils/atendedorDeUrls';
+import { queHacerConLaSesion } from '../utils/sesionDelWidget';
 import { copiaParaElWidget, datosDelPrograma, copiaSinPrograma, copiaSinSesion } from '../utils/contenidoDelWidget';
 
 const atendedor = crearAtendedorDeUrls(anotarRutaDeAviso);
@@ -23,12 +24,15 @@ const atendedor = crearAtendedorDeUrls(anotarRutaDeAviso);
  *   (la misma que ya abre `AbridorDeAvisos`, D-218). Se atiende con la app cerrada (`getInitialURL`) y abierta (`url`).
  */
 export function AnfitrionDelWidget(): null {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, sesionCargando } = useAuth();
   const userId = user?.id ?? null;
 
   useEffect(() => {
     if (!HAY_WIDGET) return;
-    if (!isAuthenticated || !userId) {
+    // Spec 059 FR-017: mientras se rehidrata la sesión no se publica nada (ver `queHacerConLaSesion`).
+    const que = queHacerConLaSesion({ sesionCargando, isAuthenticated, userId });
+    if (que === 'esperar') return;
+    if (que === 'sin-sesion') {
       void publicarEnElWidget(copiaSinSesion(new Date()));
       return;
     }
@@ -52,7 +56,7 @@ export function AnfitrionDelWidget(): null {
       if (estado === 'active' || estado === 'background') void poner();
     });
     return () => suscripcion.remove();
-  }, [isAuthenticated, userId]);
+  }, [isAuthenticated, userId, sesionCargando]);
 
   useEffect(() => {
     if (!HAY_WIDGET) return;

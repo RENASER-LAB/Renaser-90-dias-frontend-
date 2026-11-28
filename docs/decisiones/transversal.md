@@ -1025,3 +1025,8 @@ Pedido: «que el toque lo lleve directo a completar». Antes, tocar una fila abr
 
 * **Qué pasaba.** Tras reiniciar el emulador los dos widgets se veían como un recuadro gris lila con el ícono del fénix y sin datos: es el `android:initialLayout="@layout/rn_widget"` que escribe `react-native-android-widget`, un lienzo vacío. Se queda así hasta que la tarea de JavaScript pinta; en debug esa tarea no corre sin la app abierta (el dev client no sabe de Metro), y abrir la app lo repinta con el diseño nuevo (comprobado el 28/11 en el emulador).
 * **Qué cambia.** `plugins/withDisenoInicialDelWidget.js` pone un diseño inicial de la marca («Abre NaSer para ver tus acciones», crema y oro; negro y oro de noche). Llega a un teléfono con el próximo build nativo. Prueba: `src/__tests__/disenoInicialDelWidget.test.ts` (`// spec 059 FR-016`).
+
+## Corrección — 2026-11-28 — El widget no pisa su copia buena al arrancar la app (spec 059)
+
+* **Qué pasaba** (el dueño: «el widget carga y luego desaparece»). `AnfitrionDelWidget` leía `isAuthenticated`/`user` sin mirar `sesionCargando`: en cada arranque, mientras se rehidrataba la sesión, `user` era `null` y publicaba «Entra a NaSer», pisando la copia de las acciones de hoy; recién después volvía a pintar lo bueno. Con la rehidratación lenta, o si la app se cierra antes, el widget se quedaba en «Entra a NaSer».
+* **Qué cambia.** `queHacerConLaSesion` (`src/features/widget/utils/sesionDelWidget.ts`): mientras la sesión carga, no se publica nada. Prueba: `sesionDelWidget.test.ts` (`// spec 059 FR-017`).
