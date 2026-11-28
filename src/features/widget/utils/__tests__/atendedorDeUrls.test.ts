@@ -11,7 +11,7 @@ describe('Atendedor de las URL del widget (spec 059)', () => {
     a.inicial(URL);
     a.inicial(URL);
     expect(anotar).toHaveBeenCalledTimes(1);
-    expect(anotar).toHaveBeenCalledWith('/objetivos/2026-11-26?eje=CUERPO');
+    expect(anotar).toHaveBeenCalledWith('/objetivos/2026-11-26?eje=CUERPO&completar=1');
   });
 
   it('un toque nuevo en la misma acción se atiende otra vez (el evento url no se descarta)', () => {

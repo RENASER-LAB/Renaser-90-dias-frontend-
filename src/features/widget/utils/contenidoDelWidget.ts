@@ -316,8 +316,10 @@ export function contenidoDelWidget(copia: CopiaDelWidget | null, ahora: Date): C
  * D-218). `renaser://objetivos/2026-11-25?eje=CUERPO` → `/objetivos/2026-11-25?eje=CUERPO`. Otra cosa (o `entrar`): `null`.
  */
 export function rutaDelEnlaceDelWidget(url: string | null | undefined): string | null {
-  const m = /^renaser:\/\/(objetivos\/\d{4}-\d{2}-\d{2}(?:\?eje=[A-Z]+)?)$/.exec(url ?? '');
-  return m ? `/${m[1]}` : null;
+  const m = /^renaser:\/\/(objetivos\/\d{4}-\d{2}-\d{2})(\?eje=[A-Z]+)?$/.exec(url ?? '');
+  if (!m) return null;
+  // Spec 059 FR-015: tocar la fila de un eje lleva directo a completar la acción; `completar=1` lo distingue de la alarma local (que sigue abriendo solo el eje).
+  return `/${m[1]}${m[2] ? `${m[2]}&completar=1` : ''}`;
 }
 
 /** Del resumen de Hoy (`GET /home`) a lo que guarda la copia. Sin resumen, nada: el widget no inventa el día ni el semáforo. */

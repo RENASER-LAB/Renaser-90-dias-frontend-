@@ -115,7 +115,7 @@ describe('contenidoDelWidget (spec 059)', () => {
     if (c.tipo !== 'CON_ACCIONES') throw new Error('debía tener acciones');
     expect(c.visibles[0].enlace).toBe('renaser://objetivos/2026-11-25?eje=TRABAJO');
     expect(c.enlaceDelPlan).toBe('renaser://objetivos/2026-11-25');
-    expect(rutaDelEnlaceDelWidget(c.visibles[0].enlace)).toBe('/objetivos/2026-11-25?eje=TRABAJO');
+    expect(rutaDelEnlaceDelWidget(c.visibles[0].enlace)).toBe('/objetivos/2026-11-25?eje=TRABAJO&completar=1');
     expect(rutaDelEnlaceDelWidget(c.enlaceDelPlan)).toBe('/objetivos/2026-11-25');
     expect(rutaDelEnlaceDelWidget('https://malo.example/objetivos/2026-11-25')).toBeNull();
     expect(rutaDelEnlaceDelWidget('renaser://entrar')).toBeNull();

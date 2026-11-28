@@ -1012,3 +1012,11 @@ Lo que cambia y nada más:
 * **Más datos**, sin tocar el backend: «Hoy · Día 12» y el semáforo con forma y símbolo (✓ ! × ·, como en la 055), tomados de `GET /home`, que la app ya lee; el ancho muestra una fila por acción con su eje y el cuadrado la cuenta con una barra. El avance por eje no está en ese endpoint y no se muestra.
 * **Estados (propuesta 2, aprobada por el dueño):** «Tu día empieza», «Te falta N», «Día cumplido» con borde dorado; «Agenda tu día» con botón «Agendar en Plan»; «Entra a NaSer» con botón «Abrir NaSer». Cada fila abre la hoja de su eje; el resto, Plan del día.
 No cambian: los cinco tabs, el backend ni los toques y enlaces. Android verificado en el emulador; iPhone solo compila (`tsc`). Spec: `docs/borradores/spec-059-widget.md` (FR-012, FR-013).
+
+## Decisión del dueño — 2026-11-28 — Tocar la fila del widget lleva directo a completar (spec 059)
+
+Pedido: «que el toque lo lleve directo a completar». Antes, tocar una fila abría Plan en el eje y la persona tenía que tocar la acción para ver «Marcar como hecha».
+
+* **Autorización en Plan** (solo para esto, pedido del dueño para el widget): `PlanScreen` recibe `abrirObjetivosCompletar` y, con la lectura de las acciones de hoy posterior al toque, abre la hoja de la primera acción pendiente del eje con el mismo camino de tocarla (Training con `abrirAccionId`). Sin pendientes se queda en el eje. No cambia ninguno de los cinco tabs.
+* **Solo el widget**: el enlace se convierte en `/objetivos/{fecha}?eje=EJE&completar=1`; la alarma local de una acción no lleva `completar` y abre como siempre.
+* **Pruebas**: `src/features/widget/utils/__tests__/tocarLaFilaCompleta.test.ts` (`// spec 059 FR-015`); Maestro `.maestro/widget/01` y `02`. Spec: `docs/borradores/spec-059-widget.md`.

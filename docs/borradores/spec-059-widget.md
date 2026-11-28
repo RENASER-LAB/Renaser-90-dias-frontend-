@@ -36,7 +36,7 @@ Backend: ninguno. Sin token nativo nuevo y sin pedidos desde el widget: muestra 
    - **Día cumplido:** borde dorado brillante, «Día cumplido» y «3 de 3».
    - **Sin acciones:** «Agenda tu día», «Aún no eliges tus acciones de hoy», el chip y el botón «Agendar en Plan» (abre Plan). **Sin sesión:** «Entra a NaSer», «Para ver tu semáforo y tus acciones» y el botón «Abrir NaSer» (abre la pantalla de entrar). Sin programa: «Activa tu programa». Sin datos: «Abre NaSer».
    - **Oscuro:** negro y oro; cambia solo con el tema del sistema.
-5. **Tocar una fila del ancho** abre la app en la hoja de esa acción (Plan → Objetivos, con su eje), donde se completa con evidencia. **Tocar el resto del ancho o el cuadrado** abre Plan del día.
+5. **Tocar una fila del ancho** abre la app directo en la hoja «Marcar como hecha» de la primera acción pendiente de hoy en ese eje (FR-015), donde se completa con evidencia; si el eje ya no tiene pendientes, queda en Plan → Objetivos en ese eje. **Tocar el resto del ancho o el cuadrado** abre Plan del día.
 6. **Datos de otro día.** A la medianoche, o si la app no se abrió hoy, el widget NO muestra las acciones de ayer como de hoy: pasa a «Agenda tus acciones de hoy».
 7. **Se refresca solo** cuando la app se abre, vuelve a primer plano o se va a segundo plano (lo completado dentro de la app ya está al salir), cuando Plan lee las acciones, y cada 30 min como mínimo (`updatePeriodMillis`).
 8. **Modo oscuro.** Usa los tokens oscuros cuando el teléfono está en oscuro.
@@ -55,6 +55,7 @@ Backend: ninguno. Sin token nativo nuevo y sin pedidos desde el widget: muestra 
 - **FR-011**: día cumplido: «Día cumplido», «N de N» y, si la copia sabe cuántas esperan mañana, «Mañana te esperan K»; la ruta muestra la anterior, la siguiente y la que viene después (`ventanaDeLaRuta`).
 - **FR-012**: el widget dice el día del programa («Hoy · Día 12»; «Día 12 de 90» con la duración de su formación) y el semáforo del aprendiz con forma y símbolo además del color; todo sale de `GET /home`, que la app ya lee, sin tocar el backend. Sin dato no se dice nada (nunca verde por falta de datos).
 - **FR-014**: los estados tienen su título, detalle y botón («Agenda tu día» / «Agendar en Plan», «Entra a NaSer» / «Abrir NaSer»…); con acciones, el título del día («Tu día empieza», «Te falta N», «Día cumplido»), el eje de cada fila y los ejes del cuadrado.
+- **FR-015** (2026-11-28, pedido del dueño: «que el toque lo lleve directo a completar»): el enlace de una fila (`renaser://objetivos/{fecha}?eje=EJE`) se convierte en la ruta `/objetivos/{fecha}?eje=EJE&completar=1`; Plan lee las acciones de hoy (una lectura posterior al toque) y abre, por el mismo camino de tocar una acción de hoy (Training con `abrirAccionId`), la hoja «Marcar como hecha» de la primera pendiente del eje (por hora y posición). Sin pendientes, o con la lectura caída, se queda en el eje. Vale con `plan.ruta` prendida y apagada. La alarma local de una acción (`?eje=` sin `completar`) sigue abriendo solo el eje. Un toque abre la hoja una vez.
 - **FR-013**: cada tamaño y modo tiene su imagen de fondo (WebP, las cuatro bajo 400 KB), una capa de contraste mantiene el texto legible y el widget no dibuja otro fénix.
 - **FR-010**: textos en español de Perú con tuteo, sin emojis (el check es el signo ✓ del texto).
 

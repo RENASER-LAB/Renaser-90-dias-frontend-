@@ -109,6 +109,8 @@ export interface DestinoDelObjetivo {
   tipo: 'objetivo';
   fecha: string;
   eje: EjeObjetivo | null;
+  /** Spec 059 FR-015: el toque de una fila del widget (`&completar=1`) abre la hoja «Marcar como hecha» de la acción de hoy de ese eje. */
+  completar?: boolean;
 }
 
 /**
@@ -290,7 +292,8 @@ export function destinoDeRuta(ruta: unknown): DestinoDeAviso | null {
   const delObjetivo = RUTA_DEL_OBJETIVO.exec(ruta);
   if (delObjetivo) {
     const eje = parametro(delObjetivo[2], 'eje');
-    return { tipo: 'objetivo', fecha: delObjetivo[1], eje: EJES.find(e => e === eje) ?? null };
+    const base = { tipo: 'objetivo' as const, fecha: delObjetivo[1], eje: EJES.find(e => e === eje) ?? null };
+    return parametro(delObjetivo[2], 'completar') === '1' ? { ...base, completar: true } : base;
   }
   const delGrupo = RUTA_DEL_SEMAFORO_DE_GRUPO.exec(ruta);
   if (delGrupo) {
