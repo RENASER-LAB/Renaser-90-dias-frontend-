@@ -525,3 +525,23 @@ hábitos». Pidió implementarla («tú mismo procede con este cambio») y tener
 * **Lo que cambia y nada más:** mientras la primera lectura de los interruptores no termina, Plan dibuja un esqueleto de la ruta (`EsqueletoDeLaRuta`), nunca la interfaz anterior; el resto queda montado y escondido para que sus lecturas viajen en paralelo. Lo guardado que ya dice «ruta» se dibuja sin esperar. Con la lectura terminada se decide como siempre (también si falló: todo prendido).
 * **No cambian:** los pedidos al servidor, la ruta, el Plan de siempre con `plan.ruta` apagada, los cinco tabs.
 * **Pruebas:** Jest `src/screens/__tests__/planSinSaltoDeInterfaz.test.ts`. Solo JavaScript: no hace falta APK ni backend nuevo.
+
+## Cambio — 2026-11-28 — Plan como ruta: cumplir sin salir, primer día de un solo nivel, candados que responden, sin separador del mes y con caminito (issues #270 y #271)
+
+Autorización del dueño del 28/11, **solo para la spec 058 (no abre el tab)**. Sustituye lo dicho arriba sobre «Completar una acción (FR-005)» y sobre el separador del mes.
+
+* **A) Cumplir sin salir de Plan (#270).** Tocar un nivel de hoy abre la hoja de evidencia (foto, texto, audio o video: la misma `EvidenciaHabitoModal` y el mismo sellado, `sellarAccionDeTraining`, que usa
+  Entrenar) ENCIMA de Plan; no se navega. Antes de abrir se comprueba el cerrojo de Pareto. Al entregar, Plan relee sus acciones: el nivel hace su pop (FR-014) y la ruta avanza ahí mismo. Hoy
+  («Empezar ahora») usa la misma hoja y se queda en Hoy. Una pieza para los dos: `useCumplirUnaAccion`. El gesto atrás cierra la hoja (la `HojaDesdeAbajo`), nunca la app.
+  Queda igual, a propósito: el toque del widget (spec 059 FR-015) y la entrada por `abrirAccionId` de Entrenar.
+* **B) Primer día más simple.** Sin las metas de 90 días la ruta es UN solo nivel grande, «Escribe tus metas», que abre el editor. Se esconden la línea «Escribe tu meta de …», la franja
+  «Primero escribe tus metas…», los dos candados y el cofre.
+* **C) Todo nivel tocable responde (#271).** Tocar un nivel con candado dice por qué en un aviso corto («Cumple primero la 1.ª acción de Cuerpo»; en «Arma tu semana», «Arma tu semana para ver tus
+  acciones aquí»; una acción de otro día sin poder agendar, «Todavía no es su día»; el cofre, por qué no abre). Solo los niveles cumplidos (una palomita) quedan quietos.
+* **D) Sin separador del mes.** Se quitó «— Mes N · objetivo del mes ›» de la ruta. No se pierde ninguna entrada: «Planificar mi mes» sigue en la hoja del engranaje («Planifica tus objetivos») y «Lo que
+  viene» sigue mostrando los meses que faltan.
+* **E) Caminito.** Los niveles se unen con un trazo en zigzag (curvas suaves, `react-native-svg`, colores del tema): lo recorrido, dorado lleno; lo que falta, punteado en el color del borde. Entra con
+  la cascada de FR-014 y con «Reducir movimiento» ya está puesto; ocupa el alto de la ruta, sin saltos de layout. La lógica de los puntos es `tramosDelCamino` (`utils/rutaDelPlan`).
+* **No cambian:** ningún endpoint ni contrato del backend, los cinco tabs, el engranaje, «Agendar», «Tu 80/20» y «Cierra tu día».
+* **Pruebas:** Jest `rutaDelPlan.test.ts`, `useCumplirUnaAccion.test.tsx`, `contenidoDeLaRutaEnFrio.test.tsx`, `planDelEje.test.ts`; Maestro `.maestro/plan-ruta/` `01`, `03`, `05`, `06` (ajustados) y `08` a `11` (nuevos; sin correr).
+

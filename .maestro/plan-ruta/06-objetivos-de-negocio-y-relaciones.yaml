@@ -1,13 +1,13 @@
 # PR06 — «Define tu objetivo» en Negocio (otra unidad: S/ al mes) y en Relaciones («No se mide con un número») (spec 058 FR-015).
 # Precondición: `plan.ruta` prendida; Cuerpo ya definido (flujo 05) y Negocio/Relaciones sin objetivo.
-# corrido: 2026-11-27
+# escrito 2026-11-28 (nivel «Escribe tus metas»), sin correr
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - tapOn: "Negocio"
-- tapOn: "Escribe tu meta de 90 días"
+- tapOn: "Escribe tus metas"
 - extendedWaitUntil:
     visible: "¿Qué quieres lograr en tu negocio\\?"
     timeout: 20000
@@ -34,7 +34,7 @@ appId: com.renaser.app
     timeout: 40000
 - takeScreenshot: pr06-negocio-guardado
 - tapOn: "Relaciones"
-- tapOn: "Escribe tu meta de 90 días"
+- tapOn: "Escribe tus metas"
 - extendedWaitUntil:
     visible: "¿Qué quieres lograr en tus relaciones\\?"
     timeout: 20000

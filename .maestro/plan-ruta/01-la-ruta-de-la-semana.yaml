@@ -1,7 +1,7 @@
-# PR01 — Plan como ruta con la semana armada y acciones agendadas: título «Plan» con el engranaje, el selector de ejes, la meta, el separador del mes, la franja de la semana,
+# PR01 — Plan como ruta con la semana armada y acciones agendadas: título «Plan» con el engranaje, el selector de ejes, la meta, la franja de la semana,
 # los niveles con su día y hora, «Organizar mi semana» y, al final, «Lo que viene». Sin la fila de cifras y sin el subtítulo «Tu dirección en …».
 # Precondición: `plan.ruta` prendida; semana armada y acciones agendadas (`plan-por-dia/04a` y `05a`).
-# corrido: 2026-11-27
+# escrito 2026-11-28 (sin el separador del mes y con el caminito), sin correr
 # spec 058 FR-009 — «Organizar mi semana» y «Tu 80/20» se ven debajo de la ruta.
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
@@ -12,7 +12,8 @@ appId: com.renaser.app
     visible: "Planifica tus objetivos"
     timeout: 30000
 - assertNotVisible: "Tu dirección en.*"
-- assertVisible: "Mes 1.*"
+# 2026-11-28: el separador «Mes N · …» ya no existe; «Planificar mi mes» se abre desde el engranaje.
+- assertNotVisible: "Mes 1 ·.*"
 - assertVisible: "Semana 1.*"
 - takeScreenshot: pr01-arriba
 - scrollUntilVisible:

@@ -69,15 +69,12 @@ export function ContenidoDeLaRuta({
   const cargada = estadoDeLaSemana !== 'cargando' && !sinLectura;
   const disparo = useEfectosDeLaRuta(fotoDeLaRuta(niveles, avance, eje, cargada));
 
-  const sinTitulo =
-    estadoDeLaSemana === 'bloqueada'
-      ? `Primero escribe tus metas de ${plazo}`
-      : estadoDeLaSemana === 'cargando'
-        ? 'Cargando tu semana…'
-        : 'Todavía no la armas';
+  const sinTitulo = estadoDeLaSemana === 'cargando' ? 'Cargando tu semana…' : 'Todavía no la armas';
 
   return (
     <View style={estilos.columna}>
+      {/* Sin las metas no hay semana que mostrar: solo el nivel «Escribe tus metas» (2026-11-28). */}
+      {estadoDeLaSemana === 'bloqueada' ? null : (
       <FranjaDeLaSemana
         numeroSemana={numeroSemana}
         rango={rangoDeLaSemana}
@@ -87,6 +84,7 @@ export function ContenidoDeLaRuta({
         disparo={disparo}
         mensajeSinTitulo={sinTitulo}
       />
+      )}
 
       {sinLectura && error ? <ErrorDeCarga mensaje={error} /> : <RutaDelPlan niveles={niveles} disparo={disparo} alTocar={alTocarNivel} />}
 

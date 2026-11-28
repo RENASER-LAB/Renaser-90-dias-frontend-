@@ -1,0 +1,21 @@
+# PR09 — Tocar un nivel con candado responde (#271): «Leer» (la 2.ª de hoy) dice «Cumple primero la 1.ª acción de Cuerpo»; «Arma tu semana» deja los niveles que esperan con su motivo.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`; para la segunda parte `datos.sh semana-sin-armar` (cerrar y abrir la app antes: guarda el plan en caché).
+# escrito 2026-11-28, sin correr
+# spec 058 FR-006 — todo nivel que se ve tocable responde.
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planifica tus objetivos"
+    timeout: 30000
+- tapOn: "Leer.*"
+- extendedWaitUntil:
+    visible: "Cumple primero la 1.ª acción de Cuerpo"
+    timeout: 10000
+- takeScreenshot: pr09-el-candado-dice-por-que
+- tapOn: "OK"
+# Destino final: el aviso se fue y Plan sigue igual.
+- assertNotVisible: "Cumple primero la 1.ª acción de Cuerpo"
+- assertVisible: "Planifica tus objetivos"

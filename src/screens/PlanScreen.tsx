@@ -51,8 +51,7 @@ import { vistaDelPlanSegunLaRuta } from '../features/objetivos/utils/vistaDelPla
 import { EsqueletoDeLaRuta } from '../features/objetivos/components/EsqueletoDeLaRuta';
 import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
 import { accionQueAbreElToque } from '../features/widget/utils/accionQueAbreElToque';
-import { LineaDeLaMeta, SeparadorDelMes } from '../features/objetivos/components/RutaDelPlan';
-import { etiquetaDelSeparadorDelMes, objetivoCortoDelMes } from '../features/objetivos/utils/rutaDelPlan';
+import { LineaDeLaMeta } from '../features/objetivos/components/RutaDelPlan';
 
 // =========================================================================
 // TIPOS DEL PLAN DE HÁBITOS
@@ -524,14 +523,7 @@ export default function PlanScreen() {
             plazo={plazo}
             alTocar={abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal()}
           />
-          <SeparadorDelMes
-            etiqueta={
-              resumen
-                ? etiquetaDelSeparadorDelMes(numeroMesDeLaRuta, objetivoCortoDelMes(planDelEjeAbierto?.meses.find(m => m.numeroMes === numeroMesDeLaRuta), planDelEjeAbierto))
-                : null
-            }
-            alTocar={() => setPlanificandoMes(true)}
-          />
+          {/* 2026-11-28: sin separador del mes; «Planificar mi mes» se abre desde el engranaje (HojaPlanificaTusObjetivos). */}
           </>
           )}
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { RocaDiariaApi } from '../../types/objetivos.types';
-import { diasDeLaAgenda, diaYHoraDeLaAccion, loQueViene, nivelesDeLaRuta, posicionarLosNiveles, type EntradaDeLaRuta } from '../rutaDelPlan';
+import { diasDeLaAgenda, diaYHoraDeLaAccion, loQueViene, motivoDelCandado, nivelesDeLaRuta, posicionarLosNiveles, tramosDelCamino, type EntradaDeLaRuta } from '../rutaDelPlan';
 
 const HOY = '2026-11-25';
 
@@ -55,11 +55,35 @@ describe('la ruta de niveles de Plan', () => {
     expect(niveles[niveles.length - 1]).toMatchObject({ tipo: 'cofre', abierto: false, alTocar: null });
   });
 
-  // spec 058 FR-006
-  it('día 1 sin objetivos: el primer nivel son «Tus metas de <plazo>», con el plazo de la persona', () => {
+  // spec 058 FR-006 (2026-11-28: el primer día es UN solo nivel)
+  it('día 1 sin objetivos: UN solo nivel grande, «Escribe tus metas», que abre el editor; sin candados ni cofre', () => {
     const niveles = nivelesDeLaRuta(entrada({ estadoDeLaSemana: 'bloqueada', tituloDeLaSemana: null, plazo: '3 meses' }));
-    expect(niveles[0]).toMatchObject({ tipo: 'metas', titulo: 'Tus metas de 3 meses', alTocar: 'metas' });
-    expect(niveles[1].tipo).toBe('candado');
+    expect(niveles).toHaveLength(1);
+    expect(niveles[0]).toMatchObject({ tipo: 'metas', titulo: 'Escribe tus metas', alTocar: 'metas', grande: true });
+    expect(JSON.stringify(niveles)).not.toMatch(/90 días|3 meses/);
+  });
+
+  // spec 058 FR-006 (#271)
+  it('todo nivel que se ve tocable responde: con alTocar o con un motivo que explica por qué no abre nada', () => {
+    const casos = [
+      nivelesDeLaRuta(entrada({ tituloDeLaSemana: null })),
+      nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00'), accion('b', HOY, '15:00:00', { bloqueada: true, posicion: 2 })] })),
+      nivelesDeLaRuta(entrada({ acciones: [accion('a', '2026-11-27', '07:00:00')], puedeAgendar: false })),
+      nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00')], revisada: 8 })),
+    ];
+    for (const niveles of casos) {
+      for (const nivel of niveles.filter(n => n.tipo !== 'cumplido')) {
+        expect(nivel.alTocar !== null || (nivel.motivo ?? '').length > 0).toBe(true);
+      }
+    }
+  });
+
+  // spec 058 FR-006 (#271)
+  it('un candado dice qué cumplir primero: «Cumple primero la 1.ª acción de Cuerpo»', () => {
+    const niveles = nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00'), accion('b', HOY, '15:00:00', { bloqueada: true, posicion: 2 })] }));
+    const candado = niveles.find(n => n.tipo === 'candado');
+    expect(candado).toMatchObject({ alTocar: null, motivo: 'Cumple primero la 1.ª acción de Cuerpo' });
+    expect(motivoDelCandado('CUERPO')).toBe('Cumple primero la 1.ª acción de Cuerpo');
   });
 
   // spec 058 FR-007
@@ -131,5 +155,48 @@ describe('la ruta de niveles de Plan', () => {
     expect(dias.map(d => d.numero)).toEqual([23, 24, 25, 26, 27, 28, 29]);
     expect(dias.filter(d => d.tieneAcciones).map(d => d.numero)).toEqual([24, 27]);
     expect(dias.find(d => d.esHoy)?.numero).toBe(25);
+  });
+});
+
+describe('el caminito que une los niveles (2026-11-28)', () => {
+  const ruta = () => posicionarLosNiveles(nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00', { completada: true }), accion('b', HOY, '15:00:00'), accion('c', HOY, '18:00:00')] })));
+
+  // spec 058 FR-003
+  it('hay un tramo entre cada par de niveles seguidos, y ninguno sin ancho medido o con un solo nivel', () => {
+    const { items } = ruta();
+    expect(tramosDelCamino(items, 360)).toHaveLength(items.length - 1);
+    expect(tramosDelCamino(items, 0)).toEqual([]);
+    expect(tramosDelCamino(items.slice(0, 1), 360)).toEqual([]);
+  });
+
+  // spec 058 FR-003
+  it('lo recorrido (desde un nivel cumplido) es dorado; lo que falta, punteado', () => {
+    const tramos = tramosDelCamino(ruta().items, 360);
+    expect(tramos.map(t => t.recorrido)).toEqual([true, false, false, false]);
+    expect(tramos[0].clave).toBe('a');
+  });
+
+  // spec 058 FR-003
+  it('cada tramo sale del borde de abajo de un nivel y entra por el de arriba del siguiente, con tangentes verticales', () => {
+    const { items } = ruta();
+    const [t] = tramosDelCamino(items, 400);
+    const [a, b] = items;
+    const x1 = (a.xPorCiento / 100) * 400;
+    const x2 = (b.xPorCiento / 100) * 400;
+    const y1 = a.y + a.alto + 5;
+    const nums = (t.d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    expect(t.d.startsWith('M')).toBe(true);
+    expect(nums[0]).toBeCloseTo(x1, 1);
+    expect(nums[1]).toBeCloseTo(y1, 1);
+    expect(nums[2]).toBeCloseTo(x1, 1); // tangente vertical al salir
+    expect(nums[4]).toBeCloseTo(x2, 1); // y al llegar
+    expect(nums[6]).toBeCloseTo(x2, 1);
+    expect(nums[7]).toBeCloseTo(b.y, 1);
+  });
+
+  it('un nivel que aún no se cumple no pinta de dorado lo que viene después aunque haya cumplidos más abajo', () => {
+    const niveles = nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00'), accion('b', HOY, '15:00:00', { completada: true })] }));
+    const tramos = tramosDelCamino(posicionarLosNiveles(niveles).items, 360);
+    expect(tramos[0].recorrido).toBe(false);
   });
 });
