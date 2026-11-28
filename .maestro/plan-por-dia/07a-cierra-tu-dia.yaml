@@ -1,7 +1,7 @@
 # PD07a — «Cierra tu día» desde Plan: la tarjeta está bajo «Acciones que mueven la meta»; la hoja pregunta solo por lo que ya llegó a su hora y no se
 # cumplió («Vender», una hora que ya pasó); se responde, «Guardar mi cierre» deja «Día cerrado» y «Ver mañana en Plan» lleva a las acciones que vienen.
 # Precondición: pasó la hora de «Vender» (06:00 en los datos) y sigue sin cumplir; «Trotar» y «Llamar» ya cumplidas; el día sin cerrar.
-# corrido: 2026-11-27 (con plan.ruta apagada, spec 058)
+# ESCRITO Y SIN CORRER tras el cambio del 28/11 (071); el último corrido en verde fue el 2026-11-27 con el texto anterior.
 # spec 058 FR-002 — con plan.ruta apagada Plan se ve como hoy: la tarjeta «Cierra tu día» sigue donde estaba.
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
@@ -27,6 +27,7 @@ appId: com.renaser.app
 - tapOn:
     text: "No me alcanzó el tiempo"
     index: 0
+- assertVisible: "¿Qué harás mañana?"
 - tapOn:
     text: ".*[Oo]tra hora.*"
     index: 0
@@ -35,6 +36,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Día cerrado"
     timeout: 30000
+- assertNotVisible: "Listo"
 - takeScreenshot: 07d-dia-cerrado
 - tapOn: "Ver mañana en Plan"
 - extendedWaitUntil:

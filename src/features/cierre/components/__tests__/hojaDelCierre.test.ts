@@ -147,10 +147,12 @@ describe('el formulario', () => {
     expect(hay('Revisar las facturas')).toBe(true);
     expect(hay('Era a las 20:30 · quedó pendiente')).toBe(true);
     expect(hay('¿Qué pasó?')).toBe(true);
+    // 28/11 («Cierra tu día» más simple): primero solo «¿Qué pasó?»; «¿Qué harás mañana?» aparece al elegir el motivo.
+    expect(hay('¿Qué harás mañana?')).toBe(false);
+    for (const chip of ['Tiempo', 'Imprevisto', 'Energía', 'Lo evité']) expect(hay(chip)).toBe(true);
+    await elegir('Tiempo');
     expect(hay('¿Qué harás mañana?')).toBe(true);
-    for (const chip of ['Tiempo', 'Imprevisto', 'Energía', 'Lo evité', 'Otra hora', 'Más corta', 'Pedir ayuda', 'Dejarla']) {
-      expect(hay(chip)).toBe(true);
-    }
+    for (const chip of ['Otra hora', 'Más corta', 'Pedir ayuda', 'Dejarla']) expect(hay(chip)).toBe(true);
     // Lo cumplido llega marcado, sin preguntas: solo UNA tarjeta de preguntas.
     expect(textos().filter(t => t === '¿Qué pasó?')).toHaveLength(1);
   });
@@ -197,7 +199,12 @@ describe('el formulario', () => {
     await montar();
     const campos = raiz!.root.findAll(n => n.props.multiline === true && typeof n.props.onChangeText === 'function');
     const etiquetas = campos.map(n => n.props.accessibilityLabel).filter((v, i, t) => t.indexOf(v) === i);
-    expect(etiquetas).toEqual(['Nota sobre Revisar las facturas']);
+    // La nota va plegada (28/11): se ve «Agregar una nota» y el campo aparece al tocarla.
+    expect(etiquetas).toEqual([]);
+    expect(hay('Agregar una nota')).toBe(true);
+    await act(async () => { raiz!.root.findAll(n => n.props.accessibilityLabel === 'Agregar una nota: Nota sobre Revisar las facturas' && typeof n.props.onPress === 'function')[0].props.onPress(); });
+    const abiertos = raiz!.root.findAll(n => n.props.multiline === true && typeof n.props.onChangeText === 'function').map(n => n.props.accessibilityLabel);
+    expect(abiertos.filter((v, i, t) => t.indexOf(v) === i)).toEqual(['Nota sobre Revisar las facturas']);
   });
 });
 
@@ -225,6 +232,7 @@ describe('los chips con ícono (2026-11-03, «Cierra tu día con chips de ícono
 
   it('las ocho opciones: texto corto a la vista, ícono de 20 y el texto de siempre para el lector', async () => {
     await montar();
+    await elegir('Tiempo');
     for (const [largo, corto, icono] of OPCIONES) {
       const chip = chipCon(largo);
       expect({ largo, hay: chip !== undefined }).toEqual({ largo, hay: true });
@@ -236,17 +244,17 @@ describe('los chips con ícono (2026-11-03, «Cierra tu día con chips de ícono
     for (const [largo, corto] of OPCIONES) if (largo !== corto) expect(hay(largo)).toBe(false);
   });
 
-  it('«¿Qué pasó?» lleva su subtítulo «Selecciona lo que más haya influido.»; «¿Qué harás mañana?», no', async () => {
+  it('«¿Qué pasó?» ya no lleva subtítulo (28/11) y «¿Qué harás mañana?» viene después de los motivos', async () => {
     await montar();
-    expect(textos().filter(t => t === 'Selecciona lo que más haya influido.')).toHaveLength(1);
+    expect(hay('Selecciona lo que más haya influido.')).toBe(false);
+    await elegir('Tiempo');
     const orden = textos();
-    expect(orden.indexOf('¿Qué pasó?')).toBeLessThan(orden.indexOf('Selecciona lo que más haya influido.'));
-    expect(orden.indexOf('Selecciona lo que más haya influido.')).toBeLessThan(orden.indexOf('Tiempo'));
     expect(orden.indexOf('¿Qué harás mañana?')).toBeGreaterThan(orden.indexOf('Lo evité'));
   });
 
   it('cada pregunta es un grupo de opciones que envuelve, con el nombre de siempre', async () => {
     await montar();
+    await elegir('Tiempo');
     const grupos = raiz!.root.findAll(n => n.props.accessibilityRole === 'radiogroup' && n.type === 'View');
     expect(grupos.map(g => g.props.accessibilityLabel)).toEqual(['¿Qué pasó? Revisar las facturas', '¿Qué harás mañana? Revisar las facturas']);
     for (const g of grupos) expect(StyleSheet.flatten(g.props.style).flexWrap).toBe('wrap');
@@ -408,7 +416,10 @@ describe('un día sin acciones, con todo cumplido, o ya cerrado', () => {
     expect(hay('Hoy no tenías acciones.')).toBe(true);
     expect(hay('14 de 18 hechos hoy')).toBe(true);
     const campos = raiz!.root.findAll(n => n.props.multiline === true && typeof n.props.onChangeText === 'function');
-    expect(campos.map(n => n.props.accessibilityLabel)).toContain('Nota del día');
+    // La nota va plegada: se abre con «Agregar una nota».
+    expect(campos).toHaveLength(0);
+    await act(async () => { raiz!.root.findAll(n => n.props.accessibilityLabel === 'Agregar una nota: Nota del día' && typeof n.props.onPress === 'function')[0].props.onPress(); });
+    expect(raiz!.root.findAll(n => n.props.multiline === true && typeof n.props.onChangeText === 'function').map(n => n.props.accessibilityLabel)).toContain('Nota del día');
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(false);
     await guardar();
     expect(mockPedidos.find(p => p.metodo === 'PUT')?.cuerpo).toEqual({ fecha: HOY, acciones: [] });
@@ -525,7 +536,7 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
     await montar();
     expect(hay('Era a las 20:30 · quedó pendiente')).toBe(true);
     expect(hay('¿Qué pasó?')).toBe(true);
-    expect(hay('¿Qué harás mañana?')).toBe(true);
+    expect(hay('¿Qué harás mañana?')).toBe(false);
     expect(hay('todavía no llega')).toBe(false);
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(true);
     expect(hay('Elige qué pasó y qué harás mañana con «Revisar las facturas».')).toBe(true);
@@ -547,7 +558,8 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(true);
     // Responde las dos preguntadas (cada tarjeta tiene sus chips con el mismo texto: se eligen por tarjeta).
     const chips = (texto: string) => raiz!.root.findAll(n => n.props.accessibilityRole === 'radio' && n.props.accessibilityLabel === texto && typeof n.props.onPress === 'function');
-    for (const n of [...chips('No me alcanzó el tiempo'), ...chips('Hacerla a otra hora')]) await act(async () => { n.props.onPress(); });
+    for (const n of chips('No me alcanzó el tiempo')) await act(async () => { n.props.onPress(); });
+    for (const n of chips('Hacerla a otra hora')) await act(async () => { n.props.onPress(); });
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(false);
     await guardar();
     const cuerpo = mockPedidos.find(p => p.metodo === 'PUT')?.cuerpo as { acciones: Array<{ id: string }> };
