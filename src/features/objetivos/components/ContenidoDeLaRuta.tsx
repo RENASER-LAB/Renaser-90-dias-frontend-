@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { GoldButton } from '../../../components/GoldButton';
 import { ErrorDeCarga } from '../../sinRed/components/ErrorDeCarga';
 import { useEfectosDeLaRuta } from '../hooks/useEfectosDeLaRuta';
 import type { RocaDiariaApi, EjeObjetivo } from '../types/objetivos.types';
@@ -38,7 +37,6 @@ export function ContenidoDeLaRuta({
   alTocarNivel,
   alTocarLaFranja,
   alAbrirOchentaVeinte,
-  alOrganizar,
   alTocarProximo,
 }: {
   eje: EjeObjetivo;
@@ -59,7 +57,6 @@ export function ContenidoDeLaRuta({
   alTocarNivel: (nivel: NivelDeLaRuta) => void;
   alTocarLaFranja?: () => void;
   alAbrirOchentaVeinte: () => void;
-  alOrganizar: () => void;
   alTocarProximo: (item: ItemDeLoQueViene) => void;
 }) {
   const niveles = useMemo(
@@ -92,8 +89,6 @@ export function ContenidoDeLaRuta({
 
       <TarjetaOchentaVeinte alAbrir={alAbrirOchentaVeinte} />
 
-      <GoldButton label="Organizar mi semana" onPress={alOrganizar} icon="chevron" textStyle={estilos.textoDelBoton} />
-
       <LoQueViene items={loQueViene} alTocar={alTocarProximo} />
     </View>
   );
@@ -101,5 +96,4 @@ export function ContenidoDeLaRuta({
 
 const estilos = StyleSheet.create({
   columna: { gap: 14 },
-  textoDelBoton: { fontSize: 16, letterSpacing: 0 },
 });

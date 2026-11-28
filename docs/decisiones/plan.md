@@ -542,6 +542,7 @@ Autorización del dueño del 28/11, **solo para la spec 058 (no abre el tab)**. 
   viene» sigue mostrando los meses que faltan.
 * **E) Caminito.** Los niveles se unen con un trazo en zigzag (curvas suaves, `react-native-svg`, colores del tema): lo recorrido, dorado lleno; lo que falta, punteado en el color del borde. Entra con
   la cascada de FR-014 y con «Reducir movimiento» ya está puesto; ocupa el alto de la ruta, sin saltos de layout. La lógica de los puntos es `tramosDelCamino` (`utils/rutaDelPlan`).
+* **F) Una sola entrada para agendar.** Se quitó el botón «Organizar mi semana» de debajo de la ruta; el nivel «+» se llama «Agendar» y es la entrada. Pasa por el mismo camino del botón de antes: con el eje armado abre «Agendar mis acciones»; sin objetivo semanal, el asistente de la semana (desde «Arma tu semana»); sin las tres metas, «Escribir mis objetivos» (desde «Escribe tus metas»).
 * **No cambian:** ningún endpoint ni contrato del backend, los cinco tabs, el engranaje, «Agendar», «Tu 80/20» y «Cierra tu día».
 * **Pruebas:** Jest `rutaDelPlan.test.ts`, `useCumplirUnaAccion.test.tsx`, `contenidoDeLaRutaEnFrio.test.tsx`, `planDelEje.test.ts`; Maestro `.maestro/plan-ruta/` `01`, `03`, `05`, `06` (ajustados) y `08` a `11` (nuevos; sin correr).
 

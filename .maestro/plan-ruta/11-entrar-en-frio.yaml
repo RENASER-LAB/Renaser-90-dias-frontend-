@@ -1,5 +1,5 @@
 # PR11 — Plan en FRÍO (#269, regla 2 de «El E2E mira que algo aparezca»): la app se cierra y se abre de nuevo sin borrar nada (`clearState: false`) y se mira Plan MIENTRAS carga: nunca
-# la interfaz de antes (separador del mes, «Organizar mi semana» arriba de todo, «Esta semana»), y al terminar de cargar, la ruta con su caminito.
+# la interfaz de antes (separador del mes, «Organizar mi semana», «Esta semana»), y al terminar de cargar, la ruta con su caminito.
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
 # escrito 2026-11-28, sin correr
 # spec 058 FR-002

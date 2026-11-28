@@ -386,3 +386,24 @@ describe('«Agendar» recibe lo que el servidor ya tiene (#185)', () => {
     expect(mockPropsDeAgendar.sinLeerLaSemana).toBe(false);
   });
 });
+
+describe('la ruta: el «+» «Agendar» es la única entrada (2026-11-28)', () => {
+  // Los niveles se dibujan al medir el ancho (`onLayout`), que acá no ocurre: se lee el código sin comentarios.
+  const leer = (p: string) =>
+    (jest.requireActual('fs') as typeof import('fs'))
+      .readFileSync((jest.requireActual('path') as typeof import('path')).resolve(__dirname, '..', p), 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+  // spec 058 FR-009
+  it('el nivel «+» pasa por organizarMiSemana: conserva el asistente de la semana y «Escribir mis objetivos»', () => {
+    const eje = leer('PlanDelEje.tsx');
+    expect(eje).toMatch(/case 'mas':\s*organizarMiSemana\(\);/);
+    expect(eje).toMatch(/if \(semanal\.estado === 'bloqueada'\) \{\s*onDefinirObjetivos\?\.\(\);/);
+    expect(eje).toMatch(/if \(ejeSinObjetivoDeLaSemana \|\| !puedeAgendar\) setArmando\(true\);/);
+  });
+
+  it('la ruta ya no dibuja el botón «Organizar mi semana»', () => {
+    expect(leer('ContenidoDeLaRuta.tsx')).not.toContain('Organizar mi semana');
+  });
+});

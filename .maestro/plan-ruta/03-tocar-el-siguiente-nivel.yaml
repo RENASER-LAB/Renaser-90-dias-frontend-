@@ -13,7 +13,7 @@ appId: com.renaser.app
     visible: "Planifica tus objetivos"
     timeout: 30000
 - takeScreenshot: pr03-la-ruta
-- tapOn: "Agendar otro día.*"
+- tapOn: "Agendar,.*|Agendar"
 - extendedWaitUntil:
     visible: "Agendar mis acciones"
     timeout: 15000

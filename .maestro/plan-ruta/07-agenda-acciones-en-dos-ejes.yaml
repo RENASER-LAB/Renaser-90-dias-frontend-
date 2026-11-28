@@ -8,7 +8,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Agendar otro día|Agendar mis acciones"
+    visible: "Agendar,.*|Agendar|Agendar mis acciones"
     timeout: 30000
 - tapOn: "Agendar otro día|Agendar mis acciones"
 - extendedWaitUntil:

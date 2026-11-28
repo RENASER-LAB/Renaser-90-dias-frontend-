@@ -32,7 +32,7 @@ export type AlTocarUnNivel = 'accion' | 'agendarDia' | 'armar' | 'metas' | 'mas'
 export interface NivelDeLaRuta {
   clave: string;
   tipo: TipoDeNivel;
-  /** El título de la acción, o «Arma tu semana», «Agendar otro día», «Cierra tu semana»… */
+  /** El título de la acción, o «Arma tu semana», «Agendar», «Cierra tu semana»… */
   titulo: string;
   /** «Hoy 14:00», «Mar 07:00 · hecho»; vacío si no hay nada que agregar. */
   detalle: string;
@@ -199,7 +199,7 @@ export function nivelesDeLaRuta(entrada: EntradaDeLaRuta): NivelDeLaRuta[] {
     niveles.push({
       clave: 'mas',
       tipo: 'mas',
-      titulo: 'Agendar otro día',
+      titulo: 'Agendar',
       detalle: acciones.length === 0 ? 'Todavía no agendaste acciones' : '',
       icono: 'plus',
       grande: false,

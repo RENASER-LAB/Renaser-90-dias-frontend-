@@ -256,7 +256,9 @@ export function PlanDelEje({
         onDefinirObjetivos?.();
         break;
       case 'mas':
-        abrirAgendar();
+        // La única entrada para agendar en la ruta (2026-11-28): conserva los dos caminos del botón dorado de antes (semana sin objetivo →
+        // asistente de la semana; sin las tres metas → escribir los objetivos).
+        organizarMiSemana();
         break;
       case 'cofre':
         setRevisando(ejeAbierto);
@@ -297,7 +299,6 @@ export function PlanDelEje({
             setVistaInicialDeLaHoja(undefined);
             setOchentaVeinte(true);
           }}
-          alOrganizar={organizarMiSemana}
           alTocarProximo={item => {
             if (item.alTocar === 'armar') setArmando(true);
           }}

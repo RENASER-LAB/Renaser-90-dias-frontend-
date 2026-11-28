@@ -31,7 +31,7 @@ const textos = () =>
 const base = {
   eje: 'CUERPO' as const, acciones: [], hoyIso: '2026-11-28', tituloDeLaSemana: null, revisada: null, puedeAgendar: false, sinLectura: false, error: null,
   plazo: '90 días', avance: { cumplidas: 0, total: 0 }, numeroSemana: 1, rangoDeLaSemana: null, loQueViene: [], alTocarNivel: jest.fn(), alAbrirOchentaVeinte: jest.fn(),
-  alOrganizar: jest.fn(), alTocarProximo: jest.fn(),
+  alTocarProximo: jest.fn(),
 };
 function montar(extra: Record<string, unknown>) {
   act(() => { raiz = TestRenderer.create(React.createElement(ContenidoDeLaRuta, { ...base, ...extra } as never)); });
@@ -47,6 +47,13 @@ describe('Plan como ruta sin las metas de 90 días', () => {
     expect(t).not.toContain('Cierra tu semana');
     expect(t).not.toContain('Tus acciones');
     expect(t).not.toContain('Semana 1');
+  });
+
+  // spec 058 FR-009 (2026-11-28): una sola entrada para agendar, el «+» (ya no hay botón «Organizar mi semana» debajo de la ruta)
+  it('la ruta no trae el botón «Organizar mi semana»', () => {
+    montar({ estadoDeLaSemana: 'planificada', tituloDeLaSemana: 'Caminar 5 días', puedeAgendar: true });
+    expect(textos()).not.toContain('Organizar mi semana');
+    expect(textos()).toContain('Agendar');
   });
 
   // spec 058 FR-006

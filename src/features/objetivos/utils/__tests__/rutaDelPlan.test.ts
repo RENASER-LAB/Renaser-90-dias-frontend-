@@ -89,7 +89,7 @@ describe('la ruta de niveles de Plan', () => {
   // spec 058 FR-007
   it('el «+» va al final de la semana y solo si se puede agendar', () => {
     const con = nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00')] }));
-    expect(con[con.length - 2]).toMatchObject({ tipo: 'mas', alTocar: 'mas' });
+    expect(con[con.length - 2]).toMatchObject({ tipo: 'mas', titulo: 'Agendar', alTocar: 'mas' });
     const sin = nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00')], puedeAgendar: false }));
     expect(sin.some(n => n.tipo === 'mas')).toBe(false);
   });
