@@ -31,7 +31,10 @@ appId: com.renaser.app
 - assertVisible: "1 de.*"
 - takeScreenshot: pr08-plan-con-el-nivel-cumplido
 # Hoy: la tarjeta de la acción que sigue («Leer», ya sin candado) abre la misma hoja y se queda en Hoy.
-- tapOn: "HOY"
+# La pestaña «Hoy» es la primera de la barra: se toca por su posición (10 % del ancho, sobre la barra de abajo), porque
+# Maestro no distingue mayúsculas y «HOY» tocaba el «Hoy» del nivel «Leer» de la ruta.
+- tapOn:
+    point: "10%,95%"
 - extendedWaitUntil:
     visible: "Empezar ahora"
     timeout: 30000
