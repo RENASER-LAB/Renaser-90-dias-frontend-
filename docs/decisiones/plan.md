@@ -517,3 +517,11 @@ hábitos». Pidió implementarla («tú mismo procede con este cambio») y tener
   sin duplicarla no es posible en esta spec.
 * **No cambian:** ningún endpoint, tabla ni regla de negocio; los cinco tabs; Yo → Alarmas; «Cierra tu día», «Tu 80/20», «Organizar mi semana».
 * **Pruebas:** Jest `rutaDelPlan.test.ts` y `efectosDeLaRuta.test.ts` (marcas `spec 058 FR-…`); Maestro `.maestro/plan-ruta/`. Solo JavaScript: no hace falta APK nuevo, sí el backend con `plan.ruta`.
+
+## Corrección — 2026-11-28 — Plan no salta de una interfaz a otra mientras carga (issue #269)
+
+* **Pedido:** «con `plan.ruta` prendida, al abrir Plan por primera vez se dibuja un instante el Plan de siempre y luego salta a la ruta de niveles» (visto en la grabación del tutorial del 28/11).
+* **Causa:** `PlanScreen` elegía la interfaz con `useFuncionalidad('plan.ruta')`, que antes de terminar la primera lectura de `/funcionalidades/mias` da «todo prendido» o lo último guardado en el teléfono (apagado, si la clave se prendió después). Con lo viejo apagado se dibujaba el Plan de siempre y, al llegar el servidor, saltaba a la ruta.
+* **Lo que cambia y nada más:** mientras la primera lectura de los interruptores no termina, Plan dibuja un esqueleto de la ruta (`EsqueletoDeLaRuta`), nunca la interfaz anterior; el resto queda montado y escondido para que sus lecturas viajen en paralelo. Lo guardado que ya dice «ruta» se dibuja sin esperar. Con la lectura terminada se decide como siempre (también si falló: todo prendido).
+* **No cambian:** los pedidos al servidor, la ruta, el Plan de siempre con `plan.ruta` apagada, los cinco tabs.
+* **Pruebas:** Jest `src/screens/__tests__/planSinSaltoDeInterfaz.test.ts`. Solo JavaScript: no hace falta APK ni backend nuevo.

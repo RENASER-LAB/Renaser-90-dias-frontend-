@@ -46,3 +46,15 @@ export function useReleyendoFuncionalidades(): boolean {
   const releyendo = almacen ? almacen.releyendo : nuncaReleyendo;
   return useSyncExternalStore(almacen ? almacen.suscribir : sinSuscripcion, releyendo, releyendo);
 }
+
+const siempreTerminada = () => true;
+
+/**
+ * ¿Ya se terminó de leer los interruptores de esta cuenta? Hasta entonces `useFuncionalidad` da «todo prendido» (o lo último
+ * guardado): sirve para no dibujar nada que dependa de un interruptor que todavía no se sabe (#269). Sin proveedor, `true`.
+ */
+export function useLecturaDeFuncionalidadesTerminada(): boolean {
+  const almacen = useContext(ContextoDeFuncionalidades);
+  const terminada = almacen ? almacen.lecturaTerminada : siempreTerminada;
+  return useSyncExternalStore(almacen ? almacen.suscribir : sinSuscripcion, terminada, terminada);
+}

@@ -46,6 +46,9 @@ import { estaPorConfirmar, rocasPorConfirmar, type ObjetivoParaConfirmar } from 
 import { ESPACIO_PARA_LANZADOR } from '../features/renasia/components/RenasiaLauncher';
 import { useOcultarBarraAlDesplazar } from '../navigation/barraAlDesplazar/BarraInferior';
 import { useFuncionalidad } from '../features/plataforma/estado/useFuncionalidad';
+import { useEstadoDeFuncionalidades, useLecturaDeFuncionalidadesTerminada } from '../features/plataforma/estado/contexto';
+import { vistaDelPlanSegunLaRuta } from '../features/objetivos/utils/vistaDelPlanSegunLaRuta';
+import { EsqueletoDeLaRuta } from '../features/objetivos/components/EsqueletoDeLaRuta';
 import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
 import { accionQueAbreElToque } from '../features/widget/utils/accionQueAbreElToque';
 import { LineaDeLaMeta, SeparadorDelMes } from '../features/objetivos/components/RutaDelPlan';
@@ -132,7 +135,18 @@ export default function PlanScreen() {
   const { isTablet, horizontalPadding, contentMaxWidth } = useResponsive();
   /* Spec 058: Plan como ruta de niveles solo si `plan.ruta` está prendida Y disponible para esta persona (nace apagada). Si no, Plan es el de siempre (FR-002). */
   const planRuta = useFuncionalidad(CLAVES.planRuta);
-  const rutaActiva = planRuta.prendida && planRuta.disponible;
+  /* #269: mientras no se sabe si `plan.ruta` está prendida (la primera lectura de los interruptores no terminó) no se dibuja ninguna de las dos
+     interfaces: se ve el esqueleto de la ruta. Lo de abajo se queda montado pero escondido, para que sus lecturas ya viajen en paralelo. */
+  const lecturaDeInterruptoresTerminada = useLecturaDeFuncionalidadesTerminada();
+  const { origen: origenDeInterruptores } = useEstadoDeFuncionalidades();
+  const vistaDelPlan = vistaDelPlanSegunLaRuta({
+    prendida: planRuta.prendida,
+    disponible: planRuta.disponible,
+    lecturaTerminada: lecturaDeInterruptoresTerminada,
+    origen: origenDeInterruptores,
+  });
+  const rutaActiva = vistaDelPlan === 'ruta';
+  const cargandoLaVista = vistaDelPlan === 'cargando';
   /* El engranaje de la cabecera: sube el contador y `PlanDelEje` abre «Planifica tus objetivos». */
   const [pedidoDeAjustes, setPedidoDeAjustes] = useState(0);
 
@@ -441,6 +455,8 @@ export default function PlanScreen() {
       {rutaActiva ? (
         /* Como ruta: «Plan» con el engranaje, sin subtítulo (FR-003). */
         <ScreenHeader title="Plan" right="settings" onPressRight={() => setPedidoDeAjustes(n => n + 1)} etiquetaRight="Planifica tus objetivos" />
+      ) : cargandoLaVista ? (
+        <ScreenHeader title="Plan" />
       ) : (
         <>
           <ScreenHeader title="Plan" />
@@ -457,6 +473,8 @@ export default function PlanScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.pantalla}>
+          {cargandoLaVista ? <EsqueletoDeLaRuta /> : null}
+          <View style={cargandoLaVista ? styles.escondido : styles.contenidoDelPlan}>
           {/* El programa propio, arriba de todo y sin hueco cuando no hay nada que decir (el hook ya sabe si hay fila). Sin programa propio el
               estado vacío ya trae su botón «Empezar mañana»: la fila solo queda si hubo un fallo al comprobar y hay que reintentar. */}
           {programaPropio.visible && (!sinProgramaPropio || programaPropio.error !== null) ? <FilaDelProgramaPropio programa={programaPropio} /> : null}
@@ -539,7 +557,7 @@ export default function PlanScreen() {
             pedidoDeAjustes={pedidoDeAjustes}
             metaDelMes={mesDelEjeAbierto?.cifra ?? null}
             ruta={
-              rutaActiva
+              vistaDelPlan !== 'anterior'
                 ? {
                     numeroMes: numeroMesDeLaRuta,
                     planDelEje: planDelEjeAbierto,
@@ -551,6 +569,7 @@ export default function PlanScreen() {
           />
             </>
           )}
+          </View>
         </View>
       </ScrollView>
 
@@ -620,4 +639,7 @@ const styles = StyleSheet.create({
   },
   /** El eje elegido, su objetivo y lo de la semana: tarjetas una debajo de otra, con aire entre ellas. */
   pantalla: { gap: 14, paddingTop: 12, paddingBottom: 28 },
+  contenidoDelPlan: { gap: 14 },
+  /** #269: lo que se está leyendo pero todavía no se muestra (queda montado para que sus pedidos ya viajen). */
+  escondido: { display: 'none' },
 });
