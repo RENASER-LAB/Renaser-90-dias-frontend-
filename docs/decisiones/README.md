@@ -50,6 +50,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
 | 2026-11-28 | Plan | Cambio | Plan como ruta: cumplir sin salir de Plan, primer día de un solo nivel, candados que responden, sin separador del mes y con caminito (issues #270 y #271) | [plan.md](plan.md) |  |
+| 2026-11-28 | Plan | Cambio | Plan más simple: engranaje con texto «Planificar», «Agendar mis acciones» y «Cierra tu día» más cortos, «Tu 80/20» (autorización solo para estos cambios; issue #272) | [plan.md](plan.md) |  |
 | 2026-11-28 | Plan | Corrección | Plan no salta de una interfaz a otra mientras carga (issue #269) | [plan.md](plan.md) |  |
 | 2026-11-25 | Plan | Cambio | Plan como ruta de niveles detrás del interruptor `plan.ruta` (autorización solo para la spec 058, propuesta R1) | [plan.md](plan.md) |  |
 | 2026-11-27 | ninguno | Cambio | Documento `docs/tiendas/notas-y-declaraciones.md`: notas para el revisor de Apple y Google, etiquetas de privacidad, Data safety y lista de verificación antes de cada subida (spec 060, FR-006 a FR-009) | [transversal.md](transversal.md) |  |

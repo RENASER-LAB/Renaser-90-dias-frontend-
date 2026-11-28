@@ -112,7 +112,7 @@ export function VistaDeHoy({
             {COLORES.map(color => (
               <View key={color} style={estilos.filaDeLeyenda}>
                 <View style={[estilos.punto, { backgroundColor: colorDePareto(color, c) }]} />
-                <Text style={[t.body, { color: c.text, fontSize: 15 }]}>{`${NOMBRE_DEL_COLOR[color]} · ${pesos[color]} %`}</Text>
+                <Text style={[t.body, { color: c.text, fontSize: 15 }]}>{`${NOMBRE_DEL_COLOR[color]} · ${pesos[color]}\u00A0%`}</Text>
               </View>
             ))}
           </View>
@@ -204,7 +204,7 @@ export function VistaDeLaSemana({
   const { cumplidas, planificadas } = vista.cifras;
   const porcentaje = vista.cifras.porcentajeCumplidas ?? (planificadas > 0 ? Math.round((cumplidas / planificadas) * 100) : 0);
   /* Issue #115: «hasta hoy» y lo que viene (la semana suma el total) se siguen diciendo, con las mismas frases de siempre. */
-  const avance = lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje} %`;
+  const avance = lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje}\u00A0%`;
   const porVenir = lineaDeLasPorVenir(vista.cifras, vista.tipo);
   return (
     <View style={estilos.columna}>
@@ -363,7 +363,7 @@ export function VistaDelMes({
       ) : (
         <>
           <Text style={[t.cardTitle, { color: c.textStrong, fontSize: 18 }]}>
-            {lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje} %`}
+            {lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje}\u00A0%`}
           </Text>
           <View style={[estilos.barra, { backgroundColor: c.divider }]} accessible={false}>
             <View style={[estilos.relleno, { backgroundColor: c.gold, width: `${Math.max(0, Math.min(100, porcentaje))}%` }]} />

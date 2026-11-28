@@ -13,14 +13,14 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Entregar evidencia"
     timeout: 20000
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - takeScreenshot: W02a-hoja-de-negocio
 - pressKey: Back
 - openLink: "renaser://objetivos/${FECHA}?eje=RELACIONES"
 - extendedWaitUntil:
     visible: "Entregar evidencia"
     timeout: 20000
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - takeScreenshot: W02b-hoja-de-relaciones
 - pressKey: Back
 - openLink: "renaser://objetivos/${FECHA}"

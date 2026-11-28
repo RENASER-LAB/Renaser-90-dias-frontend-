@@ -1,5 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +18,6 @@ import {
   PLANES_DE_MANANA,
   PREGUNTA_DE_MANANA,
   PREGUNTA_DEL_MOTIVO,
-  SUBTITULO_DEL_MOTIVO,
   planEnFrase,
 } from '../data/textosDelCierre';
 import { iconoDelEje } from '../../objetivos/utils/iconoDelEje';
@@ -36,6 +35,8 @@ export const TEXTO_SIN_PENDIENTES = 'No te quedó nada pendiente. No hace falta 
 /** Todo lo que sigue pendiente es de una hora que todavía no llega: no se pregunta (decisión del dueño, 2026-10-30). */
 export const TEXTO_SOLO_POR_LLEGAR = 'Lo que falta por hacer todavía no llega a su hora. No hace falta responder nada.';
 export const TEXTO_DEL_CAMPO_DE_NOTA = 'Si quieres, cuéntalo con tus palabras';
+/** La nota es opcional y va plegada (28/11, «Cierra tu día» más simple): un toque la abre. */
+export const TEXTO_PARA_AGREGAR_NOTA = 'Agregar una nota';
 
 /** «14 de 18 hechos hoy»: lo que `/home` dice de los hábitos de hoy. */
 export function textoDeLosHabitos(hechos: number, total: number): string {
@@ -128,12 +129,10 @@ export function HojaDelCierre({
     fase === 'guardado' ? (
       <View style={{ gap: 8 }}>
         {puedeVerManana ? (
-          <Presionable onPress={onVerManana} accessibilityRole="button" accessibilityLabel="Ver mañana en Plan" style={estilos.enlace}>
-            <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.negrita, fontSize: 16 }]}>Ver mañana en Plan</Text>
-            <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
-          </Presionable>
+          <GoldButton label="Ver mañana en Plan" onPress={onVerManana} icon="chevron" textStyle={estilos.textoDelBoton} />
         ) : null}
-        <GoldButton label="Listo" onPress={onCerrar} textStyle={estilos.textoDelBoton} />
+        {/* «Listo» era un paso más sin nada que decidir (28/11): con «Ver mañana en Plan» el botón es ese; sin él, cerrar sigue siendo «Listo». */}
+        {!puedeVerManana ? <GoldButton label="Listo" onPress={onCerrar} textStyle={estilos.textoDelBoton} /> : null}
       </View>
     ) : fase === 'formulario' || fase === 'guardando' ? (
       <View style={{ gap: 6 }}>
@@ -250,11 +249,7 @@ function Formulario({
       {aPreguntar.length === 0 ? (
         <View style={{ gap: 6 }}>
           <MicroLabel>Tu nota del día</MicroLabel>
-          <CampoDeNota
-            valor={hoja.borrador.notaDelDia}
-            alCambiar={hoja.escribirNotaDelDia}
-            etiqueta="Nota del día"
-          />
+          <NotaPlegable valor={hoja.borrador.notaDelDia} alCambiar={hoja.escribirNotaDelDia} etiqueta="Nota del día" />
         </View>
       ) : null}
 
@@ -334,7 +329,6 @@ function TarjetaPendiente({
 
       <View style={estilos.encabezadoDeLaPregunta}>
         <Text style={[t.cardTitle, estilos.pregunta, { color: c.textStrong }]}>{PREGUNTA_DEL_MOTIVO}</Text>
-        <Text style={[t.body, { color: c.textSoft }]}>{SUBTITULO_DEL_MOTIVO}</Text>
       </View>
       <View style={estilos.chips} accessibilityRole="radiogroup" accessibilityLabel={`${PREGUNTA_DEL_MOTIVO} ${accion.titulo}`}>
         {MOTIVOS.map(m => (
@@ -349,28 +343,48 @@ function TarjetaPendiente({
         ))}
       </View>
 
-      <View style={estilos.encabezadoDeLaPregunta}>
-        <Text style={[t.cardTitle, estilos.pregunta, { color: c.textStrong }]}>{PREGUNTA_DE_MANANA}</Text>
-      </View>
-      <View style={estilos.chips} accessibilityRole="radiogroup" accessibilityLabel={`${PREGUNTA_DE_MANANA} ${accion.titulo}`}>
-        {PLANES_DE_MANANA.map(p => (
-          <ChipDelCierre
-            key={p.valor}
-            etiqueta={p.texto}
-            texto={p.corto}
-            icono={p.icono}
-            elegido={respuesta?.manana === p.valor}
-            onPress={() => hoja.elegirManana(accion.id, p.valor)}
-          />
-        ))}
-      </View>
+      {/* El servidor exige las dos respuestas (`motivo` y `manana` son @NotBlank), así que la segunda no es opcional: se pregunta
+          después de la primera, para que la persona vea una sola decisión por vez. */}
+      {respuesta?.motivo != null || respuesta?.manana != null ? (
+        <>
+          <View style={estilos.encabezadoDeLaPregunta}>
+            <Text style={[t.cardTitle, estilos.pregunta, { color: c.textStrong }]}>{PREGUNTA_DE_MANANA}</Text>
+          </View>
+          <View style={estilos.chips} accessibilityRole="radiogroup" accessibilityLabel={`${PREGUNTA_DE_MANANA} ${accion.titulo}`}>
+            {PLANES_DE_MANANA.map(p => (
+              <ChipDelCierre
+                key={p.valor}
+                etiqueta={p.texto}
+                texto={p.corto}
+                icono={p.icono}
+                elegido={respuesta?.manana === p.valor}
+                onPress={() => hoja.elegirManana(accion.id, p.valor)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
 
-      <CampoDeNota
-        valor={respuesta?.nota ?? ''}
-        alCambiar={nota => hoja.escribirNota(accion.id, nota)}
-        etiqueta={`Nota sobre ${accion.titulo}`}
-      />
+      <NotaPlegable valor={respuesta?.nota ?? ''} alCambiar={nota => hoja.escribirNota(accion.id, nota)} etiqueta={`Nota sobre ${accion.titulo}`} />
     </View>
+  );
+}
+
+/** Una nota opcional: plegada tras «Agregar una nota» y abierta de entrada si ya hay algo escrito. */
+function NotaPlegable({ valor, alCambiar, etiqueta }: { valor: string; alCambiar: (nota: string) => void; etiqueta: string }) {
+  const { c, t } = useTheme();
+  const [abierta, setAbierta] = useState(valor.trim() !== '');
+  if (abierta) return <CampoDeNota valor={valor} alCambiar={alCambiar} etiqueta={etiqueta} />;
+  return (
+    <Presionable
+      onPress={() => setAbierta(true)}
+      accessibilityRole="button"
+      accessibilityLabel={`${TEXTO_PARA_AGREGAR_NOTA}: ${etiqueta}`}
+      style={estilos.enlaceDeNota}
+    >
+      <Icon name="plus" size={TAMANO_ICONO.chico} color={c.goldInk} />
+      <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.negrita, fontSize: 15 }]}>{TEXTO_PARA_AGREGAR_NOTA}</Text>
+    </Presionable>
   );
 }
 
@@ -422,6 +436,7 @@ const estilos = StyleSheet.create({
   encabezadoDeLaPregunta: { marginTop: 14, gap: 2 },
   pregunta: { fontSize: 19, lineHeight: 26 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  enlaceDeNota: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, alignSelf: 'flex-start' },
   campo: {
     marginTop: 12,
     minHeight: 72,

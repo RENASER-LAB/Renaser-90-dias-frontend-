@@ -10,7 +10,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Planifica tus objetivos"
+    visible: "Planificar"
     timeout: 30000
 - takeScreenshot: pr03-la-ruta
 - tapOn: "Agendar,.*|Agendar"
@@ -42,6 +42,6 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Caminar.*hecho.*"
     timeout: 30000
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - assertNotVisible: "Marcar como hecha"
 - takeScreenshot: pr03-sigue-en-plan-con-el-nivel-cumplido

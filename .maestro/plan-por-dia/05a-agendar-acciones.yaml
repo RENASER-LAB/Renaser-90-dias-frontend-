@@ -1,5 +1,5 @@
 # PD05a — Agendar acciones con día y hora desde Plan («Agendar mis acciones»): tres para hoy en el primer eje de la hoja (Cuerpo: «Trotar» con una hora de la mañana —ya pasó—, «Vender» con una de la tarde y «Llamar» sin hora). La rueda de hora se mueve con un deslizamiento (cada uno corre ~3 horas desde las 06:00).
-# corrido: 2026-11-27 (con plan.ruta apagada, spec 058)
+# corrido: 2026-11-28 (071, en verde)
 # Ojo: en la build de desarrollo, escribir «rr» (dos erres seguidas) recarga el JS (atajo «RR» de React Native): los textos de los flujos no las llevan.
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
@@ -11,7 +11,7 @@ appId: com.renaser.app
     timeout: 30000
 - tapOn: "Agendar mis acciones"
 - extendedWaitUntil:
-    visible: "Elige hasta tres por eje. La hora es opcional."
+    visible: "Elige el día y las acciones."
     timeout: 15000
 - takeScreenshot: 05a-agendar-hoja-hoy
 - tapOn:
@@ -22,11 +22,13 @@ appId: com.renaser.app
 - tapOn:
     text: "Agregar"
     index: 0
+# 28/11: la hora y los pasos van como opciones compactas bajo la acción elegida; la hora se abre solo si se pide.
 - extendedWaitUntil:
-    visible: "Ponerle hora \\(opcional\\)"
+    visible: "Hora"
     timeout: 10000
+- assertVisible: "Pasos"
 - takeScreenshot: 05b-accion-elegida
-- tapOn: "Ponerle hora \\(opcional\\)"
+- tapOn: "Hora"
 - extendedWaitUntil:
     visible: "Elegir hora"
     timeout: 10000
@@ -40,7 +42,7 @@ appId: com.renaser.app
 - takeScreenshot: 05d-hora-de-la-manana
 - tapOn: "Listo"
 - extendedWaitUntil:
-    visible: "A las (0[7-9]|1[01]):00"
+    visible: "Hora · (0[7-9]|1[01]):00"
     timeout: 10000
 # Segunda acción, a una hora de la tarde (se desliza la rueda hasta pasar de las 13:00).
 - tapOn:
@@ -51,7 +53,7 @@ appId: com.renaser.app
 - tapOn:
     text: "Agregar"
     index: 0
-- tapOn: "Ponerle hora \\(opcional\\)"
+- tapOn: "Hora"
 - extendedWaitUntil:
     visible: "Elegir hora"
     timeout: 10000
@@ -67,7 +69,7 @@ appId: com.renaser.app
 - takeScreenshot: 05e-hora-de-la-tarde
 - tapOn: "Listo"
 - extendedWaitUntil:
-    visible: "A las (1[3-9]|2[0-3]):00"
+    visible: "Hora · (1[3-9]|2[0-3]):00"
     timeout: 10000
 # Tercera, sin hora.
 - tapOn:

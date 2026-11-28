@@ -81,7 +81,7 @@ describe('pasosDelObjetivo', () => {
     expect(avanceDelCamino(82, 76, 80.5)).toEqual({ recorrido: 1.5, total: 6, porcentaje: 25 });
     expect(avanceDelCamino(0, 100, 40)).toEqual({ recorrido: 40, total: 100, porcentaje: 40 });
     expect(avanceDelCamino(82, 76, 90)?.porcentaje).toBe(0);
-    expect(lineaDelAvance(82, 76, 'kg', '80,5')).toBe('Llevas 1,5 de 6 kg · 25 %');
+    expect(lineaDelAvance(82, 76, 'kg', '80,5')).toBe('Llevas 1,5 de 6 kg · 25\u00A0%');
     expect(lineaDelAvance(null, 76, 'kg', '80')).toBeNull();
   });
 });

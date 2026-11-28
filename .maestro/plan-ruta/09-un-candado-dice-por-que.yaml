@@ -8,7 +8,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Planifica tus objetivos"
+    visible: "Planificar"
     timeout: 30000
 - tapOn: "Leer.*"
 - extendedWaitUntil:
@@ -18,4 +18,4 @@ appId: com.renaser.app
 - tapOn: "OK"
 # Destino final: el aviso se fue y Plan sigue igual.
 - assertNotVisible: "Cumple primero la 1.ª acción de Cuerpo"
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"

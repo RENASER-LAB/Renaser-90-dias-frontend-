@@ -9,7 +9,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Planifica tus objetivos"
+    visible: "Planificar"
     timeout: 30000
 - tapOn: "Caminar.*"
 - extendedWaitUntil:
@@ -19,7 +19,7 @@ appId: com.renaser.app
 # El atrás del sistema cierra la hoja y deja a la persona en Plan (nunca cierra la app ni cambia de tab).
 - pressKey: back
 - extendedWaitUntil:
-    visible: "Planifica tus objetivos"
+    visible: "Planificar"
     timeout: 15000
 - assertNotVisible: "Entregar evidencia"
 - tapOn: "Caminar.*"
@@ -27,7 +27,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Caminar.*hecho.*"
     timeout: 30000
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - assertVisible: "1 de.*"
 - takeScreenshot: pr08-plan-con-el-nivel-cumplido
 # Hoy: la tarjeta de la acción que sigue («Leer», ya sin candado) abre la misma hoja y se queda en Hoy.

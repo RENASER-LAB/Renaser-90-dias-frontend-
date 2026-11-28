@@ -59,7 +59,7 @@ describe('los textos fijos de las dos preguntas', () => {
   });
 
   it('el subtítulo de «¿Qué pasó?»', () => {
-    expect(SUBTITULO_DEL_MOTIVO).toBe('Selecciona lo que más haya influido.');
+    expect(SUBTITULO_DEL_MOTIVO).toBe('Selecciona lo que más haya influido.'); // ya no se dibuja en la hoja (28/11), pero el texto sigue exportado
   });
 
   it('un valor que no se conoce no tiene texto', () => {

@@ -24,7 +24,7 @@ appId: com.renaser.app
 - takeScreenshot: W01c-hoja-de-la-accion
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
 # Destino final: la persona SIGUE en Plan (el engranaje solo existe ahí), no en Entrenar.
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - runFlow: ../comun/cerrar-aviso-dev.yaml
 - pressKey: Home
 - extendedWaitUntil:
@@ -38,7 +38,7 @@ appId: com.renaser.app
     timeout: 20000
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
 # Destino final: la persona SIGUE en Plan (el engranaje solo existe ahí), no en Entrenar.
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - runFlow: ../comun/cerrar-aviso-dev.yaml
 - pressKey: Home
 - extendedWaitUntil:
@@ -52,7 +52,7 @@ appId: com.renaser.app
     timeout: 20000
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
 # Destino final: la persona SIGUE en Plan (el engranaje solo existe ahí), no en Entrenar.
-- assertVisible: "Planifica tus objetivos"
+- assertVisible: "Planificar"
 - runFlow: ../comun/cerrar-aviso-dev.yaml
 - pressKey: Home
 - extendedWaitUntil:

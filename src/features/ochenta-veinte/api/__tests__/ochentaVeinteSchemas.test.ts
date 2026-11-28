@@ -56,7 +56,7 @@ function vista(extra: Record<string, unknown> = {}) {
 }
 
 describe('leerVistaDelPeriodo: una lectura completa', () => {
-  it('lee las cifras, las dos reglas del 20 % y el análisis en este orden', () => {
+  it('lee las cifras, las dos reglas del 20\u00A0% y el análisis en este orden', () => {
     const v = leerVistaDelPeriodo(vista(), 'test');
     expect(v.tipo).toBe('SEMANA');
     expect(v.numero).toBe(10);
