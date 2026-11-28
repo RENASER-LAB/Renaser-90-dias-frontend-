@@ -525,3 +525,22 @@ hábitos». Pidió implementarla («tú mismo procede con este cambio») y tener
 * **Lo que cambia y nada más:** mientras la primera lectura de los interruptores no termina, Plan dibuja un esqueleto de la ruta (`EsqueletoDeLaRuta`), nunca la interfaz anterior; el resto queda montado y escondido para que sus lecturas viajen en paralelo. Lo guardado que ya dice «ruta» se dibuja sin esperar. Con la lectura terminada se decide como siempre (también si falló: todo prendido).
 * **No cambian:** los pedidos al servidor, la ruta, el Plan de siempre con `plan.ruta` apagada, los cinco tabs.
 * **Pruebas:** Jest `src/screens/__tests__/planSinSaltoDeInterfaz.test.ts`. Solo JavaScript: no hace falta APK ni backend nuevo.
+
+## Cambio por pedido del dueño — 2026-11-28 — tab `Plan`: Plan más simple (engranaje con texto, «Agendar mis acciones» y «Cierra tu día» más cortos, «Tu 80/20»; issue #272)
+
+Pedido textual del dueño (28/11, tras ver el video del tutorial): el engranaje de Plan no dice qué hace; «Agendar mis acciones» hace cuatro cosas a la vez; «67 %» se parte en dos líneas; y «Cierra tu día» pregunta demasiado.
+**Autorización del dueño solo para estos cuatro cambios: no abre el tab.**
+
+* **C. El engranaje con texto.** La cabecera de Plan (con `plan.ruta`) lleva una pastilla de 48 px con el engranaje y el rótulo «Planificar» (`ScreenHeader` con `rotuloRight`; Yo y Entrenar siguen con su ícono solo).
+  Detrás sigue la hoja «Planifica tus objetivos» con todo lo de siempre (Editar mi semana, Agendar mis acciones, Planificar mi mes, Recordatorios de tus acciones). Las entradas que hacen lo mismo son «Organizar mi semana» (el botón dorado de abajo),
+  «Agendar mis acciones» y el «+» de la ruta: abren el mismo planificador de acciones (el botón dorado, además, abre el asistente de la semana si ese eje no tiene objetivo semanal, y «Escribir mis objetivos» si faltan los tres de 90 días).
+  La entrada única es «Planificar»; quitar el botón dorado y el «+» de la ruta toca `ContenidoDeLaRuta.tsx`, `rutaDelPlan.ts` y `PlanDelEje.tsx`, que están en trabajo de otra rama: va aparte.
+* **D. «Agendar mis acciones» más simple.** A la vista, solo «¿Qué día?» y las acciones de cada eje. La hora y los pasos son dos opciones compactas («Hora», «Pasos») bajo la acción elegida: «Hora» abre la rueda de siempre (y dice «Hora · 08:00» una vez puesta)
+  y «Pasos» abre los campos (hasta tres, como siempre). Se fue el párrafo de reglas (queda una línea: «Los días con candado ya no se agendan.» o, el domingo, «Hoy es domingo: agendas el lunes.»), el subtítulo es «Elige el día y las acciones.» y
+  el pie dice «Se agenda para el AAAA-MM-DD». Un eje cuyo objetivo semanal es solo el rótulo «Semana N» ya no lo repite: dice qué falta («Sin acciones este día: elige una o escribe la tuya.»), en `utils/lineaDelEjeAlAgendar.ts`.
+* **E. «Tu 80/20» (issue #272).** Cifra y unidad van unidas con espacio duro (`\u00A0`): «67 %» no se parte. Con «Todos tus ejes», el aviso del eje sin acciones empieza con «Sugerencia para Negocio: aún no tiene acciones este mes…»: se lee como sugerencia sobre un eje, no como un dato del filtro.
+* **F. «Cierra tu día» más simple (sin tocar el backend).** Por cada acción pendiente se ve primero «¿Qué pasó?» con sus chips; «¿Qué harás mañana?» aparece al elegir el motivo, y la nota queda plegada tras «Agregar una nota» (abierta si ya hay una guardada).
+  Se fue el subtítulo «Selecciona lo que más haya influido.» y el botón «Listo» tras «Día cerrado» cuando hay «Ver mañana en Plan» (ahora es el botón dorado). **El servidor exige `motivo` y `manana` en cada acción pendiente (`@NotBlank`)**: las dos siguen siendo obligatorias, no se preselecciona ninguna.
+  Los mismos campos viajan al servidor; la nota vacía se manda como siempre (ausente).
+* **No cambian:** el backend y sus contratos, los cinco tabs, los chips y sus códigos, las reglas de «Agendar» (tope de tres por eje, día reemplazado entero, lo que espera señal).
+* **Pruebas:** Jest `planMasSimple.test.ts`, `lineaDelEjeAlAgendar.test.ts` y las de «Agendar», «Cierra tu día» y «Tu 80/20» ajustadas; Maestro `plan-ruta/01, 02, 07`, `plan-por-dia/05a, 07a` y `cierre-en-plan/01` ajustados (sin correr). Solo JavaScript: no hace falta APK ni backend nuevo.
