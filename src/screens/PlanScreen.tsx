@@ -37,7 +37,7 @@ import { HojaDelObjetivo } from '../features/objetivos/components/HojaDelObjetiv
 import { HojaConfirmarObjetivos } from '../features/objetivos/components/HojaConfirmarObjetivos';
 import { TarjetaRevisaTusObjetivos } from '../features/objetivos/components/TarjetaRevisaTusObjetivos';
 import { useRocasMaestras } from '../features/objetivos/hooks/useRocasMaestras';
-import type { DefinicionRocaMaestra, EjeObjetivo, RocaMaestraApi } from '../features/objetivos/types/objetivos.types';
+import type { DefinicionRocaMaestra, EjeObjetivo, RocaDiariaApi, RocaMaestraApi } from '../features/objetivos/types/objetivos.types';
 import { EJES, ETIQUETA_CORTA_EJE, ETIQUETA_EJE } from '../features/objetivos/types/objetivos.types';
 import { conPrincipalPrimero, usePrioridadPrincipal } from '../features/objetivos/hooks/usePrioridadPrincipal';
 import { iconoDelEje } from '../features/objetivos/utils/iconoDelEje';
@@ -235,7 +235,7 @@ export default function PlanScreen() {
   const sinProgramaPropio = resumen?.inscrito === false || (programaPropio.vista?.tipo === 'elegir' && programaPropio.delPersonal);
   /* La memoria de las lecturas del cierre (hoy y días anteriores) se separa por cuenta Y formación: el cierre de una no es el de la otra (spec 022). */
   const { formacion: formacionDeLaSesion } = useFormacionDeLaSesion();
-  const { rocas: rocasDeHoy, fallo: falloLasAccionesDeHoy, leidoEn: accionesLeidasEn } = useAccionesDeHoy();
+  const { rocas: rocasDeHoy, fallo: falloLasAccionesDeHoy, leidoEn: accionesLeidasEn, recargar: recargarLasAccionesDeHoy } = useAccionesDeHoy();
   const ejeDeLaAccion = useMemo(() => ejeDeLasAcciones(rocasDeHoy), [rocasDeHoy]);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const accionesRef = useRef<View>(null);
@@ -353,8 +353,10 @@ export default function PlanScreen() {
       .setParams({ abrirObjetivosFecha: undefined, abrirObjetivosEje: undefined, abrirObjetivosCompletar: undefined });
   }, [route.params, navigation]);
   /* Spec 059 FR-015: con la lectura fresca se abre la hoja «Marcar como hecha» de la primera acción pendiente de hoy en ese eje, por el
-     mismo camino que tocarla en «Acciones que mueven la meta» (Training con `abrirAccionId`). Se consume una vez; sin pendiente, o con la
+     mismo camino que tocarla en «Acciones que mueven la meta» (la hoja de evidencia sobre Plan, #270). Se consume una vez; sin pendiente, o con la
      lectura caída, Plan queda en el eje. */
+  /* La acción cuya hoja de evidencia se abre sobre Plan (la atiende `PlanDelEje`); `n` distingue dos pedidos de la misma acción. */
+  const [accionACumplir, setAccionACumplir] = useState<{ accion: RocaDiariaApi; n: number } | null>(null);
   const [completarPedido, setCompletarPedido] = useState<{ eje: EjeObjetivo; fecha: string; desde: number } | null>(null);
   useEffect(() => {
     if (!completarPedido) return;
@@ -365,8 +367,9 @@ export default function PlanScreen() {
     if (accionesLeidasEn < completarPedido.desde) return;
     setCompletarPedido(null);
     const accion = accionQueAbreElToque(rocasDeHoy, completarPedido.eje, completarPedido.fecha);
-    if (accion) (navigation as unknown as { navigate: (n: string, p?: Record<string, unknown>) => void }).navigate('Training', { abrirAccionId: accion.id });
-  }, [completarPedido, accionesLeidasEn, falloLasAccionesDeHoy, rocasDeHoy, navigation]);
+    // 2026-11-28 (#270): la hoja de evidencia se abre ENCIMA de Plan (la pide `PlanDelEje`), ya no se navega a Entrenar.
+    if (accion) setAccionACumplir({ accion, n: Date.now() });
+  }, [completarPedido, accionesLeidasEn, falloLasAccionesDeHoy, rocasDeHoy]);
 
   // =========================================================================
   // GESTOS TÁCTILES DEL SISTEMA (BACKHANDLER)
@@ -547,6 +550,9 @@ export default function PlanScreen() {
             abrirOchentaVeinte={ochentaVeinteAlAbrir}
             alAbrirOchentaVeinte={() => setOchentaVeinteAlAbrir(null)}
             pedidoDeAjustes={pedidoDeAjustes}
+            accionACumplir={accionACumplir}
+            alAtenderLaAccion={() => setAccionACumplir(null)}
+            alCumplirUna={() => void recargarLasAccionesDeHoy()}
             metaDelMes={mesDelEjeAbierto?.cifra ?? null}
             ruta={
               vistaDelPlan !== 'anterior'

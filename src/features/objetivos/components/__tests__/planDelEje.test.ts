@@ -99,11 +99,11 @@ const diaria = (extra: Record<string, unknown> = {}) => ({
 
 const alDefinirObjetivos = jest.fn();
 let raiz: ReactTestRenderer | null = null;
-function montar() {
+function montar(extra: Record<string, unknown> = {}) {
   mockLlamadas = 0;
   act(() => {
     raiz = TestRenderer.create(
-      React.createElement(PlanDelEje, { maestras: [], numeroSemana: 3, diaPrograma: mockDiaDePrograma, ejeAbierto: 'CUERPO', objetivoSugeridoDe: () => '', onDefinirObjetivos: alDefinirObjetivos }),
+      React.createElement(PlanDelEje, { maestras: [], numeroSemana: 3, diaPrograma: mockDiaDePrograma, ejeAbierto: 'CUERPO', objetivoSugeridoDe: () => '', onDefinirObjetivos: alDefinirObjetivos, ...extra }),
     );
   });
 }
@@ -405,5 +405,41 @@ describe('la ruta: el «+» «Agendar» es la única entrada (2026-11-28)', () =
 
   it('la ruta ya no dibuja el botón «Organizar mi semana»', () => {
     expect(leer('ContenidoDeLaRuta.tsx')).not.toContain('Organizar mi semana');
+  });
+});
+
+describe('el toque del widget abre la hoja sobre Plan (spec 059 FR-015, #270)', () => {
+  // spec 059 FR-015
+  it('un pedido de afuera abre la hoja de esa acción UNA vez y avisa que lo atendió', () => {
+    mockDiaria = diaria();
+    const atendida = jest.fn();
+    const pedida = accion({ id: 'w1', titulo: 'Llamar a 3 clientes', eje: 'TRABAJO' });
+    montar({ accionACumplir: { accion: pedida, n: 1 }, alAtenderLaAccion: atendida });
+    expect(mockCumplir).toHaveBeenCalledTimes(1);
+    expect(mockCumplir.mock.calls[0][0]).toMatchObject({ id: 'w1' });
+    expect(atendida).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('sin pedido no abre nada; y al cumplirla quien lee aparte las acciones de hoy se entera', async () => {
+    mockDiaria = diaria();
+    const alCumplirUna = jest.fn();
+    montar({ alCumplirUna });
+    expect(mockCumplir).not.toHaveBeenCalled();
+    await act(async () => {
+      await mockAlCumplida!({ id: 'w1' }, 3);
+    });
+    expect(alCumplirUna).toHaveBeenCalledTimes(1);
+    expect((mockDiaria as { recargar: jest.Mock }).recargar).toHaveBeenCalledTimes(1);
+  });
+
+  // spec 059 FR-015: Plan ya no navega a Entrenar con el toque del widget
+  it('PlanScreen pasa la acción a PlanDelEje en vez de navegar a Entrenar', () => {
+    const fs = jest.requireActual('fs') as typeof import('fs');
+    const path = jest.requireActual('path') as typeof import('path');
+    const plan = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '..', 'screens', 'PlanScreen.tsx'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+    expect(plan).not.toContain("abrirAccionId");
+    expect(plan).toContain('setAccionACumplir({ accion, n: Date.now() })');
+    expect(plan).toContain('accionACumplir={accionACumplir}');
   });
 });

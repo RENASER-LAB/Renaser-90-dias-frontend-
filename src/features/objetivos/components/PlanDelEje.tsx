@@ -67,7 +67,15 @@ export function PlanDelEje({
   ruta,
   pedidoDeAjustes = 0,
   metaDelMes = null,
+  accionACumplir = null,
+  alAtenderLaAccion,
+  alCumplirUna,
 }: {
+  /** El toque del widget (spec 059 FR-015): una acción de hoy cuya hoja de evidencia se abre sobre Plan, una vez por pedido (`n`). */
+  accionACumplir?: { accion: RocaDiariaApi; n: number } | null;
+  alAtenderLaAccion?: () => void;
+  /** Se cumplió una acción desde la hoja: quien lee aparte las acciones de hoy (y el widget) las relee. */
+  alCumplirUna?: () => void;
   /** La cifra del objetivo de ESTE mes para el eje abierto (la del servidor): la vista Mes de «Tu 80/20» la compara con tu ritmo. */
   metaDelMes?: number | null;
   /** Con datos, Plan se dibuja como ruta de niveles (spec 058, `plan.ruta`); sin ellos, como siempre. */
@@ -202,7 +210,17 @@ export function PlanDelEje({
   }, [pedidoDeOrganizar]);
 
   /* #270: cumplir una acción de hoy sin salir de Plan. Con lo que el servidor ya confirmó se relee la lista: el nivel pasa a cumplido y la ruta avanza ahí mismo. */
-  const cumplirAqui = useCumplirUnaAccion({ alCumplida: () => diaria.recargar() });
+  const cumplirAqui = useCumplirUnaAccion({ alCumplida: async () => { alCumplirUna?.(); await diaria.recargar(); } });
+
+  /* Un pedido de afuera (el widget) se atiende una vez: abre la misma hoja que tocar el nivel. */
+  const cumplirRef = useRef(cumplirAqui.cumplir);
+  cumplirRef.current = cumplirAqui.cumplir;
+  useEffect(() => {
+    if (!accionACumplir) return;
+    cumplirRef.current(accionACumplir.accion);
+    alAtenderLaAccion?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accionACumplir]);
 
   const tocarUna = (accion: RocaDiariaApi, esDeHoy: boolean) => {
     if (esDeHoy) {

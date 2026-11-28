@@ -533,7 +533,7 @@ Autorización del dueño del 28/11, **solo para la spec 058 (no abre el tab)**. 
 * **A) Cumplir sin salir de Plan (#270).** Tocar un nivel de hoy abre la hoja de evidencia (foto, texto, audio o video: la misma `EvidenciaHabitoModal` y el mismo sellado, `sellarAccionDeTraining`, que usa
   Entrenar) ENCIMA de Plan; no se navega. Antes de abrir se comprueba el cerrojo de Pareto. Al entregar, Plan relee sus acciones: el nivel hace su pop (FR-014) y la ruta avanza ahí mismo. Hoy
   («Empezar ahora») usa la misma hoja y se queda en Hoy. Una pieza para los dos: `useCumplirUnaAccion`. El gesto atrás cierra la hoja (la `HojaDesdeAbajo`), nunca la app.
-  Queda igual, a propósito: el toque del widget (spec 059 FR-015) y la entrada por `abrirAccionId` de Entrenar.
+  El toque del widget (spec 059 FR-015) abre la misma hoja sobre Plan, en el eje del toque (autorizado el mismo 28/11); Entrenar sigue aceptando `abrirAccionId`.
 * **B) Primer día más simple.** Sin las metas de 90 días la ruta es UN solo nivel grande, «Escribe tus metas», que abre el editor. Se esconden la línea «Escribe tu meta de …», la franja
   «Primero escribe tus metas…», los dos candados y el cofre.
 * **C) Todo nivel tocable responde (#271).** Tocar un nivel con candado dice por qué en un aviso corto («Cumple primero la 1.ª acción de Cuerpo»; en «Arma tu semana», «Arma tu semana para ver tus
