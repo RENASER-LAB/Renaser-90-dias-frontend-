@@ -47,6 +47,7 @@ import { ESPACIO_PARA_LANZADOR } from '../features/renasia/components/RenasiaLau
 import { useOcultarBarraAlDesplazar } from '../navigation/barraAlDesplazar/BarraInferior';
 import { useFuncionalidad } from '../features/plataforma/estado/useFuncionalidad';
 import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
+import { accionQueAbreElToque } from '../features/widget/utils/accionQueAbreElToque';
 import { LineaDeLaMeta, SeparadorDelMes } from '../features/objetivos/components/RutaDelPlan';
 import { etiquetaDelSeparadorDelMes, objetivoCortoDelMes } from '../features/objetivos/utils/rutaDelPlan';
 
@@ -221,7 +222,7 @@ export default function PlanScreen() {
   const sinProgramaPropio = resumen?.inscrito === false || (programaPropio.vista?.tipo === 'elegir' && programaPropio.delPersonal);
   /* La memoria de las lecturas del cierre (hoy y días anteriores) se separa por cuenta Y formación: el cierre de una no es el de la otra (spec 022). */
   const { formacion: formacionDeLaSesion } = useFormacionDeLaSesion();
-  const { rocas: rocasDeHoy } = useAccionesDeHoy();
+  const { rocas: rocasDeHoy, fallo: falloLasAccionesDeHoy, leidoEn: accionesLeidasEn } = useAccionesDeHoy();
   const ejeDeLaAccion = useMemo(() => ejeDeLasAcciones(rocasDeHoy), [rocasDeHoy]);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const accionesRef = useRef<View>(null);
@@ -328,12 +329,31 @@ export default function PlanScreen() {
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void }).setParams({ abrirOchentaVeinte: undefined });
   }, [route.params, navigation]);
   useEffect(() => {
-    const params = route.params as { abrirObjetivosFecha?: string; abrirObjetivosEje?: EjeObjetivo | null } | undefined;
+    const params = route.params as { abrirObjetivosFecha?: string; abrirObjetivosEje?: EjeObjetivo | null; abrirObjetivosCompletar?: boolean } | undefined;
     if (!params?.abrirObjetivosFecha) return;
     if (params.abrirObjetivosEje) setEjeElegido(params.abrirObjetivosEje);
+    // Spec 059 FR-015: el toque de una fila del widget quiere COMPLETAR; se espera una lectura de las acciones de hoy posterior al toque.
+    if (params.abrirObjetivosCompletar && params.abrirObjetivosEje) {
+      setCompletarPedido({ eje: params.abrirObjetivosEje, fecha: params.abrirObjetivosFecha, desde: Date.now() });
+    }
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void })
-      .setParams({ abrirObjetivosFecha: undefined, abrirObjetivosEje: undefined });
+      .setParams({ abrirObjetivosFecha: undefined, abrirObjetivosEje: undefined, abrirObjetivosCompletar: undefined });
   }, [route.params, navigation]);
+  /* Spec 059 FR-015: con la lectura fresca se abre la hoja «Marcar como hecha» de la primera acción pendiente de hoy en ese eje, por el
+     mismo camino que tocarla en «Acciones que mueven la meta» (Training con `abrirAccionId`). Se consume una vez; sin pendiente, o con la
+     lectura caída, Plan queda en el eje. */
+  const [completarPedido, setCompletarPedido] = useState<{ eje: EjeObjetivo; fecha: string; desde: number } | null>(null);
+  useEffect(() => {
+    if (!completarPedido) return;
+    if (falloLasAccionesDeHoy) {
+      setCompletarPedido(null);
+      return;
+    }
+    if (accionesLeidasEn < completarPedido.desde) return;
+    setCompletarPedido(null);
+    const accion = accionQueAbreElToque(rocasDeHoy, completarPedido.eje, completarPedido.fecha);
+    if (accion) (navigation as unknown as { navigate: (n: string, p?: Record<string, unknown>) => void }).navigate('Training', { abrirAccionId: accion.id });
+  }, [completarPedido, accionesLeidasEn, falloLasAccionesDeHoy, rocasDeHoy, navigation]);
 
   // =========================================================================
   // GESTOS TÁCTILES DEL SISTEMA (BACKHANDLER)

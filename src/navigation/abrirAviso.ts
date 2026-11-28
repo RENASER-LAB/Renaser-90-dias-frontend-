@@ -93,7 +93,10 @@ export function pestanaDelDestino(
     case 'habito':
       return { pestana: PESTANA.habito, params: { abrirHabitoId: destino.habitoId, abrirDimension: destino.dimension } };
     case 'objetivo':
-      return { pestana: PESTANA.objetivo, params: { abrirObjetivosFecha: destino.fecha, abrirObjetivosEje: destino.eje } };
+      return {
+        pestana: PESTANA.objetivo,
+        params: { abrirObjetivosFecha: destino.fecha, abrirObjetivosEje: destino.eje, ...(destino.completar ? { abrirObjetivosCompletar: true } : {}) },
+      };
     case 'caja':
       return { pestana: PESTANA.caja, params: { abrirCaja: true } };
     case 'miRadar':

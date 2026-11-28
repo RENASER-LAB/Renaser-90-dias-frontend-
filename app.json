@@ -2,6 +2,7 @@
   "expo": {
     "name": "renaser",
     "slug": "renaser",
+    "scheme": "renaser",
     "version": "1.8.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,6 +14,14 @@
         "NSSpeechRecognitionUsageDescription": "Renaser convierte tu voz en texto para que puedas hablarle al acompañante en vez de escribir.",
         "NSMicrophoneUsageDescription": "Renaser usa el micrófono para que puedas dictarle tus mensajes al acompañante.",
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1", "1C8F.1"]
+          }
+        ]
       }
     },
     "android": {
@@ -44,6 +53,55 @@
     "plugins": [
       "expo-font",
       "expo-web-browser",
+      "./plugins/withPrivacidadDelWidget",
+      "./plugins/withDisenoInicialDelWidget",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.renaser.app.widgets",
+          "groupIdentifier": "group.com.renaser.app",
+          "enablePushNotifications": false,
+          "widgets": [
+            {
+              "name": "AccionesDeHoy",
+              "displayName": "NaSer: acciones de hoy",
+              "description": "Tus acciones de hoy y la que sigue. Tócala para completarla en NaSer.",
+              "ios": { "supportedFamilies": ["systemSmall", "systemMedium"] }
+            }
+          ]
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "AccionesDeHoy",
+              "label": "NaSer: acciones de hoy",
+              "description": "Tus acciones de hoy y la que sigue. Tócala para completarla en NaSer.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget/previa-mediano.png",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "AccionesDeHoyPequeno",
+              "label": "NaSer: la que sigue",
+              "description": "Cuántas acciones cumpliste hoy y cuál sigue.",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget/previa-pequeno.png",
+              "resizeMode": "none",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       [
         "expo-secure-store",
         {

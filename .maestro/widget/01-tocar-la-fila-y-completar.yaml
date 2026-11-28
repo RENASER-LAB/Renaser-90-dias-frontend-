@@ -1,0 +1,58 @@
+# W01 — Widget «Acciones de hoy» (4×2): tocar la fila de una acción abre directo la hoja «Marcar como hecha» de esa acción (FR-015); se completa con
+# su evidencia y el widget se actualiza («Te faltan 2», «Te falta 1» y, con la tercera, «Día cumplido» con el borde dorado).
+# Maestro ve el widget por sus etiquetas de accesibilidad («Negocio: Llamar a 3 clientes», «NaSer: Te faltan 2. 1 de 3…»), no por los textos dibujados.
+# Recorre las tres filas (Negocio, Cuerpo, Relaciones). El widget debe estar en la pantalla de inicio del emulador (4×2 arriba).
+# spec 059 FR-005 FR-012 FR-014
+# Precondición: `.maestro/widget/datos.sh tres-ejes` (hoy: «Caminar 30 minutos» Cuerpo, «Llamar a 3 clientes» Negocio, «Cena sin celular»
+# Relaciones, sin cumplir) y la app abierta una vez para que el widget lea las acciones (ya-adentro lo hace).
+# antes: .maestro/widget/datos.sh tres-ejes
+# corrido: 2026-11-28 (toque directo a la hoja, FR-015; el 27/11 el rediseño con Maestro toca las filas del widget en el launcher por sus etiquetas de accesibilidad; el toque por coordenadas, ver README.md)
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- pressKey: Home
+- extendedWaitUntil:
+    visible: ".*Tu día empieza.*0 de 3.*"
+    timeout: 20000
+- takeScreenshot: W01a-widget-0-de-3
+# Fila de Negocio → directo la hoja «Marcar como hecha» de esa acción (sin tocar la acción) → evidencia de texto.
+- tapOn: "Negocio: Llamar a 3 clientes.*"
+- extendedWaitUntil:
+    visible: "Marcar como hecha"
+    timeout: 20000
+- takeScreenshot: W01c-hoja-de-la-accion
+- tapOn: "Marcar como hecha"
+- runFlow: ../comun/entregar-evidencia-de-texto.yaml
+- runFlow: ../comun/cerrar-aviso-dev.yaml
+- pressKey: Home
+- extendedWaitUntil:
+    visible: ".*Te faltan 2.*1 de 3.*"
+    timeout: 20000
+- takeScreenshot: W01d-widget-1-de-3
+# Fila de Cuerpo.
+- tapOn: "Cuerpo: Caminar 30 minutos.*"
+- extendedWaitUntil:
+    visible: "Marcar como hecha"
+    timeout: 20000
+- tapOn: "Marcar como hecha"
+- runFlow: ../comun/entregar-evidencia-de-texto.yaml
+- runFlow: ../comun/cerrar-aviso-dev.yaml
+- pressKey: Home
+- extendedWaitUntil:
+    visible: ".*Te falta 1.*2 de 3.*"
+    timeout: 20000
+- takeScreenshot: W01e-widget-2-de-3
+# Fila de Relaciones: con la tercera sale «Día cumplido».
+- tapOn: "Relaciones: Cena sin celular.*"
+- extendedWaitUntil:
+    visible: "Marcar como hecha"
+    timeout: 20000
+- tapOn: "Marcar como hecha"
+- runFlow: ../comun/entregar-evidencia-de-texto.yaml
+- runFlow: ../comun/cerrar-aviso-dev.yaml
+- pressKey: Home
+- extendedWaitUntil:
+    visible: ".*Día cumplido.*3 de 3.*"
+    timeout: 20000
+- takeScreenshot: W01f-widget-dia-cumplido

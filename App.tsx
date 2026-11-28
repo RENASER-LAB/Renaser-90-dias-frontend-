@@ -19,6 +19,7 @@ import { CodigoRenaserOverlay } from './src/features/radar/components/CodigoRena
 import { RenombrarHabitoOverlay } from './src/features/habits/components/RenombrarHabitoOverlay';
 import { AbridorDeEventos } from './src/features/eventos/components/AbridorDeEventos';
 import { AbridorDeAvisos } from './src/features/alarmas/components/AbridorDeAvisos';
+import { AnfitrionDelWidget } from './src/features/widget/components/AnfitrionDelWidget';
 import { RearmadorDeAlarmas } from './src/features/alarmas/components/RearmadorDeAlarmas';
 import { CargadorDeCategoriasDeHabito } from './src/features/habits/categorias/components/CargadorDeCategoriasDeHabito';
 import { SincronizadorDeAcciones } from './src/features/objetivos/components/SincronizadorDeAcciones';
@@ -87,6 +88,8 @@ function Shell() {
           primer plano, solo si la persona pidio ese aviso. No pinta nada. Ver
           `features/objetivos/notificaciones/recordatoriosDeAcciones.ts`. */}
       <SincronizadorDeAcciones />
+      {/* Spec 059: el widget de la pantalla de inicio (Android) con las acciones de hoy, y sus toques. No pinta nada. */}
+      <AnfitrionDelWidget />
       {/* Pone al día las alarmas de pago (recordatorios de las cuotas pendientes del cronograma, spec 032) al abrir y al volver a primer plano.
           No pinta nada. Ver `features/pagos/notificaciones/alarmasDePagos.ts`. */}
       <SincronizadorDePagos />

@@ -2,6 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import * as objetivosApi from '../api/objetivosApi';
+import { publicarEnElWidget } from '../../widget/almacen/copiaDelWidget';
+import { copiaParaElWidget } from '../../widget/utils/contenidoDelWidget';
 import type { RocaDiariaApi } from '../types/objetivos.types';
 
 /**
@@ -14,6 +16,8 @@ import type { RocaDiariaApi } from '../types/objetivos.types';
 export function useAccionesDeHoy() {
   const [rocas, setRocas] = useState<RocaDiariaApi[] | null>(null);
   const [fallo, setFallo] = useState(false);
+  /** Cuándo llegó la última lectura buena (ms): quien necesita datos de DESPUÉS de cierto momento (el toque del widget) lo compara. */
+  const [leidoEn, setLeidoEn] = useState(0);
   const consulta = useRef(0);
 
   const recargar = useCallback(async () => {
@@ -22,6 +26,9 @@ export function useAccionesDeHoy() {
       const deHoy = await objetivosApi.obtenerRocasDeHoy();
       if (esta !== consulta.current) return;
       setRocas(deHoy);
+      setLeidoEn(Date.now());
+      // Spec 059: lo mismo que se ve en Plan queda en el widget de la pantalla de inicio.
+      void publicarEnElWidget(copiaParaElWidget(deHoy, new Date()));
       setFallo(false);
     } catch {
       if (esta === consulta.current) setFallo(true);
@@ -34,5 +41,5 @@ export function useAccionesDeHoy() {
     }, [recargar]),
   );
 
-  return { rocas, fallo, recargar };
+  return { rocas, fallo, leidoEn, recargar };
 }

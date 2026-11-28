@@ -995,3 +995,38 @@ Apple rechazó NaSer 1.8.0 porque la app declara audio en segundo plano (`UIBack
   EAS Update, los interruptores del servidor, el paso a paso de «Correr con GPS», «Mi ingreso» sin cobro, la Pastilla como reproductor del sistema y Salud de Apple / Health Connect
   (solo lectura de pasos y distancia); las etiquetas de privacidad y la Data safety; la declaración de red social y el cuestionario de edad; y la lista de verificación previa a la subida.
 * **No cambia** nada de la app: es un documento. No tiene prueba automática (spec 060 FR-006 a FR-009); se contrasta con el código y la política en cada subida.
+## Decisión del dueño — 2026-11-25 — Widget de la pantalla de inicio con las acciones de hoy (spec 059)
+
+Pedido: en el podio casi nadie suma puntos por objetivos; «sea como sea quiero que cumplan». Aprobó la opción E del plan de rediseño («Fuera de la app»): un widget con «NaSer · hoy · 1 de 3» y cada acción con su hora y su estado, que lleva directo a completarla.
+Lo que cambia y nada más:
+* **Android y iPhone, en el mismo cambio** (el dueño lo pidió así el 2026-11-25): dos widgets (mediano de 3 acciones y pequeño con el contador y la siguiente), con `react-native-android-widget` 0.26.0 (Android) y `expo-widgets` 57.0.28 (iPhone, App Group `group.com.renaser.app`) y los colores de la app (claro y oscuro). Muestra lo último que la app guardó (con su hora, «al 10:45»); no hace pedidos ni guarda el token.
+* **Tocar una acción** abre su hoja (`renaser://objetivos/{fecha}?eje=`, la misma ruta de los avisos de acciones, D-218); **tocar el resto** abre Plan. El widget **no completa**: completar exige evidencia.
+* **Se agrega el esquema `renaser`** en `app.json`.
+No cambian: los cinco tabs, las alarmas, el recordatorio diario ni el backend. Hace falta un build nativo nuevo (APK/AAB). Spec: `docs/borradores/spec-059-widget.md`.
+
+## Decisión del dueño — 2026-11-27 — Rediseño del widget de acciones de hoy (spec 059)
+
+Pedido: el widget «tiene mucho espacio libre… un fondo atractivo… el antes sin completar me parece feo». Después de ver una primera vista previa con fondos dibujados por código («no me gusta») pidió más datos «como el semáforo» y un fondo en imagen acorde a SER.
+Lo que cambia y nada más:
+* **Fondo en imagen** por tamaño y modo (`assets/widget/fondo-*.webp`, 4 imágenes, ~150 KB), con una capa de contraste para el texto. Reemplaza el degradado crema y «la ruta en chico» del 26/11.
+* **Más datos**, sin tocar el backend: «Hoy · Día 12» y el semáforo con forma y símbolo (✓ ! × ·, como en la 055), tomados de `GET /home`, que la app ya lee; el ancho muestra una fila por acción con su eje y el cuadrado la cuenta con una barra. El avance por eje no está en ese endpoint y no se muestra.
+* **Estados (propuesta 2, aprobada por el dueño):** «Tu día empieza», «Te falta N», «Día cumplido» con borde dorado; «Agenda tu día» con botón «Agendar en Plan»; «Entra a NaSer» con botón «Abrir NaSer». Cada fila abre la hoja de su eje; el resto, Plan del día.
+No cambian: los cinco tabs, el backend ni los toques y enlaces. Android verificado en el emulador; iPhone solo compila (`tsc`). Spec: `docs/borradores/spec-059-widget.md` (FR-012, FR-013).
+
+## Decisión del dueño — 2026-11-28 — Tocar la fila del widget lleva directo a completar (spec 059)
+
+Pedido: «que el toque lo lleve directo a completar». Antes, tocar una fila abría Plan en el eje y la persona tenía que tocar la acción para ver «Marcar como hecha».
+
+* **Autorización en Plan** (solo para esto, pedido del dueño para el widget): `PlanScreen` recibe `abrirObjetivosCompletar` y, con la lectura de las acciones de hoy posterior al toque, abre la hoja de la primera acción pendiente del eje con el mismo camino de tocarla (Training con `abrirAccionId`). Sin pendientes se queda en el eje. No cambia ninguno de los cinco tabs.
+* **Solo el widget**: el enlace se convierte en `/objetivos/{fecha}?eje=EJE&completar=1`; la alarma local de una acción no lleva `completar` y abre como siempre.
+* **Pruebas**: `src/features/widget/utils/__tests__/tocarLaFilaCompleta.test.ts` (`// spec 059 FR-015`); Maestro `.maestro/widget/01` y `02`. Spec: `docs/borradores/spec-059-widget.md`.
+
+## Cambio — 2026-11-28 — Diseño inicial del widget de Android (spec 059)
+
+* **Qué pasaba.** Tras reiniciar el emulador los dos widgets se veían como un recuadro gris lila con el ícono del fénix y sin datos: es el `android:initialLayout="@layout/rn_widget"` que escribe `react-native-android-widget`, un lienzo vacío. Se queda así hasta que la tarea de JavaScript pinta; en debug esa tarea no corre sin la app abierta (el dev client no sabe de Metro), y abrir la app lo repinta con el diseño nuevo (comprobado el 28/11 en el emulador).
+* **Qué cambia.** `plugins/withDisenoInicialDelWidget.js` pone un diseño inicial de la marca («Abre NaSer para ver tus acciones», crema y oro; negro y oro de noche). Llega a un teléfono con el próximo build nativo. Prueba: `src/__tests__/disenoInicialDelWidget.test.ts` (`// spec 059 FR-016`).
+
+## Corrección — 2026-11-28 — El widget no pisa su copia buena al arrancar la app (spec 059)
+
+* **Qué pasaba** (el dueño: «el widget carga y luego desaparece»). `AnfitrionDelWidget` leía `isAuthenticated`/`user` sin mirar `sesionCargando`: en cada arranque, mientras se rehidrataba la sesión, `user` era `null` y publicaba «Entra a NaSer», pisando la copia de las acciones de hoy; recién después volvía a pintar lo bueno. Con la rehidratación lenta, o si la app se cierra antes, el widget se quedaba en «Entra a NaSer».
+* **Qué cambia.** `queHacerConLaSesion` (`src/features/widget/utils/sesionDelWidget.ts`): mientras la sesión carga, no se publica nada. Prueba: `sesionDelWidget.test.ts` (`// spec 059 FR-017`).
