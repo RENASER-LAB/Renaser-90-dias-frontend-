@@ -6,7 +6,7 @@
 # Precondición: `.maestro/widget/datos.sh tres-ejes` (hoy: «Caminar 30 minutos» Cuerpo, «Llamar a 3 clientes» Negocio, «Cena sin celular»
 # Relaciones, sin cumplir) y la app abierta una vez para que el widget lea las acciones (ya-adentro lo hace).
 # antes: .maestro/widget/datos.sh tres-ejes
-# corrido: 2026-11-27 (rediseño; el toque directo a la hoja, FR-015, se vuelve a correr abajo) (Maestro toca las filas del widget en el launcher por sus etiquetas de accesibilidad; el toque por coordenadas, ver README.md)
+# corrido: 2026-11-28 (toque directo a la hoja, FR-015; el 27/11 el rediseño con Maestro toca las filas del widget en el launcher por sus etiquetas de accesibilidad; el toque por coordenadas, ver README.md)
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

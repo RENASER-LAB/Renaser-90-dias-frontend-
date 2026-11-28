@@ -5,7 +5,7 @@
 # Se corre con la fecha de hoy en Lima: `-e FECHA=$(.maestro/widget/datos.sh fecha)`.
 # antes: .maestro/widget/datos.sh tres-ejes
 # cuenta: aprendiz
-# corrido: 2026-11-27 (con openLink; el mismo enlace también con `adb shell am start -a android.intent.action.VIEW -d renaser://objetivos/2026-11-27?eje=TRABAJO`)
+# corrido: 2026-11-28 con plan.ruta prendida y apagada (FR-015; el 27/11 con openLink; el mismo enlace también con `adb shell am start -a android.intent.action.VIEW -d renaser://objetivos/2026-11-27?eje=TRABAJO`)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
