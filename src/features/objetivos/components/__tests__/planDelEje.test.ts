@@ -56,6 +56,15 @@ let mockLlamadas = 0;
 jest.mock('../../hooks/useRocasSemanales', () => ({
   useRocasSemanales: () => (mockLlamadas++ % 2 === 0 ? mockSemanal : mockQueEmpieza),
 }));
+// La hoja de evidencia tiene su propia prueba (`useCumplirUnaAccion`): acá solo importa QUÉ se le pide y qué hace Plan al terminar (#270).
+const mockCumplir = jest.fn();
+let mockAlCumplida: ((accion: { id: string }, puntos: number) => void | Promise<void>) | null = null;
+jest.mock('../../hooks/useCumplirUnaAccion', () => ({
+  useCumplirUnaAccion: (o: { alCumplida: (accion: { id: string }, puntos: number) => void | Promise<void> }) => {
+    mockAlCumplida = o.alCumplida;
+    return { cumplir: mockCumplir, hoja: null };
+  },
+}));
 let mockDiaria: Record<string, unknown>;
 jest.mock('../../hooks/useRocasDiarias', () => ({ useRocasDiarias: () => mockDiaria }));
 let mockDiaDePrograma = 20;
@@ -113,6 +122,7 @@ beforeEach(() => {
   mockModalesAbiertos.length = 0;
   mockRecordatorios.length = 0;
   mockNavigate.mockReset();
+  mockCumplir.mockReset();
   alDefinirObjetivos.mockReset();
   mockSemanal = semanal('planificada', 'Caminar 5 días');
   mockQueEmpieza = semanal('cargando');
@@ -158,13 +168,27 @@ describe('con todo: la semana, las acciones del eje, 80/20 y el botón', () => {
     expect(t).not.toContain('Aviso antes de cada acción con hora');
   });
 
-  it('tocar una de HOY lleva a Training con abrirAccionId; una que viene abre «Agendar»', () => {
+  // spec 058 FR-005 (#270, 2026-11-28)
+  it('tocar una de HOY abre la hoja de evidencia SOBRE Plan (no navega a Entrenar); una que viene abre «Agendar»', () => {
     pulsar(botonCon('Caminar 40 minutos'));
-    expect(mockNavigate).toHaveBeenCalledWith('Training', { abrirAccionId: 'h1' });
+    expect(mockCumplir).toHaveBeenCalledTimes(1);
+    expect(mockCumplir.mock.calls[0][0]).toMatchObject({ id: 'h1' });
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(mockModalesAbiertos).toEqual([]);
     pulsar(botonCon('Gimnasio'));
     expect(mockModalesAbiertos).toContain('agendar');
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockCumplir).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  // spec 058 FR-005 (#270): lo que cambia se ve
+  it('al entregar la evidencia, Plan relee las acciones: el nivel pasa a cumplido ahí mismo', async () => {
+    const recargar = (mockDiaria as { recargar: jest.Mock }).recargar;
+    expect(mockAlCumplida).not.toBeNull();
+    await act(async () => {
+      await mockAlCumplida!({ id: 'h1' }, 5);
+    });
+    expect(recargar).toHaveBeenCalledTimes(1);
   });
 
   it('«Tu 80/20» abre la hoja con la regla de Pareto y las acciones de hoy con su estado', () => {

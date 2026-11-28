@@ -66,9 +66,11 @@ describe('Plan: las acciones de hoy por eje (spec 016) se integraron al formato 
     expect(PLAN).toContain('<PlanDelEje');
   });
 
-  it('Plan solo muestra: tocar una acción de hoy lleva a Training con abrirAccionId (spec 016), y Training lo consume', () => {
+  it('Plan solo muestra: tocar una acción de hoy abre la hoja de evidencia sobre Plan, sin navegar (#270, 2026-11-28); Training sigue consumiendo abrirAccionId', () => {
     const eje = leer('features/objetivos/components/PlanDelEje.tsx');
-    expect(eje).toContain("'Training', { abrirAccionId: accion.id }");
+    expect(eje).toContain('cumplirAqui.cumplir(accion)');
+    expect(eje).not.toContain('abrirAccionId');
+    expect(eje).not.toMatch(/navigate\('Training'/);
     expect(eje).not.toMatch(/sellarRocaDiaria|completarRegistro|confirmarEvidencia/);
     const training = leer('screens/TrainingScreen.tsx');
     expect(training).toMatch(/abrirAccionId\?: string/);
