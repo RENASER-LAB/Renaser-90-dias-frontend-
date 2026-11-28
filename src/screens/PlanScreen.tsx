@@ -454,7 +454,7 @@ export default function PlanScreen() {
           de los 90 días. La maqueta traía una diana arriba a la derecha: no se dibuja, no tiene una acción clara. */}
       {rutaActiva ? (
         /* Como ruta: «Plan» con el engranaje, sin subtítulo (FR-003). */
-        <ScreenHeader title="Plan" right="settings" onPressRight={() => setPedidoDeAjustes(n => n + 1)} etiquetaRight="Planifica tus objetivos" />
+        <ScreenHeader title="Plan" right="settings" onPressRight={() => setPedidoDeAjustes(n => n + 1)} rotuloRight="Planificar" etiquetaRight="Planificar: tus objetivos, tus acciones y tus recordatorios" />
       ) : cargandoLaVista ? (
         <ScreenHeader title="Plan" />
       ) : (

@@ -114,10 +114,13 @@ export function ScreenHeader({
   right,
   onPressRight,
   etiquetaRight,
+  rotuloRight,
 }: {
   title: string;
   right?: IconName;
   onPressRight?: () => void;
+  /** Un texto junto al ícono (28/11, pedido del dueño: un engranaje sin texto no dice qué hace). Con él, el botón es una pastilla de 48. */
+  rotuloRight?: string;
   /** El nombre del botón para el lector de pantalla (un ícono solo no dice qué hace). */
   etiquetaRight?: string;
 }) {
@@ -133,13 +136,14 @@ export function ScreenHeader({
           <Pressable
             hitSlop={12}
             onPress={onPressRight}
-            style={styles.headerBtn}
+            style={rotuloRight ? [styles.headerBtnConRotulo, { borderColor: c.border }] : styles.headerBtn}
             accessibilityRole="button"
-            accessibilityLabel={etiquetaRight}
+            accessibilityLabel={etiquetaRight ?? rotuloRight}
           >
             {/* Los íconos de cabecera van a 24 (2026-10-05, tamaños de uso 16/20/24); los tres
                 puntos de Yo se quedan como estaban. */}
             <Icon name={right} size={right === 'dots' ? 19 : TAMANO_ICONO.grande} color={right === 'dots' ? c.textSoft : c.goldInk} />
+            {rotuloRight ? <Text style={[t.body, styles.rotuloDelBoton, { color: c.goldInk }]}>{rotuloRight}</Text> : null}
           </Pressable>
         </View>
       ) : null}
@@ -204,6 +208,8 @@ const styles = StyleSheet.create({
      El ícono sigue de 24 y en el mismo lugar: los márgenes de −3 hacen que la caja ocupe en la fila lo
      mismo que la de 38, así que la cabecera mide igual (46) con o sin botón y no se mueve nada de abajo. */
   headerBtn: { width: 44, height: 44, margin: -3, alignItems: 'center', justifyContent: 'center' },
+  headerBtnConRotulo: { minHeight: 48, margin: -3, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 24 },
+  rotuloDelBoton: { fontFamily: fuentes.seminegrita, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
   themeBtn: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1 },
 });

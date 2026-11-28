@@ -1,17 +1,20 @@
 # PR02 — El engranaje abre «Planifica tus objetivos»: «Tu semana», «Tu agenda, día por día», «Planificar mi mes» y «Recordatorios de tus acciones». «Agendar mis acciones» abre la hoja de siempre.
 # Precondición: `plan.ruta` prendida; semana armada (`plan-por-dia/04a`).
-# corrido: 2026-11-27
+# ESCRITO Y SIN CORRER tras el cambio del 28/11 (071); el último corrido en verde fue el 2026-11-27 con el texto anterior.
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Planifica tus objetivos"
+    visible: "Planificar"
     timeout: 30000
-- tapOn: "Planifica tus objetivos"
+# 28/11: el engranaje lleva su texto «Planificar» (un ícono solo no decía qué hacía).
+- tapOn: "Planificar"
 - extendedWaitUntil:
-    visible: "Tu agenda, día por día"
+    visible: "Planifica tus objetivos"
+    timeout: 15000
+- assertVisible: "Tu agenda, día por día"
     timeout: 15000
 - assertVisible: "Tu semana"
 - assertVisible: "Planificar mi mes"
@@ -23,7 +26,8 @@ appId: com.renaser.app
 - assertVisible: "Recordatorios de tus acciones"
 - takeScreenshot: pr02-hoja-del-engranaje
 - tapOn: "Agendar mis acciones"
+# Destino final: la hoja de agendar (su subtítulo nuevo), no solo que algo se abrió.
 - extendedWaitUntil:
-    visible: "Agendar mis acciones"
+    visible: "Elige el día y las acciones."
     timeout: 15000
 - takeScreenshot: pr02-agendar-desde-el-engranaje
