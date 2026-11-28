@@ -1,6 +1,6 @@
 # PR07 — Agendar acciones de hoy en dos ejes: «Caminar» (Cuerpo, sin hora) y «Vender» (Negocio, con hora de la noche) (spec 058 FR-001).
 # Precondición: `plan.ruta` prendida, objetivos de Cuerpo y Negocio puestos y la semana 1 armada (Plan de la semana) y SIN acciones de hoy.
-# ESCRITO Y SIN CORRER tras el cambio del 28/11 (071); el último corrido en verde fue el 2026-11-27 con el texto anterior.
+# corrido: 2026-11-28 (071, en verde)
 # Ojo: en la build de desarrollo, escribir «rr» (dos erres seguidas) recarga el JS: los textos no las llevan.
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app

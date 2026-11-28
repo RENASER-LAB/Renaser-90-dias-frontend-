@@ -1,6 +1,6 @@
 # PR02 — El engranaje abre «Planifica tus objetivos»: «Tu semana», «Tu agenda, día por día», «Planificar mi mes» y «Recordatorios de tus acciones». «Agendar mis acciones» abre la hoja de siempre.
 # Precondición: `plan.ruta` prendida; semana armada (`plan-por-dia/04a`).
-# ESCRITO Y SIN CORRER tras el cambio del 28/11 (071); el último corrido en verde fue el 2026-11-27 con el texto anterior.
+# corrido: 2026-11-28 (071, en verde)
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
@@ -15,7 +15,6 @@ appId: com.renaser.app
     visible: "Planifica tus objetivos"
     timeout: 15000
 - assertVisible: "Tu agenda, día por día"
-    timeout: 15000
 - assertVisible: "Tu semana"
 - assertVisible: "Planificar mi mes"
 # Según cuántos ejes falten por armar, la fila queda debajo del pliegue: se baja hasta ella.

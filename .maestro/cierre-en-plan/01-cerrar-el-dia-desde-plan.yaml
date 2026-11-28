@@ -1,7 +1,7 @@
 # CP01 — «Cierra tu día» en Plan (spec 033; antes estaba en Training, spec 017): la tarjeta está bajo «Acciones que mueven la
 # meta», la hoja pregunta solo por lo que ya llegó a su hora (y por lo que no tiene hora), guardar deja la tarjeta en verde y
 # «Ver mañana en Plan» lleva a las acciones que Plan muestra de mañana.
-# ESCRITO Y SIN CORRER: se corre cuando haya emulador libre, con el backend local (base clonada, nunca producción).
+# corrido: 2026-11-28 (071, en verde; datos: plan-ruta/datos.sh cierre-del-dia con «Llamar» sin cumplir, plan.ruta apagada)
 # Precondición: una cuenta con sus objetivos de 90 días ya confirmados (el Mapa de Renacimiento ya no existe: spec 026), el día SIN cerrar
 # y dos acciones de hoy sin cumplir: «Revisar las facturas» (con una hora que ya pasó; la que sea) y «Llamar a mi mentor» (sin hora), y NINGUNA
 # otra acción de hoy sin cumplir. Si la cuenta trae más (la base del E2E del 02/11 deja tres: 05:00, 10:00 y sin hora), «Guardar mi cierre»
