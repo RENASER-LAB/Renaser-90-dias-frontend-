@@ -192,22 +192,38 @@ export interface ProyeccionDelMes {
   faltaria: number;
 }
 
+/** Días medidos del programa que hacen falta antes de proyectar: con menos, un ritmo de uno o dos días no dice nada (issue #275). */
+export const DIAS_MINIMOS_PARA_PROYECTAR = 7;
+
 /**
  * Una línea recta, calculada en el cliente con lo que ya llega: ritmo = (actual − inicio) / días que van del programa;
- * proyectado = inicio + ritmo × el día en que termina el mes. Sin días transcurridos, o sin camino que medir, no hay proyección.
+ * proyectado = inicio + ritmo × el día en que termina el mes.
+ *
+ * Con menos de `DIAS_MINIMOS_PARA_PROYECTAR` días no hay proyección (`null`): el Día 1 con 82 → 80,5 extrapolaba «37 kg».
+ * Con 7 días o más la recta se acota: hacia la meta nunca pasa de la meta final del objetivo (`metaFinal`; si no llega,
+ * la del mes) y en contra nunca se aleja del inicio más que la distancia inicio–meta. Y no baja de 0 si el inicio y la
+ * meta no son negativos (kg, pasos y soles no lo son). Así nunca sale un valor imposible.
  */
 export function proyeccionDelMes(entrada: {
   inicio: number;
   actual: number;
   metaDelMes: number;
+  /** La meta de los 90 días del objetivo (`maestra.meta`); el tope hacia donde se avanza. */
+  metaFinal?: number | null;
   diaPrograma: number;
   diaEnQueTerminaElMes: number;
 }): ProyeccionDelMes | null {
   const { inicio, actual, metaDelMes, diaPrograma, diaEnQueTerminaElMes } = entrada;
-  if (diaPrograma < 1 || diaEnQueTerminaElMes < 1 || inicio === metaDelMes) return null;
-  const ritmo = (actual - inicio) / diaPrograma;
-  const proyectado = inicio + ritmo * diaEnQueTerminaElMes;
+  if (diaPrograma < DIAS_MINIMOS_PARA_PROYECTAR || diaEnQueTerminaElMes < 1 || inicio === metaDelMes) return null;
   const sube = metaDelMes > inicio;
+  const tope = entrada.metaFinal != null && Number.isFinite(entrada.metaFinal) && (entrada.metaFinal > inicio) === sube ? entrada.metaFinal : metaDelMes;
+  const distancia = Math.abs(tope - inicio);
+  const ritmo = (actual - inicio) / diaPrograma;
+  let proyectado = inicio + ritmo * diaEnQueTerminaElMes;
+  const techo = sube ? tope : inicio + distancia;
+  const piso = sube ? inicio - distancia : tope;
+  proyectado = Math.min(Math.max(proyectado, Math.min(piso, techo)), Math.max(piso, techo));
+  if (inicio >= 0 && tope >= 0) proyectado = Math.max(0, proyectado);
   const llega = sube ? proyectado >= metaDelMes : proyectado <= metaDelMes;
   return { proyectado, llega, faltaria: llega ? 0 : Math.abs(metaDelMes - proyectado) };
 }

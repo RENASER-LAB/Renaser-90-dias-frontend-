@@ -544,3 +544,10 @@ Pedido textual del dueño (28/11, tras ver el video del tutorial): el engranaje 
   Los mismos campos viajan al servidor; la nota vacía se manda como siempre (ausente).
 * **No cambian:** el backend y sus contratos, los cinco tabs, los chips y sus códigos, las reglas de «Agendar» (tope de tres por eje, día reemplazado entero, lo que espera señal).
 * **Pruebas:** Jest `planMasSimple.test.ts`, `lineaDelEjeAlAgendar.test.ts` y las de «Agendar», «Cierra tu día» y «Tu 80/20» ajustadas; Maestro `plan-ruta/01, 02, 07`, `plan-por-dia/05a, 07a` y `cierre-en-plan/01` ajustados (sin correr). Solo JavaScript: no hace falta APK ni backend nuevo.
+
+## Corrección — 2026-11-28 — tab `Plan`: la proyección del mes no inventa cifras con pocos días (issue #275)
+
+En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A este ritmo llegarías a 37 kg»: extrapolaba una recta con un solo día de datos. Sin tocar el backend ni los tabs:
+
+* **Menos de 7 días del programa: no hay proyección** (`DIAS_MINIMOS_PARA_PROYECTAR` en `recomendacionesDelFenix.ts`). La vista muestra «Hoy» y «Meta del mes», el gráfico sin la línea punteada y la frase «Con unos días más de avance te diremos si llegas a tu meta del mes.»
+* **Con 7 días o más, la recta se acota.** Hacia la meta, el tope es la meta de los 90 días del objetivo (`maestra.meta`; si no llega, la del mes). En contra, no se aleja del inicio más que la distancia inicio–meta. Nunca baja de 0 si inicio y meta no son negativos. Se eligió ese tope porque ya viaja con el objetivo (sin dato nuevo del servidor) y porque pasar de la meta final no tiene sentido en ninguna de las unidades del programa.

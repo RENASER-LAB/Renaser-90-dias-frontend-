@@ -7,6 +7,7 @@ import {
   mapaDeCalor,
   pesosDeHoy,
   porOrdenDeImpacto,
+  DIAS_MINIMOS_PARA_PROYECTAR,
   proyeccionDelMes,
   recomendacionDeHoy,
   recomendacionDeLaPlanificacion,
@@ -133,6 +134,47 @@ describe('recomendaciones del fénix · Mes y planificación', () => {
     expect(sube?.faltaria).toBe(0);
     expect(proyeccionDelMes({ inicio: 5, actual: 5, metaDelMes: 5, diaPrograma: 10, diaEnQueTerminaElMes: 30 })).toBeNull();
     expect(proyeccionDelMes({ inicio: 5, actual: 6, metaDelMes: 9, diaPrograma: 0, diaEnQueTerminaElMes: 30 })).toBeNull();
+  });
+
+  // spec 072 FR-001 (issue #275)
+  it('con menos de 7 días medidos no hay proyección: el caso del Día 1 no inventa «37 kg»', () => {
+    expect(proyeccionDelMes({ inicio: 82, actual: 80.5, metaDelMes: 79, metaFinal: 74, diaPrograma: 1, diaEnQueTerminaElMes: 30 })).toBeNull();
+    expect(proyeccionDelMes({ inicio: 82, actual: 80.5, metaDelMes: 79, metaFinal: 74, diaPrograma: 6, diaEnQueTerminaElMes: 30 })).toBeNull();
+    expect(DIAS_MINIMOS_PARA_PROYECTAR).toBe(7);
+  });
+
+  // spec 072 FR-002 (issue #275)
+  it('el Día 7 con ritmo normal proyecta la recta sin tocarla', () => {
+    const r = proyeccionDelMes({ inicio: 82, actual: 81.5, metaDelMes: 79, metaFinal: 74, diaPrograma: 7, diaEnQueTerminaElMes: 30 });
+    expect(r?.proyectado).toBeCloseTo(82 - (0.5 / 7) * 30, 5);
+    expect(r?.llega).toBe(false);
+  });
+
+  // spec 072 FR-002 (issue #275): fallaría si se volviera a la recta sin tope
+  it('el Día 10 con ritmo exagerado queda acotado a la meta final (baja)', () => {
+    const r = proyeccionDelMes({ inicio: 82, actual: 76, metaDelMes: 79, metaFinal: 74, diaPrograma: 10, diaEnQueTerminaElMes: 30 });
+    expect(r?.proyectado).toBe(74);
+    expect(r?.llega).toBe(true);
+    expect(r?.faltaria).toBe(0);
+  });
+
+  // spec 072 FR-002 (issue #275)
+  it('una meta que sube queda acotada a la meta final y nunca por debajo de cero', () => {
+    const sube = proyeccionDelMes({ inicio: 1000, actual: 9000, metaDelMes: 4000, metaFinal: 10000, diaPrograma: 10, diaEnQueTerminaElMes: 30 });
+    expect(sube?.proyectado).toBe(10000);
+    const retrocede = proyeccionDelMes({ inicio: 82, actual: 90, metaDelMes: 79, metaFinal: 74, diaPrograma: 10, diaEnQueTerminaElMes: 30 });
+    expect(retrocede?.proyectado).toBe(90);
+    expect(retrocede?.llega).toBe(false);
+    const alReves = proyeccionDelMes({ inicio: 5, actual: 1, metaDelMes: 9, metaFinal: 20, diaPrograma: 10, diaEnQueTerminaElMes: 30 });
+    expect(alReves?.proyectado).toBe(0);
+    const baja = proyeccionDelMes({ inicio: 10, actual: 1, metaDelMes: 8, metaFinal: 4, diaPrograma: 10, diaEnQueTerminaElMes: 30 });
+    expect(baja?.proyectado).toBe(4);
+  });
+
+  // spec 072 FR-002 (issue #275)
+  it('sin meta final usa la del mes como tope', () => {
+    const r = proyeccionDelMes({ inicio: 82, actual: 76, metaDelMes: 79, metaFinal: null, diaPrograma: 10, diaEnQueTerminaElMes: 30 });
+    expect(r?.proyectado).toBe(79);
   });
 
   // spec 058 FR-016
