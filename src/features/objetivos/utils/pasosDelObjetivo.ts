@@ -123,5 +123,5 @@ export function lineaDelAvance(base: number | null, meta: number, unidad: string
   if (base === null || a === null) return null;
   const camino = avanceDelCamino(base, meta, a);
   if (!camino) return null;
-  return `Llevas ${numeroEscrito(camino.recorrido)} de ${numeroEscrito(camino.total)} ${unidad} · ${camino.porcentaje} %`;
+  return `Llevas ${numeroEscrito(camino.recorrido)} de ${numeroEscrito(camino.total)} ${unidad} · ${camino.porcentaje}\u00A0%`;
 }

@@ -102,7 +102,7 @@ describe('recomendaciones del fénix · Semana', () => {
   it('recomienda primero el eje en blanco', () => {
     const v = vista({ porEje: [{ eje: 'CUERPO', planificadas: 4, cumplidas: 3, impactoCumplido: 1, porcentajeDelImpacto: 50 }, { eje: 'TRABAJO', planificadas: 2, cumplidas: 2, impactoCumplido: 1, porcentajeDelImpacto: 50 }] });
     const r = recomendacionDeLaSemana(v);
-    expect(r.texto).toBe('Relaciones no tiene acciones esta semana. Agenda una verde para ese eje.');
+    expect(r.texto).toBe('Sugerencia para Relaciones: aún no tiene acciones esta semana. Agenda una verde en ese eje.');
     expect(r.ofreceAgendar).toBe(true);
   });
 

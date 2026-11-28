@@ -125,9 +125,9 @@ describe('el periodo con su análisis listo', () => {
     const t = textos(await periodo(cargarCon(LISTO)));
     expect(t).toContain('Semana 10');
     expect(t).toContain('Del 26 de octubre al 1 de noviembre');
-    expect(t).toContain('9 de 12 acciones cumplidas · 75 %');
-    expect(t).toContain('Acciones verdes: 3 de 5 cumplidas · el 55 % del impacto que cumpliste vino de ellas');
-    expect(t).toContain('El 20 % que más movió: 2 acciones · el 38 % del impacto cumplido');
+    expect(t).toContain('9 de 12 acciones cumplidas · 75\u00A0%');
+    expect(t).toContain('Acciones verdes: 3 de 5 cumplidas · el 55\u00A0% del impacto que cumpliste vino de ellas');
+    expect(t).toContain('El 20\u00A0% que más movió: 2 acciones · el 38\u00A0% del impacto cumplido');
     const orden = ['Lo que más movió', 'Lo que se te fue', 'Cómo estuviste', 'Para la próxima semana'].map(p => t.lastIndexOf(p));
     expect([...orden].sort((a, b) => a - b)).toEqual(orden);
     expect(t).toContain('Entrenar movió tu semana.');

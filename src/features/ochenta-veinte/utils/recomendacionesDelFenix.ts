@@ -168,7 +168,7 @@ export function recomendacionDeLaSemana(vista: VistaDelPeriodo, periodo: 'semana
   if (cifras.planificadas === 0) return { texto: `${periodo === 'mes' ? 'Este mes' : 'Esta semana'} no tiene acciones. Agenda una verde para empezar.`, ofreceAgendar: true };
   const conAcciones = new Set(cifras.porEje.filter(e => e.planificadas > 0).map(e => String(e.eje)));
   const enBlanco = EJES_DE_LA_SEMANA.find(e => !conAcciones.has(e));
-  if (enBlanco) return { texto: `${NOMBRE_DEL_EJE(enBlanco)} no tiene acciones ${este}. Agenda una verde para ese eje.`, ofreceAgendar: true };
+  if (enBlanco) return { texto: `Sugerencia para ${NOMBRE_DEL_EJE(enBlanco)}: aún no tiene acciones ${este}. Agenda una verde en ese eje.`, ofreceAgendar: true };
   const verde = verdeQueMasSeRepite(vista);
   if (verde) return { texto: `Tu verde «${verde.titulo}» se quedó el ${nombreDelDia(verde.fecha)}. Reagéndala para ${este}.`, ofreceAgendar: true };
   const atras = [...cifras.porEje]
