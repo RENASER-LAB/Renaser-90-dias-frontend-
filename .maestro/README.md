@@ -11,6 +11,7 @@ local (nunca contra producción).
 - `regresion/`: un flujo por caso, ordenados por número. Cada uno dice arriba qué prueba y su precondición.
 - `guia-de-ser/` (issue #50): la guía de arranque de SER no se monta sobre el panel de SER y «Ahora no» responde. Pide una
   cuenta de aprendiz con el Día 1 elegido y sin el Pacto firmado; ver su `README.md`.
+- `ser-no-tapa/` (issue #224): el fénix de SER y la burbuja de la guía no tapan el final de Plan, Yo, Mi grupo ni la ficha; ver su `README.md`.
 - `moderar-muro/` (2026-10-31): ADMIN y ALCHEMIST ocultan, devuelven y eliminan publicaciones del Muro (el «…» de cada tarjeta y
   Administración → Más opciones → «Publicaciones ocultas»); un aprendiz no tiene el «…». **Escritos y sin correr.** Piden una
   publicación con el texto «Moderar-1» arriba del Muro y la cola de ocultas vacía (lo dice arriba de cada archivo); se corren de

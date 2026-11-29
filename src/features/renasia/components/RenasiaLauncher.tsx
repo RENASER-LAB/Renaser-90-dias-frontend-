@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { HojaDeConsentimientoDeIa } from './ConsentimientoDeIa';
 import { StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Presionable } from '../../../components/Presionable';
@@ -12,7 +12,7 @@ import { FenixDeSerQueSalta } from '../../fenix/components/FenixDeSerQueSalta';
 import { useMantenerSemaforoVigente } from '../../semaforo/estado/useSemaforoVigente';
 import { RenasiaPanel } from '../screens/RenasiaPanel';
 import { useHayChatEnPantalla } from '../state/chatEnPantalla';
-import { useBarraInferior } from '../../../navigation/barraAlDesplazar/BarraInferior';
+import { useFlotanteQueSeEsconde } from '../../../navigation/barraAlDesplazar/useFlotanteQueSeEsconde';
 import { ALTO_TAB_BAR, DIAMETRO, MARGEN_DERECHO, SEPARACION } from './lugarDelLanzador';
 import { useFuncionalidad } from '../../plataforma/estado/useFuncionalidad';
 import { CLAVES } from '../../plataforma/utils/clavesDeLaApp';
@@ -49,16 +49,10 @@ export function RenasiaLauncher() {
   /* Spec 002: con el chat de SER apagado el botón sigue (la funcionalidad no desaparece) y el panel abre con el aviso
      de mantenimiento; el lector de pantalla lo dice antes de tocar. */
   const chatDeSer = useFuncionalidad(CLAVES.iaChat);
-  /* «Ocultar la barra al desplazar» (2026-10-02): cuando la barra de pestañas baja, el botón baja
-     lo mismo y queda a la misma distancia del borde de abajo, en vez de quedar colgado sobre un
-     hueco. Sigue a la vista: el acompañante se puede abrir aunque se esté leyendo una lista. */
-  const barra = useBarraInferior();
-  const escondida = barra?.escondida;
-  const altoQueGana = barra?.altoQueGana;
-  const acompanaALaBarra = useAnimatedStyle(() => {
-    if (!escondida || !altoQueGana) return {};
-    return { transform: [{ translateY: escondida.value * altoQueGana.value }] };
-  });
+  /* «Ocultar la barra al desplazar» (2026-10-02, issue #224): al bajar por una lista la barra se esconde y el botón se
+     esconde con ella (sale por su borde derecho), así no queda sobre el texto que se lee ni sobre la fila de abajo.
+     Vuelve con la barra al subir. Con un lector de pantalla la barra queda fija, y él también. */
+  const { estilo: conLaBarra, escondido } = useFlotanteQueSeEsconde('derecha');
 
   // El javadoc de esta clase ya decia "en el login y durante el onboarding no tiene sentido",
   // pero solo estaba implementada la mitad del login: durante la ficha inicial la sesion YA esta
@@ -86,7 +80,7 @@ export function RenasiaLauncher() {
       */}
       {/* Spec 002, fase 2: si SER todavía no le toca a esta cuenta, el botón no se dibuja (no es mantenimiento). */}
       {!hayChatEnPantalla && chatDeSer.disponible && (
-        <Animated.View style={[styles.posicion, { bottom: insets.bottom + ALTO_TAB_BAR + SEPARACION }, acompanaALaBarra]}>
+        <Animated.View style={[styles.posicion, { bottom: insets.bottom + ALTO_TAB_BAR + SEPARACION }, conLaBarra]} pointerEvents={escondido ? 'none' : 'auto'}>
           {/* El fénix es la cara de SER (2026-10-06, pedido del dueño): acá es FOTO FIJA en el ánimo del semáforo
               propio (`FenixDeSerQuieto`), sin Rive. Todo lo vivo del fénix está en el centro de Hoy.
               2026-10-07: la foto da un saltito al cumplirse un hábito (`FenixDeSerQueSalta`, un transform).

@@ -254,12 +254,21 @@ export function posicionarLosNiveles(niveles: readonly NivelDeLaRuta[]): { items
     const alto = nivel.grande ? ALTO_GRANDE : ALTO_CHICO;
     const ancho = nivel.grande ? ANCHO_GRANDE : ANCHO_CHICO;
     if (nivel.grande) y += AIRE_DEL_SIGUIENTE;
-    const xPorCiento = 50 + DESPLAZAMIENTOS_DEL_ZIGZAG[i % DESPLAZAMIENTOS_DEL_ZIGZAG.length];
+    /* El cofre (el último nivel) cae a pie de pantalla, donde flota el botón de SER: se queda al centro y su texto a la izquierda,
+       lejos de la esquina de abajo a la derecha (issue #224). Un nivel del zigzag a la derecha lo metía bajo el botón. */
+    const xPorCiento = nivel.tipo === 'cofre' ? 50 : 50 + DESPLAZAMIENTOS_DEL_ZIGZAG[i % DESPLAZAMIENTOS_DEL_ZIGZAG.length];
     const item: NivelPosicionado = { nivel, xPorCiento, y, ancho, alto, etiquetaALaIzquierda: xPorCiento >= 50 };
     y += alto + SEPARACION;
     return item;
   });
   return { items, alto: y };
+}
+
+/** Lo que mide la etiqueta de un nivel (px): el hueco hasta el borde de su lado, entre 90 y 190. `ancho` es el de la ruta. */
+export function anchoDeLaEtiqueta(item: NivelPosicionado, ancho: number): number {
+  const centro = (item.xPorCiento / 100) * ancho;
+  const espacio = item.etiquetaALaIzquierda ? centro - item.ancho / 2 - 8 : ancho - centro - item.ancho / 2 - 8;
+  return Math.max(90, Math.min(190, espacio));
 }
 
 /* ------------------------------------------------------------------------------------------------

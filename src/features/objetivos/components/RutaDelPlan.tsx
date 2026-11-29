@@ -31,6 +31,7 @@ import {
 } from '../utils/efectosDeLaRuta';
 import { primeraClausula } from '../utils/cifraDelObjetivo';
 import {
+  anchoDeLaEtiqueta,
   posicionarLosNiveles,
   textoDeLaCuenta,
   tramosDelCamino,
@@ -254,8 +255,7 @@ function PiezaDeLaRuta({
   const { nivel, y, alto, ancho: lado, xPorCiento, etiquetaALaIzquierda } = item;
   const col = coloresDelNivel(nivel, c);
   const centro = (xPorCiento / 100) * ancho;
-  const espacio = etiquetaALaIzquierda ? centro - lado / 2 - 8 : ancho - centro - lado / 2 - 8;
-  const anchoEtiqueta = Math.max(90, Math.min(190, espacio));
+  const anchoEtiqueta = anchoDeLaEtiqueta(item, ancho);
   const hayTexto = nivel.titulo !== '';
 
   const escala = useSharedValue(1);

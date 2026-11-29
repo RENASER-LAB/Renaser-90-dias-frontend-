@@ -228,3 +228,20 @@ los quita. Fallaban tres cosas, todas en `renasia/utils/propuestas` (ahora con l
 * **No cambian** las tarjetas, los textos del asistente, el backend ni el stream. **Hace falta un APK nuevo** (solo JavaScript: la app no se actualiza por aire).
 * **Pruebas:** `respaldosDelBackend.test.ts` (con los textos reales de `B4-SER-respuestas.txt`: ritual, kilómetros, última comida, dos seguidos, en medio, tildes, Hoy y
   Training, y el historial repetido), `respaldosEnElChat.test.ts` (el hook: llegada con dos respaldos seguidos y relectura del historial) y `propuestas.test.ts`.
+
+## Decisión del dueño — 2026-11-28 — El botón de SER (el fénix) y la burbuja de la guía no tapan el contenido (issue #224)
+
+Pedido del dueño: «el botón flotante de SER (el fénix) tapa contenido», visto en Yo («Mi grupo»), en Mi grupo, en la ficha del aprendiz y también en Plan
+(«Tu revisión abre el cofre» y las filas de abajo). Por qué estaba donde estaba: el botón se montó una sola vez por encima del navegador (2026-09), para
+abrirse desde cualquier pantalla sin tocar los cinco tabs; desde el 2026-10-02 bajaba con la barra de pestañas, pero seguía a la vista sobre el texto, y cada
+lista le reservaba solo el hueco del final (`ESPACIO_PARA_LANZADOR`, 88). La burbuja «SER» de la guía (a la izquierda, solo con la guía pospuesta) quedaba
+fija sin acompañar a la barra: es la que describe el issue. Lo que cambia y nada más:
+* **Los dos botones se esconden con la barra.** Al bajar por una lista el botón sale por su borde (el fénix por la derecha, la burbuja por la izquierda), se
+  desvanece y no recibe toques; vuelve con la barra al subir o al llegar arriba. Misma cifra y mismos 200 ms que la barra (`useFlotanteQueSeEsconde`,
+  `logicaDelFlotante`). Con un lector de pantalla la barra queda fija y ellos también; con «Reducir movimiento» solo se desvanecen, sin deslizarse.
+* **Al final de cada lista** se mantiene el hueco de `ESPACIO_PARA_LANZADOR`: lo último sube por encima del botón, que está de vuelta.
+* **En la ruta de Plan el cofre (el último nivel) queda al centro** con su texto a la izquierda, fuera de la franja del botón (`ANCHO_PARA_LANZADOR`); según
+  cuántos niveles hubiera, el zigzag lo ponía a la derecha o con el texto corriendo hasta ese borde (`anchoDeLaEtiqueta` lleva la medida del texto).
+* **No cambian** qué abre el botón, quién lo ve, su tamaño (52, toque de 48 o más), su etiqueta, ni Comunidad por dentro (ahí ya se esconde con un chat abierto).
+* **Pruebas:** `flotanteAlDesplazar.test.ts` y `cofreFueraDelBotonDeSer.test.ts` (360×800 dp, todos los lugares del zigzag); flujo `.maestro/ser-no-tapa/01` (escrito, sin correr).
+  Solo JavaScript: se ve con un APK nuevo o `eas update` cuando el dueño lo pida.
