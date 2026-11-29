@@ -441,5 +441,7 @@ describe('el toque del widget abre la hoja sobre Plan (spec 059 FR-015, #270)', 
     expect(plan).not.toContain("abrirAccionId");
     expect(plan).toContain('setAccionACumplir({ accion, n: Date.now() })');
     expect(plan).toContain('accionACumplir={accionACumplir}');
+    // #280: el toque pide su propia lectura; con Plan ya enfocado, el foco no la trae y la hoja del segundo toque no se abría.
+    expect(plan).toMatch(/setCompletarPedido\(\{ eje: [^\n]*desde: Date\.now\(\) \}\);\s*void recargarLasAccionesDeHoy\(\);/);
   });
 });

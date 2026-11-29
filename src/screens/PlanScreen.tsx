@@ -348,10 +348,12 @@ export default function PlanScreen() {
     // Spec 059 FR-015: el toque de una fila del widget quiere COMPLETAR; se espera una lectura de las acciones de hoy posterior al toque.
     if (params.abrirObjetivosCompletar && params.abrirObjetivosEje) {
       setCompletarPedido({ eje: params.abrirObjetivosEje, fecha: params.abrirObjetivosFecha, desde: Date.now() });
+      // Con Plan ya enfocado el foco no vuelve a llegar y nadie relee: sin este pedido, el segundo toque del widget esperaba para siempre (#280).
+      void recargarLasAccionesDeHoy();
     }
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void })
       .setParams({ abrirObjetivosFecha: undefined, abrirObjetivosEje: undefined, abrirObjetivosCompletar: undefined });
-  }, [route.params, navigation]);
+  }, [route.params, navigation, recargarLasAccionesDeHoy]);
   /* Spec 059 FR-015: con la lectura fresca se abre la hoja «Marcar como hecha» de la primera acción pendiente de hoy en ese eje, por el
      mismo camino que tocarla en «Acciones que mueven la meta» (la hoja de evidencia sobre Plan, #270). Se consume una vez; sin pendiente, o con la
      lectura caída, Plan queda en el eje. */
