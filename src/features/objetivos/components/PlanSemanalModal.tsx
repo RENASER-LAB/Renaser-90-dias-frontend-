@@ -1,5 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Alert } from '../../../components/Alerta';
@@ -13,6 +13,7 @@ import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbaj
 import { Presionable } from '../../../components/Presionable';
 import { tacto } from '../../../utils/tacto';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
+import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 
 /**
  * Armar el plan de la semana: **un eje por pantalla**.
@@ -45,6 +46,17 @@ import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
 
 const AUTOEVALUACION_MINIMA = 1;
 const AUTOEVALUACION_MAXIMA = 10;
+/** La escala va en dos filas parejas (5 + 5): con diez círculos sueltos en 360 px quedaban dos filas cojas. */
+const POR_FILA_EN_LA_ESCALA = 5;
+/** Un segundo segundo toque sobre «Guardar» (antes de que `guardando` llegue) no manda la semana dos veces. */
+const MS_ENTRE_GUARDADOS = 1500;
+
+/** Qué entradas opcionales están abiertas en un eje. Plegadas por defecto: lo opcional se abre solo si se pide. */
+interface OpcionalesAbiertos {
+  impedimento: boolean;
+  capacidad: boolean;
+}
+const TODO_PLEGADO: OpcionalesAbiertos = { impedimento: false, capacidad: false };
 
 /** Lo que se está escribiendo para un eje, antes de convertirse en `ItemPlanSemanal`. */
 interface BorradorDeEje {
@@ -105,6 +117,12 @@ export function PlanSemanalModal({
   const { c, t } = useTheme();
   const plazo = usePlazoDelObjetivo();
   const [paso, setPaso] = useState(0);
+  const [abiertos, setAbiertos] = useState<Record<EjeObjetivo, OpcionalesAbiertos>>(() => ({
+    CUERPO: TODO_PLEGADO,
+    TRABAJO: TODO_PLEGADO,
+    RELACIONES: TODO_PLEGADO,
+  }));
+  const ultimoGuardado = useRef(0);
   const [borradores, setBorradores] = useState<Record<EjeObjetivo, BorradorDeEje>>(() => ({
     CUERPO: { ...BORRADOR_VACIO },
     TRABAJO: { ...BORRADOR_VACIO },
@@ -121,6 +139,8 @@ export function PlanSemanalModal({
   useEffect(() => {
     if (!visible) return;
     setPaso(0);
+    setAbiertos({ CUERPO: TODO_PLEGADO, TRABAJO: TODO_PLEGADO, RELACIONES: TODO_PLEGADO });
+    ultimoGuardado.current = 0;
     setBorradores({
       CUERPO: { ...BORRADOR_VACIO, titulo: objetivoSugeridoDe('CUERPO') },
       TRABAJO: { ...BORRADOR_VACIO, titulo: objetivoSugeridoDe('TRABAJO') },
@@ -155,7 +175,7 @@ export function PlanSemanalModal({
    */
   const rotuloDelPaso =
     ejeActual === ejesOrdenados[0]
-      ? `${ETIQUETA_EJE[ejeActual]} · el único obligatorio`
+      ? `${ETIQUETA_EJE[ejeActual]} · con este eje alcanza`
       : `${ETIQUETA_EJE[ejeActual]} · opcional`;
   const esResumen = paso >= ejesOrdenados.length;
 
@@ -186,6 +206,10 @@ export function PlanSemanalModal({
 
   /** Solo viajan los ejes completos. El backend acepta de 1 a 3 desde el 2026-09-22. */
   const guardar = () => {
+    // Dos toques en el mismo instante (antes de que `guardando` apague el botón) mandarían la semana dos veces.
+    const ahora = Date.now();
+    if (ahora - ultimoGuardado.current < MS_ENTRE_GUARDADOS) return;
+    ultimoGuardado.current = ahora;
     onGuardar(
       ejesOrdenados
         .filter(eje => completo(borradores[eje]))
@@ -235,17 +259,19 @@ export function PlanSemanalModal({
     cambiar('autoevaluacionInicio', borrador.autoevaluacionInicio === valor ? null : valor);
   };
 
+  const alternar = (que: keyof OpcionalesAbiertos) => {
+    tacto.seleccion();
+    setAbiertos(previos => ({ ...previos, [ejeActual]: { ...previos[ejeActual], [que]: !previos[ejeActual][que] } }));
+  };
+
   const campo = (
     etiqueta: string,
     valor: string,
     alCambiar: (texto: string) => void,
-    opciones: { ayuda?: string; largo?: boolean; obligatorio?: boolean } = {}
+    opciones: { ayuda?: string; largo?: boolean; testID?: string } = {}
   ) => (
     <View style={{ gap: 6 }} key={etiqueta}>
-      <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>
-        {etiqueta}
-        {opciones.obligatorio ? '' : '  ·  opcional'}
-      </Text>
+      <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>{etiqueta}</Text>
       {!!opciones.ayuda && (
         <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>{opciones.ayuda}</Text>
       )}
@@ -255,6 +281,8 @@ export function PlanSemanalModal({
         multiline={opciones.largo}
         placeholder=""
         placeholderTextColor={c.chevron}
+        accessibilityLabel={etiqueta}
+        testID={opciones.testID}
         style={[
           estilos.entrada,
           {
@@ -267,6 +295,34 @@ export function PlanSemanalModal({
         ]}
       />
     </View>
+  );
+
+  /**
+   * Una entrada plegable de 48 px, al estilo de los chips «Hora» y «Pasos» de «Agendar mis acciones»: ícono, rótulo, y lo ya escrito
+   * (si lo hay) a la vista aunque esté plegada. Sin animación: se abre pocas veces y el contenido aparece donde estaba el toque.
+   */
+  const entrada = (rotulo: string, icono: 'alertTriangle' | 'gauge', abierta: boolean, resumen: string, alTocar: () => void) => (
+    <Presionable
+      key={rotulo}
+      onPress={alTocar}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: abierta }}
+      accessibilityLabel={resumen && !abierta ? `${rotulo}: ${resumen}` : rotulo}
+      style={[estilos.entradaPlegable, { borderColor: resumen ? c.gold : c.border, backgroundColor: c.cardBgAlt }]}
+    >
+      <Icon name={icono} size={TAMANO_ICONO.chico} color={resumen ? c.goldInk : c.textSoft} />
+      <View style={{ flex: 1, flexShrink: 1 }}>
+        <Text style={[t.body, estilos.textoDeEntrada, { color: resumen ? c.goldInk : c.textSoft }]}>{rotulo}</Text>
+        {!abierta && !!resumen && (
+          <Text numberOfLines={1} style={[t.small, { color: c.textSoft, fontSize: 13.5 }]}>
+            {resumen}
+          </Text>
+        )}
+      </View>
+      <View style={{ transform: [{ rotate: abierta ? '90deg' : '0deg' }] }}>
+        <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.textSoft} />
+      </View>
+    </Presionable>
   );
 
   /*
@@ -366,61 +422,76 @@ export function PlanSemanalModal({
         ) : (
           <>
             {objetivoDelEje ? (
-              <View style={[estilos.recordatorio, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}>
-                <Text style={[t.small, { color: c.textSoft, fontSize: 13 }]}>{`Tu objetivo de ${plazo}`}</Text>
-                <Text style={[t.body, { color: c.textStrong, fontSize: 15, marginTop: 4, lineHeight: 21 }]}>
-                  {objetivoDelEje}
+              <View style={[estilos.recordatorio, { borderColor: c.border }]}>
+                <Text numberOfLines={2} style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>
+                  {`Tu objetivo de ${plazo}: `}
+                  <Text style={{ color: c.textStrong, fontFamily: fuentes.media }}>{objetivoDelEje}</Text>
                 </Text>
               </View>
             ) : null}
 
             {campo('Tu objetivo de esta semana', borrador.titulo, texto => cambiar('titulo', texto), {
-              ayuda: 'Viene calculado de tu objetivo del mes. Cámbialo si quieres otra cosa.',
-              obligatorio: true,
+              // La ayuda solo sale si el campo de verdad abre lleno con lo que calculó el servidor; si no, una pista corta.
+              ayuda: objetivoSugeridoDe(ejeActual)
+                ? 'Viene calculado de tu objetivo del mes. Cámbialo si quieres otra cosa.'
+                : 'Escribe una meta que puedas cumplir esta semana.',
+              testID: 'campo-objetivo-semana',
             })}
 
-            {campo('Qué podría impedirlo', borrador.obstaculo, texto => cambiar('obstaculo', texto), {
-              ayuda: 'El obstáculo más probable. Nombrarlo ahora te ahorra la sorpresa el jueves.',
-              largo: true,
-            })}
-
-            {campo('Qué haces si pasa', borrador.contingencia, texto => cambiar('contingencia', texto), {
-              ayuda: 'Tu plan B, decidido en frío.',
-              largo: true,
-            })}
-
-            <View style={{ gap: 8 }}>
-              <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>
-                ¿Qué tan capaz te ves de cumplirla?  ·  opcional
-              </Text>
-              <View style={estilos.escala} accessibilityRole="radiogroup">
-                {Array.from({ length: AUTOEVALUACION_MAXIMA }, (_, i) => i + AUTOEVALUACION_MINIMA).map(valor => {
-                  const elegido = borrador.autoevaluacionInicio === valor;
-                  return (
-                    <Presionable
-                      key={valor}
-                      onPress={() => elegirEnLaEscala(valor)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: elegido }}
-                      accessibilityLabel={`${valor}`}
-                      style={[
-                        estilos.puntoEscala,
-                        { borderColor: elegido ? c.gold : c.border, backgroundColor: elegido ? c.gold : c.cardBgAlt },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          t.body,
-                          { color: elegido ? c.onGold : c.textSoft, fontFamily: fuentes.negrita, fontSize: 15 },
-                        ]}
-                      >
-                        {valor}
-                      </Text>
-                    </Presionable>
-                  );
-                })}
+            {entrada(
+              'Qué podría impedirlo',
+              'alertTriangle',
+              abiertos[ejeActual].impedimento,
+              borrador.obstaculo.trim(),
+              () => alternar('impedimento')
+            )}
+            {abiertos[ejeActual].impedimento && (
+              <View style={{ gap: 18 }}>
+                {campo('El obstáculo más probable', borrador.obstaculo, texto => cambiar('obstaculo', texto), { largo: true })}
+                {campo('Qué haces si pasa', borrador.contingencia, texto => cambiar('contingencia', texto), { largo: true })}
               </View>
-            </View>
+            )}
+
+            {entrada(
+              '¿Qué tan capaz te ves de cumplirla?',
+              'gauge',
+              abiertos[ejeActual].capacidad,
+              borrador.autoevaluacionInicio !== null ? `Te ves en ${borrador.autoevaluacionInicio} de ${AUTOEVALUACION_MAXIMA}` : '',
+              () => alternar('capacidad')
+            )}
+            {abiertos[ejeActual].capacidad && (
+              <View style={estilos.escala} accessibilityRole="radiogroup">
+                {[0, 1].map(fila => (
+                  <View key={fila} testID="escala-fila" style={estilos.filaDeEscala}>
+                    {Array.from({ length: POR_FILA_EN_LA_ESCALA }, (_, i) => fila * POR_FILA_EN_LA_ESCALA + i + AUTOEVALUACION_MINIMA).map(valor => {
+                      const elegido = borrador.autoevaluacionInicio === valor;
+                      return (
+                        <Presionable
+                          key={valor}
+                          onPress={() => elegirEnLaEscala(valor)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: elegido }}
+                          accessibilityLabel={`${valor}`}
+                          style={[
+                            estilos.puntoEscala,
+                            { borderColor: elegido ? c.gold : c.border, backgroundColor: elegido ? c.gold : c.cardBgAlt },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              t.body,
+                              { color: elegido ? c.onGold : c.textSoft, fontFamily: fuentes.negrita, fontSize: 15 },
+                            ]}
+                          >
+                            {valor}
+                          </Text>
+                        </Presionable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
+            )}
           </>
         )}
       </ScrollView>
@@ -437,11 +508,16 @@ const estilos = StyleSheet.create({
   puntos: { flexDirection: 'row', gap: 6 },
   punto: { flex: 1, height: 4, borderRadius: 2 },
   entrada: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, minHeight: 52 },
-  recordatorio: { borderWidth: 1, borderRadius: 12, padding: 14 },
+  // Una línea compacta, sin caja: el protagonista es el campo.
+  recordatorio: { borderLeftWidth: 2, paddingLeft: 12 },
+  entradaPlegable: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
+  textoDeEntrada: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
   bloqueResumen: { borderWidth: 1, borderRadius: 12, padding: 14 },
   enlaceCompletar: { marginTop: 8, minHeight: 48, justifyContent: 'center' },
-  escala: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  puntoEscala: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  escala: { gap: 8 },
+  filaDeEscala: { flexDirection: 'row', gap: 8 },
+  // flex: 1 reparte el ancho parejo (5 por fila); en 360 px cada uno pasa de 52, y 48 de alto es el piso de toque.
+  puntoEscala: { flex: 1, minWidth: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   pie: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   // 48 de alto: el piso de área táctil del proyecto, y con 50-60 años no es un detalle.
   botonAtras: { minWidth: 88, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
