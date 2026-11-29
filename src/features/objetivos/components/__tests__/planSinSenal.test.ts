@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterAll, afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
@@ -75,6 +75,15 @@ const textosConColor = (): { texto: string; color: unknown; rol: unknown }[] =>
       rol: x.props.accessibilityRole,
     }));
 const todo = () => textosConColor().map(x => x.texto).join(' | ');
+
+/* Un miércoles fijo (#290): los domingos Plan arma la semana que empieza y los textos son otros. Solo se finge la fecha, no los temporizadores. */
+beforeEach(() => {
+  jest.useFakeTimers({
+    now: new Date(2026, 10, 25, 12),
+    doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'hrtime'],
+  });
+});
+afterAll(() => { jest.useRealTimers(); });
 
 beforeEach(() => {
   mockSemanal = semanal('sin_planificar', null);
