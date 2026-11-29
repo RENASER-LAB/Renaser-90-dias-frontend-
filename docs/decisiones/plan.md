@@ -573,3 +573,16 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 
 * **Menos de 7 días del programa: no hay proyección** (`DIAS_MINIMOS_PARA_PROYECTAR` en `recomendacionesDelFenix.ts`). La vista muestra «Hoy» y «Meta del mes», el gráfico sin la línea punteada y la frase «Con unos días más de avance te diremos si llegas a tu meta del mes.»
 * **Con 7 días o más, la recta se acota.** Hacia la meta, el tope es la meta de los 90 días del objetivo (`maestra.meta`; si no llega, la del mes). En contra, no se aleja del inicio más que la distancia inicio–meta. Nunca baja de 0 si inicio y meta no son negativos. Se eligió ese tope porque ya viaja con el objetivo (sin dato nuevo del servidor) y porque pasar de la meta final no tiene sentido en ninguna de las unidades del programa.
+## Decisión del dueño — 2026-11-28 — tab `Plan`, el formulario «Plan de la semana» más simple (issue #282)
+
+* **Qué pasó.** El dueño abrió «Plan de la semana 1» y lo llamó «formulario feo»: cuatro cajas vacías, una ayuda de una o dos líneas en cada una, diez círculos en dos filas
+  desparejas y «Viene calculado de tu objetivo del mes» aunque el campo estuviera en blanco. Autorizó corregirlo ese día (solo este formulario; los cinco tabs no cambian).
+* **A la vista:** una línea con «Tu objetivo de <plazo>: …» (el plazo sale de `usePlazoDelObjetivo`, nunca escrito a mano), el campo «Tu objetivo de esta semana» y el botón.
+  «Viene calculado…» sale solo si el servidor mandó un objetivo sugerido para ese eje; si el campo abre vacío hay una pista corta («Escribe una meta que puedas cumplir esta semana»).
+* **Plegado, en dos entradas de 48 px que se abren al tocarlas:** «Qué podría impedirlo» (con «Qué haces si pasa», que van juntos) y «¿Qué tan capaz te ves de cumplirla?». Plegadas
+  por defecto; si ya hay algo escrito, la entrada lo muestra (el obstáculo, o «Te ves en N de 10») y lo escrito no se pierde al plegar ni al ir y volver de eje. Sin animación: se abren pocas veces.
+* **La escala 1–10** va en dos filas parejas de 5, con toques de 48.
+* **El rótulo** del paso principal dice «<Eje> · con este eje alcanza» (antes «el único obligatorio»); los demás ejes siguen diciendo «opcional».
+* **No cambia:** lo que viaja al servidor (`ItemPlanSemanal`, mismos campos y mismo recorte), poder avanzar sin llenar, guardar desde que el eje principal tiene título, el resumen y
+  «Agregar otro eje», el cierre con el gesto atrás. Se suma un seguro: dos toques seguidos en «Guardar» mandan la semana una sola vez.
+* **Pruebas:** Jest `planSemanalMasSimple.test.ts`; Maestro `plan-ruta/04` (llena el objetivo, guarda y afirma Plan con la semana armada; sin correr).
