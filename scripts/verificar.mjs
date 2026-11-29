@@ -99,7 +99,7 @@ if (ocupada.length && !FORZAR) {
 // tsc pasa el tope de heap por defecto de Node (~2 GB) en el CI y falla a veces con «allocation failure» (#198): se le da margen.
 correr('Tipos (tsc --noEmit)', 'node', ['--max-old-space-size=4096', 'node_modules/typescript/bin/tsc', '--noEmit']);
 
-// 3. Pruebas. Las reglas de código (src/__tests__/reglas) van dentro del Jest completo.
+// 3. Pruebas. Las reglas de código (src/__tests__/reglas) corren siempre: dentro del Jest completo, o solas si este no puede correr.
 // En el CI, como antes (`npm test -- --ci`): un solo proceso. En una máquina compartida, dos.
 const jest = ['node_modules/jest/bin/jest.js', ...(CI ? ['--ci', '--runInBand'] : ['--maxWorkers=2'])];
 if (RAPIDO) {
@@ -108,6 +108,10 @@ if (RAPIDO) {
   anotar('Jest completo', null, 'sin correr: --rapido no cierra nada');
 } else if (puedeCorrerLoPesado('Jest completo')) {
   correr('Jest completo', 'node', jest);
+} else {
+  // Con la máquina ocupada el Jest completo no corre, pero las reglas sí (segundos): detectan, por ejemplo, las pruebas que Jest se
+  // salta por su nombre (.test.tsx). Sin esto, dos archivos del PR #277 pasaron por verdes sin haber corrido nunca (incidente I-001).
+  correr('Jest: reglas de código', 'node', [...jest, 'src/__tests__/reglas']);
 }
 
 // 4. Trazabilidad de specs: el script vive en el backend y lee las pruebas de esta app.
