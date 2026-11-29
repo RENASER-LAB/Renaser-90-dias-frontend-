@@ -1,10 +1,11 @@
 # SN01 — El botón de SER (el fénix) y la burbuja de la guía no tapan el contenido (issue #224): al bajar se esconden con la barra y al
 # final de cada lista todo se ve y se toca. Plan (la ruta con su cofre), Yo («Mi grupo») y Mi grupo, con el botón de vuelta al subir.
-# ESCRITO Y SIN CORRER. Precondición: `plan.ruta` prendida y semana armada (como `plan-ruta/01`); cuenta de MENTOR con grupo (ranura
-# E2E_ADMIN_*), con el aprendiz E2E_PERSONA (parte de su nombre). Se corre con: .maestro/correr.sh .maestro/ser-no-tapa/01-el-final-de-la-lista-se-toca.yaml
+# Precondición: `plan.ruta` prendida y semana armada (como `plan-ruta/01`); cuenta de MENTOR con grupo (ranura
+# E2E_ADMIN_*), con el aprendiz E2E_PERSONA (parte de su nombre) y su grupo activo E2E_GRUPO (si tiene varios, Yo dice «Mis grupos»). Se corre con: .maestro/correr.sh .maestro/ser-no-tapa/01-el-final-de-la-lista-se-toca.yaml
 # Lo que Maestro no ve y se mira en las capturas: que el fénix no está sobre el texto mientras se baja (las capturas «bajando») y que está
 # otra vez al subir (la captura «subiendo»).
 # cuenta: admin
+# corrido: 2026-11-29 (mentor con dos grupos activos)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -35,27 +36,37 @@ appId: com.renaser.app
 # Yo: la fila «Mi grupo» se ve entera y se toca.
 - tapOn: "YO"
 - scrollUntilVisible:
-    element: "Mi grupo"
+    element: "Mi grupo|Mis grupos"
     direction: DOWN
     timeout: 40000
 - takeScreenshot: SN01-yo-mi-grupo
-- tapOn: "Mi grupo"
+- tapOn: "Mi grupo|Mis grupos"
+- waitForAnimationToEnd:
+    timeout: 6000
+- runFlow:
+    when:
+      visible: "${GRUPO}"
+    commands:
+      - tapOn: "${GRUPO}"
 # Mi grupo: se baja hasta el final y lo último se ve; después se abre la ficha de una persona.
 - extendedWaitUntil:
-    visible: ".*${PERSONA}.*Abrir su detalle.*"
+    visible: "${PERSONA}.*"
     timeout: 30000
 - scroll
 - scroll
 - scroll
 - takeScreenshot: SN01-mi-grupo-al-final
 - scrollUntilVisible:
-    element: ".*${PERSONA}.*Abrir su detalle.*"
+    element: "${PERSONA}.*"
     direction: UP
     timeout: 30000
-- tapOn: ".*${PERSONA}.*Abrir su detalle.*"
+- tapOn:
+    # La fila empieza con el nombre; «Escribirle a…» (el chat) no.
+    text: "${PERSONA}.*"
+    index: 0
 # La ficha: al final se ve y se toca lo último.
 - scrollUntilVisible:
-    element: "Su 80/20"
+    element: "Cierres del día"
     direction: DOWN
     timeout: 60000
 - scroll
