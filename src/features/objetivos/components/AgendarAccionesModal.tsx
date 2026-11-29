@@ -13,6 +13,7 @@ import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
 import { FilaDeDiasDelPlan } from '../../habits/components/FilaDeDiasDelPlan';
 import { DIAS_DEL_PLAN, fechasIsoDeLaSemana, type DiaDelPlan } from '../../habits/utils/semanaDelPlan';
 import { diaAgendable, diaInicialDelPlanificador, textoCortoDeLaFilaDeDias } from '../utils/ventanasDePlanificacion';
+import { diaYNumero } from '../../eventos/utils/textosDeFecha';
 import { lineaDelEje } from '../utils/lineaDelEjeAlAgendar';
 import { posicionarPorEje } from '../hooks/useRocasDiarias';
 import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
@@ -385,7 +386,7 @@ export function AgendarAccionesModal({
             {/* Se muestra la fecha exacta que se va a mandar, en vez de decir "hoy": el
                 dispositivo puede estar en otro día que el participante. */}
             <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 8, textAlign: 'center' }]}>
-              Se agenda para el {fechaAGuardar}
+              Se agenda para el {diaYNumero(fechaAGuardar)}
             </Text>
             {sinNingunaAccion && (
               <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 4, textAlign: 'center' }]}>

@@ -27,6 +27,11 @@ describe('C. el engranaje de Plan dice qué hace', () => {
 
 describe('D. «Agendar mis acciones» más simple', () => {
   const modal = leer('features/objetivos/components/AgendarAccionesModal.tsx');
+  it('el pie dice el día en palabras («domingo 29»), nunca la fecha cruda del servidor (#281)', () => {
+    expect(modal).toContain('Se agenda para el {diaYNumero(fechaAGuardar)}');
+    expect(modal).not.toMatch(/\{fechaAGuardar\}\s*</);
+  });
+
   it('el subtítulo es una línea y ya no repite las reglas', () => {
     expect(modal).toContain("'Elige el día y las acciones.'");
     expect(modal).not.toContain('Elige hasta tres por eje. La hora es opcional.');
