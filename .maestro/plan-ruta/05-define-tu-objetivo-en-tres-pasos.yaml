@@ -53,7 +53,8 @@ appId: com.renaser.app
 - eraseText: 10
 - inputText: "80,5"
 - hideKeyboard
-- assertVisible: "Llevas 1,5 de 6 kg · 25 %"
+# La cifra y el «%» van con espacio duro (#272): el punto acepta los dos espacios.
+- assertVisible: "Llevas 1,5 de 6 kg · 25.%"
 - takeScreenshot: pr05-anota-tu-avance
 - tapOn: "Guardar mi avance"
 - extendedWaitUntil:

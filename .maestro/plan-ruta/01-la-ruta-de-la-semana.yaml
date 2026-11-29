@@ -20,7 +20,10 @@ appId: com.renaser.app
     element: "Agendar"
     direction: DOWN
     timeout: 30000
-- assertVisible: "Tu 80/20"
+- scrollUntilVisible:
+    element: "Tu 80/20"
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: pr01-debajo-de-la-ruta
 - scrollUntilVisible:
     element: "Lo que viene"

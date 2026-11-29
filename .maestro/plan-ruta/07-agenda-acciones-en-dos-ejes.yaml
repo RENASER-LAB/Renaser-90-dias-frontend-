@@ -10,7 +10,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Agendar,.*|Agendar|Agendar mis acciones"
     timeout: 30000
-- tapOn: "Agendar otro día|Agendar mis acciones"
+- tapOn: "Agendar,.*|Agendar|Agendar mis acciones"
 - extendedWaitUntil:
     visible: "Elige el día y las acciones."
     timeout: 15000
