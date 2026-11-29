@@ -13,16 +13,24 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Entregar evidencia"
     timeout: 20000
-- assertVisible: "Planificar"
 - takeScreenshot: W02a-hoja-de-negocio
 - pressKey: Back
+# Con la hoja abierta Android no expone lo de atrás: el destino (Plan, no Entrenar) se comprueba al cerrarla.
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 15000
+- assertNotVisible: "Entregar evidencia"
 - openLink: "renaser://objetivos/${FECHA}?eje=RELACIONES"
 - extendedWaitUntil:
     visible: "Entregar evidencia"
     timeout: 20000
-- assertVisible: "Planificar"
 - takeScreenshot: W02b-hoja-de-relaciones
 - pressKey: Back
+# Con la hoja abierta Android no expone lo de atrás: el destino (Plan, no Entrenar) se comprueba al cerrarla.
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 15000
+- assertNotVisible: "Entregar evidencia"
 - openLink: "renaser://objetivos/${FECHA}"
 - extendedWaitUntil:
     visible: "Agendar,.*|Agendar"
