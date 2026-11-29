@@ -1,6 +1,6 @@
-# PR04 — Semana sin objetivo: el primer nivel es «Arma tu semana» y abre «Plan de la semana» (el asistente de siempre).
+# PR04 — Semana sin objetivo: el primer nivel es «Arma tu semana», abre «Plan de la semana» (solo el objetivo a la vista; lo opcional plegado), se llena, se guarda y la persona vuelve a Plan con la semana armada (issue #282).
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-sin-armar` (Día 1, objetivos de 90 días escritos, semana 1 sin armar).
-# corrido: 2026-11-27
+# sin correr: extendido el 2026-11-28 (issue #282): llenar el objetivo, guardar y afirmar el destino final. Corrido antes de extenderlo: 2026-11-27
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
@@ -15,3 +15,24 @@ appId: com.renaser.app
     visible: "Plan de la semana.*"
     timeout: 15000
 - takeScreenshot: pr04-plan-de-la-semana
+# Lo opcional viene plegado: se ve la entrada, no su contenido (issue #282).
+- assertVisible: "Qué podría impedirlo"
+- assertNotVisible: "Qué haces si pasa"
+- assertVisible: "¿Qué tan capaz te ves de cumplirla?"
+- tapOn:
+    id: "campo-objetivo-semana"
+- eraseText: 80
+- inputText: "Caminar 30 minutos"
+- hideKeyboard
+- tapOn: "Qué podría impedirlo"
+- extendedWaitUntil:
+    visible: "Qué haces si pasa"
+    timeout: 5000
+- takeScreenshot: pr04-lo-opcional-abierto
+- tapOn: "Guardar mi semana"
+# El destino final: Plan con la semana armada (ya no «Arma tu semana»), no solo el paso intermedio.
+- extendedWaitUntil:
+    visible: "Agendar otro día|Agendar mis acciones"
+    timeout: 30000
+- assertNotVisible: "Arma tu semana.*"
+- takeScreenshot: pr04-plan-con-la-semana-armada
