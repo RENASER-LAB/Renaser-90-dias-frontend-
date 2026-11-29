@@ -1,9 +1,9 @@
 # PR01 — Plan como ruta con la semana armada y acciones agendadas: título «Plan» con el engranaje, el selector de ejes, la meta, la franja de la semana,
 # los niveles con su día y hora, «Agendar» y, al final, «Lo que viene». Sin la fila de cifras y sin el subtítulo «Tu dirección en …».
 # Precondición: `plan.ruta` prendida; semana armada y acciones agendadas (`plan-por-dia/04a` y `05a`).
-# escrito 2026-11-28 (integración 070+071: sin separador, con caminito y «Agendar»), sin correr
 # spec 058 FR-009 — «Agendar» (la única entrada) y «Tu 80/20» se ven debajo de la ruta.
 # cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

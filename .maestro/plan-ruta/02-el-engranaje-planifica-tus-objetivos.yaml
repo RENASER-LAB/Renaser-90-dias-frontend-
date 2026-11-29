@@ -1,7 +1,7 @@
 # PR02 — El engranaje abre «Planifica tus objetivos»: «Tu semana», «Tu agenda, día por día», «Planificar mi mes» y «Recordatorios de tus acciones». «Agendar mis acciones» abre la hoja de siempre.
 # Precondición: `plan.ruta` prendida; semana armada (`plan-por-dia/04a`).
-# corrido: 2026-11-28 (071, en verde)
 # cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

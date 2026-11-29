@@ -6,8 +6,8 @@
 # Precondición: `.maestro/widget/datos.sh tres-ejes` (hoy: «Caminar 30 minutos» Cuerpo, «Llamar a 3 clientes» Negocio, «Cena sin celular»
 # Relaciones, sin cumplir) y la app abierta una vez para que el widget lea las acciones (ya-adentro lo hace).
 # antes: .maestro/widget/datos.sh tres-ejes
-# escrito 2026-11-28 (la hoja sobre Plan, #270), sin correr
 # cuenta: aprendiz
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

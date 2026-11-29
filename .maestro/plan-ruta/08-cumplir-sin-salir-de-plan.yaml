@@ -1,9 +1,9 @@
 # PR08 — Cumplir sin salir de Plan (FR-005, #270): el nivel de hoy abre la hoja de evidencia encima de Plan; al entregar sigue en Plan, el nivel queda cumplido
 # y la cuenta de la franja sube; el gesto atrás cierra la hoja sin ir a ningún otro tab. Y en Hoy, «Empezar ahora» abre la MISMA hoja y se queda en Hoy.
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones` («Caminar» y «Leer» de hoy; «Leer» con candado).
-# escrito 2026-11-28, sin correr
 # spec 058 FR-005 — el destino final es Plan (y Hoy), nunca Entrenar.
 # cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

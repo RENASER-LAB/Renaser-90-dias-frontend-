@@ -1,7 +1,7 @@
 # PR06 — «Define tu objetivo» en Negocio (otra unidad: S/ al mes) y en Relaciones («No se mide con un número») (spec 058 FR-015).
 # Precondición: `plan.ruta` prendida; Cuerpo ya definido (flujo 05) y Negocio/Relaciones sin objetivo.
-# escrito 2026-11-28 (nivel «Escribe tus metas»), sin correr
 # cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

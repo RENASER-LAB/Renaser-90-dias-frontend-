@@ -5,7 +5,7 @@
 # Se corre con la fecha de hoy en Lima: `-e FECHA=$(.maestro/widget/datos.sh fecha)`.
 # antes: .maestro/widget/datos.sh tres-ejes
 # cuenta: aprendiz
-# escrito 2026-11-28 (la hoja sobre Plan, #270), sin correr
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
