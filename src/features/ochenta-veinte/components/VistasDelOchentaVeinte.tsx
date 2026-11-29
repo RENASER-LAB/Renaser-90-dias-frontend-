@@ -112,7 +112,7 @@ export function VistaDeHoy({
             {COLORES.map(color => (
               <View key={color} style={estilos.filaDeLeyenda}>
                 <View style={[estilos.punto, { backgroundColor: colorDePareto(color, c) }]} />
-                <Text style={[t.body, { color: c.text, fontSize: 15 }]}>{`${NOMBRE_DEL_COLOR[color]} · ${pesos[color]} %`}</Text>
+                <Text style={[t.body, { color: c.text, fontSize: 15 }]}>{`${NOMBRE_DEL_COLOR[color]} · ${pesos[color]}\u00A0%`}</Text>
               </View>
             ))}
           </View>
@@ -204,7 +204,7 @@ export function VistaDeLaSemana({
   const { cumplidas, planificadas } = vista.cifras;
   const porcentaje = vista.cifras.porcentajeCumplidas ?? (planificadas > 0 ? Math.round((cumplidas / planificadas) * 100) : 0);
   /* Issue #115: «hasta hoy» y lo que viene (la semana suma el total) se siguen diciendo, con las mismas frases de siempre. */
-  const avance = lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje} %`;
+  const avance = lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje}\u00A0%`;
   const porVenir = lineaDeLasPorVenir(vista.cifras, vista.tipo);
   return (
     <View style={estilos.columna}>
@@ -277,13 +277,14 @@ function Grafico({
   inicio: number;
   actual: number;
   meta: number;
-  proyectado: number;
+  /** `null` = todavía no hay proyección: no se dibuja la línea punteada. */
+  proyectado: number | null;
   diaPrograma: number;
   diaFinal: number;
 }) {
   const { c } = useTheme();
   const [ancho, setAncho] = useState(0);
-  const valores = [inicio, actual, meta, proyectado];
+  const valores = proyectado == null ? [inicio, actual, meta] : [inicio, actual, meta, proyectado];
   const min = Math.min(...valores);
   const max = Math.max(...valores);
   const margen = 14;
@@ -294,7 +295,9 @@ function Grafico({
       {ancho > 0 ? (
         <Svg width={ancho} height={ALTO_DEL_GRAFICO}>
           <Line x1={margen} x2={ancho - margen} y1={y(meta)} y2={y(meta)} stroke={c.success} strokeWidth={2} strokeDasharray="6 5" />
-          <Line x1={x(0)} y1={y(inicio)} x2={x(diaFinal)} y2={y(proyectado)} stroke={c.gold} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />
+          {proyectado == null ? null : (
+            <Line x1={x(0)} y1={y(inicio)} x2={x(diaFinal)} y2={y(proyectado)} stroke={c.gold} strokeWidth={2} strokeDasharray="2 5" strokeLinecap="round" />
+          )}
           <Line x1={x(0)} y1={y(inicio)} x2={x(diaPrograma)} y2={y(actual)} stroke={c.textStrong} strokeWidth={3} strokeLinecap="round" />
           <Circle cx={x(diaPrograma)} cy={y(actual)} r={6} fill={c.textStrong} />
         </Svg>
@@ -325,7 +328,7 @@ export function VistaDelMes({
   const unidad = maestra?.unidad ?? '';
   const numerico = maestra != null && maestra.lineaBase != null && maestra.avance != null && metaDelMes != null;
   const proyeccion = numerico
-    ? proyeccionDelMes({ inicio: maestra.lineaBase as number, actual: maestra.avance as number, metaDelMes: metaDelMes as number, diaPrograma, diaEnQueTerminaElMes })
+    ? proyeccionDelMes({ inicio: maestra.lineaBase as number, actual: maestra.avance as number, metaDelMes: metaDelMes as number, metaFinal: maestra.meta, diaPrograma, diaEnQueTerminaElMes })
     : null;
   const { cumplidas, planificadas } = vista.cifras;
   const porcentaje = vista.cifras.porcentajeCumplidas ?? (planificadas > 0 ? Math.round((cumplidas / planificadas) * 100) : 0);
@@ -334,7 +337,7 @@ export function VistaDelMes({
 
   return (
     <View style={estilos.columna}>
-      {numerico && proyeccion ? (
+      {numerico ? (
         <>
           <View style={estilos.filaDeLaCifra}>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -350,20 +353,22 @@ export function VistaDelMes({
             inicio={maestra?.lineaBase as number}
             actual={maestra?.avance as number}
             meta={metaDelMes as number}
-            proyectado={proyeccion.proyectado}
+            proyectado={proyeccion ? proyeccion.proyectado : null}
             diaPrograma={diaPrograma}
             diaFinal={diaEnQueTerminaElMes}
           />
           <Text style={[t.cardTitle, { color: c.textStrong, fontSize: 17, lineHeight: 24 }]}>
-            {proyeccion.llega
-              ? `A este ritmo llegarías a ${cifra(proyeccion.proyectado)}: sí llegas a tu meta del mes.`
-              : `A este ritmo llegarías a ${cifra(proyeccion.proyectado)}: te faltarían ${cifra(proyeccion.faltaria)}.`}
+            {proyeccion == null
+              ? 'Con unos días más de avance te diremos si llegas a tu meta del mes.'
+              : proyeccion.llega
+                ? `A este ritmo llegarías a ${cifra(proyeccion.proyectado)}: sí llegas a tu meta del mes.`
+                : `A este ritmo llegarías a ${cifra(proyeccion.proyectado)}: te faltarían ${cifra(proyeccion.faltaria)}.`}
           </Text>
         </>
       ) : (
         <>
           <Text style={[t.cardTitle, { color: c.textStrong, fontSize: 18 }]}>
-            {lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje} %`}
+            {lineaDeAvance(vista.cifras, !vista.cerrado) ?? `${cumplidas} de ${planificadas} acciones · ${porcentaje}\u00A0%`}
           </Text>
           <View style={[estilos.barra, { backgroundColor: c.divider }]} accessible={false}>
             <View style={[estilos.relleno, { backgroundColor: c.gold, width: `${Math.max(0, Math.min(100, porcentaje))}%` }]} />

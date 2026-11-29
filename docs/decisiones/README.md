@@ -37,11 +37,11 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [kilometros-y-carrera.md](kilometros-y-carrera.md) | Kilómetros diarios: captura, pasos (Health Connect y Salud de Apple) y la carrera con GPS | 12 |
 | [liderazgo-y-administracion.md](liderazgo-y-administracion.md) | Mentor, líder de mentores, Administración, Alquimista y sus fichas | 20 |
 | [pagos.md](pagos.md) | Cronograma de pagos y «Mi ingreso» (spec 032) | 2 |
-| [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 13 |
+| [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 18 |
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 9 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
 | [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 19 |
-| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 28 |
+| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 33 |
 | [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 15 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
 
@@ -49,11 +49,19 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-11-28 | Plan | Cambio | Plan como ruta: cumplir sin salir de Plan, primer día de un solo nivel, candados que responden, sin separador del mes y con caminito (issues #270 y #271) | [plan.md](plan.md) |  |
+| 2026-11-28 | Plan | Corrección | La proyección del mes no inventa cifras con menos de 7 días y se acota a la meta final del objetivo (issue #275) | [plan.md](plan.md) |  |
+| 2026-11-28 | Plan | Cambio | Plan más simple: engranaje con texto «Planificar», «Agendar mis acciones» y «Cierra tu día» más cortos, «Tu 80/20» (autorización solo para estos cambios; issue #272) | [plan.md](plan.md) |  |
+| 2026-11-28 | Plan | Corrección | Plan no salta de una interfaz a otra mientras carga (issue #269) | [plan.md](plan.md) |  |
+| 2026-11-28 | Plan | Decisión del dueño | El formulario «Plan de la semana» es más simple: a la vista solo el objetivo de la semana; lo opcional plegado, la escala en 5 + 5 y «Viene calculado» solo si el campo viene lleno (issue #282) | [plan.md](plan.md) |  |
 | 2026-11-25 | Plan | Cambio | Plan como ruta de niveles detrás del interruptor `plan.ruta` (autorización solo para la spec 058, propuesta R1) | [plan.md](plan.md) |  |
 | 2026-11-27 | ninguno | Cambio | Documento `docs/tiendas/notas-y-declaraciones.md`: notas para el revisor de Apple y Google, etiquetas de privacidad, Data safety y lista de verificación antes de cada subida (spec 060, FR-006 a FR-009) | [transversal.md](transversal.md) |  |
 | 2026-11-27 | ninguno | Cambio | Consentimiento de la IA: el aviso nombra a Google (Gemini) y los datos que viajan, en el onboarding y antes del primer chat o de la primera voz con el acompañante (spec 060, Apple 5.1.2(i)); quien marca la casilla del onboarding queda con el aviso aceptado | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-11-25 | Hoy, Plan | Decisión | Widget de la pantalla de inicio con las acciones de hoy (spec 059) | [transversal.md](transversal.md) |  |
 | 2026-11-28 | Plan | Decisión del dueño | Tocar la fila del widget lleva directo a la hoja «Marcar como hecha» (spec 059, autorización solo para esto) | [transversal.md](transversal.md) |  |
+| 2026-11-28 | ninguno | Corrección | El widget no pisa su copia buena al arrancar la app: mientras la sesión carga no se publica nada (spec 059 FR-017) | [transversal.md](transversal.md) |  |
+| 2026-11-28 | ninguno | Cambio | Diseño inicial del widget de Android: la marca en vez del recuadro gris con el fénix (spec 059 FR-016) | [transversal.md](transversal.md) |  |
+| 2026-11-27 | Hoy, Plan | Decisión del dueño | Rediseño del widget de acciones de hoy: más datos, fondo en imagen acorde a SER (spec 059) | [transversal.md](transversal.md) |  |
 | 2026-11-24 | ninguno | Corrección | El permiso de iPhone trae el texto de escritura en Salud (lo exige Apple, error 90683) aunque la app solo lee pasos y distancia (issue #259) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-11-24 | Training | Decisión del dueño | La Pastilla Renacer funciona como un reproductor de música: controles en la pantalla bloqueada y el Centro de control, con el audio en segundo plano (issue #254, norma 2.5.4 de Apple) | [transversal.md](transversal.md) |  |
 | 2026-11-24 | Yo | Cambio | Yo → Preferencias: fila «Salud de Apple» solo en iOS, con el ícono oficial de Apple (autorización del dueño solo para esto; issue #255) | [yo.md](yo.md) |  |

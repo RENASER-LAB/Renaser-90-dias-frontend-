@@ -1,28 +1,38 @@
-# W02 — Los enlaces del widget abren la app donde dicen: `renaser://objetivos/{fecha}?eje=EJE` abre directo la hoja «Marcar como hecha» de la primera acción pendiente de ese eje (FR-015, lo que toca la fila de un
+# W02 — Los enlaces del widget abren la app donde dicen: `renaser://objetivos/{fecha}?eje=EJE` abre la hoja de evidencia, encima de Plan, de la primera acción pendiente de ese eje (FR-015, lo que toca la fila de un
 # eje del widget ancho) y `renaser://objetivos/{fecha}` abre Plan del día (lo que toca el resto del ancho y el cuadrado).
 # Es el mismo recorrido de W01 sin pasar por el launcher: sirve cuando Maestro no llega al widget.
 # spec 059 FR-005 FR-015
 # Se corre con la fecha de hoy en Lima: `-e FECHA=$(.maestro/widget/datos.sh fecha)`.
 # antes: .maestro/widget/datos.sh tres-ejes
 # cuenta: aprendiz
-# corrido: 2026-11-28 con plan.ruta prendida y apagada (FR-015; el 27/11 con openLink; el mismo enlace también con `adb shell am start -a android.intent.action.VIEW -d renaser://objetivos/2026-11-27?eje=TRABAJO`)
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - openLink: "renaser://objetivos/${FECHA}?eje=TRABAJO"
 - extendedWaitUntil:
-    visible: "Marcar como hecha"
+    visible: "Entregar evidencia"
     timeout: 20000
 - takeScreenshot: W02a-hoja-de-negocio
 - pressKey: Back
+# Con la hoja abierta Android no expone lo de atrás: el destino (Plan, no Entrenar) se comprueba al cerrarla.
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 15000
+- assertNotVisible: "Entregar evidencia"
 - openLink: "renaser://objetivos/${FECHA}?eje=RELACIONES"
 - extendedWaitUntil:
-    visible: "Marcar como hecha"
+    visible: "Entregar evidencia"
     timeout: 20000
 - takeScreenshot: W02b-hoja-de-relaciones
 - pressKey: Back
+# Con la hoja abierta Android no expone lo de atrás: el destino (Plan, no Entrenar) se comprueba al cerrarla.
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 15000
+- assertNotVisible: "Entregar evidencia"
 - openLink: "renaser://objetivos/${FECHA}"
 - extendedWaitUntil:
-    visible: "Agendar otro día"
+    visible: "Agendar,.*|Agendar"
     timeout: 20000
 - takeScreenshot: W02c-plan-del-dia

@@ -45,6 +45,7 @@ import { TarjetaDelDiagnosticoPendiente } from '../features/diagnostico/componen
 import { CompletarDiagnosticoScreen } from '../features/diagnostico/screens/CompletarDiagnosticoScreen';
 import { useObjetivosDeNoventaDias } from '../features/objetivos/hooks/useObjetivosDeNoventaDias';
 import { useAccionesDeHoy } from '../features/objetivos/hooks/useAccionesDeHoy';
+import { useCumplirUnaAccion } from '../features/objetivos/hooks/useCumplirUnaAccion';
 import { useMetaDeLaAccion } from '../features/objetivos/hooks/useMetaDeLaAccion';
 import { TarjetaAccionDeHoy } from '../features/home/components/TarjetaAccionDeHoy';
 import { PlazoDelObjetivoProvider } from '../features/objetivos/context/PlazoDelObjetivo';
@@ -191,6 +192,9 @@ export default function HoyScreen() {
   /* Las acciones de HOY (`GET /rocks/today`), una vez cada vez que Hoy vuelve al foco: la misma lectura de siempre, ahora con el
      hook de Plan (`useAccionesDeHoy`). Alimenta la tarjeta de acciones de arriba (2026-10-31). */
   const { rocas: accionesDeHoy, recargar: recargarAcciones } = useAccionesDeHoy();
+  /* #270 (2026-11-28): «Empezar ahora» abre la hoja de evidencia ENCIMA de Hoy, sin navegar a Entrenar. Con lo que el servidor confirmó se
+     relee lo de hoy: la tarjeta pasa a la acción que sigue. */
+  const cumplirAqui = useCumplirUnaAccion({ alCumplida: async () => void (await Promise.all([recargarAcciones(), recargarResumen()])) });
 
   // D-229: una propuesta de SER confirmada (un hábito nuevo, uno marcado o pausado) cambia lo de hoy.
   useEffect(
@@ -376,7 +380,10 @@ export default function HoyScreen() {
             <TarjetaAccionDeHoy
               vista={vistaDeLaAccion}
               meta={metaDeLaAccion.meta}
-              alEmpezar={accionId => (navigation as any).navigate('Training', { abrirAccionId: accionId })}
+              alEmpezar={accionId => {
+                const accion = accionesDeHoy?.find(r => r.id === accionId);
+                if (accion) cumplirAqui.cumplir(accion);
+              }}
               alIrAPlan={() => (navigation as any).navigate('Plan')}
               alAgendar={() => (navigation as any).navigate('Plan')}
             />
@@ -635,6 +642,7 @@ export default function HoyScreen() {
       <RegistroConFotoModal {...registroConFoto.modal} />
       {/* Spec 048 fase 3 (P9): lo que hiciste sin señal y el servidor no aplicó, en una hoja corta al abrir Hoy. */}
       <AvisoDeLoNoAplicado />
+      {cumplirAqui.hoja}
       <RegistroDeRitualConTexto {...ritual.modal} />
     </SafeAreaView>
   );

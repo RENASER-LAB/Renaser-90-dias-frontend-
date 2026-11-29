@@ -517,3 +517,72 @@ hábitos». Pidió implementarla («tú mismo procede con este cambio») y tener
   sin duplicarla no es posible en esta spec.
 * **No cambian:** ningún endpoint, tabla ni regla de negocio; los cinco tabs; Yo → Alarmas; «Cierra tu día», «Tu 80/20», «Organizar mi semana».
 * **Pruebas:** Jest `rutaDelPlan.test.ts` y `efectosDeLaRuta.test.ts` (marcas `spec 058 FR-…`); Maestro `.maestro/plan-ruta/`. Solo JavaScript: no hace falta APK nuevo, sí el backend con `plan.ruta`.
+
+## Corrección — 2026-11-28 — Plan no salta de una interfaz a otra mientras carga (issue #269)
+
+* **Pedido:** «con `plan.ruta` prendida, al abrir Plan por primera vez se dibuja un instante el Plan de siempre y luego salta a la ruta de niveles» (visto en la grabación del tutorial del 28/11).
+* **Causa:** `PlanScreen` elegía la interfaz con `useFuncionalidad('plan.ruta')`, que antes de terminar la primera lectura de `/funcionalidades/mias` da «todo prendido» o lo último guardado en el teléfono (apagado, si la clave se prendió después). Con lo viejo apagado se dibujaba el Plan de siempre y, al llegar el servidor, saltaba a la ruta.
+* **Lo que cambia y nada más:** mientras la primera lectura de los interruptores no termina, Plan dibuja un esqueleto de la ruta (`EsqueletoDeLaRuta`), nunca la interfaz anterior; el resto queda montado y escondido para que sus lecturas viajen en paralelo. Lo guardado que ya dice «ruta» se dibuja sin esperar. Con la lectura terminada se decide como siempre (también si falló: todo prendido).
+* **No cambian:** los pedidos al servidor, la ruta, el Plan de siempre con `plan.ruta` apagada, los cinco tabs.
+* **Pruebas:** Jest `src/screens/__tests__/planSinSaltoDeInterfaz.test.ts`. Solo JavaScript: no hace falta APK ni backend nuevo.
+
+## Cambio — 2026-11-28 — Plan como ruta: cumplir sin salir, primer día de un solo nivel, candados que responden, sin separador del mes y con caminito (issues #270 y #271)
+
+Autorización del dueño del 28/11, **solo para la spec 058 (no abre el tab)**. Sustituye lo dicho arriba sobre «Completar una acción (FR-005)» y sobre el separador del mes.
+
+* **A) Cumplir sin salir de Plan (#270).** Tocar un nivel de hoy abre la hoja de evidencia (foto, texto, audio o video: la misma `EvidenciaHabitoModal` y el mismo sellado, `sellarAccionDeTraining`, que usa
+  Entrenar) ENCIMA de Plan; no se navega. Antes de abrir se comprueba el cerrojo de Pareto. Al entregar, Plan relee sus acciones: el nivel hace su pop (FR-014) y la ruta avanza ahí mismo. Hoy
+  («Empezar ahora») usa la misma hoja y se queda en Hoy. Una pieza para los dos: `useCumplirUnaAccion`. El gesto atrás cierra la hoja (la `HojaDesdeAbajo`), nunca la app.
+  El toque del widget (spec 059 FR-015) abre la misma hoja sobre Plan, en el eje del toque (autorizado el mismo 28/11); Entrenar sigue aceptando `abrirAccionId`.
+* **B) Primer día más simple.** Sin las metas de 90 días la ruta es UN solo nivel grande, «Escribe tus metas», que abre el editor. Se esconden la línea «Escribe tu meta de …», la franja
+  «Primero escribe tus metas…», los dos candados y el cofre.
+* **C) Todo nivel tocable responde (#271).** Tocar un nivel con candado dice por qué en un aviso corto («Cumple primero la 1.ª acción de Cuerpo»; en «Arma tu semana», «Arma tu semana para ver tus
+  acciones aquí»; una acción de otro día sin poder agendar, «Todavía no es su día»; el cofre, por qué no abre). Solo los niveles cumplidos (una palomita) quedan quietos.
+* **D) Sin separador del mes.** Se quitó «— Mes N · objetivo del mes ›» de la ruta. No se pierde ninguna entrada: «Planificar mi mes» sigue en la hoja del engranaje («Planifica tus objetivos») y «Lo que
+  viene» sigue mostrando los meses que faltan.
+* **E) Caminito.** Los niveles se unen con un trazo en zigzag (curvas suaves, `react-native-svg`, colores del tema): lo recorrido, dorado lleno; lo que falta, punteado en el color del borde. Entra con
+  la cascada de FR-014 y con «Reducir movimiento» ya está puesto; ocupa el alto de la ruta, sin saltos de layout. La lógica de los puntos es `tramosDelCamino` (`utils/rutaDelPlan`).
+* **F) Una sola entrada para agendar.** Se quitó el botón «Organizar mi semana» de debajo de la ruta; el nivel «+» se llama «Agendar» y es la entrada. Pasa por el mismo camino del botón de antes: con el eje armado abre «Agendar mis acciones»; sin objetivo semanal, el asistente de la semana (desde «Arma tu semana»); sin las tres metas, «Escribir mis objetivos» (desde «Escribe tus metas»).
+* **No cambian:** ningún endpoint ni contrato del backend, los cinco tabs, el engranaje, «Agendar», «Tu 80/20» y «Cierra tu día».
+* **Pruebas:** Jest `rutaDelPlan.test.ts`, `useCumplirUnaAccion.test.tsx`, `contenidoDeLaRutaEnFrio.test.tsx`, `planDelEje.test.ts`; Maestro `.maestro/plan-ruta/` `01`, `03`, `05`, `06` (ajustados) y `08` a `11` (nuevos; sin correr).
+
+## Cambio por pedido del dueño — 2026-11-28 — tab `Plan`: Plan más simple (engranaje con texto, «Agendar mis acciones» y «Cierra tu día» más cortos, «Tu 80/20»; issue #272)
+
+Pedido textual del dueño (28/11, tras ver el video del tutorial): el engranaje de Plan no dice qué hace; «Agendar mis acciones» hace cuatro cosas a la vez; «67 %» se parte en dos líneas; y «Cierra tu día» pregunta demasiado.
+**Autorización del dueño solo para estos cuatro cambios: no abre el tab.**
+
+* **C. El engranaje con texto.** La cabecera de Plan (con `plan.ruta`) lleva una pastilla de 48 px con el engranaje y el rótulo «Planificar» (`ScreenHeader` con `rotuloRight`; Yo y Entrenar siguen con su ícono solo).
+  Detrás sigue la hoja «Planifica tus objetivos» con todo lo de siempre (Editar mi semana, Agendar mis acciones, Planificar mi mes, Recordatorios de tus acciones). Las entradas que hacen lo mismo son «Organizar mi semana» (el botón dorado de abajo),
+  «Agendar mis acciones» y el «+» de la ruta: abren el mismo planificador de acciones (el botón dorado, además, abre el asistente de la semana si ese eje no tiene objetivo semanal, y «Escribir mis objetivos» si faltan los tres de 90 días).
+  La entrada única es «Planificar»; quitar el botón dorado y el «+» de la ruta toca `ContenidoDeLaRuta.tsx`, `rutaDelPlan.ts` y `PlanDelEje.tsx`, que están en trabajo de otra rama: va aparte.
+* **D. «Agendar mis acciones» más simple.** A la vista, solo «¿Qué día?» y las acciones de cada eje. La hora y los pasos son dos opciones compactas («Hora», «Pasos») bajo la acción elegida: «Hora» abre la rueda de siempre (y dice «Hora · 08:00» una vez puesta)
+  y «Pasos» abre los campos (hasta tres, como siempre). Se fue el párrafo de reglas (queda una línea: «Los días con candado ya no se agendan.» o, el domingo, «Hoy es domingo: agendas el lunes.»), el subtítulo es «Elige el día y las acciones.» y
+  el pie dice «Se agenda para el AAAA-MM-DD». Un eje cuyo objetivo semanal es solo el rótulo «Semana N» ya no lo repite: dice qué falta («Sin acciones este día: elige una o escribe la tuya.»), en `utils/lineaDelEjeAlAgendar.ts`.
+* **E. «Tu 80/20» (issue #272).** Cifra y unidad van unidas con espacio duro (`\u00A0`): «67 %» no se parte. Con «Todos tus ejes», el aviso del eje sin acciones empieza con «Sugerencia para Negocio: aún no tiene acciones este mes…»: se lee como sugerencia sobre un eje, no como un dato del filtro.
+* **F. «Cierra tu día» más simple (sin tocar el backend).** Por cada acción pendiente se ve primero «¿Qué pasó?» con sus chips; «¿Qué harás mañana?» aparece al elegir el motivo, y la nota queda plegada tras «Agregar una nota» (abierta si ya hay una guardada).
+  Se fue el subtítulo «Selecciona lo que más haya influido.» y el botón «Listo» tras «Día cerrado» cuando hay «Ver mañana en Plan» (ahora es el botón dorado). **El servidor exige `motivo` y `manana` en cada acción pendiente (`@NotBlank`)**: las dos siguen siendo obligatorias, no se preselecciona ninguna.
+  Los mismos campos viajan al servidor; la nota vacía se manda como siempre (ausente).
+* **No cambian:** el backend y sus contratos, los cinco tabs, los chips y sus códigos, las reglas de «Agendar» (tope de tres por eje, día reemplazado entero, lo que espera señal).
+* **Pruebas:** Jest `planMasSimple.test.ts`, `lineaDelEjeAlAgendar.test.ts` y las de «Agendar», «Cierra tu día» y «Tu 80/20» ajustadas; Maestro `plan-ruta/01, 02, 07`, `plan-por-dia/05a, 07a` y `cierre-en-plan/01` ajustados (sin correr). Solo JavaScript: no hace falta APK ni backend nuevo.
+
+> Nota de integración (28/11): al juntar la 070 y la 071, el botón «Organizar mi semana» y el «+» de la ruta ya no son dos entradas: la 070 quitó el botón y el nivel se llama «Agendar» (única entrada, mismo camino). Lo dicho arriba sobre «Organizar mi semana» queda superado por la entrada F de la 070.
+
+## Corrección — 2026-11-28 — tab `Plan`: la proyección del mes no inventa cifras con pocos días (issue #275)
+
+En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A este ritmo llegarías a 37 kg»: extrapolaba una recta con un solo día de datos. Sin tocar el backend ni los tabs:
+
+* **Menos de 7 días del programa: no hay proyección** (`DIAS_MINIMOS_PARA_PROYECTAR` en `recomendacionesDelFenix.ts`). La vista muestra «Hoy» y «Meta del mes», el gráfico sin la línea punteada y la frase «Con unos días más de avance te diremos si llegas a tu meta del mes.»
+* **Con 7 días o más, la recta se acota.** Hacia la meta, el tope es la meta de los 90 días del objetivo (`maestra.meta`; si no llega, la del mes). En contra, no se aleja del inicio más que la distancia inicio–meta. Nunca baja de 0 si inicio y meta no son negativos. Se eligió ese tope porque ya viaja con el objetivo (sin dato nuevo del servidor) y porque pasar de la meta final no tiene sentido en ninguna de las unidades del programa.
+## Decisión del dueño — 2026-11-28 — tab `Plan`, el formulario «Plan de la semana» más simple (issue #282)
+
+* **Qué pasó.** El dueño abrió «Plan de la semana 1» y lo llamó «formulario feo»: cuatro cajas vacías, una ayuda de una o dos líneas en cada una, diez círculos en dos filas
+  desparejas y «Viene calculado de tu objetivo del mes» aunque el campo estuviera en blanco. Autorizó corregirlo ese día (solo este formulario; los cinco tabs no cambian).
+* **A la vista:** una línea con «Tu objetivo de <plazo>: …» (el plazo sale de `usePlazoDelObjetivo`, nunca escrito a mano), el campo «Tu objetivo de esta semana» y el botón.
+  «Viene calculado…» sale solo si el servidor mandó un objetivo sugerido para ese eje; si el campo abre vacío hay una pista corta («Escribe una meta que puedas cumplir esta semana»).
+* **Plegado, en dos entradas de 48 px que se abren al tocarlas:** «Qué podría impedirlo» (con «Qué haces si pasa», que van juntos) y «¿Qué tan capaz te ves de cumplirla?». Plegadas
+  por defecto; si ya hay algo escrito, la entrada lo muestra (el obstáculo, o «Te ves en N de 10») y lo escrito no se pierde al plegar ni al ir y volver de eje. Sin animación: se abren pocas veces.
+* **La escala 1–10** va en dos filas parejas de 5, con toques de 48.
+* **El rótulo** del paso principal dice «<Eje> · con este eje alcanza» (antes «el único obligatorio»); los demás ejes siguen diciendo «opcional».
+* **No cambia:** lo que viaja al servidor (`ItemPlanSemanal`, mismos campos y mismo recorte), poder avanzar sin llenar, guardar desde que el eje principal tiene título, el resumen y
+  «Agregar otro eje», el cierre con el gesto atrás. Se suma un seguro: dos toques seguidos en «Guardar» mandan la semana una sola vez.
+* **Pruebas:** Jest `planSemanalMasSimple.test.ts`; Maestro `plan-ruta/04` (llena el objetivo, guarda y afirma Plan con la semana armada; sin correr).

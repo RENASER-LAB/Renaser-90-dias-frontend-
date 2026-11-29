@@ -19,6 +19,7 @@ jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: { 
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }), useFocusEffect: () => undefined }));
 jest.mock('../RecordatoriosDeLasAcciones', () => ({ RecordatoriosDeLasAcciones: () => null }));
 jest.mock('../../../../components/Alerta', () => ({ Alert: { alert: jest.fn() } }));
+jest.mock('../../hooks/useCumplirUnaAccion', () => ({ useCumplirUnaAccion: () => ({ cumplir: jest.fn(), hoja: null }) }));
 jest.mock('../../../ochenta-veinte/api/ochentaVeinteApi', () => ({ obtenerOchentaVeinteDeLaPersona: () => new Promise(() => undefined) }));
 jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => ({ HojaDesdeAbajo: () => null }));
 jest.mock('../PlanSemanalModal', () => ({ PlanSemanalModal: () => null }));

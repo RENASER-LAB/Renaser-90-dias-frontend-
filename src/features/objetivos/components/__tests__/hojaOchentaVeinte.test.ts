@@ -100,7 +100,7 @@ describe('con las vistas nuevas del servidor', () => {
     const r = await abrir();
     await tocar(r, 'Semana');
     expect(textos(r)).toContain('Semana 10');
-    expect(textos(r)).toContain('9 de 12 acciones cumplidas hasta hoy · 75 %');
+    expect(textos(r)).toContain('9 de 12 acciones cumplidas hasta hoy · 75\u00A0%');
     await tocar(r, 'Mes');
     expect(textos(r)).toContain('Mes 3');
     await tocar(r, 'Semana');
@@ -114,7 +114,7 @@ describe('con las vistas nuevas del servidor', () => {
     );
     const r = await abrir();
     await tocar(r, 'Semana');
-    expect(textos(r)).toContain('0 de 6 acciones cumplidas hasta hoy · 0 %');
+    expect(textos(r)).toContain('0 de 6 acciones cumplidas hasta hoy · 0\u00A0%');
     expect(textos(r)).toContain('15 acciones más están agendadas para los días que vienen: la semana suma 21.');
   });
 
@@ -122,7 +122,7 @@ describe('con las vistas nuevas del servidor', () => {
     mockLeer.mockImplementation(async () => vista({ cerrado: true, estado: 'PENDIENTE' }));
     const r = await abrir();
     await tocar(r, 'Semana');
-    expect(textos(r)).toContain('9 de 12 acciones cumplidas · 75 %');
+    expect(textos(r)).toContain('9 de 12 acciones cumplidas · 75\u00A0%');
     expect(textos(r)).not.toContain('hasta hoy');
   });
 

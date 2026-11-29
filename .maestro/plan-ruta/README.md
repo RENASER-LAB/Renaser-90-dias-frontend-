@@ -21,6 +21,8 @@ Flujos de la R1. Cada uno dice su precondición y su cuenta arriba; ninguno est�
 | `04` | `datos.sh semana-sin-armar` |
 | `05` | `datos.sh sin-objetivos` (Día 1, sin objetivos y sin la marca de «día cerrado») |
 | `06` | sigue del `05`: Cuerpo ya definido; Negocio y Relaciones sin objetivo |
+| `08`, `09`, `11` | `datos.sh semana-con-acciones` (el `09`, segunda parte: `semana-sin-armar`) |
+| `10` | `datos.sh sin-objetivos` |
 | `07` | objetivos de Cuerpo y Negocio y la semana 1 armada en los dos, sin acciones de hoy |
 
 `comun/ya-adentro.yaml` registra el Código Renaser de la hora en punto si aparece y desliza hacia abajo para devolver la barra de pestañas que el scroll del flujo anterior dejó escondida.

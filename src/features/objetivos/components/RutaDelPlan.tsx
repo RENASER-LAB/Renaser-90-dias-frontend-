@@ -1,6 +1,7 @@
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -32,6 +33,7 @@ import { primeraClausula } from '../utils/cifraDelObjetivo';
 import {
   posicionarLosNiveles,
   textoDeLaCuenta,
+  tramosDelCamino,
   type ItemDeLoQueViene,
   type NivelDeLaRuta,
   type NivelPosicionado,
@@ -65,19 +67,21 @@ export function LineaDeLaMeta({
   roca,
   cargando,
   error,
-  plazo,
   alTocar,
 }: {
   roca: RocaMaestraApi | null;
   cargando: boolean;
   error: string | null;
-  plazo: string;
+  /** Ya no se usa (la línea se esconde sin meta); queda por quien aún lo pasa. */
+  plazo?: string;
   /** Abre el editor de siempre (o la revisión, si está por confirmar). `undefined` = no hay nada que anotar. */
   alTocar?: () => void;
 }) {
   const { c, t } = useTheme();
   const porConfirmar = estaPorConfirmar(roca);
   const porcentaje = roca?.porcentaje ?? null;
+  /* Sin meta escrita (y sin carga ni error) no hay línea: el nivel «Escribe tus metas» ya lo pide (2026-11-28). */
+  if (!roca && !cargando && !error) return null;
   const contenido = (
     <View style={[estilos.meta, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}>
       <View style={estilos.filaMeta}>
@@ -86,13 +90,11 @@ export function LineaDeLaMeta({
           <Text style={[t.body, estilos.textoMeta, { color: c.textSoft }]}>Cargando tu objetivo…</Text>
         ) : error && !roca ? (
           <ErrorDeCarga mensaje={error} style={[t.body, estilos.textoMeta]} />
-        ) : !roca ? (
-          <Text style={[t.body, estilos.textoMeta, { color: c.textSoft }]}>{`Escribe tu meta de ${plazo}`}</Text>
-        ) : (
+        ) : roca ? (
           <Text style={[t.body, estilos.textoMeta, estilos.negrita, { color: c.textStrong }]} numberOfLines={2}>
             {primeraClausula(roca.objetivo)}
           </Text>
-        )}
+        ) : null}
         {porcentaje != null ? <Text style={[t.cardTitle, estilos.cifras, { color: c.goldInk, fontSize: 17 }]}>{porcentaje}%</Text> : null}
         {alTocar ? <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} /> : null}
       </View>
@@ -115,19 +117,6 @@ export function LineaDeLaMeta({
     </Presionable>
   ) : (
     contenido
-  );
-}
-
-export function SeparadorDelMes({ etiqueta, alTocar }: { etiqueta: string | null; alTocar: () => void }) {
-  const { c, t } = useTheme();
-  return (
-    <Presionable onPress={alTocar} accessibilityRole="button" accessibilityLabel={`${etiqueta ?? 'Planificar mi mes'}. Abre Planificar mi mes`} style={estilos.mes}>
-      <View style={[estilos.regla, { backgroundColor: c.divider }]} />
-      <Text style={[t.small, estilos.textoMes, { color: c.textSoft }]} numberOfLines={2}>
-        {etiqueta ?? 'Planificar mi mes'}
-      </Text>
-      <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
-    </Presionable>
   );
 }
 
@@ -322,7 +311,8 @@ function PiezaDeLaRuta({
   const estiloCheck = useAnimatedStyle(() => ({ opacity: palomita.get(), transform: [{ scale: 0.4 + 0.6 * palomita.get() }] }));
   const estiloBrillo = useAnimatedStyle(() => ({ opacity: brillo.get(), transform: [{ scale: 1 + (1 - brillo.get()) * 0.7 }] }));
 
-  const tocable = nivel.alTocar !== null;
+  /* #271: se ve tocable todo nivel que abre algo o que dice por qué no (el candado). Solo los cumplidos quedan quietos. */
+  const tocable = nivel.alTocar !== null || Boolean(nivel.motivo);
   const rotulo = [nivel.titulo, nivel.detalle, nivel.tipo === 'cumplido' ? 'cumplida' : nivel.tipo === 'candado' ? 'con candado' : nivel.tipo === 'siguiente' ? 'la que sigue' : null]
     .filter(Boolean)
     .join(', ');
@@ -421,6 +411,45 @@ function PiezaDeLaRuta({
   return fila;
 }
 
+/**
+ * El caminito que une los niveles (2026-11-28): una curva suave por tramo, DETRÁS de los círculos. Lo recorrido va en dorado lleno y lo
+ * que falta, punteado en el color del borde (colores del tema). Ocupa el mismo alto de la ruta, así que no mueve nada. Entra con un
+ * fundido junto con la cascada (FR-014); con «Reducir movimiento», o sin cascada, ya está puesto. No recibe toques.
+ */
+function CaminoDeLaRuta({ items, ancho, alto, retraso, reducido }: { items: NivelPosicionado[]; ancho: number; alto: number; retraso: number | null; reducido: boolean }) {
+  const { c } = useTheme();
+  const opacidad = useSharedValue(retraso === null || reducido ? 1 : 0);
+  useEffect(() => {
+    if (retraso === null || reducido) {
+      opacidad.set(1);
+      return;
+    }
+    opacidad.set(withDelay(retraso, withTiming(1, { duration: DURACION_DE_CADA_NIVEL_EN_LA_CASCADA_MS, easing: CURVA_SALIDA })));
+    // La entrada sale una vez, cuando aparecen los niveles.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const estilo = useAnimatedStyle(() => ({ opacity: opacidad.get() }));
+  const tramos = tramosDelCamino(items, ancho);
+  if (tramos.length === 0) return null;
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: ancho, height: alto }, estilo]} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Svg width={ancho} height={alto}>
+        {tramos.map(tramo => (
+          <Path
+            key={tramo.clave}
+            d={tramo.d}
+            fill="none"
+            stroke={tramo.recorrido ? c.gold : c.borderStrong}
+            strokeWidth={tramo.recorrido ? 5 : 3}
+            strokeLinecap="round"
+            strokeDasharray={tramo.recorrido ? undefined : '1 9'}
+          />
+        ))}
+      </Svg>
+    </Animated.View>
+  );
+}
+
 export function RutaDelPlan({
   niveles,
   disparo,
@@ -453,6 +482,7 @@ export function RutaDelPlan({
 
   return (
     <View style={{ height: alto, width: '100%' }} onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}>
+      {ancho > 0 ? <CaminoDeLaRuta items={items} ancho={ancho} alto={alto} retraso={haceCascada ? retrasoDeLaCascada(0, items.length) : null} reducido={reducido} /> : null}
       {ancho > 0
         ? items.map((item, i) => (
             <PiezaDeLaRuta
@@ -555,9 +585,6 @@ const estilos = StyleSheet.create({
   filaMeta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   textoMeta: { flex: 1, fontSize: 16, lineHeight: 22 },
   barraMeta: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  mes: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  regla: { width: 18, height: 2, borderRadius: 1 },
-  textoMes: { flex: 1, fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
   franja: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 10, minHeight: 56 },
   filaFranja: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rotuloFranja: { fontFamily: fuentes.negrita, fontSize: 13, lineHeight: 18, letterSpacing: 0 },

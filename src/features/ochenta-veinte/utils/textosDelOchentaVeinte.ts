@@ -125,7 +125,7 @@ export function lineaDeAvance(
 ): string | null {
   if (c.planificadas <= 0) return null;
   const base = `${c.cumplidas} de ${c.planificadas} ${plural(c.planificadas, 'acción cumplida', 'acciones cumplidas')}${hastaHoy ? ' hasta hoy' : ''}`;
-  return c.porcentajeCumplidas !== null ? `${base} · ${c.porcentajeCumplidas} %` : base;
+  return c.porcentajeCumplidas !== null ? `${base} · ${c.porcentajeCumplidas}\u00A0%` : base;
 }
 
 /**
@@ -146,15 +146,15 @@ export function lineaDeLasVerdes(c: Pick<CifrasDelOchentaVeinte, 'verdes'>): str
   const v = c.verdes;
   if (!v || v.planificadas <= 0) return null;
   const base = `Acciones verdes: ${v.cumplidas} de ${v.planificadas} ${plural(v.cumplidas, 'cumplida', 'cumplidas')}`;
-  return v.porcentajeDelImpacto !== null ? `${base} · el ${v.porcentajeDelImpacto} % del impacto que cumpliste vino de ellas` : base;
+  return v.porcentajeDelImpacto !== null ? `${base} · el ${v.porcentajeDelImpacto}\u00A0% del impacto que cumpliste vino de ellas` : base;
 }
 
 /** Regla del 20 %: `El 20 % que más movió: 2 acciones · el 38 % del impacto cumplido`. `null` con pocas cumplidas. */
 export function lineaDelVeintePorCiento(c: Pick<CifrasDelOchentaVeinte, 'veintePorCiento'>): string | null {
   const v = c.veintePorCiento;
   if (!v || v.acciones <= 0) return null;
-  const base = `El 20 % que más movió: ${v.acciones} ${plural(v.acciones, 'acción', 'acciones')}`;
-  return v.porcentajeDelImpacto !== null ? `${base} · el ${v.porcentajeDelImpacto} % del impacto cumplido` : base;
+  const base = `El 20\u00A0% que más movió: ${v.acciones} ${plural(v.acciones, 'acción', 'acciones')}`;
+  return v.porcentajeDelImpacto !== null ? `${base} · el ${v.porcentajeDelImpacto}\u00A0% del impacto cumplido` : base;
 }
 
 export function nombreDelEje(eje: string): string {
@@ -164,7 +164,7 @@ export function nombreDelEje(eje: string): string {
 /** `Cuerpo · 3 de 4 · 49 % del impacto`. */
 export function lineaDeUnEje(e: CifrasDelEje): string {
   const base = `${nombreDelEje(e.eje)} · ${e.cumplidas} de ${e.planificadas}`;
-  return e.porcentajeDelImpacto !== null ? `${base} · ${e.porcentajeDelImpacto} % del impacto` : base;
+  return e.porcentajeDelImpacto !== null ? `${base} · ${e.porcentajeDelImpacto}\u00A0% del impacto` : base;
 }
 
 /** `Entrenar · Cuerpo`. */
@@ -175,7 +175,7 @@ export function lineaDeUnaAccion(a: AccionDelOchentaVeinte): string {
 /** `Semana 9 · 8 de 10 · 80 %`. */
 export function lineaDeUnaSemana(s: ResumenDeLaSemana): string {
   const base = s.planificadas > 0 ? `Semana ${s.numero} · ${s.cumplidas} de ${s.planificadas}` : `Semana ${s.numero} · sin acciones`;
-  return s.porcentajeCumplidas !== null ? `${base} · ${s.porcentajeCumplidas} %` : base;
+  return s.porcentajeCumplidas !== null ? `${base} · ${s.porcentajeCumplidas}\u00A0%` : base;
 }
 
 /** `Código Renaser: 12 respuestas · energía promedio 6.4`. */

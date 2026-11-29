@@ -102,7 +102,7 @@ function Grupo({ rotulo, children }: { rotulo: string; children: React.ReactNode
 function FilaDeObjetivo({ id, titulo, avance, cifra }: { id: string; titulo: string; avance?: number | null; cifra?: string }) {
   const { c, t } = useTheme();
   const porcentaje = avance === null || avance === undefined ? null : Math.round(avance);
-  const texto = cifra ?? (porcentaje === null ? null : `${porcentaje} %`);
+  const texto = cifra ?? (porcentaje === null ? null : `${porcentaje}\u00A0%`);
   return (
     <View style={estilos.fila}>
       <View style={estilos.lineaDelTitulo}>

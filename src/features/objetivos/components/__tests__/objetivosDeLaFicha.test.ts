@@ -50,9 +50,9 @@ describe('la sección de objetivos', () => {
     expect(tocable(r, 'Objetivos').props.accessibilityState).toMatchObject({ expanded: true });
     const texto = todoElTexto(r);
     expect(texto).toContain('Bajar a 75 kg');
-    expect(texto).toContain('40 %');
+    expect(texto).toContain('40\u00A0%');
     expect(texto).toContain('Caminar 20 días');
-    expect(texto).toContain('55 %');
+    expect(texto).toContain('55\u00A0%');
     expect(texto).toContain('Tres caminatas');
     expect(texto).toContain('3 de 5');
   });

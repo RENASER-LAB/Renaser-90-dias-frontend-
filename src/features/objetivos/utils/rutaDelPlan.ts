@@ -1,7 +1,7 @@
 import type { IconName } from '../../../components/Icon';
 import { minutosDeLaHora } from '../../training/utils/listaDelDia';
 import type { MesDelPlan, PlanMensualDelEje } from '../api/planMensualApi';
-import type { EjeObjetivo, RocaDiariaApi } from '../types/objetivos.types';
+import { ETIQUETA_EJE, type EjeObjetivo, type RocaDiariaApi } from '../types/objetivos.types';
 import { iconoDelEje } from './iconoDelEje';
 import { primeraClausula } from './cifraDelObjetivo';
 import { objetivoDelMesEnPalabras } from './objetivoDelMesEnPalabras';
@@ -16,7 +16,8 @@ import { TEXTO_SE_GUARDARA } from './accionEnEspera';
  *
  * ## Los niveles, de arriba abajo
  *
- *  1. Sin los tres objetivos del programa (`bloqueada`) → «Tus metas de <plazo>» (el primero, grande) y el resto con candado.
+ *  1. Sin los tres objetivos del programa (`bloqueada`) → UN solo nivel grande, «Escribe tus metas», que abre el editor (2026-11-28: sin
+ *     candados ni cofre; el primer día no se pide nada más).
  *  2. Semana sin objetivo en este eje → «Arma tu semana» (el primero, grande) y el resto con candado.
  *  3. Semana armada → un nivel por acción agendada, en orden de día y hora: cumplido (check), el siguiente (grande, con el fénix),
  *     por hacer, o con candado (la 2.ª y la 3.ª de un día esperan a la 1.ª, Ley IV).
@@ -25,13 +26,13 @@ import { TEXTO_SE_GUARDARA } from './accionEnEspera';
 
 export type TipoDeNivel = 'cumplido' | 'siguiente' | 'porHacer' | 'candado' | 'arma' | 'metas' | 'mas' | 'cofre';
 
-/** Qué hace tocar un nivel. `null` = nada (cumplido, con candado, el cofre ya abierto o todavía cerrado sin semana). */
+/** Qué hace tocar un nivel. `null` = nada que abrir: o el nivel dice por qué (`motivo`, #271) o es uno ya cumplido (que no se ve tocable). */
 export type AlTocarUnNivel = 'accion' | 'agendarDia' | 'armar' | 'metas' | 'mas' | 'cofre';
 
 export interface NivelDeLaRuta {
   clave: string;
   tipo: TipoDeNivel;
-  /** El título de la acción, o «Arma tu semana», «Agendar otro día», «Cierra tu semana»… */
+  /** El título de la acción, o «Arma tu semana», «Agendar», «Cierra tu semana»… */
   titulo: string;
   /** «Hoy 14:00», «Mar 07:00 · hecho»; vacío si no hay nada que agregar. */
   detalle: string;
@@ -41,6 +42,11 @@ export interface NivelDeLaRuta {
   /** El fénix al costado: solo el siguiente por hacer. */
   conFenix: boolean;
   alTocar: AlTocarUnNivel | null;
+  /**
+   * Por qué no abre nada (#271, 2026-11-28): todo nivel que se ve tocable responde. Si `alTocar` es `null` y hay `motivo`, tocarlo muestra este
+   * aviso corto («Cumple primero la 1.ª acción de Cuerpo»). Solo los cumplidos (una palomita, que no se ve tocable) no lo tienen.
+   */
+  motivo?: string;
   /** La acción de la que sale el nivel (los niveles de acción); `undefined` en los demás. */
   accion?: RocaDiariaApi;
   /** Solo el cofre: se ve abierto. */
@@ -84,7 +90,7 @@ export function diaYHoraDeLaAccion(accion: Pick<RocaDiariaApi, 'fecha' | 'horaIn
   return hora ? `${dia} ${hora}` : dia;
 }
 
-const NIVEL_QUE_ESPERA = (clave: string, icono: IconName): NivelDeLaRuta => ({
+const NIVEL_QUE_ESPERA = (clave: string, icono: IconName, motivo: string): NivelDeLaRuta => ({
   clave,
   tipo: 'candado',
   titulo: '',
@@ -93,9 +99,21 @@ const NIVEL_QUE_ESPERA = (clave: string, icono: IconName): NivelDeLaRuta => ({
   grande: false,
   conFenix: false,
   alTocar: null,
+  motivo,
 });
 
-function cofre(abierto: boolean, revisada: number | null, tocable: boolean): NivelDeLaRuta {
+/** Lo que dice el cofre si no abre nada: sin semana armada todavía, o ya revisada. */
+export const MOTIVO_COFRE_SIN_SEMANA = 'Arma tu semana para llegar a tu revisión';
+export const MOTIVO_COFRE_REVISADO = 'Ya hiciste la revisión de esta semana';
+export const MOTIVO_SIN_SEMANA = 'Arma tu semana para ver tus acciones aquí';
+export const MOTIVO_AUN_NO_ES_SU_DIA = 'Todavía no es su día';
+
+/** «Cumple primero la 1.ª acción de Cuerpo»: lo que dice una acción con candado (Ley IV: la 2.ª y la 3.ª esperan a la 1.ª). */
+export function motivoDelCandado(eje: EjeObjetivo): string {
+  return `Cumple primero la 1.ª acción de ${ETIQUETA_EJE[eje]}`;
+}
+
+function cofre(abierto: boolean, revisada: number | null, tocable: boolean, motivo: string): NivelDeLaRuta {
   return {
     clave: 'cofre',
     tipo: 'cofre',
@@ -105,6 +123,7 @@ function cofre(abierto: boolean, revisada: number | null, tocable: boolean): Niv
     grande: false,
     conFenix: false,
     alTocar: tocable ? 'cofre' : null,
+    ...(tocable ? {} : { motivo }),
     abierto,
   };
 }
@@ -118,25 +137,22 @@ function indiceDelSiguiente(acciones: readonly RocaDiariaApi[], hoyIso: string |
  * Los niveles de la ruta de un eje, en orden de arriba abajo. FR-003, FR-004, FR-006, FR-007 y FR-008.
  */
 export function nivelesDeLaRuta(entrada: EntradaDeLaRuta): NivelDeLaRuta[] {
-  const { acciones, hoyIso, estadoDeLaSemana, tituloDeLaSemana, revisada, puedeAgendar, sinLectura, plazo, eje } = entrada;
+  const { acciones, hoyIso, estadoDeLaSemana, tituloDeLaSemana, revisada, puedeAgendar, sinLectura, eje } = entrada;
   if (sinLectura || estadoDeLaSemana === 'cargando') return [];
 
-  // Día 1 sin los tres objetivos: el primer nivel pide las metas; lo demás espera.
+  // Día 1 sin los tres objetivos: UN solo nivel grande que abre el editor de las metas (2026-11-28); lo demás aparece cuando ya están.
   if (estadoDeLaSemana === 'bloqueada') {
     return [
       {
         clave: 'metas',
         tipo: 'metas',
-        titulo: `Tus metas de ${plazo}`,
+        titulo: 'Escribe tus metas',
         detalle: 'Cuerpo, Negocio y Relaciones',
         icono: 'flag',
         grande: true,
         conFenix: false,
         alTocar: 'metas',
       },
-      NIVEL_QUE_ESPERA('espera-1', 'lock'),
-      NIVEL_QUE_ESPERA('espera-2', 'lock'),
-      cofre(false, null, false),
     ];
   }
 
@@ -153,9 +169,9 @@ export function nivelesDeLaRuta(entrada: EntradaDeLaRuta): NivelDeLaRuta[] {
         conFenix: false,
         alTocar: 'armar',
       },
-      { ...NIVEL_QUE_ESPERA('espera-1', 'lock'), titulo: 'Tus acciones', detalle: 'Aparecen aquí' },
-      NIVEL_QUE_ESPERA('espera-2', 'lock'),
-      cofre(false, null, false),
+      { ...NIVEL_QUE_ESPERA('espera-1', 'lock', MOTIVO_SIN_SEMANA), titulo: 'Tus acciones', detalle: 'Aparecen aquí' },
+      NIVEL_QUE_ESPERA('espera-2', 'lock', MOTIVO_SIN_SEMANA),
+      cofre(false, null, false, MOTIVO_COFRE_SIN_SEMANA),
     ];
   }
 
@@ -170,11 +186,11 @@ export function nivelesDeLaRuta(entrada: EntradaDeLaRuta): NivelDeLaRuta[] {
     if (accion.completada) {
       niveles.push({ ...comun, tipo: 'cumplido', detalle: `${base} · hecho${nota}`, icono: 'check', alTocar: null });
     } else if (accion.bloqueada) {
-      niveles.push({ ...comun, tipo: 'candado', detalle: `${base} · después de la 1.ª`, icono: 'lock', alTocar: null });
+      niveles.push({ ...comun, tipo: 'candado', detalle: `${base} · después de la 1.ª`, icono: 'lock', alTocar: null, motivo: motivoDelCandado(accion.eje) });
     } else if (i === siguiente) {
-      niveles.push({ ...comun, tipo: 'siguiente', detalle: `${base}${nota}`, icono: iconoDelEje(eje), grande: true, conFenix: true, alTocar: esDeHoy ? 'accion' : puedeAgendar ? 'agendarDia' : null });
+      niveles.push({ ...comun, tipo: 'siguiente', detalle: `${base}${nota}`, icono: iconoDelEje(eje), grande: true, conFenix: true, alTocar: esDeHoy ? 'accion' : puedeAgendar ? 'agendarDia' : null, ...(esDeHoy || puedeAgendar ? {} : { motivo: MOTIVO_AUN_NO_ES_SU_DIA }) });
     } else {
-      niveles.push({ ...comun, tipo: 'porHacer', detalle: `${base}${nota}`, icono: iconoDelEje(eje), alTocar: esDeHoy ? 'accion' : puedeAgendar ? 'agendarDia' : null });
+      niveles.push({ ...comun, tipo: 'porHacer', detalle: `${base}${nota}`, icono: iconoDelEje(eje), alTocar: esDeHoy ? 'accion' : puedeAgendar ? 'agendarDia' : null, ...(esDeHoy || puedeAgendar ? {} : { motivo: MOTIVO_AUN_NO_ES_SU_DIA }) });
     }
   });
 
@@ -183,7 +199,7 @@ export function nivelesDeLaRuta(entrada: EntradaDeLaRuta): NivelDeLaRuta[] {
     niveles.push({
       clave: 'mas',
       tipo: 'mas',
-      titulo: 'Agendar otro día',
+      titulo: 'Agendar',
       detalle: acciones.length === 0 ? 'Todavía no agendaste acciones' : '',
       icono: 'plus',
       grande: false,
@@ -192,7 +208,7 @@ export function nivelesDeLaRuta(entrada: EntradaDeLaRuta): NivelDeLaRuta[] {
     });
   }
   const yaRevisada = estadoDeLaSemana === 'cerrada' || revisada !== null;
-  niveles.push(cofre(yaRevisada, revisada, !yaRevisada));
+  niveles.push(cofre(yaRevisada, revisada, !yaRevisada, MOTIVO_COFRE_REVISADO));
   return niveles;
 }
 
@@ -244,6 +260,50 @@ export function posicionarLosNiveles(niveles: readonly NivelDeLaRuta[]): { items
     return item;
   });
   return { items, alto: y };
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * El caminito que une los niveles (2026-11-28)
+ * ---------------------------------------------------------------------------------------------- */
+
+/** Un tramo del camino entre dos niveles seguidos. `d` es el trazo SVG (curva cúbica suave); `recorrido` = ya se pasó por ahí. */
+export interface TramoDelCamino {
+  /** La clave del nivel de arriba: identifica el tramo. */
+  clave: string;
+  d: string;
+  /** Dorado lleno si es `true`; punteado en el color del borde si falta. */
+  recorrido: boolean;
+}
+
+/** Cuánto sobresale el fondo «3D» del círculo por debajo (el borde de abajo del nivel). */
+const PROFUNDIDAD_DEL_NIVEL = 5;
+
+/** El número con dos decimales como máximo, sin ceros que sobren: el trazo es solo texto, mejor corto. */
+const n2 = (v: number) => String(Math.round(v * 100) / 100);
+
+/**
+ * Los tramos del camino: de cada nivel al siguiente, saliendo por el borde de abajo del primero y entrando por el de arriba del segundo,
+ * con tangentes verticales (una «S» suave en el zigzag). Un tramo está recorrido cuando el nivel de arriba ya se cumplió: el camino
+ * dorado llega justo hasta «el que sigue». Sin ancho medido o con menos de dos niveles no hay tramos. Lógica pura, sin React.
+ */
+export function tramosDelCamino(items: readonly NivelPosicionado[], ancho: number): TramoDelCamino[] {
+  if (ancho <= 0 || items.length < 2) return [];
+  const tramos: TramoDelCamino[] = [];
+  for (let i = 0; i < items.length - 1; i += 1) {
+    const a = items[i];
+    const b = items[i + 1];
+    const x1 = (a.xPorCiento / 100) * ancho;
+    const y1 = a.y + a.alto + PROFUNDIDAD_DEL_NIVEL;
+    const x2 = (b.xPorCiento / 100) * ancho;
+    const y2 = b.y;
+    const media = Math.max(0, (y2 - y1) / 2);
+    tramos.push({
+      clave: a.nivel.clave,
+      d: `M${n2(x1)} ${n2(y1)} C${n2(x1)} ${n2(y1 + media)} ${n2(x2)} ${n2(y2 - media)} ${n2(x2)} ${n2(y2)}`,
+      recorrido: a.nivel.tipo === 'cumplido',
+    });
+  }
+  return tramos;
 }
 
 /* ------------------------------------------------------------------------------------------------

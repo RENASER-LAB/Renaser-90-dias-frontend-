@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 
 import { Alert } from '../../../components/Alerta';
 import { GoldButton } from '../../../components/GoldButton';
 import { useAuth } from '../../../context/AuthContext';
 import { useRocasDiarias } from '../hooks/useRocasDiarias';
 import { useRocasSemanales } from '../hooks/useRocasSemanales';
+import { useCumplirUnaAccion } from '../hooks/useCumplirUnaAccion';
 import type { CierreRocaSemanal, EjeObjetivo, ItemPlanDiario, ItemPlanSemanal, RocaDiariaApi, RocaMaestraApi } from '../types/objetivos.types';
 import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
 import { accionesDelEje, agendadasDeDiasQueVienen, avanceDeLasAcciones, unirAcciones } from '../utils/planPrincipal';
@@ -43,7 +43,8 @@ export interface DatosDeLaRuta {
  *  - «Arma tu semana» y, sin objetivo semanal en este eje, «Organizar mi semana ›`: el asistente de la semana (`PlanSemanalModal`).
  *    El domingo arma la semana que empieza (D-203), con la misma regla de antes.
  *  - Con el eje ya armado, «Organizar mi semana ›» abre «Agendar» (`AgendarAccionesModal`): organizar la semana es repartir sus acciones.
- *  - Tocar una acción de HOY lleva a Training (`abrirAccionId`: ahí se sellan, con su evidencia); una que viene abre «Agendar».
+ *  - Tocar una acción de HOY abre la hoja de evidencia ENCIMA de Plan (`useCumplirUnaAccion`, la misma de Entrenar; 2026-11-28, #270): no se
+ *    navega, y al entregar la lista se relee y el nivel hace su pop. Una que viene abre «Agendar».
  *  - «Cerrar este objetivo con mi revisión»: `RevisionSemanalModal`.
  *
  * Se monta una sola vez por visita a Plan: antes cada tarjeta leía por su cuenta (`GET /rocks/weekly` dos veces, `today` dos
@@ -66,7 +67,15 @@ export function PlanDelEje({
   ruta,
   pedidoDeAjustes = 0,
   metaDelMes = null,
+  accionACumplir = null,
+  alAtenderLaAccion,
+  alCumplirUna,
 }: {
+  /** El toque del widget (spec 059 FR-015): una acción de hoy cuya hoja de evidencia se abre sobre Plan, una vez por pedido (`n`). */
+  accionACumplir?: { accion: RocaDiariaApi; n: number } | null;
+  alAtenderLaAccion?: () => void;
+  /** Se cumplió una acción desde la hoja: quien lee aparte las acciones de hoy (y el widget) las relee. */
+  alCumplirUna?: () => void;
   /** La cifra del objetivo de ESTE mes para el eje abierto (la del servidor): la vista Mes de «Tu 80/20» la compara con tu ritmo. */
   metaDelMes?: number | null;
   /** Con datos, Plan se dibuja como ruta de niveles (spec 058, `plan.ruta`); sin ellos, como siempre. */
@@ -101,7 +110,6 @@ export function PlanDelEje({
   onDefinirObjetivos?: () => void;
 }) {
   const { user } = useAuth();
-  const navigation = useNavigation();
   const semanal = useRocasSemanales(maestras);
   // El domingo se arma la semana que EMPIEZA (D-203): se lee aparte, y solo ese día.
   const semanaQueSeArma = semanaAPlanificar(diaPrograma, undefined, duracionDias);
@@ -201,9 +209,22 @@ export function PlanDelEje({
     organizarRef.current();
   }, [pedidoDeOrganizar]);
 
+  /* #270: cumplir una acción de hoy sin salir de Plan. Con lo que el servidor ya confirmó se relee la lista: el nivel pasa a cumplido y la ruta avanza ahí mismo. */
+  const cumplirAqui = useCumplirUnaAccion({ alCumplida: async () => { alCumplirUna?.(); await diaria.recargar(); } });
+
+  /* Un pedido de afuera (el widget) se atiende una vez: abre la misma hoja que tocar el nivel. */
+  const cumplirRef = useRef(cumplirAqui.cumplir);
+  cumplirRef.current = cumplirAqui.cumplir;
+  useEffect(() => {
+    if (!accionACumplir) return;
+    cumplirRef.current(accionACumplir.accion);
+    alAtenderLaAccion?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accionACumplir]);
+
   const tocarUna = (accion: RocaDiariaApi, esDeHoy: boolean) => {
     if (esDeHoy) {
-      (navigation as unknown as { navigate: (n: string, p?: Record<string, unknown>) => void }).navigate('Training', { abrirAccionId: accion.id });
+      cumplirAqui.cumplir(accion);
       return;
     }
     // Una acción que viene abre «Agendar» en SU día: ahí se ve (y cuenta) lo que ya espera señal (#183).
@@ -237,7 +258,7 @@ export function PlanDelEje({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ruta, maestras, ejeAbierto, numeroSemana, diaPrograma, duracionDias, armaLaQueEmpieza, rocaQueEmpieza, hoy]);
 
-  /** Tocar un nivel abre lo mismo que hoy: la acción de hoy va a Entrenar (FR-005), una que viene abre «Agendar» en su día. */
+  /** Tocar un nivel abre lo mismo que hoy: la acción de hoy abre la hoja de evidencia sobre Plan (FR-005, #270), una que viene abre «Agendar» en su día. */
   const tocarNivel = (nivel: NivelDeLaRuta) => {
     switch (nivel.alTocar) {
       case 'accion':
@@ -253,12 +274,16 @@ export function PlanDelEje({
         onDefinirObjetivos?.();
         break;
       case 'mas':
-        abrirAgendar();
+        // La única entrada para agendar en la ruta (2026-11-28): conserva los dos caminos del botón dorado de antes (semana sin objetivo →
+        // asistente de la semana; sin las tres metas → escribir los objetivos).
+        organizarMiSemana();
         break;
       case 'cofre':
         setRevisando(ejeAbierto);
         break;
       default:
+        // #271: un nivel que no abre nada dice por qué (el candado: «Cumple primero la 1.ª acción de Cuerpo»).
+        if (nivel.motivo) Alert.alert('Todavía no', nivel.motivo);
         break;
     }
   };
@@ -292,7 +317,6 @@ export function PlanDelEje({
             setVistaInicialDeLaHoja(undefined);
             setOchentaVeinte(true);
           }}
-          alOrganizar={organizarMiSemana}
           alTocarProximo={item => {
             if (item.alTocar === 'armar') setArmando(true);
           }}
@@ -403,6 +427,7 @@ export function PlanDelEje({
         onGuardar={guardarRevision}
         onCerrar={() => setRevisando(null)}
       />
+      {cumplirAqui.hoja}
       <AgendarAccionesModal
         visible={agendando}
         semanal={paraAgendar}

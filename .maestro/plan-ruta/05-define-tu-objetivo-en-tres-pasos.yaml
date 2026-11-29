@@ -1,15 +1,15 @@
 # PR05 — «Define tu objetivo» en tres pasos (spec 058 FR-015): idea, unidad y números con la frase armada; «Anota tu avance» cuando ya quedó fijo.
 # Precondición: `plan.ruta` prendida; `plan-ruta/datos.sh sin-objetivos` (Día 1 y sin objetivos de 90 días).
-# corrido: 2026-11-27
 # cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Escribe tu meta de 90 días"
+    visible: "Escribe tus metas"
     timeout: 30000
-- tapOn: "Escribe tu meta de 90 días"
+- tapOn: "Escribe tus metas"
 - extendedWaitUntil:
     visible: "¿Qué quieres lograr en tu cuerpo?"
     timeout: 20000
@@ -53,7 +53,8 @@ appId: com.renaser.app
 - eraseText: 10
 - inputText: "80,5"
 - hideKeyboard
-- assertVisible: "Llevas 1,5 de 6 kg · 25 %"
+# La cifra y el «%» van con espacio duro (#272): el punto acepta los dos espacios.
+- assertVisible: "Llevas 1,5 de 6 kg · 25.%"
 - takeScreenshot: pr05-anota-tu-avance
 - tapOn: "Guardar mi avance"
 - extendedWaitUntil:

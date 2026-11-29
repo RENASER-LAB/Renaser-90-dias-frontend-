@@ -1,0 +1,22 @@
+# PR10 — Primer día más simple (2026-11-28): sin las metas, la ruta es UN solo nivel grande, «Escribe tus metas», que abre el editor; sin la línea «Escribe tu meta de…», sin la franja
+# «Primero escribe tus metas…», sin candados ni cofre.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh sin-objetivos`.
+# spec 058 FR-006
+# cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Escribe tus metas"
+    timeout: 30000
+- assertNotVisible: "Escribe tu meta de.*"
+- assertNotVisible: "Primero escribe tus metas.*"
+- assertNotVisible: "Tus metas de.*"
+- assertNotVisible: "Cierra tu semana.*"
+- takeScreenshot: pr10-un-solo-nivel
+- tapOn: "Escribe tus metas"
+- extendedWaitUntil:
+    visible: "¿Qué quieres lograr en tu cuerpo\\?"
+    timeout: 20000

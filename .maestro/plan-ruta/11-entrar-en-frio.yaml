@@ -1,0 +1,22 @@
+# PR11 — Plan en FRÍO (#269, regla 2 de «El E2E mira que algo aparezca»): la app se cierra y se abre de nuevo sin borrar nada (`clearState: false`) y se mira Plan MIENTRAS carga: nunca
+# la interfaz de antes (separador del mes, «Organizar mi semana» y «Esta semana»), y al terminar de cargar, la ruta con su caminito.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
+# spec 058 FR-002
+# cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
+appId: com.renaser.app
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- assertNotVisible: "Esta semana · semana.*"
+- assertNotVisible: "Acciones que mueven la meta"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+- assertNotVisible: "Esta semana · semana.*"
+- assertNotVisible: "Mes 1 ·.*"
+- assertVisible: "Caminar.*"
+- takeScreenshot: pr11-la-ruta-en-frio

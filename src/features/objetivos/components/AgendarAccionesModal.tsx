@@ -12,7 +12,9 @@ import { conAccionPropia, opcionesDelEje, recortadasAlTope, sugeridasDelEje, typ
 import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
 import { FilaDeDiasDelPlan } from '../../habits/components/FilaDeDiasDelPlan';
 import { DIAS_DEL_PLAN, fechasIsoDeLaSemana, type DiaDelPlan } from '../../habits/utils/semanaDelPlan';
-import { diaAgendable, diaInicialDelPlanificador, textoDeLaFilaDeDias } from '../utils/ventanasDePlanificacion';
+import { diaAgendable, diaInicialDelPlanificador, textoCortoDeLaFilaDeDias } from '../utils/ventanasDePlanificacion';
+import { diaYNumero } from '../../eventos/utils/textosDeFecha';
+import { lineaDelEje } from '../utils/lineaDelEjeAlAgendar';
 import { posicionarPorEje } from '../hooks/useRocasDiarias';
 import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
@@ -119,6 +121,8 @@ export function AgendarAccionesModal({
   const { c, t } = useTheme();
   const [elegidas, setElegidas] = useState<AccionElegida[]>([]);
   const [eligiendoHoraDe, setEligiendoHoraDe] = useState<string | null>(null);
+  /** Las acciones cuyos pasos están abiertos (por defecto, ninguna: la hora y los pasos se abren solo si se piden). */
+  const [pasosAbiertos, setPasosAbiertos] = useState<string[]>([]);
   /**
    * El día que se está agendando. Arranca en el que propone el servidor de reglas (`fecha`), o sea
    * hoy antes de las 18:00 y mañana después; el domingo, en el lunes (`diaInicialDelPlanificador`).
@@ -168,6 +172,7 @@ export function AgendarAccionesModal({
     if (!visible) return;
     setElegidas([]);
     setQuitadas([]);
+    setPasosAbiertos([]);
   }, [visible]);
 
   /**
@@ -256,6 +261,16 @@ export function AgendarAccionesModal({
           : e
       )
     );
+  };
+
+  /** «Pasos»: abre o cierra los campos; al abrir una acción sin pasos, ya trae el primero listo para escribir. */
+  const alternarPasos = (clave: string, cuantos: number) => {
+    if (pasosAbiertos.includes(clave)) {
+      setPasosAbiertos(previas => previas.filter(k => k !== clave));
+      return;
+    }
+    setPasosAbiertos(previas => [...previas, clave]);
+    if (cuantos === 0) agregarPaso(clave);
   };
 
   const cambiarPaso = (clave: string, indice: number, texto: string) => {
@@ -350,7 +365,7 @@ export function AgendarAccionesModal({
       visible={visible}
       alCerrar={onCerrar}
       titulo={eligiendoHoraDe ? 'Elegir hora' : 'Agendar mis acciones'}
-      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : 'Elige hasta tres por eje. La hora es opcional.'}
+      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : 'Elige el día y las acciones.'}
       tamano="grande"
       pie={
         eligiendoHoraDe ? (
@@ -371,7 +386,7 @@ export function AgendarAccionesModal({
             {/* Se muestra la fecha exacta que se va a mandar, en vez de decir "hoy": el
                 dispositivo puede estar en otro día que el participante. */}
             <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 8, textAlign: 'center' }]}>
-              Se agendan para el {fechaAGuardar} y aparecen en Entrenar, en la lista de ese día
+              Se agenda para el {diaYNumero(fechaAGuardar)}
             </Text>
             {sinNingunaAccion && (
               <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 4, textAlign: 'center' }]}>
@@ -409,8 +424,8 @@ export function AgendarAccionesModal({
               planificable={dia => diaAgendable(dia)}
               onAlternarDia={elegirDia}
             />
-            <Text style={[t.small, { color: c.textSoft, fontSize: 12.5, marginTop: 5, lineHeight: 17 }]}>
-              {textoDeLaFilaDeDias()}
+            <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 5, lineHeight: 18 }]}>
+              {textoCortoDeLaFilaDeDias()}
             </Text>
           </View>
 
@@ -433,7 +448,9 @@ export function AgendarAccionesModal({
               <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>
                 {ETIQUETA_EJE[eje]}  ·  {cuantasDe(eje)}/{MAXIMO_POR_EJE}
               </Text>
-              <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>{roca.titulo}</Text>
+              <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>
+                {lineaDelEje({ titulo: roca.titulo, acciones: cuantasDe(eje), topeAlcanzado: cuantasDe(eje) >= MAXIMO_POR_EJE })}
+              </Text>
               {/* Spec 048 (#185): lo que el servidor ya tiene en este día. Cuenta para las tres, la persona lo puede quitar (y deshacer) y,
                   si lo deja, viaja al guardar. */}
               {delServidorDe(eje).map(agendada => {
@@ -541,26 +558,36 @@ export function AgendarAccionesModal({
                         )}
                       </View>
                     </Pressable>
+                    {/* Hora y pasos son opcionales: a la vista quedan dos opciones compactas, y los campos se abren solo si se piden. */}
                     {elegida && (
-                      <Pressable
-                        onPress={() => abrirRueda(clave, hora)}
-                        style={[estilos.botonHora, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}
-                      >
-                        <Text style={[t.body, { color: hora ? c.goldInk : c.textSoft, fontSize: 15, fontFamily: fuentes.negrita }]}>
-                          {hora ? `A las ${hora}` : 'Ponerle hora (opcional)'}
-                        </Text>
-                      </Pressable>
+                      <View style={estilos.opcionesDeLaAccion}>
+                        <Presionable
+                          onPress={() => abrirRueda(clave, hora)}
+                          accessibilityRole="button"
+                          accessibilityLabel={hora ? `Hora: ${hora}` : 'Hora'}
+                          style={[estilos.chipDeOpcion, { borderColor: hora ? c.gold : c.border, backgroundColor: c.cardBgAlt }]}
+                        >
+                          <Icon name="clock" size={TAMANO_ICONO.chico} color={hora ? c.goldInk : c.textSoft} />
+                          <Text style={[t.body, estilos.textoDelChip, { color: hora ? c.goldInk : c.textSoft }]}>{hora ? `Hora · ${hora}` : 'Hora'}</Text>
+                        </Presionable>
+                        <Presionable
+                          onPress={() => alternarPasos(clave, pasos.length)}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: pasosAbiertos.includes(clave) }}
+                          accessibilityLabel={pasos.length > 0 ? `Pasos: ${pasos.length}` : 'Pasos'}
+                          style={[estilos.chipDeOpcion, { borderColor: pasos.length > 0 ? c.gold : c.border, backgroundColor: c.cardBgAlt }]}
+                        >
+                          <Icon name="listChecks" size={TAMANO_ICONO.chico} color={pasos.length > 0 ? c.goldInk : c.textSoft} />
+                          <Text style={[t.body, estilos.textoDelChip, { color: pasos.length > 0 ? c.goldInk : c.textSoft }]}>
+                            {pasos.length > 0 ? `Pasos · ${pasos.length}` : 'Pasos'}
+                          </Text>
+                        </Presionable>
+                      </View>
                     )}
 
-                    {/* LOS PASOS (V61). Aparecen solo si la persona los pide: arranca sin
-                        ningún campo y cada toque agrega uno, hasta tres.
-
-                        Es deliberado que no haya tres cajas esperando. Un objetivo del día
-                        puede ser una sola cosa que no necesita desglose, y tres campos vacíos
-                        en pantalla se leen como una obligación — que es exactamente lo que
-                        llevaba a rellenar por rellenar cuando estas acciones vivían, de a tres
-                        y obligatorias, colgando de la semana. */}
-                    {elegida && (
+                    {/* LOS PASOS (V61): aparecen solo si la persona toca «Pasos»; cada toque agrega uno, hasta tres. Un objetivo del
+                        día puede ser una sola cosa que no necesita desglose: tres campos vacíos se leen como una obligación. */}
+                    {elegida && pasosAbiertos.includes(clave) && (
                       <View style={{ gap: 6, marginLeft: 38 }}>
                         {pasos.map((paso, indice) => (
                           <TextInput
@@ -576,9 +603,9 @@ export function AgendarAccionesModal({
                           />
                         ))}
                         {pasos.length < MAXIMO_PASOS && (
-                          <Pressable onPress={() => agregarPaso(clave)} hitSlop={10}>
+                          <Pressable onPress={() => agregarPaso(clave)} style={estilos.accionDeFila}>
                             <Text style={[t.small, { color: c.goldInk, fontSize: 14, fontFamily: fuentes.negrita }]}>
-                              {pasos.length === 0 ? '+ Desglosarla en pasos (opcional)' : '+ Otro paso'}
+                              {pasos.length === 0 ? '+ Agregar un paso' : '+ Otro paso'}
                             </Text>
                           </Pressable>
                         )}
@@ -650,5 +677,8 @@ const estilos = StyleSheet.create({
   /** «Quitar» / «Deshacer» al borde de una acción que el día ya tiene: toque de 48 de alto. */
   accionDeFila: { minHeight: 48, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
   botonHora: { minHeight: 48, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginLeft: 38 },
+  opcionesDeLaAccion: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginLeft: 38 },
+  chipDeOpcion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 24, paddingHorizontal: 16 },
+  textoDelChip: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
   paso: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
 });

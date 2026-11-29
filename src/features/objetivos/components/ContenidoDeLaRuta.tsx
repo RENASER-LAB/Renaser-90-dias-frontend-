@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { GoldButton } from '../../../components/GoldButton';
 import { ErrorDeCarga } from '../../sinRed/components/ErrorDeCarga';
 import { useEfectosDeLaRuta } from '../hooks/useEfectosDeLaRuta';
 import type { RocaDiariaApi, EjeObjetivo } from '../types/objetivos.types';
@@ -38,7 +37,6 @@ export function ContenidoDeLaRuta({
   alTocarNivel,
   alTocarLaFranja,
   alAbrirOchentaVeinte,
-  alOrganizar,
   alTocarProximo,
 }: {
   eje: EjeObjetivo;
@@ -59,7 +57,6 @@ export function ContenidoDeLaRuta({
   alTocarNivel: (nivel: NivelDeLaRuta) => void;
   alTocarLaFranja?: () => void;
   alAbrirOchentaVeinte: () => void;
-  alOrganizar: () => void;
   alTocarProximo: (item: ItemDeLoQueViene) => void;
 }) {
   const niveles = useMemo(
@@ -69,15 +66,12 @@ export function ContenidoDeLaRuta({
   const cargada = estadoDeLaSemana !== 'cargando' && !sinLectura;
   const disparo = useEfectosDeLaRuta(fotoDeLaRuta(niveles, avance, eje, cargada));
 
-  const sinTitulo =
-    estadoDeLaSemana === 'bloqueada'
-      ? `Primero escribe tus metas de ${plazo}`
-      : estadoDeLaSemana === 'cargando'
-        ? 'Cargando tu semana…'
-        : 'Todavía no la armas';
+  const sinTitulo = estadoDeLaSemana === 'cargando' ? 'Cargando tu semana…' : 'Todavía no la armas';
 
   return (
     <View style={estilos.columna}>
+      {/* Sin las metas no hay semana que mostrar: solo el nivel «Escribe tus metas» (2026-11-28). */}
+      {estadoDeLaSemana === 'bloqueada' ? null : (
       <FranjaDeLaSemana
         numeroSemana={numeroSemana}
         rango={rangoDeLaSemana}
@@ -87,14 +81,13 @@ export function ContenidoDeLaRuta({
         disparo={disparo}
         mensajeSinTitulo={sinTitulo}
       />
+      )}
 
       {sinLectura && error ? <ErrorDeCarga mensaje={error} /> : <RutaDelPlan niveles={niveles} disparo={disparo} alTocar={alTocarNivel} />}
 
       {cierre}
 
       <TarjetaOchentaVeinte alAbrir={alAbrirOchentaVeinte} />
-
-      <GoldButton label="Organizar mi semana" onPress={alOrganizar} icon="chevron" textStyle={estilos.textoDelBoton} />
 
       <LoQueViene items={loQueViene} alTocar={alTocarProximo} />
     </View>
@@ -103,5 +96,4 @@ export function ContenidoDeLaRuta({
 
 const estilos = StyleSheet.create({
   columna: { gap: 14 },
-  textoDelBoton: { fontSize: 16, letterSpacing: 0 },
 });

@@ -56,6 +56,15 @@ let mockLlamadas = 0;
 jest.mock('../../hooks/useRocasSemanales', () => ({
   useRocasSemanales: () => (mockLlamadas++ % 2 === 0 ? mockSemanal : mockQueEmpieza),
 }));
+// La hoja de evidencia tiene su propia prueba (`useCumplirUnaAccion`): acá solo importa QUÉ se le pide y qué hace Plan al terminar (#270).
+const mockCumplir = jest.fn();
+let mockAlCumplida: ((accion: { id: string }, puntos: number) => void | Promise<void>) | null = null;
+jest.mock('../../hooks/useCumplirUnaAccion', () => ({
+  useCumplirUnaAccion: (o: { alCumplida: (accion: { id: string }, puntos: number) => void | Promise<void> }) => {
+    mockAlCumplida = o.alCumplida;
+    return { cumplir: mockCumplir, hoja: null };
+  },
+}));
 let mockDiaria: Record<string, unknown>;
 jest.mock('../../hooks/useRocasDiarias', () => ({ useRocasDiarias: () => mockDiaria }));
 let mockDiaDePrograma = 20;
@@ -90,11 +99,11 @@ const diaria = (extra: Record<string, unknown> = {}) => ({
 
 const alDefinirObjetivos = jest.fn();
 let raiz: ReactTestRenderer | null = null;
-function montar() {
+function montar(extra: Record<string, unknown> = {}) {
   mockLlamadas = 0;
   act(() => {
     raiz = TestRenderer.create(
-      React.createElement(PlanDelEje, { maestras: [], numeroSemana: 3, diaPrograma: mockDiaDePrograma, ejeAbierto: 'CUERPO', objetivoSugeridoDe: () => '', onDefinirObjetivos: alDefinirObjetivos }),
+      React.createElement(PlanDelEje, { maestras: [], numeroSemana: 3, diaPrograma: mockDiaDePrograma, ejeAbierto: 'CUERPO', objetivoSugeridoDe: () => '', onDefinirObjetivos: alDefinirObjetivos, ...extra }),
     );
   });
 }
@@ -113,6 +122,7 @@ beforeEach(() => {
   mockModalesAbiertos.length = 0;
   mockRecordatorios.length = 0;
   mockNavigate.mockReset();
+  mockCumplir.mockReset();
   alDefinirObjetivos.mockReset();
   mockSemanal = semanal('planificada', 'Caminar 5 días');
   mockQueEmpieza = semanal('cargando');
@@ -158,13 +168,27 @@ describe('con todo: la semana, las acciones del eje, 80/20 y el botón', () => {
     expect(t).not.toContain('Aviso antes de cada acción con hora');
   });
 
-  it('tocar una de HOY lleva a Training con abrirAccionId; una que viene abre «Agendar»', () => {
+  // spec 058 FR-005 (#270, 2026-11-28)
+  it('tocar una de HOY abre la hoja de evidencia SOBRE Plan (no navega a Entrenar); una que viene abre «Agendar»', () => {
     pulsar(botonCon('Caminar 40 minutos'));
-    expect(mockNavigate).toHaveBeenCalledWith('Training', { abrirAccionId: 'h1' });
+    expect(mockCumplir).toHaveBeenCalledTimes(1);
+    expect(mockCumplir.mock.calls[0][0]).toMatchObject({ id: 'h1' });
+    expect(mockNavigate).not.toHaveBeenCalled();
     expect(mockModalesAbiertos).toEqual([]);
     pulsar(botonCon('Gimnasio'));
     expect(mockModalesAbiertos).toContain('agendar');
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockCumplir).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  // spec 058 FR-005 (#270): lo que cambia se ve
+  it('al entregar la evidencia, Plan relee las acciones: el nivel pasa a cumplido ahí mismo', async () => {
+    const recargar = (mockDiaria as { recargar: jest.Mock }).recargar;
+    expect(mockAlCumplida).not.toBeNull();
+    await act(async () => {
+      await mockAlCumplida!({ id: 'h1' }, 5);
+    });
+    expect(recargar).toHaveBeenCalledTimes(1);
   });
 
   it('«Tu 80/20» abre la hoja con la regla de Pareto y las acciones de hoy con su estado', () => {
@@ -360,5 +384,64 @@ describe('«Agendar» recibe lo que el servidor ya tiene (#185)', () => {
     mockDiaria = diaria({ agendadasLeidas: true });
     montar();
     expect(mockPropsDeAgendar.sinLeerLaSemana).toBe(false);
+  });
+});
+
+describe('la ruta: el «+» «Agendar» es la única entrada (2026-11-28)', () => {
+  // Los niveles se dibujan al medir el ancho (`onLayout`), que acá no ocurre: se lee el código sin comentarios.
+  const leer = (p: string) =>
+    (jest.requireActual('fs') as typeof import('fs'))
+      .readFileSync((jest.requireActual('path') as typeof import('path')).resolve(__dirname, '..', p), 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1');
+
+  // spec 058 FR-009
+  it('el nivel «+» pasa por organizarMiSemana: conserva el asistente de la semana y «Escribir mis objetivos»', () => {
+    const eje = leer('PlanDelEje.tsx');
+    expect(eje).toMatch(/case 'mas':\s*organizarMiSemana\(\);/);
+    expect(eje).toMatch(/if \(semanal\.estado === 'bloqueada'\) \{\s*onDefinirObjetivos\?\.\(\);/);
+    expect(eje).toMatch(/if \(ejeSinObjetivoDeLaSemana \|\| !puedeAgendar\) setArmando\(true\);/);
+  });
+
+  it('la ruta ya no dibuja el botón «Organizar mi semana»', () => {
+    expect(leer('ContenidoDeLaRuta.tsx')).not.toContain('Organizar mi semana');
+  });
+});
+
+describe('el toque del widget abre la hoja sobre Plan (spec 059 FR-015, #270)', () => {
+  // spec 059 FR-015
+  it('un pedido de afuera abre la hoja de esa acción UNA vez y avisa que lo atendió', () => {
+    mockDiaria = diaria();
+    const atendida = jest.fn();
+    const pedida = accion({ id: 'w1', titulo: 'Llamar a 3 clientes', eje: 'TRABAJO' });
+    montar({ accionACumplir: { accion: pedida, n: 1 }, alAtenderLaAccion: atendida });
+    expect(mockCumplir).toHaveBeenCalledTimes(1);
+    expect(mockCumplir.mock.calls[0][0]).toMatchObject({ id: 'w1' });
+    expect(atendida).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it('sin pedido no abre nada; y al cumplirla quien lee aparte las acciones de hoy se entera', async () => {
+    mockDiaria = diaria();
+    const alCumplirUna = jest.fn();
+    montar({ alCumplirUna });
+    expect(mockCumplir).not.toHaveBeenCalled();
+    await act(async () => {
+      await mockAlCumplida!({ id: 'w1' }, 3);
+    });
+    expect(alCumplirUna).toHaveBeenCalledTimes(1);
+    expect((mockDiaria as { recargar: jest.Mock }).recargar).toHaveBeenCalledTimes(1);
+  });
+
+  // spec 059 FR-015: Plan ya no navega a Entrenar con el toque del widget
+  it('PlanScreen pasa la acción a PlanDelEje en vez de navegar a Entrenar', () => {
+    const fs = jest.requireActual('fs') as typeof import('fs');
+    const path = jest.requireActual('path') as typeof import('path');
+    const plan = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', '..', 'screens', 'PlanScreen.tsx'), 'utf-8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+    expect(plan).not.toContain("abrirAccionId");
+    expect(plan).toContain('setAccionACumplir({ accion, n: Date.now() })');
+    expect(plan).toContain('accionACumplir={accionACumplir}');
+    // #280: el toque pide su propia lectura; con Plan ya enfocado, el foco no la trae y la hoja del segundo toque no se abría.
+    expect(plan).toMatch(/setCompletarPedido\(\{ eje: [^\n]*desde: Date\.now\(\) \}\);\s*void recargarLasAccionesDeHoy\(\);/);
   });
 });

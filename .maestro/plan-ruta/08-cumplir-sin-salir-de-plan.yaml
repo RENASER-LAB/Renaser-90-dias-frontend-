@@ -1,0 +1,50 @@
+# PR08 — Cumplir sin salir de Plan (FR-005, #270): el nivel de hoy abre la hoja de evidencia encima de Plan; al entregar sigue en Plan, el nivel queda cumplido
+# y la cuenta de la franja sube; el gesto atrás cierra la hoja sin ir a ningún otro tab. Y en Hoy, «Empezar ahora» abre la MISMA hoja y se queda en Hoy.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones` («Caminar» y «Leer» de hoy; «Leer» con candado).
+# spec 058 FR-005 — el destino final es Plan (y Hoy), nunca Entrenar.
+# cuenta: e2e-ap-web@renaser.test
+# corrido: 2026-11-28 (rama unida 073, en verde)
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+- tapOn: "Caminar.*"
+- extendedWaitUntil:
+    visible: "Entregar evidencia"
+    timeout: 20000
+- assertVisible: "Cuerpo · Innegociable"
+# El atrás del sistema cierra la hoja y deja a la persona en Plan (nunca cierra la app ni cambia de tab).
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 15000
+- assertNotVisible: "Entregar evidencia"
+- tapOn: "Caminar.*"
+- runFlow: ../comun/entregar-evidencia-de-texto.yaml
+- extendedWaitUntil:
+    visible: "Caminar.*hecho.*"
+    timeout: 30000
+- assertVisible: "Planificar"
+- assertVisible: "1 de.*"
+- takeScreenshot: pr08-plan-con-el-nivel-cumplido
+# Hoy: la tarjeta de la acción que sigue («Leer», ya sin candado) abre la misma hoja y se queda en Hoy.
+# La pestaña «Hoy» es la primera de la barra: se toca por su posición (10 % del ancho, sobre la barra de abajo), porque
+# Maestro no distingue mayúsculas y «HOY» tocaba el «Hoy» del nivel «Leer» de la ruta.
+- tapOn:
+    point: "10%,95%"
+- extendedWaitUntil:
+    visible: "Empezar ahora"
+    timeout: 30000
+- tapOn: "Empezar ahora"
+- extendedWaitUntil:
+    visible: "Entregar evidencia"
+    timeout: 20000
+- takeScreenshot: pr08-la-hoja-sobre-hoy
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Empezar ahora"
+    timeout: 15000
+- assertVisible: "ENTRENAR"

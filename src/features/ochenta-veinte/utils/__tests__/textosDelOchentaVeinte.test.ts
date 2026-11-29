@@ -48,7 +48,7 @@ describe('los títulos', () => {
 
 describe('las cifras', () => {
   it('el avance, con su porcentaje; nunca «0 de 0»', () => {
-    expect(lineaDeAvance({ planificadas: 12, cumplidas: 9, porcentajeCumplidas: 75 })).toBe('9 de 12 acciones cumplidas · 75 %');
+    expect(lineaDeAvance({ planificadas: 12, cumplidas: 9, porcentajeCumplidas: 75 })).toBe('9 de 12 acciones cumplidas · 75\u00A0%');
     expect(lineaDeAvance({ planificadas: 1, cumplidas: 1, porcentajeCumplidas: null })).toBe('1 de 1 acción cumplida');
     expect(lineaDeAvance({ planificadas: 0, cumplidas: 0, porcentajeCumplidas: null })).toBeNull();
     expect(hayCifras({ planificadas: 0 })).toBe(false);
@@ -58,9 +58,9 @@ describe('las cifras', () => {
   it('issue #115 (1): con el periodo en curso el avance dice «hasta hoy»; cerrado, no', () => {
     // El servidor cuenta lo planificado hasta hoy y aparte lo que viene (spec 031): «Esta semana» de Plan cuenta de hoy a fin de semana, así que
     // sin decir el universo, «0 de 6» bajo «Semana 3 · Del 2 al 8 de noviembre» se leía como la semana entera.
-    expect(lineaDeAvance({ planificadas: 6, cumplidas: 0, porcentajeCumplidas: 0 }, true)).toBe('0 de 6 acciones cumplidas hasta hoy · 0 %');
+    expect(lineaDeAvance({ planificadas: 6, cumplidas: 0, porcentajeCumplidas: 0 }, true)).toBe('0 de 6 acciones cumplidas hasta hoy · 0\u00A0%');
     expect(lineaDeAvance({ planificadas: 1, cumplidas: 1, porcentajeCumplidas: null }, true)).toBe('1 de 1 acción cumplida hasta hoy');
-    expect(lineaDeAvance({ planificadas: 12, cumplidas: 9, porcentajeCumplidas: 75 }, false)).toBe('9 de 12 acciones cumplidas · 75 %');
+    expect(lineaDeAvance({ planificadas: 12, cumplidas: 9, porcentajeCumplidas: 75 }, false)).toBe('9 de 12 acciones cumplidas · 75\u00A0%');
     expect(lineaDeAvance({ planificadas: 0, cumplidas: 0, porcentajeCumplidas: null }, true)).toBeNull();
   });
 
@@ -72,14 +72,14 @@ describe('las cifras', () => {
     expect(lineaDeLasPorVenir({ planificadas: 6, porVenir: 0 }, 'SEMANA')).toBeNull();
   });
 
-  it('las dos reglas del 20 %: las verdes y las de más impacto', () => {
+  it('las dos reglas del 20\u00A0%: las verdes y las de más impacto', () => {
     expect(lineaDeLasVerdes({ verdes: { planificadas: 5, cumplidas: 3, impactoCumplido: 25, porcentajeDelImpacto: 55 } })).toBe(
-      'Acciones verdes: 3 de 5 cumplidas · el 55 % del impacto que cumpliste vino de ellas',
+      'Acciones verdes: 3 de 5 cumplidas · el 55\u00A0% del impacto que cumpliste vino de ellas',
     );
     expect(lineaDeLasVerdes({ verdes: { planificadas: 0, cumplidas: 0, impactoCumplido: 0, porcentajeDelImpacto: null } })).toBeNull();
     expect(lineaDeLasVerdes({ verdes: null })).toBeNull();
     expect(lineaDelVeintePorCiento({ veintePorCiento: { acciones: 2, impacto: 17, porcentajeDelImpacto: 38 } })).toBe(
-      'El 20 % que más movió: 2 acciones · el 38 % del impacto cumplido',
+      'El 20\u00A0% que más movió: 2 acciones · el 38\u00A0% del impacto cumplido',
     );
     expect(lineaDelVeintePorCiento({ veintePorCiento: null })).toBeNull();
   });
@@ -87,9 +87,9 @@ describe('las cifras', () => {
   it('un eje, una acción y una semana', () => {
     expect(nombreDelEje('CUERPO')).toBe('Cuerpo');
     expect(nombreDelEje('LO-QUE-SEA')).toBe('Otro eje');
-    expect(lineaDeUnEje({ eje: 'CUERPO', planificadas: 4, cumplidas: 3, impactoCumplido: 22, porcentajeDelImpacto: 49 })).toBe('Cuerpo · 3 de 4 · 49 % del impacto');
+    expect(lineaDeUnEje({ eje: 'CUERPO', planificadas: 4, cumplidas: 3, impactoCumplido: 22, porcentajeDelImpacto: 49 })).toBe('Cuerpo · 3 de 4 · 49\u00A0% del impacto');
     expect(lineaDeUnaAccion({ eje: 'CUERPO', color: 'VERDE', impacto: 10, fecha: '2026-10-27', titulo: 'Entrenar' })).toBe('Entrenar · Cuerpo');
-    expect(lineaDeUnaSemana({ numero: 9, planificadas: 10, cumplidas: 8, porcentajeCumplidas: 80, porcentajeDelImpactoDeLasVerdes: null })).toBe('Semana 9 · 8 de 10 · 80 %');
+    expect(lineaDeUnaSemana({ numero: 9, planificadas: 10, cumplidas: 8, porcentajeCumplidas: 80, porcentajeDelImpactoDeLasVerdes: null })).toBe('Semana 9 · 8 de 10 · 80\u00A0%');
     expect(lineaDeUnaSemana({ numero: 9, planificadas: 0, cumplidas: 0, porcentajeCumplidas: null, porcentajeDelImpactoDeLasVerdes: null })).toBe('Semana 9 · sin acciones');
   });
 
@@ -100,7 +100,7 @@ describe('las cifras', () => {
   });
 
   it('la lectura de pantalla cambia el punto medio por un punto', () => {
-    expect(paraLeer('9 de 12 acciones cumplidas · 75 %')).toBe('9 de 12 acciones cumplidas. 75 %');
+    expect(paraLeer('9 de 12 acciones cumplidas · 75\u00A0%')).toBe('9 de 12 acciones cumplidas. 75\u00A0%');
   });
 });
 

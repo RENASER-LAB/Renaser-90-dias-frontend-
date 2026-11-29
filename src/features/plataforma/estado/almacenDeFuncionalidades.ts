@@ -45,6 +45,11 @@ export type DependenciasDelAlmacen = {
 export type AlmacenDeFuncionalidades = {
   estado: () => EstadoDeFuncionalidades;
   releyendo: () => boolean;
+  /**
+   * ¿Ya terminó la primera lectura de esta cuenta (con o sin éxito)? Antes de eso solo hay «todo prendido» o lo guardado, y una
+   * pantalla que elige entre dos interfaces según un interruptor no debe dibujar ninguna (#269). Sin cuenta, `true`.
+   */
+  lecturaTerminada: () => boolean;
   suscribir: (oyente: () => void) => () => void;
   /** Entra (o sale, con `null`) una cuenta: olvida lo anterior, carga lo guardado de la nueva y lee el servidor. */
   cambiarCuenta: (cuenta: string | null) => Promise<void>;
@@ -80,6 +85,7 @@ function mismasClaves(a: MapaDeNoDisponibles, b: MapaDeNoDisponibles): boolean {
 export function crearAlmacenDeFuncionalidades(deps: DependenciasDelAlmacen): AlmacenDeFuncionalidades {
   let estado: EstadoDeFuncionalidades = SIN_CUENTA;
   let releyendo = false;
+  let lecturaTerminada = true;
   /** Sube con cada cambio de cuenta: lo que llega con una generación vieja se descarta. */
   let generacion = 0;
   let enVuelo: Promise<void> | null = null;
@@ -89,6 +95,11 @@ export function crearAlmacenDeFuncionalidades(deps: DependenciasDelAlmacen): Alm
   const avisar = () => oyentes.forEach(oyente => oyente());
   const poner = (nuevo: EstadoDeFuncionalidades) => {
     estado = nuevo;
+    avisar();
+  };
+  const ponerLecturaTerminada = (valor: boolean) => {
+    if (lecturaTerminada === valor) return;
+    lecturaTerminada = valor;
     avisar();
   };
   const ponerReleyendo = (valor: boolean) => {
@@ -143,6 +154,7 @@ export function crearAlmacenDeFuncionalidades(deps: DependenciasDelAlmacen): Alm
       if (miGeneracion === generacion) {
         enVuelo = null;
         ponerReleyendo(false);
+        ponerLecturaTerminada(true);
       }
     });
     return enVuelo;
@@ -155,6 +167,7 @@ export function crearAlmacenDeFuncionalidades(deps: DependenciasDelAlmacen): Alm
     enVuelo = null;
     otraVuelta = null;
     releyendo = false;
+    lecturaTerminada = cuenta === null;
     poner(vacioPara(cuenta));
     if (cuenta === null) return;
     const guardada = await deps.recuperar(cuenta);
@@ -195,6 +208,7 @@ export function crearAlmacenDeFuncionalidades(deps: DependenciasDelAlmacen): Alm
   return {
     estado: () => estado,
     releyendo: () => releyendo,
+    lecturaTerminada: () => lecturaTerminada,
     suscribir: oyente => {
       oyentes.add(oyente);
       return () => {
