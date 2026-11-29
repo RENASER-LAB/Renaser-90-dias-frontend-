@@ -1,11 +1,13 @@
 import { fuentes } from '../../../theme/fuentes';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldButton } from '../../../components/GoldButton';
 import { Icon } from '../../../components/Icon';
 import { useSystemBackHandler } from '../../../hooks/useSystemBackHandler';
+import { useFlotanteQueSeEsconde } from '../../../navigation/barraAlDesplazar/useFlotanteQueSeEsconde';
 import { irAPestana } from '../../../navigation/navegacionRef';
 import { useCapaObligatoria } from '../../../navigation/capasObligatorias';
 import { useResponsive } from '../../../theme/responsive';
@@ -52,6 +54,8 @@ export function SparkieOverlay() {
   const { c, t, mode } = useTheme();
   const { isSmall, isTablet, horizontalPadding } = useResponsive();
   const insets = useSafeAreaInsets();
+  /* Issue #224: la burbuja minimizada se esconde con la barra al bajar por una lista (sale por la izquierda) y vuelve al subir. */
+  const { estilo: conLaBarra, escondido } = useFlotanteQueSeEsconde('izquierda');
   const { user, isAuthenticated, isOnboardingCompleted } = useAuth();
 
   // Solo con sesión y con el onboarding cerrado: durante Ficha/Términos/Elegir Día 1 el aprendiz
@@ -133,24 +137,22 @@ export function SparkieOverlay() {
       {/* pisar el botón flotante del asistente conversacional, que vive a la derecha.         */}
       {/* ---------------------------------------------------------------------------------- */}
       {minimizado && !pactoAbierto && (
-        <Pressable
-          onPress={() => setMinimizado(false)}
-          accessibilityRole="button"
-          accessibilityLabel={`Volver a la guía de ${NOMBRE_ASISTENTE}`}
-          style={[
-            styles.burbuja,
-            {
-              bottom: insets.bottom + ALTO_TAB_BAR + SEPARACION,
-              backgroundColor: fondoTarjeta,
-              borderColor: c.gold,
-            },
-          ]}
+        <Animated.View
+          style={[styles.burbuja, { bottom: insets.bottom + ALTO_TAB_BAR + SEPARACION }, conLaBarra]}
+          pointerEvents={escondido ? 'none' : 'auto'}
         >
-          <Icon name="spark" size={18} color={c.goldInk} />
-          <Text style={[t.micro, { color: c.textStrong, fontSize: 11.5, fontFamily: fuentes.negrita }]}>
-            {NOMBRE_ASISTENTE.toUpperCase()}
-          </Text>
-        </Pressable>
+          <Pressable
+            onPress={() => setMinimizado(false)}
+            accessibilityRole="button"
+            accessibilityLabel={`Volver a la guía de ${NOMBRE_ASISTENTE}`}
+            style={[styles.pastilla, { backgroundColor: fondoTarjeta, borderColor: c.gold }]}
+          >
+            <Icon name="spark" size={18} color={c.goldInk} />
+            <Text style={[t.micro, { color: c.textStrong, fontSize: 11.5, fontFamily: fuentes.negrita }]}>
+              {NOMBRE_ASISTENTE.toUpperCase()}
+            </Text>
+          </Pressable>
+        </Animated.View>
       )}
 
       {/* ---------------------------------------------------------------------------------- */}
@@ -354,9 +356,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
   },
-  burbuja: {
-    position: 'absolute',
-    left: 18,
+  burbuja: { position: 'absolute', left: 18 },
+  pastilla: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,

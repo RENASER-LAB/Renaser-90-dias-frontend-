@@ -1,0 +1,64 @@
+# SN01 — El botón de SER (el fénix) y la burbuja de la guía no tapan el contenido (issue #224): al bajar se esconden con la barra y al
+# final de cada lista todo se ve y se toca. Plan (la ruta con su cofre), Yo («Mi grupo») y Mi grupo, con el botón de vuelta al subir.
+# ESCRITO Y SIN CORRER. Precondición: `plan.ruta` prendida y semana armada (como `plan-ruta/01`); cuenta de MENTOR con grupo (ranura
+# E2E_ADMIN_*), con el aprendiz E2E_PERSONA (parte de su nombre). Se corre con: .maestro/correr.sh .maestro/ser-no-tapa/01-el-final-de-la-lista-se-toca.yaml
+# Lo que Maestro no ve y se mira en las capturas: que el fénix no está sobre el texto mientras se baja (las capturas «bajando») y que está
+# otra vez al subir (la captura «subiendo»).
+# cuenta: admin
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+# Plan: al final de la ruta, lo último se ve y se toca (el cofre y su texto no quedan bajo el botón).
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+- takeScreenshot: SN01-plan-arriba
+- scrollUntilVisible:
+    element: "Lo que viene"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: SN01-plan-bajando
+- assertVisible: "Lo que viene"
+- scroll
+- scroll
+- scroll
+- takeScreenshot: SN01-plan-al-final
+# Al subir un poco vuelven la barra y el botón de SER.
+- swipe:
+    direction: DOWN
+    duration: 400
+- extendedWaitUntil:
+    visible: "Hablar con.*"
+    timeout: 10000
+- takeScreenshot: SN01-plan-subiendo
+# Yo: la fila «Mi grupo» se ve entera y se toca.
+- tapOn: "YO"
+- scrollUntilVisible:
+    element: "Mi grupo"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: SN01-yo-mi-grupo
+- tapOn: "Mi grupo"
+# Mi grupo: se baja hasta el final y lo último se ve; después se abre la ficha de una persona.
+- extendedWaitUntil:
+    visible: ".*${PERSONA}.*Abrir su detalle.*"
+    timeout: 30000
+- scroll
+- scroll
+- scroll
+- takeScreenshot: SN01-mi-grupo-al-final
+- scrollUntilVisible:
+    element: ".*${PERSONA}.*Abrir su detalle.*"
+    direction: UP
+    timeout: 30000
+- tapOn: ".*${PERSONA}.*Abrir su detalle.*"
+# La ficha: al final se ve y se toca lo último.
+- scrollUntilVisible:
+    element: "Su 80/20"
+    direction: DOWN
+    timeout: 60000
+- scroll
+- scroll
+- scroll
+- takeScreenshot: SN01-ficha-al-final
