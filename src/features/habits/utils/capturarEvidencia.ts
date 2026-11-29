@@ -3,6 +3,7 @@ import { Alert } from '../../../components/Alerta';
 import * as ImagePicker from 'expo-image-picker';
 import type { TipoEvidencia } from '../api/evidenciaHabitoApi';
 import { reducirFoto } from '../../../utils/reducirFoto';
+import { esNavegadorDeComputadora } from './navegadorDeComputadora';
 import { BYTES_QUE_BASTAN_PARA_EL_EXIF, fechasDeExifDeJpeg } from './exifDeJpeg';
 
 /**
@@ -190,8 +191,10 @@ export async function archivoDeResultadoDeCamara(
   try {
     const asset = resultado.assets[0];
     // Se prefiere el EXIF de la cámara; si el teléfono no lo escribió, vale el instante en que la
-    // app recibió la captura, que acaba de pasar y la app sí puede atestiguar.
-    return await normalizarFoto(asset, instanteDelExif(asset.exif) ?? new Date().toISOString());
+    // app recibió la captura, que acaba de pasar y la app sí puede atestiguar. En la web de una computadora no hubo
+    // captura (es un selector de archivos): solo vale la fecha que traiga el propio archivo, igual que en la galería.
+    const delArchivo = instanteDelExif(await exifDeLaGaleria(asset));
+    return await normalizarFoto(asset, delArchivo ?? (esNavegadorDeComputadora() ? null : new Date().toISOString()));
   } catch {
     Alert.alert('No se pudo procesar la foto', 'Prueba a sacarla de nuevo.');
     return null;
