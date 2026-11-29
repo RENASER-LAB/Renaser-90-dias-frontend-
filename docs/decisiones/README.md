@@ -37,7 +37,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [kilometros-y-carrera.md](kilometros-y-carrera.md) | Kilómetros diarios: captura, pasos (Health Connect y Salud de Apple) y la carrera con GPS | 12 |
 | [liderazgo-y-administracion.md](liderazgo-y-administracion.md) | Mentor, líder de mentores, Administración, Alquimista y sus fichas | 20 |
 | [pagos.md](pagos.md) | Cronograma de pagos y «Mi ingreso» (spec 032) | 2 |
-| [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 13 |
+| [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 14 |
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 9 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
 | [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 19 |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-11-28 | Plan | Decisión del dueño | El formulario «Plan de la semana» es más simple: a la vista solo el objetivo de la semana; lo opcional plegado, la escala en 5 + 5 y «Viene calculado» solo si el campo viene lleno (issue #282) | [plan.md](plan.md) |  |
 | 2026-11-25 | Plan | Cambio | Plan como ruta de niveles detrás del interruptor `plan.ruta` (autorización solo para la spec 058, propuesta R1) | [plan.md](plan.md) |  |
 | 2026-11-27 | ninguno | Cambio | Documento `docs/tiendas/notas-y-declaraciones.md`: notas para el revisor de Apple y Google, etiquetas de privacidad, Data safety y lista de verificación antes de cada subida (spec 060, FR-006 a FR-009) | [transversal.md](transversal.md) |  |
 | 2026-11-27 | ninguno | Cambio | Consentimiento de la IA: el aviso nombra a Google (Gemini) y los datos que viajan, en el onboarding y antes del primer chat o de la primera voz con el acompañante (spec 060, Apple 5.1.2(i)); quien marca la casilla del onboarding queda con el aviso aceptado | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
