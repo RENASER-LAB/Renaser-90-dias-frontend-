@@ -3,6 +3,7 @@ import { Alert } from '../../../components/Alerta';
 import * as ImagePicker from 'expo-image-picker';
 import type { TipoEvidencia } from '../api/evidenciaHabitoApi';
 import { reducirFoto } from '../../../utils/reducirFoto';
+import { BYTES_QUE_BASTAN_PARA_EL_EXIF, fechasDeExifDeJpeg } from './exifDeJpeg';
 
 /**
  * Elegir/capturar el archivo de evidencia de un hábito. Solo selección y normalización — el
@@ -55,6 +56,22 @@ function instanteDelExif(exif: Record<string, unknown> | null | undefined): stri
     Number(anio), Number(mes) - 1, Number(dia), Number(hora), Number(minuto), Number(segundo)
   );
   return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString();
+}
+
+/**
+ * El EXIF de lo que se eligió en la galería. En el teléfono lo entrega expo-image-picker; en la web NO (su `exif` viene vacío),
+ * pero el asset trae el `File` original y de un JPG se lee la fecha de toma de sus bytes. Un PNG o un JPG sin fecha dan `null`:
+ * no se inventa nada (Ley VI).
+ */
+async function exifDeLaGaleria(asset: ImagePicker.ImagePickerAsset): Promise<Record<string, unknown> | null> {
+  if (asset.exif) return asset.exif;
+  if (Platform.OS !== 'web' || !asset.file) return null;
+  try {
+    const inicio = await asset.file.slice(0, BYTES_QUE_BASTAN_PARA_EL_EXIF).arrayBuffer();
+    return fechasDeExifDeJpeg(inicio) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -117,7 +134,7 @@ export async function elegirFotoDeGaleria(): Promise<ArchivoEvidencia | null> {
   if (resultado.canceled || !resultado.assets?.[0]) return null;
   try {
     const asset = resultado.assets[0];
-    return await normalizarFoto(asset, instanteDelExif(asset.exif));
+    return await normalizarFoto(asset, instanteDelExif(await exifDeLaGaleria(asset)));
   } catch {
     Alert.alert('No se pudo procesar la foto', 'Prueba con otra imagen.');
     return null;

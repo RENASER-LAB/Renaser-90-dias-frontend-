@@ -3,6 +3,7 @@ import {
   almacenamientoSinConfigurar,
   subirArchivoAS3,
 } from '../../habits/api/evidenciaHabitoApi';
+import { RechazoParaMostrar } from '../../habits/utils/destinoDeFoto';
 import type { ArchivoEvidencia } from '../../habits/utils/capturarEvidencia';
 import { ApiError } from '../../../services/http/apiClient';
 import { registrarEvidenciaRoca, solicitarUrlSubidaEvidenciaRoca } from '../api/objetivosApi';
@@ -39,7 +40,8 @@ export async function sellarRocaDiaria(
   // de subida (±15 min). El backend rechaza el null con un 400 correcto pero ilegible para el
   // aprendiz ("timestampExif es obligatorio..."), así que se corta acá diciendo qué hacer.
   if (archivo && archivo.tipo === 'FOTO' && !archivo.tomadaEn) {
-    throw new Error(
+    // Es un `RechazoParaMostrar`: el texto está escrito para la persona y la hoja de evidencia lo muestra tal cual (#284).
+    throw new RechazoParaMostrar(
       'Esta imagen no guarda la fecha en que fue tomada, y tus acciones del día la necesitan como prueba. Saca la foto con la cámara desde aquí, o deja tu evidencia por escrito.'
     );
   }

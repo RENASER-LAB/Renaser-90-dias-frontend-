@@ -40,7 +40,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 18 |
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 9 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
-| [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 19 |
+| [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 20 |
 | [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 33 |
 | [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 15 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-11-28 | Training, Hoy, Plan | Corrección | Foto de evidencia en la web: se ve el motivo cuando falta la fecha de toma y un JPG con fecha ya se entrega desde el navegador (issue #284) | [training.md](training.md) |  |
 | 2026-11-28 | Plan | Cambio | Plan como ruta: cumplir sin salir de Plan, primer día de un solo nivel, candados que responden, sin separador del mes y con caminito (issues #270 y #271) | [plan.md](plan.md) |  |
 | 2026-11-28 | Plan | Corrección | La proyección del mes no inventa cifras con menos de 7 días y se acota a la meta final del objetivo (issue #275) | [plan.md](plan.md) |  |
 | 2026-11-28 | Plan | Cambio | Plan más simple: engranaje con texto «Planificar», «Agendar mis acciones» y «Cierra tu día» más cortos, «Tu 80/20» (autorización solo para estos cambios; issue #272) | [plan.md](plan.md) |  |

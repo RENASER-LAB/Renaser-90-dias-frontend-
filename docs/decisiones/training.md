@@ -616,3 +616,19 @@ Al abrir Entrenar salían 10 pedidos juntos (12 en los primeros 5 s). El dueño 
   (`home`). Sale `cargarEntrenamiento`, ahora con 5 pedidos.
 * **Segunda tanda**, apenas la lista está: la evidencia de las acciones (`cargarEvidenciasDeRocas`; mientras llega, el sello de antes,
   así un refresco no parpadea), el estado de la Pastilla (`useEspiritu({ esperar })`) y los eventos de la semana.
+
+## Corrección — 2026-11-28 — Foto de evidencia en la web: se ve el motivo y se lee la fecha de toma del JPG (issue #284)
+
+El dueño pidió arreglar el #284: en el navegador, entregar una acción con una foto de la galería decía «No se pudo registrar tu evidencia. Intenta de nuevo.»
+y reintentar nunca servía. **Causa:** expo-image-picker no entrega el EXIF en la web (`getImageMetadata` solo lee el ancho y el alto), así que la foto
+llegaba sin `tomadaEn`; `sellarRocaDiaria` corta antes de la red con un texto útil, pero la hoja solo mostraba el texto de los `ApiError` y ponía el genérico.
+Lo que cambia y nada más:
+* **El motivo se ve en la hoja.** `sellarRocaDiaria` lanza un `RechazoParaMostrar` (el error que ya existía para textos escritos para la persona) y la
+  hoja de evidencia usa `mensajeDelFalloDeEvidencia`: `RechazoParaMostrar` → su texto; `ApiError` → `mensajeDeError` (igual que antes); cualquier otro
+  `Error` → el genérico (no se muestran textos técnicos). Lo elegido (foto y texto) no se pierde al fallar.
+* **La web lee la fecha de toma de un JPG.** `exifDeJpeg.ts` lee `DateTimeOriginal` / `DateTimeDigitized` / `DateTime` de los primeros 128 KB del `File`
+  original (sin librerías). Un JPG con fecha ya se entrega desde el navegador. **La regla no se debilita (Ley VI):** un PNG, una captura o un JPG sin
+  fecha siguen sin `tomadaEn` (no se usa la hora actual ni `lastModified`) y se ve el motivo: «Saca la foto con la cámara desde aquí, o deja tu
+  evidencia por escrito». En el teléfono nada cambia (sigue el `exif` del picker).
+* **Pruebas:** `exifDeJpeg`, `fechaDeTomaEnLaGaleria` (web con fecha / sin fecha / PNG; teléfono igual) y `fotoSinFechaSeVeEnLaHoja` (motivo visible, ApiError
+  igual, Error técnico genérico, sin pedido a la red). **Sin APK nuevo** salvo para llegar a los teléfonos (solo JavaScript); sin backend.

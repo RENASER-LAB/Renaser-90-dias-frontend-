@@ -10,7 +10,7 @@ import { Presionable } from '../../../components/Presionable';
 import { ControlSegmentado } from '../../../components/ControlSegmentado';
 import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
 import { useAltoMaximoDelCuerpo } from '../../../components/hojaDesdeAbajo/altoDelCuerpo';
-import { mensajeDeError } from '../../../services/http/apiClient';
+import { mensajeDelFalloDeEvidencia } from '../utils/mensajeDelFalloDeEvidencia';
 import {
   completarRegistro,
   confirmarEvidencia,
@@ -232,7 +232,7 @@ export function EvidenciaHabitoModal({
       const registro = await completarRegistro(registroId, textoUtil || null, km);
       await onCompletado(registro.puntosOtorgados);
     } catch (e) {
-      const mensaje = mensajeDeError(e, 'No se pudo registrar tu evidencia. Intenta de nuevo.');
+      const mensaje = mensajeDelFalloDeEvidencia(e);
       setError(mensaje);
       // La hoja ya se cerró: el error no tendría dónde verse. Lo elegido sigue cargado al reabrirla.
       if (!abierta.current) Alert.alert('No se pudo registrar tu evidencia', mensaje);
