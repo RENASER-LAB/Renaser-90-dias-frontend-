@@ -26,7 +26,7 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponseAsync: jest.fn(async () => null),
 }));
 
-const mockRed = { hay: true, token: 'token-de-la-sesion-de-ana-0001' as string | null };
+const mockRed = { hay: true, status: 0, onboardingCae: false, token: 'token-de-la-sesion-de-ana-0001' as string | null };
 jest.mock('../../../services/http/apiClient', () => {
   class ApiError extends Error {
     status: number;
@@ -57,12 +57,20 @@ jest.mock('../../auth/api/authApi', () => ({
   perfilActual: jest.fn(async () => {
     if (!mockRed.hay) {
       const { ApiError } = jest.requireMock('../../../services/http/apiClient') as { ApiError: new (s: number, m: string) => Error };
-      throw new ApiError(0, 'No se pudo conectar con el servidor.');
+      throw new ApiError(mockRed.status, 'No se pudo conectar con el servidor.');
     }
     return ANA;
   }),
 }));
-jest.mock('../../onboarding/api/onboardingApi', () => ({ obtenerEstado: jest.fn(async () => ({ completed: true })) }));
+jest.mock('../../onboarding/api/onboardingApi', () => ({
+  obtenerEstado: jest.fn(async () => {
+    if (mockRed.onboardingCae) {
+      const { ApiError } = jest.requireMock('../../../services/http/apiClient') as { ApiError: new (s: number, m: string) => Error };
+      throw new ApiError(mockRed.status, 'caído');
+    }
+    return { completed: true };
+  }),
+}));
 jest.mock('../../mentor/api/mentorApi', () => ({ capacidadesDePrograma: jest.fn(async () => ({})) }));
 jest.mock('../../chat/tiempoReal/conexionStomp', () => ({ conexionChat: { cerrarTodo: jest.fn() } }));
 jest.mock('../../mentor/notificaciones/pushNativo', () => ({
@@ -108,6 +116,8 @@ afterEach(async () => {
 beforeEach(async () => {
   await AsyncStorage.clear();
   mockRed.hay = true;
+  mockRed.status = 0;
+  mockRed.onboardingCae = false;
   mockRed.token = 'token-de-la-sesion-de-ana-0001';
 });
 
@@ -155,5 +165,39 @@ describe('sesión sin señal (spec 048)', () => {
     });
 
     expect(await leerPerfilGuardado('token-de-la-sesion-de-ana-0001')).toBeNull();
+  });
+
+  // Issue #297: un servidor caído u ocupado no dice nada de la sesión.
+  it.each([500, 503, 429, 408])('el servidor contesta %s al abrir: entra con el último perfil y la sesión NO se borra', async status => { // spec 048 FR-001
+    await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, true);
+    mockRed.hay = false;
+    mockRed.status = status;
+
+    const sesion = await abrirLaApp();
+
+    expect(sesion().user?.id).toBe('u-ana');
+    expect(mockRed.token).toBe('token-de-la-sesion-de-ana-0001');
+  });
+
+  it.each([401, 403])('un %s sí es una respuesta sobre la sesión: se borra y va al login', async status => { // spec 048 FR-001
+    await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, true);
+    mockRed.hay = false;
+    mockRed.status = status;
+
+    const sesion = await abrirLaApp();
+
+    expect(sesion().user).toBeNull();
+    expect(mockRed.token).toBeNull();
+  });
+
+  it('si cae a mitad del arranque, quien ya terminó su ingreso no vuelve a la Ficha, y quien no, sigue pendiente', async () => { // spec 048 FR-002
+    mockRed.onboardingCae = true;
+    mockRed.status = 503;
+    await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, true);
+    expect((await abrirLaApp())().isOnboardingCompleted).toBe(true);
+    await act(async () => montada?.unmount());
+
+    await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, false);
+    expect((await abrirLaApp())().isOnboardingCompleted).toBe(false);
   });
 });

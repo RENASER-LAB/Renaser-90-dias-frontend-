@@ -53,12 +53,16 @@ import { fijarCuentaDeLaGuarda } from '../../programa/utils/guardaDelProgramaPro
  *   (datos obligatorios) a una cuenta que en realidad nunca la completó — un daño mayor y
  *   silencioso, justo el tipo de bug que esto viene a corregir.
  */
-async function resolverOnboardingCompletado(): Promise<boolean> {
+async function resolverOnboardingCompletado(conLoGuardado: boolean): Promise<boolean> {
   try {
     const estado = await onboardingApi.obtenerEstado();
     return estado.completed;
   } catch (e) {
     if (e instanceof ApiError && e.esProhibido) {
+      throw e;
+    }
+    // Issue #297: al abrir la app hay un perfil guardado que sí lo sabe; sin él, quien llama decide como sin señal.
+    if (conLoGuardado && esFaltaDeRed(e)) {
       throw e;
     }
     return false;
@@ -85,14 +89,19 @@ async function resolverPuedeEntrarSinOnboarding(): Promise<boolean> {
   return capacidades?.programRequired === false;
 }
 
-/** Spec 048: el pedido no tuvo respuesta (sin señal, servidor inalcanzable). Un 4xx/5xx sí es una respuesta. */
+/**
+ * Spec 048 (FR-001) e issue #297: el servidor no pudo contestar (sin señal, caído, error interno, ocupado). No dice nada de la sesión, así
+ * que nunca la borra. Un 401, un 403 u otro 4xx sí son una respuesta sobre esta cuenta.
+ */
 function esFaltaDeRed(e: unknown): boolean {
-  return e instanceof ApiError && (e as ApiError).esDeRed === true;
+  if (!(e instanceof ApiError)) return false;
+  const { status } = e as ApiError;
+  return status === 0 || status >= 500 || status === 408 || status === 429;
 }
 
-/** Onboarding completo, o exento de completarlo. */
-async function resolverGateDeIngreso(): Promise<boolean> {
-  if (await resolverOnboardingCompletado()) {
+/** Onboarding completo, o exento de completarlo. `conLoGuardado`: se abre la app con una sesión guardada (issue #297). */
+async function resolverGateDeIngreso(conLoGuardado = false): Promise<boolean> {
+  if (await resolverOnboardingCompletado(conLoGuardado)) {
     return true;
   }
   return resolverPuedeEntrarSinOnboarding();
@@ -220,7 +229,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(aUsuario(api));
         setOnboardingResuelto(false);
         try {
-          const completado = await resolverGateDeIngreso();
+          const completado = await resolverGateDeIngreso(true);
           if (!vigente) return;
           setIsOnboardingCompleted(completado);
           setOnboardingResuelto(true);
@@ -233,6 +242,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (!vigente) return;
             setIsOnboardingCompleted(guardado ? guardado.ingresoResuelto : true);
             setOnboardingResuelto(true);
+            // Issue #297: se pregunta de nuevo apenas el servidor conteste; lo guardado no queda como definitivo.
+            setRevalidarSinRed(true);
           } else {
             // 403 = cuenta suspendida (ver resolverOnboardingCompletado). Mismo tratamiento que un
             // token vencido: se descarta la sesión y la app arranca en el login, no se deja a la
@@ -283,7 +294,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const api = await authApi.perfilActual();
         if (!vigente) return;
         await alarmasListas(api.id);
-        const completado = await resolverGateDeIngreso();
+        const completado = await resolverGateDeIngreso(true);
         if (!vigente) return;
         setUser(aUsuario(api));
         setIsOnboardingCompleted(completado);

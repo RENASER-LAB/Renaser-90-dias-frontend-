@@ -67,7 +67,7 @@ export class ApiError extends Error {
     return this.status === 409;
   }
 
-  /** No hubo respuesta del servidor (backend apagado, IP equivocada, sin red). */
+  /** No hubo respuesta del servidor (backend apagado, IP equivocada, sin red, o un 502/503/504 del intermediario: issue #297). */
   get esDeRed(): boolean {
     return this.status === 0;
   }
@@ -378,10 +378,27 @@ async function leerMensajeDeError(respuesta: Response): Promise<{ mensaje: strin
   }
 }
 
+/**
+ * Issue #297: ¿esta respuesta la armó lo que está DELANTE del servidor (CloudFront, nginx) porque el servidor está caído o no contestó a
+ * tiempo? Es un 502, 503 o 504 sin JSON. El backend siempre responde sus errores en JSON (un interruptor apagado, «servidor ocupado»): esos
+ * son respuestas suyas y siguen su camino. Para la app esto es lo mismo que no haber tenido respuesta: `status` 0 (`esDeRed`).
+ */
+export function esServidorCaido(status: number, cuerpo: unknown): boolean {
+  return (status === 502 || status === 503 || status === 504) && (cuerpo === null || typeof cuerpo !== 'object');
+}
+
+const MENSAJE_SERVIDOR_CAIDO = 'El servidor no responde en este momento. Intenta de nuevo en unos segundos.';
+
+/**
+ * Issue #297: lo que la app sabe mostrar sin conexión no espera para siempre a un servidor que acepta el pedido y no contesta. Al
+ * vencer se usa lo guardado, igual que sin señal.
+ */
+const ESPERA_DE_LO_GUARDABLE_MS = 30_000;
+
 /** 502/503/504: el servidor se está reiniciando (un despliegue) o no contestó a tiempo. */
 function mensajeSinCuerpoLegible(status: number): string {
   if (status >= 500) {
-    return 'El servidor no responde en este momento. Intenta de nuevo en unos segundos.';
+    return MENSAJE_SERVIDOR_CAIDO;
   }
   return mensajePorOmision(status);
 }
@@ -416,7 +433,7 @@ export async function apiFetch<T>(ruta: string, opciones: OpcionesPeticion = {})
   const guardable = (opciones.method ?? 'GET') === 'GET' && opciones.sesion === undefined && esLecturaGuardable(ruta);
   if (!guardable) return (await pedir<T>(ruta, opciones, false)).datos as T;
   try {
-    const datos = (await pedir<T>(ruta, opciones, false)).datos as T;
+    const datos = (await pedir<T>(ruta, { timeoutMs: ESPERA_DE_LO_GUARDABLE_MS, ...opciones }, false)).datos as T;
     void guardarLectura(getTokenSesion(), ruta, datos);
     return (await aplicarAjustesDeLectura(ruta, datos)) as T;
   } catch (error) {
@@ -492,7 +509,9 @@ async function pedir<T>(ruta: string, opciones: OpcionesPeticion, aceptar304: bo
       marcarSinConexion();
       throw new ApiError(0, 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.', error);
     }
-    marcarConConexion();
+    // Issue #297: un 502/503/504 puede ser del intermediario con el servidor caído; se sabe al leer el cuerpo, más abajo.
+    const quizasCaido = respuesta.status === 502 || respuesta.status === 503 || respuesta.status === 504;
+    if (!quizasCaido) marcarConConexion();
 
     // La hora del servidor viaja en CADA respuesta. De acá sale el desfase con el reloj del
     // teléfono, que el Código Renaser necesita para no abrir y cerrar sus franjas a destiempo.
@@ -512,6 +531,11 @@ async function pedir<T>(ruta: string, opciones: OpcionesPeticion, aceptar304: bo
 
     if (!respuesta.ok) {
       const { mensaje, cuerpo } = await leerMensajeDeError(respuesta);
+      if (esServidorCaido(respuesta.status, cuerpo)) {
+        marcarSinConexion();
+        throw new ApiError(0, MENSAJE_SERVIDOR_CAIDO, cuerpo, false, esperaDeRetryAfterMs(respuesta.headers.get('Retry-After')));
+      }
+      if (quizasCaido) marcarConConexion();
       // Un interruptor de Soporte TI apagó esto (spec 002): el estado de la app se entera y relee. El error sigue
       // su camino: quien pidió muestra `message`, que es el aviso escrito por Soporte TI.
       if (esCuerpoDeFuncionalidadApagada(respuesta.status, cuerpo)) {

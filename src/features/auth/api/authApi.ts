@@ -44,7 +44,7 @@ export async function iniciarSesion(email: string, contrasena: string): Promise<
 }
 
 export async function perfilActual(): Promise<UsuarioApi> {
-  const r = await apiFetch<unknown>('/api/v1/auth/me');
+  const r = await apiFetch<unknown>('/api/v1/auth/me', { timeoutMs: 15_000 });
   return validarRespuesta<UsuarioApi>(usuarioApiSchema, r, 'GET /api/v1/auth/me');
 }
 
