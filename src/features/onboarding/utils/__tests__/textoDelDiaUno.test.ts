@@ -3,11 +3,11 @@ import { describe, expect, it } from '@jest/globals';
 import { AVISO_FECHA_CAMBIO, BOTON_ENTENDIDO, TEXTO_PREPARANDO, TITULO_EMPIEZA_MANANA, fechaDelDiaUno, lineaDelPlazo, yaEmpezo } from '../textoDelDiaUno';
 
 describe('«Tu programa empieza mañana» habla del plazo de la persona', () => {
-  it('90 días (la Escuela, la Certificación y sin dato): «Son tus 90 días.»', () => {
+  it('90 días (la Escuela y la Certificación): «Son tus 90 días.»; sin dato, neutro (#264): «Es tu programa.»', () => {
     expect(lineaDelPlazo(90, 'ESCUELA')).toBe('Son tus 90 días.');
     expect(lineaDelPlazo(90, 'CERTIFICACION')).toBe('Son tus 90 días.');
-    expect(lineaDelPlazo(undefined, undefined)).toBe('Son tus 90 días.');
-    expect(lineaDelPlazo(null, null)).toBe('Son tus 90 días.');
+    expect(lineaDelPlazo(undefined, undefined)).toBe('Es tu programa.');
+    expect(lineaDelPlazo(null, null)).toBe('Es tu programa.');
   });
 
   it('el Diplomado dice sus meses o su año', () => {

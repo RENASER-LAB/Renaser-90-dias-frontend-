@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { mensajeDeError } from '../../../services/http/apiClient';
 import { tacto } from '../../../utils/tacto';
 import { activarElProgramaDeManana } from '../utils/activacionAlFirmar';
-import { AVISO_SIN_RED_AL_ACTIVAR, yaEmpezo } from '../utils/textoDelDiaUno';
+import { AVISO_SIN_RED_AL_ACTIVAR, mensajeDeLaActivacion, yaEmpezo } from '../utils/textoDelDiaUno';
 
 /**
  * Lo que ve la pantalla «Tu programa empieza mañana» del onboarding mientras el programa se activa solo (spec 036):
@@ -38,7 +37,7 @@ export function useActivacionAlFirmar(activa: boolean): EstadoDeLaActivacion & {
       },
       e => {
         if (!vigente) return;
-        setEstado({ fase: 'error', mensaje: mensajeDeError(e, AVISO_SIN_RED_AL_ACTIVAR) });
+        setEstado({ fase: 'error', mensaje: mensajeDeLaActivacion(e, AVISO_SIN_RED_AL_ACTIVAR) });
       },
     );
     return () => {
