@@ -62,7 +62,7 @@ async function resolverOnboardingCompletado(conLoGuardado: boolean): Promise<boo
       throw e;
     }
     // Issue #297: al abrir la app hay un perfil guardado que sí lo sabe; sin él, quien llama decide como sin señal.
-    if (conLoGuardado && esFaltaDeRed(e)) {
+    if (conLoGuardado && noDiceNadaDeLaSesion(e)) {
       throw e;
     }
     return false;
@@ -90,13 +90,14 @@ async function resolverPuedeEntrarSinOnboarding(): Promise<boolean> {
 }
 
 /**
- * Spec 048 (FR-001) e issue #297: el servidor no pudo contestar (sin señal, caído, error interno, ocupado). No dice nada de la sesión, así
- * que nunca la borra. Un 401, un 403 u otro 4xx sí son una respuesta sobre esta cuenta.
+ * Spec 048 (FR-001), issues #297 y #303: solo un 401 o un 403 dicen que esta sesión ya no vale. Todo lo demás (sin señal, servidor caído u
+ * ocupado, una respuesta con una forma que esta versión no reconoce, una red que intercepta, una falla del teléfono) no dice nada de ella:
+ * al abrir nunca la borra.
  */
-function esFaltaDeRed(e: unknown): boolean {
-  if (!(e instanceof ApiError)) return false;
+function noDiceNadaDeLaSesion(e: unknown): boolean {
+  if (!(e instanceof ApiError)) return true;
   const { status } = e as ApiError;
-  return status === 0 || status >= 500 || status === 408 || status === 429;
+  return status !== 401 && status !== 403;
 }
 
 /** Onboarding completo, o exento de completarlo. `conLoGuardado`: se abre la app con una sesión guardada (issue #297). */
@@ -225,7 +226,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const api = await authApi.perfilActual();
         if (!vigente) return;
         ponerCuentaActual(api.id);
-        await alarmasListas(api.id);
+        // Issue #303: una falla de las alarmas del teléfono no es motivo para no entrar.
+        await alarmasListas(api.id).catch(() => undefined);
         setUser(aUsuario(api));
         setOnboardingResuelto(false);
         try {
@@ -236,8 +238,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           void guardarPerfil(token, api, completado);
         } catch (e) {
           // Spec 048 (FR-001): sin señal a mitad del arranque no se pierde la sesión; se usa lo último que se supo.
-          const guardado = esFaltaDeRed(e) ? await leerPerfilGuardado(token) : null;
-          if (guardado || esFaltaDeRed(e)) {
+          const guardado = noDiceNadaDeLaSesion(e) ? await leerPerfilGuardado(token) : null;
+          if (guardado || noDiceNadaDeLaSesion(e)) {
             // Spec 048: sin señal a mitad del arranque, la sesión sigue; se usa lo último que se supo (o se deja pasar).
             if (!vigente) return;
             setIsOnboardingCompleted(guardado ? guardado.ingresoResuelto : true);
@@ -256,15 +258,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         /* Spec 048 (FR-001, FR-002): SIN SEÑAL no es lo mismo que token vencido. Antes los dos caían acá y borraban la
            sesión: abrir la app en el metro mandaba al login. Ahora, sin respuesta del servidor, se entra con el último
            perfil de esta misma sesión y se revalida apenas haya señal (`revalidarSinRed`). */
-        const guardado = esFaltaDeRed(e) ? await leerPerfilGuardado(token) : null;
+        const guardado = noDiceNadaDeLaSesion(e) ? await leerPerfilGuardado(token) : null;
         if (guardado && vigente) {
           ponerCuentaActual(guardado.perfil.id);
-          await alarmasListas(guardado.perfil.id);
+          await alarmasListas(guardado.perfil.id).catch(() => undefined);
           setUser(aUsuario(guardado.perfil));
           setIsOnboardingCompleted(guardado.ingresoResuelto);
           setOnboardingResuelto(true);
           setRevalidarSinRed(true);
-        } else if (esFaltaDeRed(e)) {
+        } else if (noDiceNadaDeLaSesion(e)) {
           // Spec 048 (FR-001): sin señal y sin perfil guardado no hay con qué entrar, pero la sesión NO se borra: se muestra el
           // login y, apenas el servidor responda, se entra solo (`revalidarSinRed`). Antes se borraba el token (E2E 09/11).
           if (vigente) setRevalidarSinRed(true);
@@ -303,7 +305,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const token = getTokenSesion();
         if (token) void guardarPerfil(token, api, completado);
       } catch (e) {
-        if (!esFaltaDeRed(e)) setRevalidarSinRed(false);
+        if (!noDiceNadaDeLaSesion(e)) setRevalidarSinRed(false);
       }
     };
     const reloj = setInterval(() => void intentar(), 20_000);
