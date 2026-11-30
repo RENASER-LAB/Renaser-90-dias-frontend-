@@ -6,6 +6,9 @@
  * Esta prueba barre TODO `src/` y `App.tsx` —sin pruebas ni comentarios— y falla si aparece «90 días», «Día 90», «de 90» o «noventa» en el código.
  * Las únicas excepciones, con su porqué, están en `EXCEPCIONES`. Para el onboarding hay además un barrido más fino (`onboarding/__tests__/plazoEnElOnboarding`).
  *
+ * Límite conocido (issue #264): solo lee el código de la app. Un «90 días» que viene dentro de un texto del SERVIDOR (`message` de un error) no lo ve;
+ * por eso lo que se muestra de un error en «Un último paso» pasa por `mensajeDeLaActivacion` (`onboarding/utils/__tests__/ultimoPasoSinCodigo`).
+ *
  * Contra el código anterior falla: lo hacían la invitación del personal, el Pacto de Yo, la tarjeta del diagnóstico, los avisos de los objetivos, el
  * semáforo, la clase diaria, la ficha del mentor y el respaldo del podio.
  */

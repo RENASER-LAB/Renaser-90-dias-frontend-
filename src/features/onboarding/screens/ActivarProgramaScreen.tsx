@@ -7,7 +7,7 @@ import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { MarcoDePaso } from '../components/MarcoDePaso';
 import { tacto } from '../../../utils/tacto';
 import * as onboardingApi from '../api/onboardingApi';
-import { ApiError, mensajeDeError } from '../../../services/http/apiClient';
+import { ApiError } from '../../../services/http/apiClient';
 import { avisarDiaUnoElegido } from '../../programa/events/avisoDiaUnoElegido';
 import { useFormacionDeLaSesion } from '../../formaciones/context/FormacionContext';
 import { useActivacionAlFirmar } from '../hooks/useActivacionAlFirmar';
@@ -21,6 +21,7 @@ import {
   TITULO_EMPIEZA_MANANA,
   fechaDelDiaUno,
   lineaDelPlazo,
+  mensajeDeLaActivacion,
 } from '../utils/textoDelDiaUno';
 import { ErrorDeCarga } from '../../sinRed/components/ErrorDeCarga';
 import { useRecargarAlVolverLaSenal } from '../../sinRed/useRecargarAlVolverLaSenal';
@@ -111,7 +112,7 @@ export function ActivarProgramaScreen({ onActivated, activarAlMontar = false, al
         if (!manana) setError(AVISO_SIN_RED_AL_LEER);
       } catch (e) {
         if (!vigente) return;
-        setError(mensajeDeCarga(e, AVISO_SIN_RED_AL_LEER));
+        setError(mensajeDeCarga(e, AVISO_SIN_RED_AL_LEER, mensajeDeLaActivacion));
       } finally {
         if (vigente) setCargando(false);
       }
@@ -154,7 +155,7 @@ export function ActivarProgramaScreen({ onActivated, activarAlMontar = false, al
         setError(e.status === 400 ? AVISO_FECHA_CAMBIO : AVISO_COMPROBANDO);
         setConsulta(v => v + 1);
       } else {
-        setError(mensajeDeError(e, AVISO_SIN_RED_AL_ACTIVAR));
+        setError(mensajeDeLaActivacion(e, AVISO_SIN_RED_AL_ACTIVAR));
       }
     } finally {
       setConfirmando(false);

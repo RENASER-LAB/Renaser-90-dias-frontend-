@@ -618,8 +618,14 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
  * dejaría a la persona con un texto genérico donde el backend sí tenía algo útil que decirle.
  */
 function pareceInterno(mensaje: string | undefined): boolean {
-  return !!mensaje && /^[A-Z][A-Za-z0-9]*(\.[A-Za-z0-9_]+)+\s*:/.test(mensaje.trim());
+  return !!mensaje && (/^[A-Z][A-Za-z0-9]*(\.[A-Za-z0-9_]+)+\s*:/.test(mensaje.trim()) || TIENE_UUID.test(mensaje));
 }
+
+/**
+ * Issue #264: un identificador interno (UUID) en un texto del servidor —«No tienes una inscripción al programa de 90 días: <UUID de la persona>»—
+ * tampoco es para una persona. Cualquier mensaje que lo traiga se cambia por el texto por defecto de quien lo muestra.
+ */
+const TIENE_UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 
 /**
  * Issue #150: ¿es el 403 POR DEFECTO de Spring Security? El backend lo responde cuando el token no corresponde a ninguna sesión

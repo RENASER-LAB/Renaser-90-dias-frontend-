@@ -25,6 +25,9 @@ import { LogoSaludDeApple } from './LogoSaludDeApple';
  * En iPhone, arriba de las tres caras va «Salud de Apple» con su ícono oficial al lado (norma 2.5.1 de la App Store, issue #255): el
  * ícono es decoración, nunca un botón. Con `onDesconectar` (la fila de Yo), la cara «listo» ofrece «Desconectar», que abre Salud.
  *
+ * En iPhone, antes del diálogo de Salud la hoja no se puede cerrar y su único camino es «Continuar» (norma 5.1.1(iv), issue #294): quien la ve
+ * llega siempre al permiso de Apple y ahí decide. Tras ese diálogo se cierra como siempre. Android no cambia.
+ *
  * Sin animación propia: la hoja es la de la app y se ve una vez por cuenta.
  */
 export function HojaConectarPasos({
@@ -93,6 +96,8 @@ export function HojaConectarPasos({
       const ok = await conectar();
       if (ok) setPaso('listo');
       else setFallo(true);
+    } catch {
+      setFallo(true);
     } finally {
       enCurso.current = false;
       setEnviando(false);
@@ -118,6 +123,8 @@ export function HojaConectarPasos({
 
   const sinSoporte = soporte === 'no-disponible';
   const textos = textosDeEstaPlataforma();
+  /** Solo iPhone: todavía no salió el diálogo de Apple. Si ya salió y falló, la persona puede irse. */
+  const antesDelPermisoDeApple = Platform.OS === 'ios' && !sinSoporte && paso === 'pregunta' && !fallo;
 
   return (
     <HojaDesdeAbajo
@@ -128,6 +135,7 @@ export function HojaConectarPasos({
       subtitulo={sinSoporte || paso === 'listo' ? undefined : textos.conectar.subtitulo}
       tamano="contenido"
       etiquetaCerrar="Cerrar"
+      sinCierre={antesDelPermisoDeApple}
       pie={
         sinSoporte ? (
           <GoldButton label={textos.sinSoporte.boton} icon="camera" iconPosition="left" onPress={irALaCaptura} textStyle={estilos.textoDelBoton} />
@@ -143,9 +151,11 @@ export function HojaConectarPasos({
         ) : (
           <View style={{ gap: 4 }}>
             <GoldButton label={textos.conectar.boton} onPress={() => void alConectar()} loading={enviando} textStyle={estilos.textoDelBoton} />
-            <Presionable onPress={onCerrar} accessibilityRole="button" accessibilityLabel={textos.conectar.ahoraNo} style={estilos.ahoraNo}>
-              <Text style={[t.body, { color: c.textSoft, fontFamily: fuentes.seminegrita, fontSize: 16 }]}>{textos.conectar.ahoraNo}</Text>
-            </Presionable>
+            {Platform.OS === 'ios' ? null : (
+              <Presionable onPress={onCerrar} accessibilityRole="button" accessibilityLabel={textos.conectar.ahoraNo} style={estilos.ahoraNo}>
+                <Text style={[t.body, { color: c.textSoft, fontFamily: fuentes.seminegrita, fontSize: 16 }]}>{textos.conectar.ahoraNo}</Text>
+              </Presionable>
+            )}
           </View>
         )
       }

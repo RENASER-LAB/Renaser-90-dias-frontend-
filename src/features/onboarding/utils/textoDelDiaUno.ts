@@ -1,4 +1,5 @@
 import { plazoDelObjetivo } from '../../objetivos/utils/nombreDelObjetivo';
+import { ApiError, mensajeDeError } from '../../../services/http/apiClient';
 
 /**
  * Lo que dice la pantalla «Tu programa empieza mañana» (spec 036, D-309, cambio de gerencia del 2026-11-02: «iniciará al día siguiente: el
@@ -21,11 +22,33 @@ export const TEXTO_PREPARANDO = 'Preparando tu programa…';
 
 /**
  * «Son tus 90 días.», «Son tus 3 meses.» o «Es tu año.»: el plazo es el de la formación de la persona (`plazoDelObjetivo`: 90 días en la
- * Escuela y la Certificación, 3 meses o 1 año en el Diplomado). Sin duración conocida (el servidor aún no la dijo) vale la de siempre, 90 días.
+ * Escuela y la Certificación, 3 meses o 1 año en el Diplomado). Sin duración conocida (el servidor aún no la dijo, o la persona no tiene
+ * formación) NO se inventa un plazo: «Es tu programa.» (issue #264, identidad por formación).
  */
 export function lineaDelPlazo(duracionDias?: number | null, formacion?: string | null): string {
+  if (typeof duracionDias !== 'number' || !Number.isFinite(duracionDias) || duracionDias <= 0) return 'Es tu programa.';
   const plazo = plazoDelObjetivo(duracionDias, formacion);
   return plazo === '1 año' ? 'Es tu año.' : `Son tus ${plazo}.`;
+}
+
+/**
+ * Sin inscripción (issue #264): el servidor responde 404 «No tienes una inscripción al programa de 90 días: <UUID>». Esa frase trae un
+ * identificador interno y un plazo fijo que no es el de la persona, así que no se muestra: se dice esto, sin plazo ni código.
+ */
+export const AVISO_SIN_FORMACION =
+  'Todavía no tienes una formación activa. Pide a tu mentor o al equipo de Renaser que te inscriban y vuelve a entrar.';
+
+/** Un plazo escrito a mano por el servidor («90 días», «noventa»): no es necesariamente el de esta persona. */
+const PLAZO_ESCRITO_A_MANO = /\b90\s*d[ií]as?\b|\bd[ií]a\s*90\b|\bnoventa\b/i;
+
+/**
+ * El texto de un fallo al leer o activar el programa. Un 404 es «sin inscripción» (`AVISO_SIN_FORMACION`); cualquier otro motivo del servidor se
+ * conserva si está pensado para leerse, pero uno con un UUID (`mensajeDeError`) o con un plazo fijo escrito a mano cae al texto por defecto.
+ */
+export function mensajeDeLaActivacion(error: unknown, porDefecto: string): string {
+  if (error instanceof ApiError && error.status === 404) return AVISO_SIN_FORMACION;
+  const texto = mensajeDeError(error, porDefecto);
+  return PLAZO_ESCRITO_A_MANO.test(texto) ? porDefecto : texto;
 }
 
 /** Lo que se dice cuando el servidor rechazó la fecha que se mostraba (400): pasó la medianoche y «mañana» ya es otro día. */
