@@ -6,6 +6,7 @@ import { Presionable } from '../../../components/Presionable';
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { useTheme } from '../../../theme/ThemeContext';
+import { esTextoSinSenal } from '../../sinRed/utils/sinSenal';
 import type { HabitItem } from '../../../screens/TrainingScreen';
 import { useAhora } from '../../eventos/hooks/useAhora';
 import { zonaDelTelefono } from '../../eventos/utils/zonaHoraria';
@@ -389,8 +390,9 @@ export function TrainingPorHora({
             ))}
           </View>
         ) : esHoy && estado === 'error' ? (
-          <View style={[estilos.error, { borderColor: c.danger, backgroundColor: c.cardBg }]}>
-            <Text style={[t.cardTitle, { color: c.text }]}>No pudimos cargar tu entrenamiento</Text>
+          <View style={[estilos.error, { borderColor: esTextoSinSenal(mensajeDeError) ? c.border : c.danger, backgroundColor: c.cardBg }]}>
+            {/* Issue #298: sin señal no es una falla (ErrorDeCarga hace lo mismo): sin rojo y sin «no pudimos». */}
+            <Text style={[t.cardTitle, { color: c.text }]}>{esTextoSinSenal(mensajeDeError) ? 'Tu entrenamiento de hoy' : 'No pudimos cargar tu entrenamiento'}</Text>
             <Text style={[t.body, { color: c.textSoft }]}>{mensajeDeError}</Text>
             {/* Relleno sólido, sin borde: es la única acción de la tarjeta y ya vive DENTRO de un recuadro. */}
             <Presionable onPress={onReintentar} accessibilityRole="button" style={[estilos.reintentar, { backgroundColor: c.gold }]}>

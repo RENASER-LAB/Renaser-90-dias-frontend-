@@ -66,7 +66,9 @@ export function ContenidoDeLaRuta({
   const cargada = estadoDeLaSemana !== 'cargando' && !sinLectura;
   const disparo = useEfectosDeLaRuta(fotoDeLaRuta(niveles, avance, eje, cargada));
 
-  const sinTitulo = estadoDeLaSemana === 'cargando' ? 'Cargando tu semana…' : 'Todavía no la armas';
+  // Issue #298: sin haber podido leerla no se sabe si ya está armada; no se afirma que no.
+  const sinTitulo =
+    estadoDeLaSemana === 'cargando' ? 'Cargando tu semana…' : sinLectura && error ? 'Todavía no se pudo leer' : 'Todavía no la armas';
 
   return (
     <View style={estilos.columna}>
