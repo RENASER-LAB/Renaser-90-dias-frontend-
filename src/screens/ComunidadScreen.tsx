@@ -1532,6 +1532,9 @@ function ComunidadPorFormacion({
   const bloqueosDeLaApp = useFuncionalidad(CLAVES.comunidadBloqueos);
   const denunciasDisponibles = moderacionOfrecida && denunciasDeLaApp.disponible && denunciasDeLaApp.prendida;
   const bloqueosDisponibles = moderacionOfrecida && bloqueosDeLaApp.disponible && bloqueosDeLaApp.prendida;
+  /* `muro.normas`: el interruptor de la exigencia de aceptar las normas (apagado, no se pide la hoja). */
+  const normasDeLaApp = useFuncionalidad(CLAVES.muroNormas);
+  const pedirLasNormas = () => (normasDeLaApp.disponible && normasDeLaApp.prendida ? pedirNormas() : Promise.resolve(true));
   const moderacion = useModeracionDelMuro({
     quitarPublicacion,
     anunciar: texto => setConfirmacionModeracion({ clave: Date.now(), texto }),
@@ -2279,7 +2282,7 @@ function ComunidadPorFormacion({
     const texto = chatInputText.trim();
     if (!texto) return;
     // Spec 061: ni el soporte ni SER piden las normas; los grupos y los 1 a 1 sí.
-    if (activeChat.type !== 'soporte' && !(await pedirNormas())) return;
+    if (activeChat.type !== 'soporte' && !(await pedirLasNormas())) return;
     setChatInputText('');
     // La cita (D-251) se suelta solo si el mensaje llegó: si falla, vuelven el texto y la cita.
     const citado = citando;
@@ -2654,7 +2657,7 @@ function ComunidadPorFormacion({
       return;
     }
 
-    if (!(await pedirNormas())) return;
+    if (!(await pedirLasNormas())) return;
     try {
       await agregarComentarioRemoto(postId, text, photoUri);
       setCommentInputs(prev => ({ ...prev, [postId]: '' }));
@@ -2722,7 +2725,7 @@ function ComunidadPorFormacion({
     }
     if (subiendoPublicacion) return;
     // Spec 061: las normas se aceptan una vez, antes de la primera publicación; al aceptar, esto sigue solo con lo escrito.
-    if (!(await pedirNormas())) return;
+    if (!(await pedirLasNormas())) return;
     setErrorAlPublicar(null);
 
     // El modal se cierra YA y la publicación aparece en el muro en el mismo gesto: la subida a S3

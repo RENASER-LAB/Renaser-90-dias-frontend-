@@ -21,7 +21,9 @@ import {
   yaLaDenuncie,
 } from '../moderacionApi';
 
-beforeEach(() => mockApiFetch.mockReset());
+beforeEach(() => {
+  mockApiFetch.mockReset();
+});
 
 // spec 061 FR-001 FR-004
 describe('denunciar', () => {
@@ -49,7 +51,7 @@ describe('denunciar', () => {
   it('«Ya la denunciaste» sale de /reports/mine/status', async () => {
     mockApiFetch.mockResolvedValue({ denunciada: true });
     expect(await yaLaDenuncie('COMENTARIO', 'c 1')).toBe(true);
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reports/mine/status?tipo=COMENTARIO&objetivoId=c%201');
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/v1/reports/mine/status?tipo=COMENTARIO&objetivoId=c%201', undefined);
   });
 });
 

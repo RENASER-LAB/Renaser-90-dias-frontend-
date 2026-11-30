@@ -27,6 +27,8 @@ describe('los motivos de una denuncia', () => {
   it('un código desconocido se lee como «Otro» y no rompe la fila', () => {
     expect(etiquetaDelMotivo('INVENTADO')).toBe('Otro');
     expect(etiquetaDelMotivo('ACOSO')).toBe('Acoso o insultos');
+    // La bandeja del servidor manda la etiqueta ya escrita: se respeta.
+    expect(etiquetaDelMotivo('Acoso o insultos')).toBe('Acoso o insultos');
   });
 
   it('el detalle se recorta a 500 caracteres y vacío no se manda', () => {
@@ -50,7 +52,7 @@ describe('qué dice «Denunciar» según lo que se denuncia', () => {
 // spec 061 FR-007 FR-008
 describe('los textos de la hoja', () => {
   it('prometen el plazo de 24 horas y la reserva, sin nombrar a nadie', () => {
-    expect(TEXTOS_DE_DENUNCIA.graciasDetalle).toBe('Revisaremos esto en las próximas 24 horas y la persona no sabrá que fuiste tú.');
+    expect(TEXTOS_DE_DENUNCIA.graciasDetalle).toBe('Revisaremos esto en las próximas 24 horas y no mostraremos tu nombre a la otra persona');
     expect(TEXTOS_DE_DENUNCIA.sinConexion).toBe('Necesitas conexión para enviar la denuncia. Tu texto se guarda.');
     expect(TEXTOS_DE_DENUNCIA.avisoDelMensaje).toBe('Se enviarán este mensaje y los 5 anteriores a Administración para revisarlos.');
     expect(TEXTOS_DE_DENUNCIA.tope).toContain('renaserlab@gmail.com');

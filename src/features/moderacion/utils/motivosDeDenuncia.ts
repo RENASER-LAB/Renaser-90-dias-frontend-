@@ -31,7 +31,7 @@ export const TEXTOS_DE_DENUNCIA = {
   volver: 'Volver',
   avisoDelMensaje: 'Se enviarán este mensaje y los 5 anteriores a Administración para revisarlos.',
   gracias: 'Gracias por avisarnos',
-  graciasDetalle: 'Revisaremos esto en las próximas 24 horas y la persona no sabrá que fuiste tú.',
+  graciasDetalle: 'Revisaremos esto en las próximas 24 horas y no mostraremos tu nombre a la otra persona',
   listo: 'Listo',
   yaDenunciada: 'Ya la denunciaste. La estamos revisando.',
   sinConexion: 'Necesitas conexión para enviar la denuncia. Tu texto se guarda.',
@@ -43,8 +43,11 @@ export const TEXTOS_DE_DENUNCIA = {
 /** Si hay un riesgo ahora: la línea extra tras denunciar con «Me preocupa su seguridad». Números por confirmar con el dueño. */
 export const LINEA_DE_SEGURIDAD = 'Si hay un riesgo ahora, llama al 113 (opción 5, salud mental) o al 105 (Policía).';
 
-export function etiquetaDelMotivo(codigo: string): string {
-  return MOTIVOS_DE_DENUNCIA.find(m => m.codigo === codigo)?.etiqueta ?? 'Otro';
+/** Acepta el código (`ACOSO`) o la etiqueta que manda la bandeja («Acoso o insultos»); algo desconocido se dice como «Otro». */
+export function etiquetaDelMotivo(codigoOEtiqueta: string): string {
+  const porCodigo = MOTIVOS_DE_DENUNCIA.find(m => m.codigo === codigoOEtiqueta);
+  if (porCodigo) return porCodigo.etiqueta;
+  return MOTIVOS_DE_DENUNCIA.find(m => m.etiqueta === codigoOEtiqueta)?.etiqueta ?? 'Otro';
 }
 
 /** «Denunciar publicación», «Denunciar comentario», «Denunciar mensaje» o «Denunciar a esta persona». */

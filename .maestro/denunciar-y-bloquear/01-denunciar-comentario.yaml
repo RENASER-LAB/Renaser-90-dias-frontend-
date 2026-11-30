@@ -34,7 +34,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Gracias por avisarnos"
     timeout: 15000
-- assertVisible: "Revisaremos esto en las próximas 24 horas y la persona no sabrá que fuiste tú."
+- assertVisible: "Revisaremos esto en las próximas 24 horas y no mostraremos tu nombre a la otra persona"
 - takeScreenshot: DB01c-gracias
 - tapOn: "Listo"
 # Ya denunciado: el «…» lo dice y no se puede repetir.
