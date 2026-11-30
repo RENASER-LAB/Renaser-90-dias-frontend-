@@ -1,0 +1,19 @@
+# 05 — «Un último paso» de una cuenta SIN inscripción a ninguna formación (issue #264): no muestra el texto crudo del servidor
+# («No tienes una inscripción al programa de 90 días: <UUID>»), ni un código, ni un plazo inventado. Dice «Todavía no tienes una formación activa».
+# ESCRITO Y SIN CORRER.
+# Precondición: backend local con base clonada; una cuenta aprobada, con Términos firmados y SIN fila de inscripción (como `e2e-alta-conc1` del
+# 27/11). Solo mira: no toca «Entendido».
+# cuenta: aprendiz sin inscripción
+# spec 036 FR-008
+appId: com.renaser.app
+---
+- extendedWaitUntil:
+    visible: "Un último paso"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Todavía no tienes una formación activa.*"
+    timeout: 30000
+# Ni el texto crudo, ni un identificador, ni un plazo fijo.
+- assertNotVisible: "No tienes una inscripción.*"
+- assertNotVisible: ".*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}.*"
+- assertNotVisible: "Son tus 90 días\\."
