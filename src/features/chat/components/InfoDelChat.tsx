@@ -8,6 +8,7 @@ import { useResponsive } from '../../../theme/responsive';
 import { cuantosIntegrantes } from '../utils/formatoChat';
 import type { IntegranteDeLaInfo } from '../utils/infoDelChat';
 import { CambiarFotoDelGrupo } from '../../community/components/CambiarFotoDelGrupo';
+import { BotonMasOpciones } from '../../moderacion/components/BotonMasOpciones';
 import { AvatarDeChat, type TipoDeAvatar } from './AvatarDeChat';
 import { AvatarDeIntegrante } from './AvatarDeIntegrante';
 
@@ -34,6 +35,7 @@ import { AvatarDeIntegrante } from './AvatarDeIntegrante';
  *
  * Nada más: la pantalla no inventa secciones que el backend no puede llenar.
  */
+/** Spec 061: «Más opciones» (denunciar y bloquear) en la info del chat. Sin `masOpciones` (el servidor no lo ofrece) no hay nada. */
 export function InfoDelChat({
   tipo,
   titulo,
@@ -47,6 +49,9 @@ export function InfoDelChat({
   onAbrirChatCon,
   onVerFicha,
   fotoDelGrupo = null,
+  masOpciones = false,
+  miId = null,
+  personaDelDirecto = null,
 }: {
   tipo: TipoDeAvatar;
   /** «Info. del grupo», «Info. del contacto», «Info. del chat». */
@@ -84,6 +89,12 @@ export function InfoDelChat({
    * el ADMIN o el mentor de ese grupo). `null` en lo demás.
    */
   fotoDelGrupo?: { grupoId: string; tieneFotoPropia: boolean; onCambiada: () => void } | null;
+  /** Spec 061: el servidor ofrece denunciar y bloquear. */
+  masOpciones?: boolean;
+  /** Quién mira: en la lista no se ofrece nada sobre uno mismo. */
+  miId?: string | null;
+  /** En un 1 a 1, la otra persona (sale de sus mensajes; el cable de la conversación no trae su id). */
+  personaDelDirecto?: { id: string; nombre: string } | null;
 }) {
   const { c, t } = useTheme();
   const { horizontalPadding, contentMaxWidth, isTablet } = useResponsive();
@@ -119,6 +130,13 @@ export function InfoDelChat({
           <Text style={[styles.subtitulo, { color: c.textSoft }]}>{subtitulo}</Text>
           {detalle ? <Text style={[styles.detalle, { color: c.textSoft }]}>{detalle}</Text> : null}
         </View>
+
+        {masOpciones && personaDelDirecto && personaDelDirecto.id !== miId ? (
+          <View style={[styles.seccion, ancho, { backgroundColor: c.cardBg, borderColor: c.divider, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: horizontalPadding, paddingRight: horizontalPadding + 12 }]}>
+            <Text style={[styles.filaNombre, { color: c.textStrong, flex: 1 }]}>Denunciar o bloquear a esta persona</Text>
+            <BotonMasOpciones destino={{ tipo: 'PERSONA', objetivoId: personaDelDirecto.id, autorId: personaDelDirecto.id, autorNombre: personaDelDirecto.nombre }} />
+          </View>
+        ) : null}
 
         {fotoDelGrupo && (
           <View style={[styles.seccion, ancho, { backgroundColor: c.cardBg, borderColor: c.divider }]}>
@@ -182,6 +200,7 @@ export function InfoDelChat({
                 margen={horizontalPadding}
                 onAbrirChat={onAbrirChatCon}
                 onVerFicha={onVerFicha}
+                masOpciones={masOpciones && fila.usuarioId !== miId}
               />
             ))}
 
@@ -220,13 +239,29 @@ export function FilaDeIntegranteDelChat({
   margen,
   onAbrirChat,
   onVerFicha,
+  masOpciones = false,
 }: {
   integrante: IntegranteDeLaInfo;
   margen: number;
   onAbrirChat: (usuarioId: string) => void;
   onVerFicha: (integrante: IntegranteDeLaInfo) => void;
+  /** Spec 061: el «…» de denunciar o bloquear a esta persona (no se dibuja sobre uno mismo). */
+  masOpciones?: boolean;
 }) {
   const { c } = useTheme();
+  if (masOpciones && integrante.usuarioId && !integrante.esYo) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1, flexShrink: 1 }}>
+          <FilaDeIntegranteDelChat integrante={integrante} margen={margen} onAbrirChat={onAbrirChat} onVerFicha={onVerFicha} />
+        </View>
+        <BotonMasOpciones
+          estilo={{ marginRight: 4, marginVertical: 0 }}
+          destino={{ tipo: 'PERSONA', objetivoId: integrante.usuarioId, autorId: integrante.usuarioId, autorNombre: integrante.nombreCompleto }}
+        />
+      </View>
+    );
+  }
   const avatar = (
     <AvatarDeIntegrante
       nombre={integrante.nombreCompleto}

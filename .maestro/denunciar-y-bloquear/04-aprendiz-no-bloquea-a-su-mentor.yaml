@@ -1,0 +1,28 @@
+# Denunciar y bloquear (spec 061): un aprendiz no puede bloquear del todo a quien lo acompaña; se le ofrece silenciar o denunciar.
+# spec 061 FR-024 FR-025
+# corrido: 2026-11-30 (emulador Pixel_6, backend de la rama 061 contra una base clonada; nunca producción).
+#
+# Precondición: «Denunciar-1» es una publicación de la MENTORA de esta cuenta (o de su líder).
+# Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/04-aprendiz-no-bloquea-a-su-mentor.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "COMUNIDAD"
+- tapOn: "Muro"
+- extendedWaitUntil:
+    visible: "Denunciar-1"
+    timeout: 30000
+- tapOn:
+    text: "Más opciones"
+    index: 0
+- tapOn:
+    text: "Bloquear a .*"
+- tapOn: "Bloquear"
+- extendedWaitUntil:
+    visible: "Esta persona te acompaña"
+    timeout: 15000
+- assertVisible: "No se puede bloquear del todo porque te acompaña en el programa. Puedes silenciar sus publicaciones o denunciarla."
+- assertVisible: "Silenciar publicaciones"
+- assertVisible: "Denunciar"
+- takeScreenshot: DB04a-protegida

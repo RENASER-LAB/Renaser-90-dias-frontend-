@@ -30,7 +30,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 |---|---|---|
 | [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 9 |
 | [codigo-renaser-y-mi-radar.md](codigo-renaser-y-mi-radar.md) | Código Renaser (días 1–7) y Mi Radar (desde el día 8) | 7 |
-| [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 28 |
+| [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 29 |
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
 | [hoy.md](hoy.md) | Hoy: tarjetas, frase del día, semáforo y lo que Hoy muestra | 8 |
 | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) | Login, onboarding, ficha, diagnóstico, términos y el Día 1 | 12 |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-11-30 | Comunidad | Decisión del dueño | Denunciar y bloquear (spec 061): «Más opciones» en publicaciones, comentarios, mensajes y personas; «Normas y contacto» y «Personas bloqueadas» en Comunidad; normas antes de publicar; bandeja «Denuncias» en Administración (autorizado el 30/11, con todas las opciones recomendadas) | [comunidad.md](comunidad.md) |  |
 | 2026-11-30 | Training, Yo | Corrección | En iPhone, la hoja previa al permiso de Salud dice «Continuar» y no se cierra antes del diálogo de Apple (norma 5.1.1(iv), issue #294) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-11-28 | Training, Hoy, Plan | Corrección | Foto de evidencia en la web: se ve el motivo cuando falta la fecha de toma y un JPG con fecha ya se entrega desde el navegador (issue #284) | [training.md](training.md) |  |
 | 2026-11-28 | Plan | Cambio | Plan como ruta: cumplir sin salir de Plan, primer día de un solo nivel, candados que responden, sin separador del mes y con caminito (issues #270 y #271) | [plan.md](plan.md) |  |

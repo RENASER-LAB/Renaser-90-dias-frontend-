@@ -14,6 +14,7 @@ import { CabeceraAdmin } from '../components/CabeceraAdmin';
 import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar/BarraInferior';
 import { useDisponibilidad } from '../../plataforma/estado/useFuncionalidad';
 import { CLAVES } from '../../plataforma/utils/clavesDeLaApp';
+import { useModeracionOfrecida } from '../../moderacion/estado/moderacionUi';
 
 /**
  * Lo institucional que se usa de vez en cuando.
@@ -33,6 +34,7 @@ export function MasOpcionesScreen({
   onAbrirHabitosDelPrograma,
   onAbrirFichas,
   onAbrirPublicacionesOcultas,
+  onAbrirDenuncias,
   onAbrirSobrenombres,
   onAbrirCodigoRenaserEnFichas,
   onAbrirCuentaDeGoogle,
@@ -46,6 +48,8 @@ export function MasOpcionesScreen({
   onAbrirHabitosDelPrograma: () => void;
   onAbrirFichas: () => void;
   onAbrirPublicacionesOcultas: () => void;
+  /** Spec 061: la bandeja «Denuncias». Solo se dibuja la fila si el servidor ofrece denunciar. */
+  onAbrirDenuncias?: () => void;
   /** Spec 046: los sobrenombres del Muro y las palabras que no se pueden usar. */
   onAbrirSobrenombres?: () => void;
   onAbrirCodigoRenaserEnFichas: () => void;
@@ -63,6 +67,7 @@ export function MasOpcionesScreen({
 
   /* Spec 002, fase 2: lo que esta cuenta todavía no tiene (despliegue, rol personalizado) no se dibuja. */
   const esDisponible = useDisponibilidad();
+  const denunciasOfrecidas = useModeracionOfrecida(null).ofrecida;
   const enLaApp: Array<{ titulo: string; detalle: string; onPress: () => void; clave?: string }> = [
     /* La portada de la tarjeta y los tres mensajes de bienvenida (pedido del dueño del 27/09,
        backend D-210). Vive acá y no en la raíz: se cambia de vez en cuando (A-3). */
@@ -103,6 +108,17 @@ export function MasOpcionesScreen({
       onPress: onAbrirPublicacionesOcultas,
       clave: CLAVES.muro,
     },
+    /* Spec 061: lo que la comunidad denunció, junto a «Publicaciones ocultas». Si el servidor no lo ofrece, no se dibuja. */
+    ...(onAbrirDenuncias && denunciasOfrecidas
+      ? [
+          {
+            titulo: 'Denuncias',
+            detalle: 'Revisar lo que la comunidad denunció: ocultar, desestimar o suspender',
+            onPress: onAbrirDenuncias,
+            clave: CLAVES.comunidadDenuncias,
+          },
+        ]
+      : []),
     /* Spec 046: cómo se ve cada persona en el Muro (su sobrenombre) y las palabras que no se pueden usar. Sigue al Muro. */
     ...(onAbrirSobrenombres
       ? [

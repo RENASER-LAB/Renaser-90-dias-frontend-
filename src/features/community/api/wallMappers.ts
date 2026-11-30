@@ -66,6 +66,8 @@ function mapearMedia(media: WallPost['media']): PostItem['media'] {
 export function mapearPublicacion(post: WallPost): PostItem {
   return {
     id: post.id,
+    // Spec 061: quién la escribió (para «Bloquear a …» y para no ofrecerle denunciar lo propio).
+    autorId: post.authorId,
     author: post.authorName?.trim() || 'Miembro Renaser',
     // Spec 046: solo llega al equipo, y solo si el autor tiene sobrenombre.
     ...(post.authorRealName?.trim() ? { nombreReal: post.authorRealName.trim() } : {}),
@@ -106,6 +108,7 @@ export function mapearComentario(comment: WallComment): CommentItem {
 
   return {
     id: comment.id,
+    autorId: comment.authorId,
     author: comment.authorName?.trim() || 'Miembro Renaser',
     ...(comment.authorRealName?.trim() ? { nombreReal: comment.authorRealName.trim() } : {}),
     avatar: AVATAR_POR_DEFECTO,

@@ -86,7 +86,7 @@ describe('la ⓘ de la cabecera de Comunidad', () => {
 
   it('Comunidad le pasa la ⓘ a su cabecera', () => {
     const texto = fs.readFileSync(path.resolve(__dirname, '..', '..', 'screens', 'ComunidadScreen.tsx'), 'utf-8');
-    expect(texto).toMatch(/<ScreenHeader title="COMUNIDAD" \{\.\.\.botonDeInfo\} \/>/);
+    expect(texto).toMatch(/<ScreenHeader\s+title="COMUNIDAD"\s+\{\.\.\.botonDeInfo\}/);
     // Abre el chat del grupo y, encima, la MISMA info que abre la ⓘ del chat.
     expect(texto).toMatch(/handleAbrirChat\(conversacion\);\s*setGroupInfoVisible\(true\);/);
   });
