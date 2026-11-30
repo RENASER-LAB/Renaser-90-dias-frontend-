@@ -85,4 +85,11 @@ describe('denunciar y bloquear en todo lugar con contenido de personas (spec 061
     }
     expect(malos).toEqual([]);
   });
+
+  it('todas las filas de la hoja «Más opciones» llevan ícono (sin él, «Cancelar» queda desalineada con las demás)', () => {
+    const hoja = leer('features/moderacion/components/HojaDeOpcionesDeModeracion.tsx');
+    const filas = hoja.match(/<FilaDeOpcion[\s\S]*?(?:\/>)/g) ?? [];
+    expect(filas.length).toBeGreaterThanOrEqual(3);
+    for (const fila of filas) expect(fila).toMatch(/icono=/);
+  });
 });

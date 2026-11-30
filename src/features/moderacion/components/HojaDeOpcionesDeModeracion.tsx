@@ -50,7 +50,7 @@ export function HojaDeOpcionesDeModeracion({
             <FilaDeOpcion key="bloquear" icono="ban" etiqueta={o.etiqueta} alTocar={alBloquear} />
           ),
         )}
-        <FilaDeOpcion etiqueta="Cancelar" alTocar={alCerrar} />
+        <FilaDeOpcion icono="close" etiqueta="Cancelar" alTocar={alCerrar} />
       </View>
     </HojaDesdeAbajo>
   );
