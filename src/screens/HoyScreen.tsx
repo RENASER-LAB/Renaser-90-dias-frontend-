@@ -82,6 +82,7 @@ import { fechaLocalISO } from '../features/objetivos/utils/ventanasDePlanificaci
 import { useOcultarBarraAlDesplazar } from '../navigation/barraAlDesplazar/BarraInferior';
 import { AvisoDeLoNoAplicado } from '../features/sinRed/components/AvisoDeLoNoAplicado';
 import { ErrorDeCarga } from '../features/sinRed/components/ErrorDeCarga';
+import { useSinConexion } from '../features/sinRed/useSinConexion';
 
 export default function HoyScreen() {
   const barraAlDesplazar = useOcultarBarraAlDesplazar();
@@ -279,12 +280,15 @@ export default function HoyScreen() {
   /* Los dos textos de la primera tarjeta. El estado lo decide `habitoDelMomento`; acá solo se
      redacta. `sin-datos` cae al texto genérico de siempre —Día 0, cuenta recién aprobada, o el
      endpoint falló— porque inventar un hábito sería peor que no decir nada. */
+  const sinConexion = useSinConexion();
   const tituloHabitoAhora = useMemo(() => {
     // El nombre del hábito llega en mayúsculas del catálogo: se muestra en tipo oración (2026-10-31).
     if (habitoAhora.titulo) return tituloEnTipoOracion(habitoAhora.titulo);
     if (habitoAhora.estado === 'todo-hecho') return '¡Todos los hábitos completados!';
+    // Issue #298: sin señal y sin los hábitos de este día guardados, se dice; no se llena con la frase de siempre.
+    if (sinConexion && !registrosLeidos) return 'Se cargarán al volver la señal.';
     return 'Lidera tu energía diaria.';
-  }, [habitoAhora]);
+  }, [habitoAhora, sinConexion, registrosLeidos]);
 
 
   /* El orbe responde también al tacto (rediseño de Hoy, 2026-10-05): un «tic» cuando el toque

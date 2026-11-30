@@ -4,7 +4,7 @@ import { ApiError } from '../../../services/http/apiClient';
 import { usePlazoDeLaSesion } from '../../formaciones/hooks/usePlazoDeLaSesion';
 import { alTerminarEnvioDe } from '../../sinRed/escrituraSinRed';
 import { useRecargarAlVolverLaSenal } from '../../sinRed/useRecargarAlVolverLaSenal';
-import { mensajeDeCarga } from '../../sinRed/utils/sinSenal';
+import { esSinSenal, mensajeDeCarga } from '../../sinRed/utils/sinSenal';
 import { mensajeDeObjetivos } from '../utils/mensajeDeObjetivos';
 import * as objetivosApi from '../api/objetivosApi';
 import type {
@@ -90,6 +90,8 @@ export function useRocasSemanales(maestras: RocaMaestraApi[], semana?: number, a
       } else {
         // Sin señal y sin nada guardado: se dice sin señal, no «No se pudo conectar» en rojo (#182).
         setError(mensajeDeCarga(e, 'No pudimos cargar tu plan de la semana.', mensajeDeObjetivos));
+        // Issue #298: sin señal, lo guardado de ESTA semana no habría fallado; lo que quedaba en pantalla es de otra.
+        if (esSinSenal(e)) setRocas([]);
       }
     } finally {
       setCargando(false);

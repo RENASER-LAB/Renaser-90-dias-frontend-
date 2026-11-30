@@ -1,6 +1,8 @@
 import { almacen } from './almacen';
 
 import { cuentaDeLaSesion } from './colaSinRed';
+import { horaReal } from './horaReal';
+import { fechaLocalDe, ponerAlDia, type Guardada } from './lecturasAlDia';
 import { huellaDelToken } from './perfilGuardado';
 
 /**
@@ -9,6 +11,8 @@ import { huellaDelToken } from './perfilGuardado';
  * Pagos, Eventos) no se guarda y sin señal dice que necesita conexión (FR-005).
  */
 const PREFIJO = 'renaser.sinRed.lectura.';
+/** De qué día es cada lectura guardada (issue #298), aparte para que `retocarLecturasGuardadas` no la toque. */
+const PREFIJO_FECHA = 'renaser.sinRed.fechaDeLectura.';
 
 const RUTAS_EXACTAS = new Set([
   '/api/v1/home',
@@ -42,28 +46,40 @@ export function esLecturaGuardable(ruta: string): boolean {
 }
 
 /** Por cuenta (E2E 09/11: por huella del token se perdía todo si el servidor lo renovaba); antes de saber la cuenta, por huella. */
-function clave(token: string, ruta: string): string {
-  return `${PREFIJO}${cuentaDeLaSesion() ?? huellaDelToken(token)}.${ruta}`;
+function sufijos(token: string, ruta: string): string[] {
+  const huella = huellaDelToken(token);
+  return [...new Set([cuentaDeLaSesion() ?? huella, huella])].map(de => `${de}.${ruta}`);
 }
 
 export async function guardarLectura(token: string | null, ruta: string, datos: unknown): Promise<void> {
   if (!token || datos === undefined) return;
   try {
     const crudo = JSON.stringify(datos);
-    await almacen().setItem(clave(token, ruta), crudo);
+    const fecha = fechaLocalDe(horaReal().instante);
     // También por huella: al abrir sin señal, las primeras lecturas pueden salir antes de que se sepa la cuenta (E2E 09/11).
-    await almacen().setItem(`${PREFIJO}${huellaDelToken(token)}.${ruta}`, crudo);
+    for (const s of sufijos(token, ruta)) {
+      await almacen().setItem(PREFIJO + s, crudo);
+      await almacen().setItem(PREFIJO_FECHA + s, fecha);
+    }
   } catch {
     /* sin lugar o sin almacenamiento: sin señal se verá «necesitas conexión», nada se rompe */
   }
 }
 
-/** `undefined` si no hay nada guardado para esa ruta y esa sesión. */
+async function leerGuardada(token: string, ruta: string): Promise<Guardada | undefined> {
+  for (const s of sufijos(token, ruta)) {
+    const crudo = await almacen().getItem(PREFIJO + s);
+    if (crudo !== null) return { datos: JSON.parse(crudo), fecha: await almacen().getItem(PREFIJO_FECHA + s) };
+  }
+  return undefined;
+}
+
+/** `undefined` si no hay nada guardado para esa ruta y esa sesión, o si lo guardado es de otro día y ya no dice la verdad (#298). */
 export async function leerLectura(token: string | null, ruta: string): Promise<unknown> {
   if (!token) return undefined;
   try {
-    const crudo = (await almacen().getItem(clave(token, ruta))) ?? (await almacen().getItem(`${PREFIJO}${huellaDelToken(token)}.${ruta}`));
-    return crudo === null ? undefined : JSON.parse(crudo);
+    const hoy = fechaLocalDe(horaReal().instante);
+    return await ponerAlDia(ruta, await leerGuardada(token, ruta), hoy, otra => leerGuardada(token, otra));
   } catch {
     return undefined;
   }
@@ -91,7 +107,7 @@ export async function retocarLecturasGuardadas(aplica: (ruta: string) => boolean
 
 export async function borrarLecturasGuardadas(): Promise<void> {
   try {
-    const claves = (await almacen().getAllKeys()).filter(k => k.startsWith(PREFIJO));
+    const claves = (await almacen().getAllKeys()).filter(k => k.startsWith(PREFIJO) || k.startsWith(PREFIJO_FECHA));
     if (claves.length) await almacen().multiRemove(claves);
   } catch {
     /* nada que hacer */

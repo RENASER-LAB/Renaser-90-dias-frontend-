@@ -1,3 +1,4 @@
+import { esSinSenal } from '../../sinRed/utils/sinSenal';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -30,8 +31,11 @@ export function useAccionesDeHoy() {
       // Spec 059: lo mismo que se ve en Plan queda en el widget de la pantalla de inicio.
       void publicarEnElWidget(copiaParaElWidget(deHoy, new Date()));
       setFallo(false);
-    } catch {
-      if (esta === consulta.current) setFallo(true);
+    } catch (e) {
+      if (esta !== consulta.current) return;
+      setFallo(true);
+      // Issue #298: sin señal, si lo guardado fuera de hoy no habría fallado; lo que quedaba es de otro día.
+      if (esSinSenal(e)) setRocas(null);
     }
   }, []);
 
