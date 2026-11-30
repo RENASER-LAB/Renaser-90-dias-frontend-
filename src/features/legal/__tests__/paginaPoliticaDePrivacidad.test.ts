@@ -59,6 +59,15 @@ describe('la Política de Privacidad publicada', () => {
     expect(texto.match(/\d{8,}/g)).toEqual(['20615428419', '20615428419']);
   });
 
+  it('dice qué se guarda de una denuncia, quién la revisa y que quien denuncia no se muestra', () => {
+    expect(texto).toContain('copia de lo denunciado');
+    expect(texto).toContain('hasta los cinco mensajes anteriores');
+    expect(texto).toContain('no muestra tu nombre a la persona denunciada ni a quienes revisan');
+    expect(texto).toContain('En un chat de dos personas, quienes revisan podrían deducirlo');
+    expect(texto).toContain('filtro automático de palabras no permitidas');
+    expect(texto).toContain('Tus bloqueos y las normas que aceptaste se borran con tu cuenta');
+  });
+
   it('nombra la ley y la autoridad peruanas sin inventar un número de registro', () => {
     expect(texto).toContain('Ley N.º 29733, Ley de Protección de Datos Personales del Perú');
     expect(texto).toContain('Autoridad Nacional de Protección de Datos Personales del Perú');

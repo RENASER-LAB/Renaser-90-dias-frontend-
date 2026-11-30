@@ -89,10 +89,11 @@ cardiaca, sueño, rutas ni ubicación, y no se usa para publicidad ni se vende (
 desde Yo → «Salud de Apple» (en Android, Health Connect desde el hábito de kilómetros) y puede desconectarlo cuando quiera
 (`ANDROID-HEALTH-PERMISSIONS`).
 
-**Contenido generado por usuarios.** Hay muro, comentarios, reacciones y chats de grupo. Hoy: términos que se aceptan al ingresar,
-moderación por Administración (ocultar publicaciones), contacto de soporte publicado y eliminación de cuenta dentro de la app.
-**Pendiente (no incluido en esta versión): «Denunciar» y «Bloquear» dentro de Comunidad**, a la espera de la autorización del dueño
-(`APPLE-1.2-UGC-24H-ACTION`, `BOTH-AI-GENERATED-CONTENT`). Si el revisor lo pide, es el primer trabajo de la siguiente versión.
+**Contenido generado por usuarios.** Hay muro, comentarios, reacciones y chats. La app trae (spec 061): «Denunciar» en publicaciones,
+comentarios, mensajes y personas; «Bloquear» y «Silenciar»; normas de la comunidad con contacto; filtro de palabras no permitidas; y una
+bandeja donde Administración y Alquimista responden en 24 horas, todos los días, y pueden ocultar, eliminar o suspender. Quien denuncia o
+bloquea deja de ver el contenido al instante. Solo está activo con el backend de la spec 061 desplegado: no enviar a revisión antes
+(`APPLE-1.2-UGC-24H-ACTION`, `BOTH-AI-GENERATED-CONTENT`).
 
 ---
 
@@ -112,7 +113,7 @@ app» (sin doble verificación). No hay compras dentro de la app.
 - Alarmas exactas: despertar y recordatorios que la persona programa.
 - IA generativa: respuestas del acompañante con Google (Gemini API). Aviso y aceptación dentro de la app antes del primer envío.
 - Actualizaciones por internet (EAS Update): solo JavaScript y recursos, sin cambiar permisos ni propósito.
-- Contenido de usuarios (muro, comentarios, chats): moderación por Administración; denuncia y bloqueo en la siguiente versión.
+- Contenido de usuarios (muro, comentarios, chats): denunciar, bloquear, normas, filtro de palabras y revisión en 24 horas por Administración y Alquimista.
 - Eliminación de cuenta: dentro de la app (Yo → «Eliminar mi cuenta») y en la página pública de eliminación.
 ```
 
