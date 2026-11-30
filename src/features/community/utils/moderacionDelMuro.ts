@@ -142,6 +142,31 @@ export async function devolverAlMuro(postId: string): Promise<ResultadoDeModerac
 }
 
 /**
+ * El Muro sin nada de una persona (spec 061: se la acaba de bloquear): sus publicaciones salen de la lista y sus comentarios,
+ * de las publicaciones que ya tenían los comentarios abiertos. La relectura en silencio (`fusionarPrimeraPagina`) conserva lo que
+ * ya estaba cargado fuera de la primera página, así que sin esto una publicación de la persona bloqueada seguiría a la vista
+ * hasta la próxima recarga completa. Si no hay nada de esa persona, devuelve la MISMA lista.
+ */
+export function sinLoDePersona(posts: readonly PostItem[], autorId: string): readonly PostItem[] {
+  const hay = posts.some(p => p.autorId === autorId || p.comments.some(c => c.autorId === autorId));
+  if (!hay) return posts;
+  return posts
+    .filter(p => p.autorId !== autorId)
+    .map(p => (p.comments.some(c => c.autorId === autorId) ? { ...p, comments: p.comments.filter(c => c.autorId !== autorId) } : p));
+}
+
+/**
+ * El Muro sin algo que esta persona acaba de DENUNCIAR (decisión del dueño, 30/11): quien denuncia deja de verlo al instante, y a los demás
+ * les sigue hasta que decidan Administración o el Alquimista. `comentario` saca solo ese comentario; si no, sale la publicación entera.
+ * Si no está, devuelve la MISMA lista.
+ */
+export function sinLoDenunciado(posts: readonly PostItem[], tipo: 'PUBLICACION' | 'COMENTARIO', id: string): readonly PostItem[] {
+  if (tipo === 'PUBLICACION') return posts.some(p => p.id === id) ? posts.filter(p => p.id !== id) : posts;
+  if (!posts.some(p => p.comments.some(c => c.id === id))) return posts;
+  return posts.map(p => (p.comments.some(c => c.id === id) ? { ...p, comments: p.comments.filter(c => c.id !== id) } : p));
+}
+
+/**
  * La primera página del Muro, releída en silencio, sobre lo que ya estaba (después de moderar).
  *
  * `recargar` reemplaza todo y deja la lista en su primera página: quien había bajado tres páginas y oculta una

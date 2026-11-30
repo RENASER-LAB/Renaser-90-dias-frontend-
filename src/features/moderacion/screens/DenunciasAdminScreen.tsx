@@ -194,8 +194,8 @@ function FilaDeDenuncia({ fila, alAbrir }: { fila: DenunciaDeLaBandeja; alAbrir:
       <Text style={[t.body, { color: c.text, fontSize: 16 }]}>{etiquetaDelMotivo(fila.motivoPrincipal)}</Text>
       <Text style={[t.body, { color: c.textSoft, fontSize: 14 }]}>
         {textoDePersonas(fila.personas)}
-        {fila.ocultadaSola ? ', se ocultó sola' : ''}
       </Text>
+      {fila.ocultadaSola ? <Text style={[t.body, { color: c.danger, fontSize: 14, fontFamily: fuentes.seminegrita }]}>Oculta por denuncias</Text> : null}
     </Presionable>
   );
 }

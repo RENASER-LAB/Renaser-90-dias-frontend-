@@ -29,6 +29,8 @@ export function HojasDeModeracion({
   bloqueosDisponibles,
   alIrASoporte,
   anunciar,
+  alBloquearAPersona,
+  alDenunciada,
 }: {
   usuarioId: string | null;
   denunciasDisponibles: boolean;
@@ -37,19 +39,29 @@ export function HojasDeModeracion({
   alIrASoporte: () => void;
   /** Una línea corta para decir lo que pasó («Ya no ves a Luis»). */
   anunciar: (texto: string) => void;
+  /** Se bloqueó a esta persona: la pantalla saca de lo cargado lo suyo (el Muro) sin esperar a una recarga completa. */
+  alBloquearAPersona?: (usuarioId: string) => void;
+  /** Se denunció algo: la pantalla lo saca de la vista de quien denunció, al instante. */
+  alDenunciada?: (destino: DestinoDeModeracion) => void;
 }) {
   const [opciones, setOpciones] = useState<DestinoDeModeracion | null>(null);
   const [yaDenunciada, setYaDenunciada] = useState(false);
   const [normas, setNormas] = useState(false);
   const [normasYContacto, setNormasYContacto] = useState(false);
   const [bloqueadas, setBloqueadas] = useState(false);
-  const denuncia = useDenunciar();
+  const denuncia = useDenunciar({
+    alEnviada: destino => {
+      alDenunciada?.(destino);
+      if (destino.tipo !== 'MENSAJE') avisarMuroModerado();
+    },
+  });
   const lectura = useRef(0);
 
   const bloqueo = useBloquear({
     alHecho: (aviso: string, destino, tipo) => {
       // Con el chat abierto, lo de esa persona se tapa en el acto (el silencio es solo del Muro).
       if (tipo === 'BLOQUEO' && destino.autorId) marcarBloqueada(destino.autorId);
+      if (tipo === 'BLOQUEO' && destino.autorId) alBloquearAPersona?.(destino.autorId);
       setOpciones(null);
       denuncia.cerrar();
       anunciar(aviso);

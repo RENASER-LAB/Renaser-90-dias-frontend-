@@ -14,9 +14,12 @@ export type PasoDeLaDenuncia = 'motivo' | 'detalle' | 'listo';
  * se apaga mientras viaja (`enCurso` cambia en el acto; el estado de React llega tarde). Si falla, la hoja no se cierra y lo
  * escrito se queda: sin señal dice «Necesitas conexión…», un 429 dice el tope y lo demás, el motivo del servidor.
  *
+ * Al enviar bien, `alEnviada` avisa para que la pantalla saque lo denunciado de la vista de quien denunció (decisión del dueño, 30/11: nada se oculta solo
+ * por cantidad; a los demás les sigue hasta que Administración o el Alquimista decidan).
+ *
  * El detalle se recuerda mientras se denuncia lo mismo; otro objetivo empieza en blanco.
  */
-export function useDenunciar() {
+export function useDenunciar({ alEnviada }: { alEnviada?: (destino: DestinoDeModeracion) => void } = {}) {
   const [destino, setDestino] = useState<DestinoDeModeracion | null>(null);
   const [paso, setPaso] = useState<PasoDeLaDenuncia>('motivo');
   const [motivo, setMotivo] = useState<string | null>(null);
@@ -63,6 +66,8 @@ export function useDenunciar() {
     try {
       const r = await enviarDenuncia({ destino, motivo, detalle: detalleParaEnviar(detalle) });
       setYaDenunciada(r.yaDenunciada);
+      // Quien denuncia deja de ver lo denunciado al instante (a los demás les sigue hasta que Administración decida).
+      alEnviada?.(destino);
       setMotivoEnviado(motivo);
       setPaso('listo');
       tacto.logro();
@@ -77,7 +82,7 @@ export function useDenunciar() {
       enCurso.current = false;
       setEnviando(false);
     }
-  }, [destino, motivo, detalle]);
+  }, [destino, motivo, detalle, alEnviada]);
 
   return { destino, paso, motivo, detalle, setDetalle, enviando, error, yaDenunciada, motivoEnviado, abrir, cerrar, elegirMotivo, volver, enviar };
 }

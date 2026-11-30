@@ -25,6 +25,8 @@ import {
   ocultarEnElMuro,
   puedeModerarElMuro,
   rolModeraElMuro,
+  sinLoDePersona,
+  sinLoDenunciado,
 } from '../moderacionDelMuro';
 
 const falla = (status: number, message = 'x') => Object.assign(new Error(message), { status });
@@ -200,5 +202,48 @@ describe('la fecha de la publicación', () => {
 
   it('una fecha ilegible no dice nada', () => {
     expect(fechaDeLaPublicacion('no es una fecha')).toBe('');
+  });
+});
+
+// spec 061 FR-021
+describe('sinLoDePersona: el Muro sin nada de quien se acaba de bloquear', () => {
+  const pub = (id: string, autorId: string, comments: { id: string; autorId: string }[] = []) =>
+    ({ id, autorId, author: 'x', text: id, comments: comments.map(c => ({ ...c, author: 'y', text: 't' })) }) as unknown as PostItem;
+
+  it('saca sus publicaciones y sus comentarios; lo demás queda igual', () => {
+    const lista = [pub('a', 'luis'), pub('b', 'ana', [{ id: 'c1', autorId: 'luis' }, { id: 'c2', autorId: 'ana' }]), pub('c', 'ana')];
+    const r = sinLoDePersona(lista, 'luis');
+    expect(r.map(p => p.id)).toEqual(['b', 'c']);
+    expect(r[0].comments.map(c => c.id)).toEqual(['c2']);
+    expect(r[1]).toBe(lista[2]);
+  });
+
+  it('si no hay nada suyo devuelve la misma lista (no vuelve a dibujar)', () => {
+    const lista = [pub('a', 'ana')];
+    expect(sinLoDePersona(lista, 'luis')).toBe(lista);
+  });
+});
+
+// spec 061 (decisión del dueño, 30/11): quien denuncia deja de ver lo denunciado al instante.
+describe('sinLoDenunciado', () => {
+  const pub = (id: string, comentarios: string[] = []) =>
+    ({ id, autorId: 'u', author: 'x', text: id, comments: comentarios.map(c => ({ id: c, autorId: 'v', author: 'y', text: 't' })) }) as unknown as PostItem;
+
+  it('una publicación denunciada sale de la lista', () => {
+    const lista = [pub('a'), pub('b')];
+    expect(sinLoDenunciado(lista, 'PUBLICACION', 'a').map(p => p.id)).toEqual(['b']);
+  });
+
+  it('un comentario denunciado sale solo él; la publicación sigue', () => {
+    const lista = [pub('a', ['c1', 'c2'])];
+    const r = sinLoDenunciado(lista, 'COMENTARIO', 'c1');
+    expect(r.map(p => p.id)).toEqual(['a']);
+    expect(r[0].comments.map(c => c.id)).toEqual(['c2']);
+  });
+
+  it('si no está devuelve la misma lista', () => {
+    const lista = [pub('a')];
+    expect(sinLoDenunciado(lista, 'PUBLICACION', 'z')).toBe(lista);
+    expect(sinLoDenunciado(lista, 'COMENTARIO', 'z')).toBe(lista);
   });
 });

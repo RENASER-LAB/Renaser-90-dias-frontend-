@@ -19,10 +19,11 @@ import { useDenunciar } from '../useDenunciar';
 const D: DestinoDeModeracion = { tipo: 'COMENTARIO', objetivoId: 'c1', autorId: 'u2', autorNombre: 'Luis' };
 let raiz: ReactTestRenderer | null = null;
 let h!: ReturnType<typeof useDenunciar>;
+const mockEnviada = jest.fn<(d: DestinoDeModeracion) => void>();
 
 async function montar() {
   function Sonda() {
-    h = useDenunciar();
+    h = useDenunciar({ alEnviada: mockEnviada });
     return null;
   }
   await act(async () => {
@@ -33,6 +34,7 @@ async function montar() {
 beforeEach(async () => {
   act(() => raiz?.unmount());
   mockEnviar.mockReset();
+  mockEnviada.mockReset();
   await montar();
 });
 
@@ -115,5 +117,28 @@ describe('repetirla', () => {
     });
     expect(h.yaDenunciada).toBe(true);
     expect(h.error).toBeNull();
+  });
+});
+
+// spec 061 (decisión del dueño, 30/11): quien denuncia deja de ver lo denunciado al instante.
+describe('lo denunciado sale de la vista de quien denunció', () => {
+  it('al enviar bien avisa a la pantalla con lo denunciado', async () => {
+    mockEnviar.mockResolvedValue({ yaDenunciada: false });
+    act(() => h.abrir(D));
+    act(() => h.elegirMotivo('ACOSO'));
+    await act(async () => {
+      await h.enviar();
+    });
+    expect(mockEnviada).toHaveBeenCalledWith(D);
+  });
+
+  it('si falla no avisa: sigue a la vista', async () => {
+    mockEnviar.mockRejectedValue(new ApiError(0, 'sin red'));
+    act(() => h.abrir(D));
+    act(() => h.elegirMotivo('ACOSO'));
+    await act(async () => {
+      await h.enviar();
+    });
+    expect(mockEnviada).not.toHaveBeenCalled();
   });
 });

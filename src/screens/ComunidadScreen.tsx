@@ -22,6 +22,7 @@ import type { ListRenderItemInfo, NativeScrollEvent, NativeSyntheticEvent } from
 import { Image as ImagenDelChat, type ImageSource } from 'expo-image';
 import { Alert } from '../components/Alerta';
 import { mensajeDeFalloAlPublicar } from '../features/community/utils/mensajeDeFalloAlPublicar';
+import { sinLoDePersona, sinLoDenunciado } from '../features/community/utils/moderacionDelMuro';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -1242,9 +1243,18 @@ function ComunidadPorFormacion({
   /* Spec 061: lo que escribió alguien que esta cuenta bloqueó se tapa al dibujar (en vivo, con el chat abierto al bloquear,
      y al desbloquear vuelve solo). Sin la lista leída todavía no se inventa nada: se pide y se tapa al llegar. */
   const bloqueadosDelChat = useBloqueadosDelChat(bloqueosDisponibles);
+  /* Mensajes que esta persona denunció: dejan de verse para ella al instante (decisión del dueño, 30/11). */
+  const [mensajesDenunciados, setMensajesDenunciados] = useState<ReadonlySet<string>>(() => new Set());
   const mensajesDelChat = useMemo(
-    () => conLeidoHasta(taparMensajesDeBloqueados(activeChat?.messages ?? SIN_MENSAJES, bloqueadosDelChat), leidoHasta),
-    [activeChat?.messages, leidoHasta, bloqueadosDelChat]
+    () =>
+      conLeidoHasta(
+        taparMensajesDeBloqueados(
+          mensajesDenunciados.size === 0 ? activeChat?.messages ?? SIN_MENSAJES : (activeChat?.messages ?? SIN_MENSAJES).filter(m => !mensajesDenunciados.has(m.id)),
+          bloqueadosDelChat,
+        ),
+        leidoHasta,
+      ),
+    [activeChat?.messages, leidoHasta, bloqueadosDelChat, mensajesDenunciados]
   );
   const bajadaDelChat = useBajadaDelChat(
     enTribu && activeChat !== null && !groupInfoVisible ? activeChat.id : null,
@@ -5197,6 +5207,19 @@ function ComunidadPorFormacion({
         bloqueosDisponibles={bloqueosDisponibles}
         alIrASoporte={() => irASeccion('tribu')}
         anunciar={texto => setConfirmacionModeracion({ clave: Date.now(), texto })}
+        alDenunciada={destino => {
+          if (destino.tipo === 'MENSAJE') {
+            setMensajesDenunciados(prev => new Set(prev).add(destino.objetivoId));
+          } else if (destino.tipo === 'PUBLICACION' || destino.tipo === 'COMENTARIO') {
+            setPosts(prev => sinLoDenunciado(prev, destino.tipo as 'PUBLICACION' | 'COMENTARIO', destino.objetivoId) as PostItem[]);
+            if (destino.tipo === 'PUBLICACION' && publicacionAbiertaId === destino.objetivoId) setPublicacionAbiertaId(null);
+          }
+        }}
+        alBloquearAPersona={usuarioId => {
+          setPosts(prev => sinLoDePersona(prev, usuarioId) as PostItem[]);
+          // La publicación abierta era de esa persona: se vuelve a la lista (no queda a la vista lo de quien se bloqueó).
+          if (publicacionAbierta?.autorId === usuarioId) setPublicacionAbiertaId(null);
+        }}
       />
 
       {/* Moderar una publicación (ADMIN y ALCHEMIST, 2026-10-31): la hoja del «…» de la tarjeta. */}
