@@ -115,7 +115,9 @@ describe('los textos en iPhone: la app Salud de Apple (spec 037, D-362)', () => 
   // spec 037 FR-022
   it('las líneas que no dependen de la plataforma son las mismas (mismo flujo, mismos botones)', () => {
     const iphone = textosDePasosPara('ios');
-    expect(iphone.conectar.boton).toBe(TEXTOS_DE_PASOS.conectar.boton);
+    // Apple pide «Continuar» antes de su permiso (norma 5.1.1(iv), #294): es el único botón que cambia.
+    expect(iphone.conectar.boton).toBe('Continuar');
+    expect(TEXTOS_DE_PASOS.conectar.boton).toBe('Conectar');
     expect(iphone.registrar).toBe(TEXTOS_DE_PASOS.registrar);
     expect(iphone.subirCaptura).toBe(TEXTOS_DE_PASOS.subirCaptura);
     expect(iphone.errores).toEqual(TEXTOS_DE_PASOS.errores);
