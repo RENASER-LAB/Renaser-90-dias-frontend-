@@ -1,0 +1,29 @@
+# Denunciar y bloquear (spec 061): mantener apretado un mensaje de otra persona en el grupo y denunciarlo.
+# spec 061 FR-001 FR-006
+# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+#
+# Precondición: el grupo del aprendiz tiene un mensaje de otra persona con el texto «Mensaje-ajeno-1» y al menos 5 mensajes antes.
+# Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/03-denunciar-mensaje-de-grupo.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "COMUNIDAD"
+- tapOn: "Tribu"
+- tapOn:
+    text: ".*Grupo.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Mensaje-ajeno-1"
+    timeout: 30000
+- longPressOn: "Mensaje-ajeno-1"
+- assertVisible: "Denunciar mensaje"
+- takeScreenshot: DB03a-menu
+- tapOn: "Denunciar mensaje"
+- assertVisible: "Se enviarán este mensaje y los 5 anteriores a Administración para revisarlos."
+- tapOn: "Acoso o insultos"
+- tapOn: "Enviar denuncia"
+- extendedWaitUntil:
+    visible: "Gracias por avisarnos"
+    timeout: 15000
+- takeScreenshot: DB03b-gracias

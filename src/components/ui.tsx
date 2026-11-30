@@ -115,6 +115,9 @@ export function ScreenHeader({
   onPressRight,
   etiquetaRight,
   rotuloRight,
+  extra,
+  onPressExtra,
+  etiquetaExtra,
 }: {
   title: string;
   right?: IconName;
@@ -123,6 +126,10 @@ export function ScreenHeader({
   rotuloRight?: string;
   /** El nombre del botón para el lector de pantalla (un ícono solo no dice qué hace). */
   etiquetaRight?: string;
+  /** Un segundo botón, solo ícono, a la izquierda del principal (spec 061: «Normas y contacto» en Comunidad). */
+  extra?: IconName;
+  onPressExtra?: () => void;
+  etiquetaExtra?: string;
 }) {
   const { c, t } = useTheme();
   const { horizontalPadding } = useResponsive();
@@ -131,8 +138,14 @@ export function ScreenHeader({
       <Text style={[t.screenTitle, { color: c.text, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>
         {title}
       </Text>
-      {right && onPressRight ? (
+      {(right && onPressRight) || (extra && onPressExtra) ? (
         <View style={styles.headerActions}>
+          {extra && onPressExtra ? (
+            <Pressable hitSlop={12} onPress={onPressExtra} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel={etiquetaExtra}>
+              <Icon name={extra} size={extra === 'dots' ? 19 : TAMANO_ICONO.grande} color={c.textSoft} />
+            </Pressable>
+          ) : null}
+          {right && onPressRight ? (
           <Pressable
             hitSlop={12}
             onPress={onPressRight}
@@ -145,6 +158,7 @@ export function ScreenHeader({
             <Icon name={right} size={right === 'dots' ? 19 : TAMANO_ICONO.grande} color={right === 'dots' ? c.textSoft : c.goldInk} />
             {rotuloRight ? <Text style={[t.body, styles.rotuloDelBoton, { color: c.goldInk }]}>{rotuloRight}</Text> : null}
           </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>

@@ -90,6 +90,8 @@ import { ImageViewerModal, type ImageViewerItem } from '../features/community/co
 import { SharePostSheet } from '../features/community/components/SharePostSheet';
 import { HojaDeReacciones } from '../features/community/components/HojaDeReacciones';
 import { HojaDeModeracionDelMuro } from '../features/community/components/HojaDeModeracionDelMuro';
+import { HojasDeModeracion } from '../features/moderacion/components/HojasDeModeracion';
+import { abrirDenuncia, abrirNormasYContacto, pedirNormas, useModeracionOfrecida } from '../features/moderacion/estado/moderacionUi';
 import { useModeracionDelMuro } from '../features/community/hooks/useModeracionDelMuro';
 import { usePuedeModerarElMuro } from '../features/community/hooks/usePuedeModerarElMuro';
 import { NuevaPublicacion } from '../features/community/components/NuevaPublicacion';
@@ -271,6 +273,8 @@ export interface CourseItem {
 // =========================================================================
 export interface CommentItem {
   id: string;
+  /** Spec 061: quién lo escribió. Ausente en uno armado a mano en el teléfono. */
+  autorId?: string;
   author: string;
   /** Spec 046: el nombre real de quien tiene sobrenombre, solo si quien mira es del equipo (lo decide el servidor). */
   nombreReal?: string | null;
@@ -289,6 +293,8 @@ export const TEXTO_MURO_SIN_SENAL = 'Sin señal. El resto del Muro se verá al v
 
 export interface PostItem {
   id: string;
+  /** Spec 061: quién la escribió. Ausente en una publicación optimista (todavía no tiene id del servidor). */
+  autorId?: string;
   /** Spec 046: como se le nombra en el Muro (su sobrenombre si tiene uno). */
   author: string;
   /** Spec 046: su nombre real, solo para el equipo y si tiene sobrenombre (lo decide el servidor). */
@@ -1520,6 +1526,12 @@ function ComunidadPorFormacion({
      tocó ya no está. */
   const [confirmacionModeracion, setConfirmacionModeracion] = useState<Confirmacion | null>(null);
   const puedeModerarMuro = usePuedeModerarElMuro();
+  /* Spec 061: denunciar y bloquear. Se dibuja solo si el servidor lo ofrece (un 404 o un interruptor apagado lo esconden). */
+  const moderacionOfrecida = useModeracionOfrecida(user?.id).ofrecida;
+  const denunciasDeLaApp = useFuncionalidad(CLAVES.comunidadDenuncias);
+  const bloqueosDeLaApp = useFuncionalidad(CLAVES.comunidadBloqueos);
+  const denunciasDisponibles = moderacionOfrecida && denunciasDeLaApp.disponible && denunciasDeLaApp.prendida;
+  const bloqueosDisponibles = moderacionOfrecida && bloqueosDeLaApp.disponible && bloqueosDeLaApp.prendida;
   const moderacion = useModeracionDelMuro({
     quitarPublicacion,
     anunciar: texto => setConfirmacionModeracion({ clave: Date.now(), texto }),
@@ -2266,6 +2278,8 @@ function ComunidadPorFormacion({
     if (!activeChat) return;
     const texto = chatInputText.trim();
     if (!texto) return;
+    // Spec 061: ni el soporte ni SER piden las normas; los grupos y los 1 a 1 sí.
+    if (activeChat.type !== 'soporte' && !(await pedirNormas())) return;
     setChatInputText('');
     // La cita (D-251) se suelta solo si el mensaje llegó: si falla, vuelven el texto y la cita.
     const citado = citando;
@@ -2640,6 +2654,7 @@ function ComunidadPorFormacion({
       return;
     }
 
+    if (!(await pedirNormas())) return;
     try {
       await agregarComentarioRemoto(postId, text, photoUri);
       setCommentInputs(prev => ({ ...prev, [postId]: '' }));
@@ -2706,6 +2721,8 @@ function ComunidadPorFormacion({
       return;
     }
     if (subiendoPublicacion) return;
+    // Spec 061: las normas se aceptan una vez, antes de la primera publicación; al aceptar, esto sigue solo con lo escrito.
+    if (!(await pedirNormas())) return;
     setErrorAlPublicar(null);
 
     // El modal se cierra YA y la publicación aparece en el muro en el mismo gesto: la subida a S3
@@ -2920,10 +2937,12 @@ function ComunidadPorFormacion({
         post={item}
         destacada={publicacionDestacada === item.id}
         puedeModerar={puedeModerarMuro}
+        masOpciones={denunciasDisponibles || bloqueosDisponibles}
+        miId={user?.id ?? null}
         acciones={accionesDeLaFila}
       />
     ),
-    [puedeModerarMuro, publicacionDestacada, accionesDeLaFila]
+    [puedeModerarMuro, publicacionDestacada, accionesDeLaFila, denunciasDisponibles, bloqueosDisponibles, user?.id]
   );
 
   /* Si esta persona ACOMPAÑA un grupo. Se calcula acá y no dentro del JSX porque la pestaña Tribu
@@ -3078,7 +3097,15 @@ function ComunidadPorFormacion({
         }
       >
       {/* La ⓘ abre la info de tu grupo; sin grupo no se dibuja (E-409). */}
-      {!pantallaCompleta && <ScreenHeader title="COMUNIDAD" {...botonDeInfo} />}
+      {!pantallaCompleta && (
+        <ScreenHeader
+          title="COMUNIDAD"
+          {...botonDeInfo}
+          {...(denunciasDisponibles || bloqueosDisponibles
+            ? { extra: 'dots' as const, onPressExtra: abrirNormasYContacto, etiquetaExtra: 'Normas y contacto' }
+            : {})}
+        />
+      )}
 
       {/* ========================================================================= */}
       {/* FILA DE SECCIONES: LAS CINCO, SIEMPRE A LA VISTA                          */}
@@ -3376,6 +3403,8 @@ function ComunidadPorFormacion({
               confirmacionDePublicacion?.postId === publicacionAbierta.id ? confirmacionDePublicacion : null
             }
             puedeModerar={puedeModerarMuro}
+            masOpciones={denunciasDisponibles || bloqueosDisponibles}
+            miId={user?.id ?? null}
             acciones={accionesPublicacion}
           />
         </PublicacionAbierta>
@@ -4921,6 +4950,14 @@ function ComunidadPorFormacion({
           alResponder={responderA}
           alCopiar={copiarMensaje}
           puedeCopiar={puedeCopiar}
+          alDenunciar={
+            denunciasDisponibles
+              ? m => {
+                  setMensajeDelMenu(null);
+                  abrirDenuncia({ tipo: 'MENSAJE', objetivoId: m.id, conversacionId: activeChat.id, autorId: m.senderId ?? null, autorNombre: m.sender });
+                }
+              : undefined
+          }
           alTerminarDeCerrar={alTerminarDeCerrarElMenu}
         />
       )}
@@ -4965,6 +5002,16 @@ function ComunidadPorFormacion({
             subtitulo: activeChat.subtitle,
           })}
           detalle={activeChat.type === 'celula' && grupoAbierto?.cohortName ? `Cohorte ${grupoAbierto.cohortName}` : null}
+          masOpciones={denunciasDisponibles || bloqueosDisponibles}
+          miId={user?.id ?? null}
+          personaDelDirecto={
+            activeChat.type === 'direct'
+              ? (() => {
+                  const otro = activeChat.messages.find(m => !m.isMe && !m.esDelPrograma && m.senderId);
+                  return otro?.senderId ? { id: otro.senderId, nombre: otro.sender } : null;
+                })()
+              : null
+          }
           integrantes={
             activeChat.type === 'direct'
               ? null
@@ -5133,6 +5180,15 @@ function ComunidadPorFormacion({
           alAgregar: () => void handleAgregarFoto(),
           alQuitar: indice => setAttachedPhotos(prev => prev.filter((_, i) => i !== indice)),
         }}
+      />
+
+      {/* Spec 061: denunciar, bloquear, normas y personas bloqueadas (las hojas de los «…» de abajo). */}
+      <HojasDeModeracion
+        usuarioId={user?.id ?? null}
+        denunciasDisponibles={denunciasDisponibles}
+        bloqueosDisponibles={bloqueosDisponibles}
+        alIrASoporte={() => irASeccion('tribu')}
+        anunciar={texto => setConfirmacionModeracion({ clave: Date.now(), texto })}
       />
 
       {/* Moderar una publicación (ADMIN y ALCHEMIST, 2026-10-31): la hoja del «…» de la tarjeta. */}

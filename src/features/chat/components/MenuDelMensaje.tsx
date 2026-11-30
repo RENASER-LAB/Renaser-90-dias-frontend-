@@ -14,6 +14,7 @@ import { citaDeMensajeCargado, textoParaCopiar } from '../utils/citaDelMensaje';
  * hoja desde abajo, la misma de los selectores, con «Responder» y «Copiar».
  *
  * - **Responder** siempre (también a un mensaje del programa o a uno propio).
+ * - **Denunciar mensaje** (spec 061) solo si es de otra persona y el servidor lo ofrece.
  * - **Copiar** solo si hay texto que alguien escribió ({@link textoParaCopiar}) y el teléfono puede
  *   copiar: un binario sin `expo-clipboard` no lo ofrece (ver `utils/portapapeles.ts`).
  *
@@ -26,10 +27,23 @@ export interface AccionesDelMensaje {
   alCopiar: (texto: string) => void;
   /** Si este binario puede copiar al portapapeles. */
   puedeCopiar: boolean;
+  /** Spec 061: «Denunciar mensaje». Sin él (el servidor no lo ofrece) la fila no existe. */
+  alDenunciar?: (mensaje: ChatMessage) => void;
 }
 
-export function opcionesDelMensaje(mensaje: ChatMessage, puedeCopiar: boolean): ('responder' | 'copiar')[] {
-  return puedeCopiar && textoParaCopiar(mensaje) ? ['responder', 'copiar'] : ['responder'];
+/** Spec 061: solo se denuncia lo que escribió OTRA persona: ni lo propio ni lo del programa. */
+export function sePuedeDenunciarElMensaje(mensaje: ChatMessage): boolean {
+  return !mensaje.isMe && !mensaje.esDelPrograma && !!mensaje.senderId;
+}
+
+export function opcionesDelMensaje(
+  mensaje: ChatMessage,
+  puedeCopiar: boolean,
+  puedeDenunciar = false,
+): ('responder' | 'copiar' | 'denunciar')[] {
+  const filas: ('responder' | 'copiar' | 'denunciar')[] = puedeCopiar && textoParaCopiar(mensaje) ? ['responder', 'copiar'] : ['responder'];
+  if (puedeDenunciar && sePuedeDenunciarElMensaje(mensaje)) filas.push('denunciar');
+  return filas;
 }
 
 export function MenuDelMensaje({
@@ -38,6 +52,7 @@ export function MenuDelMensaje({
   alResponder,
   alCopiar,
   puedeCopiar,
+  alDenunciar,
   alTerminarDeCerrar,
 }: AccionesDelMensaje & {
   /** El mensaje del menú; `null` con la hoja cerrada. */
@@ -47,12 +62,14 @@ export function MenuDelMensaje({
   alTerminarDeCerrar?: () => void;
 }) {
   const cita = mensaje ? citaDeMensajeCargado(mensaje) : null;
-  const opciones = mensaje ? opcionesDelMensaje(mensaje, puedeCopiar) : [];
-  const elegir = (accion: 'responder' | 'copiar') => {
+  const opciones = mensaje ? opcionesDelMensaje(mensaje, puedeCopiar, !!alDenunciar) : [];
+  const elegir = (accion: 'responder' | 'copiar' | 'denunciar') => {
     if (!mensaje) return;
     tacto.seleccion();
     if (accion === 'responder') {
       alResponder(mensaje);
+    } else if (accion === 'denunciar') {
+      alDenunciar?.(mensaje);
     } else {
       const texto = textoParaCopiar(mensaje);
       if (texto) alCopiar(texto);
@@ -71,8 +88,9 @@ export function MenuDelMensaje({
         {opciones.map(accion => (
           <FilaDeAccion
             key={accion}
-            icono={accion === 'responder' ? 'reply' : 'copy'}
-            etiqueta={accion === 'responder' ? 'Responder' : 'Copiar'}
+            icono={accion === 'responder' ? 'reply' : accion === 'copiar' ? 'copy' : 'flag'}
+            etiqueta={accion === 'responder' ? 'Responder' : accion === 'copiar' ? 'Copiar' : 'Denunciar mensaje'}
+            peligro={accion === 'denunciar'}
             alTocar={() => elegir(accion)}
           />
         ))}
@@ -81,7 +99,7 @@ export function MenuDelMensaje({
   );
 }
 
-function FilaDeAccion({ icono, etiqueta, alTocar }: { icono: IconName; etiqueta: string; alTocar: () => void }) {
+function FilaDeAccion({ icono, etiqueta, alTocar, peligro = false }: { icono: IconName; etiqueta: string; alTocar: () => void; peligro?: boolean }) {
   const { c, t } = useTheme();
   return (
     <Pressable
@@ -90,8 +108,8 @@ function FilaDeAccion({ icono, etiqueta, alTocar }: { icono: IconName; etiqueta:
       accessibilityLabel={etiqueta}
       style={({ pressed }) => [styles.fila, { backgroundColor: pressed ? c.goldWash : 'transparent' }]}
     >
-      <Icon name={icono} size={22} color={c.goldInk} />
-      <Text style={[t.body, styles.etiqueta, { color: c.textStrong }]}>{etiqueta}</Text>
+      <Icon name={icono} size={22} color={peligro ? c.danger : c.goldInk} />
+      <Text style={[t.body, styles.etiqueta, { color: peligro ? c.danger : c.textStrong }]}>{etiqueta}</Text>
       <View style={[styles.divisor, { backgroundColor: c.divider }]} />
     </Pressable>
   );

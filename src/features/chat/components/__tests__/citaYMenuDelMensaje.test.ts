@@ -171,3 +171,21 @@ describe('el menú del mensaje', () => {
     expect(mockSeleccion).toHaveBeenCalledTimes(2);
   });
 });
+
+// spec 061 FR-001
+describe('«Denunciar mensaje» en el menú (spec 061)', () => {
+  it('sale solo si el mensaje es de otra persona y el servidor lo ofrece', () => {
+    const ajeno = delServidor({});
+    expect(opcionesDelMensaje(ajeno, false)).toEqual(['responder']);
+    expect(opcionesDelMensaje(ajeno, false, true)).toEqual(['responder', 'denunciar']);
+  });
+
+  it('no sale en lo propio', () => {
+    const mio = delServidor({ senderId: YO });
+    expect(opcionesDelMensaje(mio, false, true)).toEqual(['responder']);
+  });
+
+  it('no sale en lo del programa', () => {
+    expect(opcionesDelMensaje({ ...delServidor({}), esDelPrograma: true }, false, true)).toEqual(['responder']);
+  });
+});

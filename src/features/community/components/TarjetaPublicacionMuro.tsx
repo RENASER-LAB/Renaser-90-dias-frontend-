@@ -16,6 +16,8 @@ import { accionesSoloConIconos } from '../utils/accionesDelMuro';
 import { cantidadDeComentarios } from '../utils/filaCompactaDelMuro';
 import type { FotoMuroNormalizada } from '../utils/normalizarImagen';
 import { PROPORCION_POR_DEFECTO } from '../utils/proporcionImagen';
+import { BotonMasOpciones } from '../../moderacion/components/BotonMasOpciones';
+import { veMasOpciones } from '../../moderacion/utils/reglasDeBloqueo';
 import { FotoMuro } from './FotoMuro';
 import { TextoDeLaPublicacion } from './TextoDeLaPublicacion';
 
@@ -67,6 +69,10 @@ type Props = {
    * siempre. Sin el prop, no hay botón.
    */
   puedeModerar?: boolean;
+  /** Spec 061: «Más opciones» (denunciar y bloquear) en lo de otra persona, también en sus comentarios. Solo si el servidor lo ofrece. */
+  masOpciones?: boolean;
+  /** Quién mira, para no ofrecerle denunciar lo suyo. */
+  miId?: string | null;
   acciones: AccionesPublicacion;
 };
 
@@ -91,6 +97,8 @@ function TarjetaPublicacionMuroBase({
   comentariosExpandidos,
   confirmacion,
   puedeModerar = false,
+  masOpciones = false,
+  miId = null,
   acciones,
 }: Props) {
   const { c, t } = useTheme();
@@ -163,6 +171,9 @@ function TarjetaPublicacionMuroBase({
               >
                 <Icon name="ellipsis" size={TAMANO_ICONO.grande} color={c.textSoft} />
               </Presionable>
+            ) : null}
+            {veMasOpciones({ ofrecida: masOpciones, puedeModerar, miId, autorId: post.autorId, pendiente: post.pendiente }) ? (
+              <BotonMasOpciones destino={{ tipo: 'PUBLICACION', objetivoId: post.id, autorId: post.autorId ?? null, autorNombre: post.author }} />
             ) : null}
           </View>
         </View>
@@ -381,6 +392,12 @@ function TarjetaPublicacionMuroBase({
                       {cItem.nombreReal ? <Text style={[t.small, { color: c.textSoft }]}>{` · ${cItem.nombreReal}`}</Text> : null}
                     </Text>
                     <Text style={[t.micro, { color: c.textSoft }]}>{cItem.timeAgo}</Text>
+                    {veMasOpciones({ ofrecida: masOpciones, puedeModerar: false, miId, autorId: cItem.autorId }) ? (
+                      <BotonMasOpciones
+                        estilo={{ marginVertical: -12 }}
+                        destino={{ tipo: 'COMENTARIO', objetivoId: cItem.id, autorId: cItem.autorId ?? null, autorNombre: cItem.author }}
+                      />
+                    ) : null}
                   </View>
 
                   <Text style={[t.body, { color: c.text, marginTop: 6 }]}>

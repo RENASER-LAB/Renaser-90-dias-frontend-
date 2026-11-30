@@ -1,0 +1,39 @@
+# Denunciar y bloquear (spec 061): bloquear desde el «…» de una publicación hace desaparecer lo de esa persona; se deshace en
+# «Normas y contacto» → «Personas bloqueadas».
+# spec 061 FR-021 FR-023
+# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+#
+# Precondición: «Denunciar-1» es la publicación de otra aprendiz de la misma formación (que NO es la mentora ni la líder de esta cuenta).
+# Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/02-bloquear-en-el-muro.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "COMUNIDAD"
+- tapOn: "Muro"
+- extendedWaitUntil:
+    visible: "Denunciar-1"
+    timeout: 30000
+- tapOn:
+    text: "Más opciones"
+    index: 0
+- tapOn:
+    text: "Bloquear a .*"
+- assertVisible: "No verás sus publicaciones, comentarios ni mensajes, y no podrá escribirte. No se enterará. Puedes deshacerlo en Normas y contacto → Personas bloqueadas."
+- takeScreenshot: DB02a-confirmar
+- tapOn: "Bloquear"
+- extendedWaitUntil:
+    notVisible: "Denunciar-1"
+    timeout: 20000
+- takeScreenshot: DB02b-ya-no-se-ve
+# Deshacerlo: Normas y contacto → Personas bloqueadas → Desbloquear.
+- tapOn: "Normas y contacto"
+- assertVisible: "Normas de la comunidad"
+- assertVisible: "renaserlab@gmail.com"
+- tapOn: "Personas bloqueadas"
+- extendedWaitUntil:
+    visible: "Desbloquear"
+    timeout: 15000
+- takeScreenshot: DB02c-lista
+- tapOn: "Desbloquear"
+- assertVisible: "No tienes personas bloqueadas."

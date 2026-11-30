@@ -1,0 +1,45 @@
+# Denunciar y bloquear (spec 061): un aprendiz denuncia el comentario de otra persona y ve la confirmación.
+# spec 061 FR-001 FR-002 FR-007
+# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+#
+# Precondición: la publicación «Denunciar-1» (de otra cuenta de la misma formación) tiene un comentario de OTRA persona.
+# Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/01-denunciar-comentario.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "COMUNIDAD"
+- tapOn: "Muro"
+- extendedWaitUntil:
+    visible: "Denunciar-1"
+    timeout: 30000
+- tapOn: "Denunciar-1"
+- tapOn: "Comentarios"
+- takeScreenshot: DB01a-comentarios
+# El «…» del comentario: la segunda ocurrencia de «Más opciones» (la primera es la de la publicación).
+- tapOn:
+    text: "Más opciones"
+    index: 1
+- extendedWaitUntil:
+    visible: "Denunciar comentario"
+    timeout: 10000
+- tapOn: "Denunciar comentario"
+- assertVisible: "¿Por qué quieres denunciar esto?"
+- assertVisible: "Acoso o insultos"
+- assertVisible: "Me preocupa su seguridad"
+- tapOn: "Acoso o insultos"
+- assertVisible: "Cuéntanos más (opcional)"
+- takeScreenshot: DB01b-detalle
+- tapOn: "Enviar denuncia"
+- extendedWaitUntil:
+    visible: "Gracias por avisarnos"
+    timeout: 15000
+- assertVisible: "Revisaremos esto en las próximas 24 horas y la persona no sabrá que fuiste tú."
+- takeScreenshot: DB01c-gracias
+- tapOn: "Listo"
+# Ya denunciado: el «…» lo dice y no se puede repetir.
+- tapOn:
+    text: "Más opciones"
+    index: 1
+- assertVisible: "Ya la denunciaste"
+- takeScreenshot: DB01d-ya-denunciada

@@ -19,6 +19,8 @@ import {
   vistaDeLaFilaCompacta,
 } from '../utils/filaCompactaDelMuro';
 import { lineaDelAutor } from '../utils/lineaDelAutor';
+import { BotonMasOpciones } from '../../moderacion/components/BotonMasOpciones';
+import { veMasOpciones } from '../../moderacion/utils/reglasDeBloqueo';
 import { FotoMuro } from './FotoMuro';
 
 /** Lo que una fila le pide a la pantalla. Llega como UN objeto estable, para que `memo` sirva. */
@@ -38,6 +40,10 @@ type Props = {
   destacada: boolean;
   /** Dibuja el «…» de moderación. Solo `true` para ADMIN y ALCHEMIST (`usePuedeModerarElMuro`), igual que en la tarjeta. */
   puedeModerar?: boolean;
+  /** Spec 061: el «…» de «Más opciones» (denunciar y bloquear) en lo de otra persona. Solo si el servidor lo ofrece. */
+  masOpciones?: boolean;
+  /** Quién mira, para no ofrecerle denunciar lo suyo. */
+  miId?: string | null;
   acciones: AccionesDeLaFila;
 };
 
@@ -48,7 +54,7 @@ type Props = {
  *
  * Sin animación propia: se toca decenas de veces por visita. Solo el hundimiento de `Presionable`.
  */
-function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, acciones }: Props) {
+function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpciones = false, miId = null, acciones }: Props) {
   const { c, t } = useTheme();
   const reacciones = useFuncionalidad(CLAVES.muroReacciones);
   const comentarios = useFuncionalidad(CLAVES.muroComentarios);
@@ -106,6 +112,9 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, accion
             >
               <Icon name="ellipsis" size={TAMANO_ICONO.grande} color={c.textSoft} />
             </Presionable>
+          ) : null}
+          {veMasOpciones({ ofrecida: masOpciones, puedeModerar, miId, autorId: post.autorId, pendiente: !abrible }) ? (
+            <BotonMasOpciones destino={{ tipo: 'PUBLICACION', objetivoId: post.id, autorId: post.autorId ?? null, autorNombre: post.author }} />
           ) : null}
         </View>
       </View>

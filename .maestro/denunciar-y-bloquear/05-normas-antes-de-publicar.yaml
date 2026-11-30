@@ -1,0 +1,31 @@
+# Denunciar y bloquear (spec 061): la primera vez que alguien comenta, ve «Normas de la comunidad»; al aceptar, el comentario sigue solo.
+# spec 061 FR-030 FR-031
+# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+#
+# Precondición: la cuenta E2E_NUEVA NO aceptó las normas todavía (se borra su fila en aceptaciones_de_normas de la base local).
+# Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/05-normas-antes-de-publicar.yaml
+# cuenta: aprendiz (sin normas aceptadas)
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "COMUNIDAD"
+- tapOn: "Muro"
+- extendedWaitUntil:
+    visible: "Denunciar-1"
+    timeout: 30000
+- tapOn: "Denunciar-1"
+- tapOn: "Comentarios"
+- tapOn: "Escribe un comentario..."
+- inputText: "Gracias por compartir"
+- tapOn: "Enviar comentario"
+- extendedWaitUntil:
+    visible: "Normas de la comunidad"
+    timeout: 15000
+- assertVisible: "Trata a las demás personas con respeto. No se permiten insultos, burlas ni acoso."
+- takeScreenshot: DB05a-normas
+- tapOn: "Acepto las normas"
+# El comentario continúa solo, con lo que se escribió.
+- extendedWaitUntil:
+    visible: "Gracias por compartir"
+    timeout: 20000
+- takeScreenshot: DB05b-comentario-enviado

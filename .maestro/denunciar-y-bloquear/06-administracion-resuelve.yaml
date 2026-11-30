@@ -1,0 +1,54 @@
+# Denunciar y bloquear (spec 061): Administración abre «Denuncias», oculta una y desestima otra.
+# spec 061 FR-015 FR-016 FR-019
+# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+#
+# Precondición: hay al menos dos denuncias abiertas (las deja 01-denunciar-comentario con dos cuentas distintas); la cuenta de
+# Administración no es la denunciada ni quien denunció.
+# Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/06-administracion-resuelve.yaml
+# cuenta: admin
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "HOY"
+- scrollUntilVisible:
+    element: "Abrir Administración"
+    direction: DOWN
+- tapOn: "Abrir Administración"
+- extendedWaitUntil:
+    visible: "Operación del programa"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Más opciones"
+    direction: DOWN
+- tapOn: "Más opciones"
+- extendedWaitUntil:
+    visible: "Denuncias"
+    timeout: 15000
+- tapOn: "Denuncias"
+- extendedWaitUntil:
+    visible: "Lo que denunció la comunidad"
+    timeout: 20000
+- assertVisible: "Abiertas"
+- assertVisible: "Vence en.*"
+- takeScreenshot: DB06a-bandeja
+- tapOn:
+    text: ".*persona.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Ocultar"
+    timeout: 15000
+- assertVisible: "Desestimar"
+- assertVisible: "Suspender a la persona"
+- takeScreenshot: DB06b-detalle
+- tapOn: "Ocultar"
+- extendedWaitUntil:
+    visible: "Denuncia resuelta"
+    timeout: 20000
+- tapOn:
+    text: ".*persona.*"
+    index: 0
+- tapOn: "Desestimar"
+- extendedWaitUntil:
+    visible: "Denuncia desestimada"
+    timeout: 20000
+- takeScreenshot: DB06c-resueltas
