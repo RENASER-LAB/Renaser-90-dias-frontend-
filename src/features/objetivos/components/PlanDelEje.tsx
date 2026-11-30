@@ -116,6 +116,14 @@ export function PlanDelEje({
   const armaLaQueEmpieza = semanaQueSeArma !== numeroSemana;
   const queEmpieza = useRocasSemanales(maestras, semanaQueSeArma, armaLaQueEmpieza);
   const diaria = useRocasDiarias();
+  /* Issue #298: con la app abierta de una semana a otra, el plan se vuelve a leer; antes quedaba el de la semana pasada. */
+  const recargarSemana = semanal.recargar;
+  const semanaLeida = useRef(numeroSemana);
+  useEffect(() => {
+    if (semanaLeida.current === numeroSemana) return;
+    semanaLeida.current = numeroSemana;
+    void recargarSemana();
+  }, [numeroSemana, recargarSemana]);
 
   const [armando, setArmando] = useState(false);
   const [revisando, setRevisando] = useState<EjeObjetivo | null>(null);

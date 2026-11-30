@@ -5,7 +5,9 @@ import { ApiError } from '../../../services/http/apiClient';
 import { alTerminarEnvioDe } from '../../sinRed/escrituraSinRed';
 import { alTerminarUnEnvio } from '../../sinRed/colaSinRed';
 import { useRecargarAlVolverLaSenal } from '../../sinRed/useRecargarAlVolverLaSenal';
-import { mensajeDeCarga } from '../../sinRed/utils/sinSenal';
+import { horaReal } from '../../sinRed/horaReal';
+import { fechaLocalDe } from '../../sinRed/lecturasAlDia';
+import { esSinSenal, mensajeDeCarga } from '../../sinRed/utils/sinSenal';
 import { mensajeDeObjetivos } from '../utils/mensajeDeObjetivos';
 import * as objetivosApi from '../api/objetivosApi';
 import type { EjeObjetivo, ItemPlanDiario, RocaDiariaApi } from '../types/objetivos.types';
@@ -66,6 +68,15 @@ export function useRocasDiarias() {
     } catch (e) {
       // Sin señal y sin nada guardado: se dice sin señal, no «No se pudo conectar» en rojo (#182).
       setError(mensajeDeCarga(e, 'No pudimos cargar tus acciones del día.', mensajeDeObjetivos));
+      // Issue #298: si cambió el día y no hay señal, las acciones de días pasados no quedan como si fueran las de hoy.
+      if (esSinSenal(e)) {
+        const hoyReal = fechaLocalDe(horaReal().instante);
+        const vigentes = (rocas: RocaDiariaApi[]) => rocas.filter(r => r.fecha >= hoyReal);
+        setHoy(previas => previas.filter(r => r.fecha === hoyReal));
+        setManana(vigentes);
+        setAgendadas(vigentes);
+        setHoyDelServidor(previo => (previo !== null && previo < hoyReal ? null : previo));
+      }
     } finally {
       setCargando(false);
     }
