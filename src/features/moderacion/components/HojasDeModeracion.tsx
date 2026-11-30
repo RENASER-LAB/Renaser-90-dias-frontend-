@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { avisarMuroModerado } from '../../community/events/muroModerado';
 import { yaLaDenuncie } from '../api/moderacionApi';
+import { marcarBloqueada } from '../estado/bloqueadosDelChat';
 import { escucharHojasDeModeracion } from '../estado/moderacionUi';
 import { useBloquear } from '../hooks/useBloquear';
 import { useDenunciar } from '../hooks/useDenunciar';
@@ -46,7 +47,9 @@ export function HojasDeModeracion({
   const lectura = useRef(0);
 
   const bloqueo = useBloquear({
-    alHecho: (aviso: string) => {
+    alHecho: (aviso: string, destino, tipo) => {
+      // Con el chat abierto, lo de esa persona se tapa en el acto (el silencio es solo del Muro).
+      if (tipo === 'BLOQUEO' && destino.autorId) marcarBloqueada(destino.autorId);
       setOpciones(null);
       denuncia.cerrar();
       anunciar(aviso);

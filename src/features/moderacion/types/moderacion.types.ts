@@ -29,6 +29,10 @@ export type ReglasDeLaComunidad = {
   correo: string;
   plazoHoras: number;
   aceptada: boolean;
+  /** El texto vigente es un borrador que el dueño todavía no aprobó. */
+  borrador: boolean;
+  /** El servidor exige aceptar las normas para publicar (interruptor `muro.normas`). */
+  exigidas: boolean;
 };
 
 export type EstadoDeDenuncia = 'ABIERTA' | 'RESUELTA' | 'DESESTIMADA';

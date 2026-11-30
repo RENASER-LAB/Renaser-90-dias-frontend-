@@ -1,12 +1,28 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { PUNTOS_DE_LAS_NORMAS, claveDeNormasAceptadas, debePedirNormas, leerNormasAceptadas } from '../normasAceptadas';
+import { PUNTOS_DE_RESPALDO, claveDeNormasAceptadas, debePedirNormas, leerNormasAceptadas, normasParaMostrar } from '../normasAceptadas';
 
 // spec 061 FR-030
 describe('las normas de la comunidad', () => {
-  it('son siete puntos y nombran el correo de contacto', () => {
-    expect(PUNTOS_DE_LAS_NORMAS).toHaveLength(7);
-    expect(PUNTOS_DE_LAS_NORMAS[6]).toContain('renaserlab@gmail.com');
+  it('el texto sale del servidor: sus puntos numerados, sin los comentarios', () => {
+    const n = normasParaMostrar('<!-- borrador -->\nIntro de prueba:\n\n1. Primero.\n2. Segundo.');
+    expect(n).toEqual({ introduccion: 'Intro de prueba:', puntos: ['Primero.', 'Segundo.'], delServidor: true });
+  });
+
+  it('solo si el servidor no mandó un texto legible se usa el respaldo local de siete puntos', () => {
+    for (const vacio of [null, undefined, '', '<!-- nada -->', 'sin puntos numerados']) {
+      const n = normasParaMostrar(vacio);
+      expect(n.delServidor).toBe(false);
+      expect(n.puntos).toBe(PUNTOS_DE_RESPALDO);
+    }
+    expect(PUNTOS_DE_RESPALDO).toHaveLength(7);
+  });
+
+  it('un borrador que el servidor no exige no se pide; si lo exige, sí', () => {
+    const base = { disponible: true, aceptadaEnElServidor: false, aceptadaEnElTelefono: false };
+    expect(debePedirNormas({ ...base, borrador: true, exigidas: false })).toBe(false);
+    expect(debePedirNormas({ ...base, borrador: true, exigidas: true })).toBe(true);
+    expect(debePedirNormas({ ...base, borrador: false, exigidas: false })).toBe(true);
   });
 
   it('se piden solo si el servidor las ofrece y esta cuenta no las aceptó', () => {

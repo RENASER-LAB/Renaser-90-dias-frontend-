@@ -18,7 +18,7 @@ import {
  *
  * La lista es invertida, así que «ir al final» es ir al desplazamiento 0.
  */
-export function useBajadaDelChat<M extends { id: string; isMe: boolean }>(
+export function useBajadaDelChat<M extends { id: string; isMe: boolean; bloqueado?: boolean }>(
   conversacionId: string | null,
   mensajes: readonly M[]
 ) {

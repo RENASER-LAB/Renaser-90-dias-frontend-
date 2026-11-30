@@ -150,6 +150,8 @@ export function pedirNormas(): Promise<boolean> {
     disponible: e.ofrecido === 'si' && e.reglas !== null,
     aceptadaEnElServidor: e.reglas?.aceptada === true,
     aceptadaEnElTelefono: e.aceptadaEnElTelefono,
+    borrador: e.reglas?.borrador,
+    exigidas: e.reglas?.exigidas,
   });
   if (!hace) return Promise.resolve(true);
   if (normasPendientes) return normasPendientes;

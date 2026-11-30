@@ -70,12 +70,15 @@ export function mensajesQueLlegaron<M extends { id: string }>(
  */
 export function alLlegarMensajes(
   estado: EstadoDeLaBajada,
-  llegados: readonly { isMe: boolean }[]
+  llegados: readonly { isMe: boolean; bloqueado?: boolean }[]
 ): { estado: EstadoDeLaBajada; bajar: boolean } {
   if (llegados.length === 0) return { estado, bajar: false };
   if (llegados.some(m => m.isMe)) return { estado: ESTADO_INICIAL, bajar: true };
   if (estado.abajo) return { estado, bajar: true };
-  return { estado: { abajo: false, nuevosSinVer: estado.nuevosSinVer + llegados.length }, bajar: false };
+  // Spec 061: lo que escribió alguien bloqueado no suma al «↓ N nuevos»: no es un aviso para quien lo bloqueó.
+  const nuevos = llegados.filter(m => !m.bloqueado).length;
+  if (nuevos === 0) return { estado, bajar: false };
+  return { estado: { abajo: false, nuevosSinVer: estado.nuevosSinVer + nuevos }, bajar: false };
 }
 
 /** El botón «↓» aparece cuando la persona no está en el final. */

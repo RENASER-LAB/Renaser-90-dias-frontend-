@@ -90,6 +90,8 @@ import { ImageViewerModal, type ImageViewerItem } from '../features/community/co
 import { SharePostSheet } from '../features/community/components/SharePostSheet';
 import { HojaDeReacciones } from '../features/community/components/HojaDeReacciones';
 import { HojaDeModeracionDelMuro } from '../features/community/components/HojaDeModeracionDelMuro';
+import { useBloqueadosDelChat } from '../features/moderacion/estado/bloqueadosDelChat';
+import { taparMensajesDeBloqueados } from '../features/chat/utils/mensajesDeBloqueados';
 import { HojasDeModeracion } from '../features/moderacion/components/HojasDeModeracion';
 import { abrirDenuncia, abrirNormasYContacto, pedirNormas, useModeracionOfrecida } from '../features/moderacion/estado/moderacionUi';
 import { useModeracionDelMuro } from '../features/community/hooks/useModeracionDelMuro';
@@ -440,6 +442,8 @@ export interface ChatMessage {
   /* D-251 del backend (2026-10-05): responde a otro mensaje. La cita va arriba en la burbuja; ver
      `features/chat/utils/citaDelMensaje.ts`. */
   cita?: CitaDelMensaje;
+  /* Spec 061: lo escribió alguien que esta cuenta bloqueó; se dibuja tapado (`features/chat/utils/mensajesDeBloqueados`). */
+  bloqueado?: boolean;
 }
 
 export interface ChatConversation {
@@ -1191,6 +1195,13 @@ function ComunidadPorFormacion({
      fondo y burbujas salen del tema (dorado suave / crema), no del verde de WhatsApp. */
   const paletaDelChat = useMemo(() => coloresDelChat(c, isDark), [c, isDark]);
 
+  /* Spec 061: denunciar y bloquear. Se dibuja solo si el servidor lo ofrece (un 404 o un interruptor apagado lo esconden). */
+  const moderacionOfrecida = useModeracionOfrecida(user?.id).ofrecida;
+  const denunciasDeLaApp = useFuncionalidad(CLAVES.comunidadDenuncias);
+  const bloqueosDeLaApp = useFuncionalidad(CLAVES.comunidadBloqueos);
+  const denunciasDisponibles = moderacionOfrecida && denunciasDeLaApp.disponible && denunciasDeLaApp.prendida;
+  const bloqueosDisponibles = moderacionOfrecida && bloqueosDeLaApp.disponible && bloqueosDeLaApp.prendida;
+
   /**
    * La conversación abierta, en vivo (2026-09-17).
    *
@@ -1228,9 +1239,12 @@ function ComunidadPorFormacion({
      pedirlo y crece hacia arriba. `useBajadaDelChat` decide cuándo bajar sola y cuándo mostrar
      «↓» con los nuevos (`chat/utils/bajadaDelChat.ts`). Su clave es `null` mientras la lista no
      está a la vista —con la info abierta encima—: al volver, arranca otra vez en el final. */
+  /* Spec 061: lo que escribió alguien que esta cuenta bloqueó se tapa al dibujar (en vivo, con el chat abierto al bloquear,
+     y al desbloquear vuelve solo). Sin la lista leída todavía no se inventa nada: se pide y se tapa al llegar. */
+  const bloqueadosDelChat = useBloqueadosDelChat(bloqueosDisponibles);
   const mensajesDelChat = useMemo(
-    () => conLeidoHasta(activeChat?.messages ?? SIN_MENSAJES, leidoHasta),
-    [activeChat?.messages, leidoHasta]
+    () => conLeidoHasta(taparMensajesDeBloqueados(activeChat?.messages ?? SIN_MENSAJES, bloqueadosDelChat), leidoHasta),
+    [activeChat?.messages, leidoHasta, bloqueadosDelChat]
   );
   const bajadaDelChat = useBajadaDelChat(
     enTribu && activeChat !== null && !groupInfoVisible ? activeChat.id : null,
@@ -1526,15 +1540,6 @@ function ComunidadPorFormacion({
      tocó ya no está. */
   const [confirmacionModeracion, setConfirmacionModeracion] = useState<Confirmacion | null>(null);
   const puedeModerarMuro = usePuedeModerarElMuro();
-  /* Spec 061: denunciar y bloquear. Se dibuja solo si el servidor lo ofrece (un 404 o un interruptor apagado lo esconden). */
-  const moderacionOfrecida = useModeracionOfrecida(user?.id).ofrecida;
-  const denunciasDeLaApp = useFuncionalidad(CLAVES.comunidadDenuncias);
-  const bloqueosDeLaApp = useFuncionalidad(CLAVES.comunidadBloqueos);
-  const denunciasDisponibles = moderacionOfrecida && denunciasDeLaApp.disponible && denunciasDeLaApp.prendida;
-  const bloqueosDisponibles = moderacionOfrecida && bloqueosDeLaApp.disponible && bloqueosDeLaApp.prendida;
-  /* `muro.normas`: el interruptor de la exigencia de aceptar las normas (apagado, no se pide la hoja). */
-  const normasDeLaApp = useFuncionalidad(CLAVES.muroNormas);
-  const pedirLasNormas = () => (normasDeLaApp.disponible && normasDeLaApp.prendida ? pedirNormas() : Promise.resolve(true));
   const moderacion = useModeracionDelMuro({
     quitarPublicacion,
     anunciar: texto => setConfirmacionModeracion({ clave: Date.now(), texto }),
@@ -2282,7 +2287,7 @@ function ComunidadPorFormacion({
     const texto = chatInputText.trim();
     if (!texto) return;
     // Spec 061: ni el soporte ni SER piden las normas; los grupos y los 1 a 1 sí.
-    if (activeChat.type !== 'soporte' && !(await pedirLasNormas())) return;
+    if (activeChat.type !== 'soporte' && !(await pedirNormas())) return;
     setChatInputText('');
     // La cita (D-251) se suelta solo si el mensaje llegó: si falla, vuelven el texto y la cita.
     const citado = citando;
@@ -2657,7 +2662,7 @@ function ComunidadPorFormacion({
       return;
     }
 
-    if (!(await pedirLasNormas())) return;
+    if (!(await pedirNormas())) return;
     try {
       await agregarComentarioRemoto(postId, text, photoUri);
       setCommentInputs(prev => ({ ...prev, [postId]: '' }));
@@ -2725,7 +2730,7 @@ function ComunidadPorFormacion({
     }
     if (subiendoPublicacion) return;
     // Spec 061: las normas se aceptan una vez, antes de la primera publicación; al aceptar, esto sigue solo con lo escrito.
-    if (!(await pedirLasNormas())) return;
+    if (!(await pedirNormas())) return;
     setErrorAlPublicar(null);
 
     // El modal se cierra YA y la publicación aparece en el muro en el mismo gesto: la subida a S3

@@ -41,6 +41,8 @@ export function opcionesDelMensaje(
   puedeCopiar: boolean,
   puedeDenunciar = false,
 ): ('responder' | 'copiar' | 'denunciar')[] {
+  // Spec 061: lo tapado de alguien bloqueado ni se responde ni se copia; solo se puede denunciar.
+  if (mensaje.bloqueado) return puedeDenunciar ? ['denunciar'] : ['responder'];
   const filas: ('responder' | 'copiar' | 'denunciar')[] = puedeCopiar && textoParaCopiar(mensaje) ? ['responder', 'copiar'] : ['responder'];
   if (puedeDenunciar && sePuedeDenunciarElMensaje(mensaje)) filas.push('denunciar');
   return filas;

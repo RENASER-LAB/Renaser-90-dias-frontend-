@@ -13,6 +13,8 @@ export const reglasSchema = z
     correo: texto,
     plazoHoras: z.number().nullish().catch(null),
     aceptada: z.boolean().nullish().catch(null),
+    borrador: z.boolean().nullish().catch(null),
+    exigidas: z.boolean().nullish().catch(null),
   })
   .passthrough();
 

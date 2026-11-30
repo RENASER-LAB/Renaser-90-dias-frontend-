@@ -3,12 +3,17 @@ import { CORREO_DE_SOPORTE } from './motivosDeDenuncia';
 /**
  * Las normas de la comunidad (spec 061, FR-030) y cuándo se piden. Sin React.
  *
- * El texto vigente lo manda el servidor (`GET /api/v1/community/rules`); este es el de respaldo (versión 1, para revisión del
- * dueño) por si el servidor no lo trae. La aceptación vale por cuenta y por versión: la subida de versión se pide una vez más.
+ * El texto y la versión vigentes los manda el servidor (`GET /api/v1/community/rules`: `texto`, `version`). El texto de acá abajo es
+ * solo el RESPALDO LOCAL (versión 1): se usa únicamente cuando el servidor no mandó un texto legible. La aceptación vale por cuenta y por
+ * versión: la subida de versión se pide una vez más.
  */
 export const VERSION_DE_NORMAS_POR_OMISION = 1;
 
-export const PUNTOS_DE_LAS_NORMAS: readonly string[] = [
+/** RESPALDO LOCAL: solo si el servidor no manda el texto de las normas (falló la lectura o vino vacío). */
+export const INTRODUCCION_DE_RESPALDO = 'En Renaser nos acompañamos para crecer. Para que esto sea seguro:';
+
+/** RESPALDO LOCAL: solo si el servidor no manda el texto de las normas (falló la lectura o vino vacío). */
+export const PUNTOS_DE_RESPALDO: readonly string[] = [
   'Trata a las demás personas con respeto. No se permiten insultos, burlas ni acoso.',
   'No publiques contenido sexual, desnudos ni violencia.',
   'No amenaces ni compartas datos privados de otras personas sin su permiso.',
@@ -18,7 +23,27 @@ export const PUNTOS_DE_LAS_NORMAS: readonly string[] = [
   `Si no se cumplen, podemos ocultar el contenido y suspender la cuenta. Puedes bloquear a quien te incomode. Escríbenos a ${CORREO_DE_SOPORTE}.`,
 ];
 
-export const INTRODUCCION_DE_LAS_NORMAS = 'En Renaser nos acompañamos para crecer. Para que esto sea seguro:';
+export type NormasParaMostrar = { introduccion: string; puntos: readonly string[]; delServidor: boolean };
+
+/**
+ * Lee el texto del servidor (`normas.md`): las líneas que empiezan con «<!--» no se muestran, las numeradas («1. …») son los puntos y lo
+ * demás, en orden, la introducción. Sin ningún punto numerado (texto vacío o con otra forma) se usa el respaldo local.
+ */
+export function normasParaMostrar(textoDelServidor: string | null | undefined): NormasParaMostrar {
+  const lineas = (textoDelServidor ?? '')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l.length > 0 && !l.startsWith('<!--'));
+  const puntos: string[] = [];
+  const introduccion: string[] = [];
+  for (const linea of lineas) {
+    const punto = /^\d+[.)]\s+(.*)$/.exec(linea);
+    if (punto) puntos.push(punto[1]);
+    else if (puntos.length === 0) introduccion.push(linea);
+  }
+  if (puntos.length === 0) return { introduccion: INTRODUCCION_DE_RESPALDO, puntos: PUNTOS_DE_RESPALDO, delServidor: false };
+  return { introduccion: introduccion.join(' '), puntos, delServidor: true };
+}
 
 export const TEXTOS_DE_NORMAS = {
   titulo: 'Normas de la comunidad',
@@ -44,10 +69,17 @@ export function leerNormasAceptadas(valorGuardado: string | null | undefined): b
 }
 
 /**
- * ¿Hay que mostrar la hoja antes de publicar, comentar o escribir? Solo si la funcionalidad existe en el servidor y esta cuenta
- * no aceptó la versión vigente. Soporte y SER no pasan por acá (quien llama no pregunta).
+ * ¿Hay que mostrar la hoja antes de publicar, comentar o escribir? Solo si el servidor las ofrece, esta cuenta no aceptó la versión
+ * vigente y NO es (un borrador sin exigir): mientras el dueño no aprueba el texto y el servidor no las exige, no se pide aceptar nada.
  */
-export function debePedirNormas(params: { disponible: boolean; aceptadaEnElServidor: boolean; aceptadaEnElTelefono: boolean }): boolean {
+export function debePedirNormas(params: {
+  disponible: boolean;
+  aceptadaEnElServidor: boolean;
+  aceptadaEnElTelefono: boolean;
+  borrador?: boolean;
+  exigidas?: boolean;
+}): boolean {
   if (!params.disponible) return false;
+  if (params.borrador && !params.exigidas) return false;
   return !(params.aceptadaEnElServidor || params.aceptadaEnElTelefono);
 }

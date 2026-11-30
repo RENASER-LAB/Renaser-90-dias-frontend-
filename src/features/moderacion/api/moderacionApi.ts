@@ -32,6 +32,8 @@ export async function consultarReglas(): Promise<ReglasDeLaComunidad> {
     correo: r.correo?.trim() || CORREO_DE_SOPORTE,
     plazoHoras: r.plazoHoras ?? 24,
     aceptada: r.aceptada === true,
+    borrador: r.borrador === true,
+    exigidas: r.exigidas === true,
   };
 }
 

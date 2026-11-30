@@ -18,10 +18,9 @@ export const CLAVES = {
   muroComentarios: 'muro.comentarios',
   muroReacciones: 'muro.reacciones',
   /* Denunciar y bloquear (spec 061): se esconden si el servidor no los ofrece; el servidor tiene su 503 aparte. */
-  /* Un solo interruptor del servidor tapa denunciar, bloquear y la bandeja (`muro.denuncias`); las normas tienen el suyo (`muro.normas`). */
+  /* Un solo interruptor del servidor tapa denunciar, bloquear y la bandeja (`muro.denuncias`); las normas se piden según `exigidas` y `borrador` de `GET /community/rules` (el interruptor `muro.normas` lo lee el servidor). */
   comunidadDenuncias: 'muro.denuncias',
   comunidadBloqueos: 'muro.denuncias',
-  muroNormas: 'muro.normas',
   habitos: 'habitos',
   /* «Correr con GPS» en «Kilómetros diarios» (spec 042, hija de `habitos.km`): se esconde o avisa mantenimiento; una carrera en la cola espera. */
   habitosKmCarreras: 'habitos.km.carreras',

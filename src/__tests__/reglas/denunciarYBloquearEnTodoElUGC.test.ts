@@ -57,8 +57,10 @@ describe('denunciar y bloquear en todo lugar con contenido de personas (spec 061
   it('la Comunidad monta las hojas y frena publicar, comentar y escribir hasta aceptar las normas', () => {
     const c = leer('screens/ComunidadScreen.tsx');
     expect(c).toMatch(/<HojasDeModeracion/);
-    expect((c.match(/await pedirLasNormas\(\)/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect((c.match(/await pedirNormas\(\)/g) ?? []).length).toBeGreaterThanOrEqual(3);
     expect(c).toMatch(/alDenunciar=/);
+    // El chat abierto tapa lo de quien se bloqueó, también en vivo (spec 061, FR-021).
+    expect(c).toMatch(/taparMensajesDeBloqueados\(/);
     expect(c).toMatch(/abrirNormasYContacto/);
   });
 

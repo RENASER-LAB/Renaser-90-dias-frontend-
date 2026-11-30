@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { marcarDesbloqueada } from '../estado/bloqueadosDelChat';
 import { desbloquearPersona, listarBloqueadas } from '../api/moderacionApi';
 import { mensajeDeError } from '../../../services/http/apiClient';
 import type { PersonaBloqueada } from '../types/moderacion.types';
@@ -48,6 +49,7 @@ export function usePersonasBloqueadas(activo: boolean) {
     setAviso(null);
     try {
       await desbloquearPersona(persona.usuarioId, persona.tipo);
+      if (persona.tipo === 'BLOQUEO') marcarDesbloqueada(persona.usuarioId);
       generacion.current++;
       setFilas(actual => (actual ? actual.filter(f => !(f.usuarioId === persona.usuarioId && f.tipo === persona.tipo)) : actual));
       setAviso(TEXTOS_DE_BLOQUEO.desbloqueada);
