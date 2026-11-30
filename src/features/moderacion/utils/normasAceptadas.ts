@@ -19,7 +19,7 @@ export const PUNTOS_DE_RESPALDO: readonly string[] = [
   'No amenaces ni compartas datos privados de otras personas sin su permiso.',
   'No uses la comunidad para vender, hacer spam ni promocionar cosas ajenas al programa.',
   'Esta app es para mayores de 18 años.',
-  'Si ves algo que no cumple estas normas, denúncialo desde el menú «…». Revisamos las denuncias en un máximo de 24 horas y quien denuncia queda en reserva.',
+  'Si ves algo que no cumple estas normas, denúncialo desde el menú «…». Revisamos las denuncias en un máximo de 24 horas y no mostraremos tu nombre a la otra persona.',
   `Si no se cumplen, podemos ocultar el contenido y suspender la cuenta. Puedes bloquear a quien te incomode. Escríbenos a ${CORREO_DE_SOPORTE}.`,
 ];
 
@@ -69,17 +69,17 @@ export function leerNormasAceptadas(valorGuardado: string | null | undefined): b
 }
 
 /**
- * ¿Hay que mostrar la hoja antes de publicar, comentar o escribir? Solo si el servidor las ofrece, esta cuenta no aceptó la versión
- * vigente y NO es (un borrador sin exigir): mientras el dueño no aprueba el texto y el servidor no las exige, no se pide aceptar nada.
+ * ¿Hay que mostrar la hoja antes de publicar, comentar o escribir? Solo si el servidor las ofrece, las EXIGE (`exigidas`, el interruptor
+ * `muro.normas`) y esta cuenta no aceptó la versión vigente. Con `exigidas` en falso no se interrumpe a nadie; `borrador` ya no decide nada
+ * (el dueño aprobó el texto el 30/11).
  */
 export function debePedirNormas(params: {
   disponible: boolean;
   aceptadaEnElServidor: boolean;
   aceptadaEnElTelefono: boolean;
-  borrador?: boolean;
   exigidas?: boolean;
 }): boolean {
   if (!params.disponible) return false;
-  if (params.borrador && !params.exigidas) return false;
+  if (!params.exigidas) return false;
   return !(params.aceptadaEnElServidor || params.aceptadaEnElTelefono);
 }

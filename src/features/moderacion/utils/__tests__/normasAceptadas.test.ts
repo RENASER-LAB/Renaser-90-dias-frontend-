@@ -18,18 +18,24 @@ describe('las normas de la comunidad', () => {
     expect(PUNTOS_DE_RESPALDO).toHaveLength(7);
   });
 
-  it('un borrador que el servidor no exige no se pide; si lo exige, sí', () => {
+  it('solo se pide si el servidor las exige; sin exigirlas no se interrumpe a nadie', () => {
     const base = { disponible: true, aceptadaEnElServidor: false, aceptadaEnElTelefono: false };
-    expect(debePedirNormas({ ...base, borrador: true, exigidas: false })).toBe(false);
-    expect(debePedirNormas({ ...base, borrador: true, exigidas: true })).toBe(true);
-    expect(debePedirNormas({ ...base, borrador: false, exigidas: false })).toBe(true);
+    expect(debePedirNormas({ ...base, exigidas: false })).toBe(false);
+    expect(debePedirNormas({ ...base })).toBe(false);
+    expect(debePedirNormas({ ...base, exigidas: true })).toBe(true);
+    expect(debePedirNormas({ ...base, exigidas: true, aceptadaEnElServidor: true })).toBe(false);
   });
 
-  it('se piden solo si el servidor las ofrece y esta cuenta no las aceptó', () => {
+  it('el respaldo local trae el punto 6 aprobado: no mostraremos tu nombre a la otra persona', () => {
+    expect(PUNTOS_DE_RESPALDO[5]).toContain('no mostraremos tu nombre a la otra persona');
+    expect(PUNTOS_DE_RESPALDO[5]).not.toContain('queda en reserva');
+  });
+
+  it('se piden solo si el servidor las ofrece y exige, y esta cuenta no las aceptó', () => {
     expect(debePedirNormas({ disponible: false, aceptadaEnElServidor: false, aceptadaEnElTelefono: false })).toBe(false);
-    expect(debePedirNormas({ disponible: true, aceptadaEnElServidor: false, aceptadaEnElTelefono: false })).toBe(true);
-    expect(debePedirNormas({ disponible: true, aceptadaEnElServidor: true, aceptadaEnElTelefono: false })).toBe(false);
-    expect(debePedirNormas({ disponible: true, aceptadaEnElServidor: false, aceptadaEnElTelefono: true })).toBe(false);
+    expect(debePedirNormas({ disponible: true, exigidas: true, aceptadaEnElServidor: false, aceptadaEnElTelefono: false })).toBe(true);
+    expect(debePedirNormas({ disponible: true, exigidas: true, aceptadaEnElServidor: true, aceptadaEnElTelefono: false })).toBe(false);
+    expect(debePedirNormas({ disponible: true, exigidas: true, aceptadaEnElServidor: false, aceptadaEnElTelefono: true })).toBe(false);
   });
 
   it('lo recordado se separa por cuenta y por versión; algo ilegible cuenta como sin aceptar', () => {

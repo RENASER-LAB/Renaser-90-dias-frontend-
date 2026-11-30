@@ -1,6 +1,6 @@
 # Denunciar y bloquear (spec 061): Administración abre «Denuncias», oculta una y desestima otra.
 # spec 061 FR-015 FR-016 FR-019
-# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+# corrido: 2026-11-30 (emulador Pixel_6, backend de la rama 061 contra una base clonada; nunca producción).
 #
 # Precondición: hay al menos dos denuncias abiertas (las deja 01-denunciar-comentario con dos cuentas distintas); la cuenta de
 # Administración no es la denunciada ni quien denunció.
@@ -9,7 +9,7 @@
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
-- tapOn: "HOY"
+- tapOn: "YO"
 - scrollUntilVisible:
     element: "Abrir Administración"
     direction: DOWN

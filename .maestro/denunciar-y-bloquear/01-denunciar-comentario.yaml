@@ -1,6 +1,6 @@
 # Denunciar y bloquear (spec 061): un aprendiz denuncia el comentario de otra persona y ve la confirmación.
 # spec 061 FR-001 FR-002 FR-007
-# ESCRITO Y SIN CORRER: se corre con el backend de la rama 061 y el emulador libres (base clonada, nunca producción).
+# corrido: 2026-11-30 (emulador Pixel_6, backend de la rama 061 contra una base clonada; nunca producción).
 #
 # Precondición: la publicación «Denunciar-1» (de otra cuenta de la misma formación) tiene un comentario de OTRA persona.
 # Se corre con: .maestro/correr.sh .maestro/denunciar-y-bloquear/01-denunciar-comentario.yaml
@@ -14,7 +14,7 @@ appId: com.renaser.app
     visible: "Denunciar-1"
     timeout: 30000
 - tapOn: "Denunciar-1"
-- tapOn: "Comentarios"
+- tapOn: "[0-9]+ comentarios?"
 - takeScreenshot: DB01a-comentarios
 # El «…» del comentario: la segunda ocurrencia de «Más opciones» (la primera es la de la publicación).
 - tapOn:

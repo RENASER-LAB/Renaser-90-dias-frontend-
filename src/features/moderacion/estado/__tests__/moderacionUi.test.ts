@@ -24,7 +24,7 @@ import {
   type EventoDeHoja,
 } from '../moderacionUi';
 
-const REGLAS = { version: 1, texto: '', correo: 'renaserlab@gmail.com', plazoHoras: 24, aceptada: false, borrador: false, exigidas: false };
+const REGLAS = { version: 1, texto: '', correo: 'renaserlab@gmail.com', plazoHoras: 24, aceptada: false, borrador: false, exigidas: true };
 
 beforeEach(() => {
   _reiniciarModeracion();
@@ -85,22 +85,12 @@ describe('la compuerta de las normas', () => {
     expect(await otra).toBe(false);
   });
 
-  it('un borrador que el servidor no exige no se pide aceptar', async () => {
-    _ponerEstadoDeModeracion({ ofrecido: 'si', reglas: { ...REGLAS, borrador: true, exigidas: false } });
+  it('si el servidor no las exige, no se interrumpe a nadie', async () => {
+    _ponerEstadoDeModeracion({ ofrecido: 'si', reglas: { ...REGLAS, exigidas: false } });
     const vistos: EventoDeHoja[] = [];
     escucharHojasDeModeracion(e => vistos.push(e));
     expect(await pedirNormas()).toBe(true);
     expect(vistos).toEqual([]);
-  });
-
-  it('un borrador que el servidor sí exige se pide', async () => {
-    _ponerEstadoDeModeracion({ ofrecido: 'si', reglas: { ...REGLAS, borrador: true, exigidas: true } });
-    const vistos: EventoDeHoja[] = [];
-    escucharHojasDeModeracion(e => vistos.push(e));
-    const espera = pedirNormas();
-    expect(vistos).toEqual([{ tipo: 'normas' }]);
-    terminarNormas(true);
-    await espera;
   });
 
   it('un segundo toque mientras la hoja está abierta comparte la misma espera: una hoja', async () => {
