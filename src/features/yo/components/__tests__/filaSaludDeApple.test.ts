@@ -94,7 +94,7 @@ describe('Yo → «Salud de Apple»', () => {
     act(() => fila().props.onPress());
     expect(textos()).toContain('Cuenta tus km solo');
     expect(textos()).toContain('Con Salud de Apple.');
-    expect(boton('Conectar')).toBeDefined();
+    expect(boton('Continuar')).toBeDefined();
   });
 
   it('el ícono es decoración: no es un botón ni lo anuncia el lector, y lleva el margen de 1/10', async () => {
@@ -125,7 +125,7 @@ describe('Yo → «Salud de Apple»', () => {
     await montar();
     act(() => fila().props.onPress());
     await act(async () => {
-      boton('Conectar')!.props.onPress();
+      boton('Continuar')!.props.onPress();
     });
     expect(mockPedir).toHaveBeenCalledTimes(1);
     expect(textos()).toContain('Conectada');
@@ -137,7 +137,7 @@ describe('Yo → «Salud de Apple»', () => {
     await montar();
     act(() => fila().props.onPress());
     await act(async () => {
-      boton('Conectar')!.props.onPress();
+      boton('Continuar')!.props.onPress();
     });
     expect(textos()).toContain(TEXTOS_DE_PASOS_EN_IPHONE.errores.noSePudoConectar);
     expect(textos()).toContain('Sin conectar');

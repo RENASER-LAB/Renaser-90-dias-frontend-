@@ -427,3 +427,10 @@ App Store Connect marcó como «Fallido» el procesamiento de la 1.8.0 (17) con 
 `NSHealthUpdateUsageDescription` aunque la app nunca las use. Esto corrige la decisión de la spec 037 de arriba («**sin** `NSHealthUpdateUsageDescription`»): el texto existe y dice la verdad, «Renaser no guarda
 nada en la app Salud: solo lee tus pasos y la distancia para sumar tus kilómetros diarios.». **La app sigue sin pedir escritura:** `saludDeApple.ts` pide solo `toRead`, así que el diálogo de Salud muestra
 únicamente pasos y distancia. Prueba: `src/__tests__/healthKitEnLaApp.test.ts` falla si vuelve el `false`. No cambian Android, la web ni el servidor.
+
+## Corrección — 2026-11-30 — tab `Training` y `Yo`: en iPhone, la hoja previa al permiso de Salud no se puede cerrar y dice «Continuar» (issue #294)
+
+* **Motivo:** Apple rechazó la 1.8.0 (18) por la norma 5.1.1(iv): antes de su permiso no acepta «Conectar» ni que la persona se vaya con «Ahora no». El dueño autorizó corregirlo el 30/11.
+* **Cambia, solo en iPhone y iPad:** el botón dice «Continuar»; no hay «Ahora no», ✕, fondo, arrastre, atrás ni escape hasta que sale el diálogo de Apple. Después se cierra siempre, aunque falle. `HojaDesdeAbajo` gana `sinCierre`, que solo usa esta hoja.
+* **No cambia:** Android (los textos y el «Ahora no» son el consentimiento de Google Play), lo que se lee ni las caras «listo» y «sin soporte».
+* **Pruebas:** Jest `pasosEnPantalla.test.ts`, `filaSaludDeApple.test.ts` y `textosDePasos.test.ts`.
