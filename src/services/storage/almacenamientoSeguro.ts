@@ -57,13 +57,38 @@ async function sinRomper<T>(operacion: () => Promise<T>, porDefecto: T): Promise
   }
 }
 
+/**
+ * Issue #303: recién actualizada la app o recién prendido el teléfono, el almacén del sistema puede fallar un instante. Leer «no hay sesión»
+ * en ese momento mandaba al login a quien sí la tenía: se intenta otra vez antes de rendirse.
+ */
+const ESPERAS_AL_LEER_MS = [150, 500, 1200];
+
+async function leerConReintentos(clave: string): Promise<string | null> {
+  for (const espera of ESPERAS_AL_LEER_MS) {
+    try {
+      return await leerCrudo(clave);
+    } catch {
+      await new Promise(listo => setTimeout(listo, espera));
+    }
+  }
+  return leerCrudo(clave);
+}
+
+/** Issue #303: guardar y borrar el token salen en el orden en que se pidieron; un borrado lento no pisa un guardado posterior. */
+let ultimaEscritura: Promise<unknown> = Promise.resolve();
+function enOrden(operacion: () => Promise<void>): Promise<void> {
+  const esta = ultimaEscritura.then(() => sinRomper(operacion, undefined));
+  ultimaEscritura = esta;
+  return esta;
+}
+
 const CLAVE_TOKEN = 'renaser.sesion.token';
 const CLAVE_SOLICITUD = 'renaser.alta.accountRequestId';
 
 export const almacenamientoSeguro = {
-  guardarToken: (token: string) => sinRomper(() => guardarCrudo(CLAVE_TOKEN, token), undefined),
-  leerToken: () => sinRomper(() => leerCrudo(CLAVE_TOKEN), null),
-  borrarToken: () => sinRomper(() => borrarCrudo(CLAVE_TOKEN), undefined),
+  guardarToken: (token: string) => enOrden(() => guardarCrudo(CLAVE_TOKEN, token)),
+  leerToken: () => sinRomper(() => leerConReintentos(CLAVE_TOKEN), null),
+  borrarToken: () => enOrden(() => borrarCrudo(CLAVE_TOKEN)),
 
   /**
    * Otra credencial por su clave (spec 002, fase 2: la sesión de Soporte TI guardada aparte mientras está en «ver

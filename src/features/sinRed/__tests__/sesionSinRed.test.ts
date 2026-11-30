@@ -200,4 +200,26 @@ describe('sesión sin señal (spec 048)', () => {
     await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, false);
     expect((await abrirLaApp())().isOnboardingCompleted).toBe(false);
   });
+
+  // Issue #303: al actualizar la app, la sesión se conserva aunque el perfil llegue raro o una red intercepte la respuesta.
+  it.each([
+    ['una forma que esta versión no reconoce', new Error('Respuesta inesperada de GET /api/v1/auth/me')],
+    ['una respuesta que no es JSON', new SyntaxError('Unexpected token <')],
+  ])('%s al abrir: entra con el último perfil y la sesión NO se borra', async (_n, error) => { // spec 048 FR-001
+    await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, true);
+    (jest.requireMock('../../auth/api/authApi') as { perfilActual: jest.Mock<() => Promise<unknown>> }).perfilActual.mockRejectedValueOnce(error);
+
+    const sesion = await abrirLaApp();
+
+    expect(sesion().user?.id).toBe('u-ana');
+    expect(mockRed.token).toBe('token-de-la-sesion-de-ana-0001');
+  });
+
+  it('un 404 al abrir tampoco borra la sesión', async () => { // spec 048 FR-001
+    await guardarPerfil('token-de-la-sesion-de-ana-0001', ANA as never, true);
+    mockRed.hay = false;
+    mockRed.status = 404;
+    await abrirLaApp();
+    expect(mockRed.token).toBe('token-de-la-sesion-de-ana-0001');
+  });
 });
