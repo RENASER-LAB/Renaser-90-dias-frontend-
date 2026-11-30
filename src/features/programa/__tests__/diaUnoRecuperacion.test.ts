@@ -141,7 +141,7 @@ const fueraDelOnboarding = (alActivar: () => void) =>
 describe('la pantalla «Tu programa empieza mañana» recupera errores sin asignar una fecha por su cuenta', () => {
   it('muestra la fecha de mañana, el plazo y un solo botón, sin lista de fechas', async () => {
     await montar(fueraDelOnboarding(jest.fn()));
-    expect(textos()).toEqual(expect.arrayContaining(['Tu programa empieza mañana', 'Domingo 11 de octubre', 'Son tus 90 días.', 'Entendido']));
+    expect(textos()).toEqual(expect.arrayContaining(['Tu programa empieza mañana', 'Domingo 11 de octubre', 'Es tu programa.', 'Entendido']));
     expect(textos().some(t => /elige|elegir|confirmar mi/i.test(t))).toBe(false);
     // Fuera del onboarding nada se activa solo: hace falta el toque de «Entendido» (para el personal el programa es opcional).
     expect(mockActivar).not.toHaveBeenCalled();
@@ -232,7 +232,7 @@ describe('en el onboarding, al firmar, el programa se activa solo al llegar a «
     expect(mockActivar).toHaveBeenCalledTimes(1);
     expect(mockActivar).toHaveBeenCalledWith(undefined); // sin fecha: el servidor pone mañana
     expect(mockConsultar).not.toHaveBeenCalled();
-    expect(textos()).toEqual(expect.arrayContaining(['Tu programa empieza mañana', 'Domingo 11 de octubre', 'Son tus 90 días.', 'Entendido']));
+    expect(textos()).toEqual(expect.arrayContaining(['Tu programa empieza mañana', 'Domingo 11 de octubre', 'Es tu programa.', 'Entendido']));
     expect(textos()).not.toContain('Preparando tu programa…');
     expect(alActivar).not.toHaveBeenCalled();
 
@@ -249,12 +249,12 @@ describe('en el onboarding, al firmar, el programa se activa solo al llegar a «
 
     expect(textos()).toContain('Preparando tu programa…');
     expect(textos().some(t => /de octubre/.test(t))).toBe(false);
-    expect(textos()).not.toContain('Son tus 90 días.');
+    expect(textos()).not.toContain('Es tu programa.');
     expect(deshabilitado('Entendido')).toBe(true);
 
     await act(async () => { responder(respuesta('2026-10-11')); });
     expect(textos()).not.toContain('Preparando tu programa…');
-    expect(textos()).toEqual(expect.arrayContaining(['Domingo 11 de octubre', 'Son tus 90 días.']));
+    expect(textos()).toEqual(expect.arrayContaining(['Domingo 11 de octubre', 'Es tu programa.']));
     expect(deshabilitado('Entendido')).toBe(false);
   });
 
