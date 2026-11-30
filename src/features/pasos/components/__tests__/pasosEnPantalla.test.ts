@@ -354,8 +354,39 @@ describe('en iPhone: la app Salud de Apple (spec 037, D-362)', () => {
     expect(dicho).toContain('Cuenta tus km solo');
     expect(dicho).toContain('Con Salud de Apple.');
     expect(dicho).toContain('Tu iPhone o tu Apple Watch cuentan los pasos.');
-    expect(dicho).toContain('Conectar');
+    expect(dicho).toContain('Continuar');
     expect(dicho).not.toMatch(/Health Connect|Android/);
+  });
+
+  /** La norma 5.1.1(iv) de la App Store (#294): antes del diálogo de Apple solo se puede seguir hasta él. */
+  const fondo = () => raiz!.root.findAll(n => n.props.testID === 'hoja-fondo' && typeof n.props.onPress === 'function')[0];
+  it('antes del permiso de Apple solo hay «Continuar»: ni «Conectar», ni «Ahora no», ni ✕, ni tocar afuera, ni el atrás', () => {
+    const p = propsParaConectar('disponible');
+    montar(React.createElement(HojaConectarPasos, p));
+    expect(boton('Continuar')).toBeDefined();
+    expect(boton('Conectar')).toBeUndefined();
+    expect(boton('Ahora no')).toBeUndefined();
+    expect(boton('Cerrar')).toBeUndefined();
+    act(() => fondo().props.onPress());
+    act(() => raiz!.root.findAll(n => typeof n.props.onRequestClose === 'function')[0].props.onRequestClose());
+    act(() => raiz!.root.findAll(n => typeof n.props.onAccessibilityEscape === 'function')[0].props.onAccessibilityEscape());
+    expect(p.onCerrar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['termina', () => Promise.resolve(true)],
+    ['dice que no', () => Promise.resolve(false)],
+    ['falla', () => Promise.reject(new Error('x'))],
+  ])('cuando el diálogo de Apple %s, la hoja se puede cerrar', async (_caso, respuesta) => {
+    const p = { ...propsParaConectar('disponible'), conectar: jest.fn<() => Promise<boolean>>().mockImplementation(respuesta as () => Promise<boolean>) };
+    montar(React.createElement(HojaConectarPasos, p));
+    await act(async () => {
+      boton('Continuar')!.props.onPress();
+    });
+    expect(p.conectar).toHaveBeenCalledTimes(1);
+    expect(boton('Cerrar')).toBeDefined();
+    act(() => boton('Cerrar')!.props.onPress());
+    expect(p.onCerrar).toHaveBeenCalledTimes(1);
   });
 
   // spec 037 FR-017, FR-022

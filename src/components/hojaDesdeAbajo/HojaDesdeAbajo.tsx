@@ -107,6 +107,11 @@ export interface HojaDesdeAbajoProps {
    */
   alVolver?: () => void;
   etiquetaVolver?: string;
+  /**
+   * Mientras es `true` la persona no puede cerrarla: sin ✕, y el fondo, el arrastre, el atrás y el escape no hacen nada. Solo para un aviso que
+   * Apple exige seguir hasta el permiso del sistema (norma 5.1.1(iv), issue #294); quien la usa debe ofrecer siempre un botón que avance.
+   */
+  sinCierre?: boolean;
   children: React.ReactNode;
 }
 
@@ -159,6 +164,12 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
   reducido$.current = reducido;
   const alCerrar$ = useRef(alCerrar);
   alCerrar$.current = alCerrar;
+  const sinCierre$ = useRef(props.sinCierre === true);
+  sinCierre$.current = props.sinCierre === true;
+  /** Cerrar a pedido de la persona (no lo usa quien la cierra por `visible`). */
+  const pedirCierre = () => {
+    if (!sinCierre$.current) alCerrar$.current();
+  };
   const alTerminarDeCerrar$ = useRef(props.alTerminarDeCerrar);
   alTerminarDeCerrar$.current = props.alTerminarDeCerrar;
   const estabaPresente = useRef(presente);
@@ -307,7 +318,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
           velocidadFinal: g.vy,
           altoHoja: alto.get(),
         });
-        if (decision === 'cerrar') {
+        if (decision === 'cerrar' && !sinCierre$.current) {
           animarSalida(Math.max(0, g.vy));
           alCerrar$.current();
         } else {
@@ -341,7 +352,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={() => (alVolver$.current ? alVolver$.current() : alCerrar$.current())}
+      onRequestClose={() => (alVolver$.current ? alVolver$.current() : pedirCierre())}
     >
       <View style={styles.raiz}>
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colorVelo }, estiloVelo]}>
@@ -349,7 +360,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
           <Pressable
             testID="hoja-fondo"
             style={StyleSheet.absoluteFill}
-            onPress={() => alCerrar$.current()}
+            onPress={pedirCierre}
             accessible={false}
             importantForAccessibility="no"
             focusable={false}
@@ -360,7 +371,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
           <View style={[styles.anclaAbajo, styles.dejaPasar]}>
             <Animated.View
               accessibilityViewIsModal
-              onAccessibilityEscape={() => alCerrar$.current()}
+              onAccessibilityEscape={pedirCierre}
               onLayout={alMedir}
               style={[
                 styles.hoja,
@@ -405,16 +416,18 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
                       </Text>
                     ) : null}
                   </View>
-                  <Pressable
-                    onPress={() => alCerrar$.current()}
-                    accessibilityRole="button"
-                    accessibilityLabel={etiquetaCerrar}
-                    style={({ pressed }) => [styles.cerrar, { opacity: pressed ? 0.6 : 1 }]}
-                  >
-                    <View style={[styles.circuloCerrar, { backgroundColor: c.cardBgAlt, borderColor: c.border }]}>
-                      <Icon name="close" size={14} color={c.textSoft} strokeWidth={1.8} />
-                    </View>
-                  </Pressable>
+                  {props.sinCierre ? null : (
+                    <Pressable
+                      onPress={() => alCerrar$.current()}
+                      accessibilityRole="button"
+                      accessibilityLabel={etiquetaCerrar}
+                      style={({ pressed }) => [styles.cerrar, { opacity: pressed ? 0.6 : 1 }]}
+                    >
+                      <View style={[styles.circuloCerrar, { backgroundColor: c.cardBgAlt, borderColor: c.border }]}>
+                        <Icon name="close" size={14} color={c.textSoft} strokeWidth={1.8} />
+                      </View>
+                    </Pressable>
+                  )}
                 </View>
                 {bajoElTitulo}
               </View>

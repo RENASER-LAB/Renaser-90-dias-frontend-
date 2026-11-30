@@ -115,6 +115,8 @@ export const TEXTOS_DE_PASOS_EN_IPHONE: TextosDePasos = {
       'Renaser solo lee pasos y distancia de Salud de Apple.',
       'Tu mentor y la tabla de kilómetros ven tu total de km.',
     ],
+    // Apple no acepta «Conectar» antes de su permiso: pide «Continuar» (norma 5.1.1(iv), issue #294).
+    boton: 'Continuar',
   },
   sinSoporte: { ...TEXTOS_DE_PASOS.sinSoporte, texto: 'Los pasos automáticos necesitan Salud de Apple.' },
   sinPermiso: { ...TEXTOS_DE_PASOS.sinPermiso, texto: 'Quitaste el permiso en Salud de Apple.' },
