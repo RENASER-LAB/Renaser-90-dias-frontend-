@@ -4,7 +4,6 @@ import { beforeEach, expect, it, jest } from '@jest/globals';
 const mockLeer = jest.fn<(k: string) => Promise<string | null>>();
 const mockGuardar = jest.fn<(k: string, v: string) => Promise<void>>();
 const mockBorrar = jest.fn<(k: string) => Promise<void>>();
-jest.mock('react-native', () => ({ Platform: { OS: 'android' } }));
 jest.mock('expo-secure-store', () => ({
   getItemAsync: (k: string) => mockLeer(k),
   setItemAsync: (k: string, v: string) => mockGuardar(k, v),
