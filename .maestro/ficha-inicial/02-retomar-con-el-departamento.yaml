@@ -5,7 +5,7 @@
 # de `ficha_inicial`), como `e2e-aprendiz@renaser.test` de la base clonada. `.maestro/correr.sh` limpia la app antes de cada flujo
 # (`pm clear`), así que no hay borrador local y la ficha se rearma desde el servidor, que es lo que se prueba. Se corre con E2E_APRENDIZ_EMAIL
 # apuntando a esa cuenta. El flujo no envía el capítulo: la ficha queda igual.
-# Con una ciudad que no está en el catálogo (p. ej. «Surco») los tres niveles volverían vacíos: eso lo cubre Jest (`ubicacionAlRetomarLaFicha`).
+# Con una ciudad que no está en el catálogo (p. ej. «Surco») el departamento volvería «Seleccionar» y la ciudad y el distrito se conservarían: eso lo cubre Jest (`ubicacionAlRetomarLaFicha`).
 # sin correr: escrito el 2026-12-01 (issue #247); lo corre la sesión general en el emulador
 # cuenta: aprendiz
 appId: com.renaser.app

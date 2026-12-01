@@ -10,7 +10,8 @@ import type { RespuestaAgrupadaApi, RespuestasAgrupadasApi } from '../../types/o
  * `identidad_operativa` solo tiene `city` y `district`), así que quien retomaba sin borrador local —otro teléfono, app reinstalada— veía
  * «Depto / Estado: Seleccionar» con la ciudad y el distrito llenos: una ciudad sin su departamento, que además se vaciaban al tocarlo (#239).
  * Ahora el departamento se deduce de la ciudad con el catálogo que ya trae la app; si no se puede decir con certeza (la ciudad no está en el
- * catálogo o está en más de un departamento) no se inventa: los tres niveles quedan vacíos para elegirlos de nuevo.
+ * catálogo o está en más de un departamento) no se inventa: el departamento queda vacío, como antes, y la ciudad y el distrito se CONSERVAN tal
+ * como vienen del servidor (quien vive fuera del catálogo o eligió con Google no pierde su ciudad cada vez que retoma la ficha).
  */
 
 let n = 0;
@@ -48,19 +49,24 @@ describe('retomar la ficha desde el servidor: el departamento sale de la ciudad 
     expect(identidad).toMatchObject({ departamento: 'Arequipa', ciudad: 'Arequipa', distrito: 'Urbanización Los Álamos' });
   });
 
-  it('una ciudad que no está en el catálogo no inventa departamento: departamento, ciudad y distrito quedan vacíos', () => {
+  it('una ciudad que no está en el catálogo no inventa departamento, y la ciudad y el distrito se conservan', () => {
     const identidad = retomar(respuesta('country', 'Perú'), respuesta('city', 'Surco'), respuesta('district', 'Monterrico'));
-    expect(identidad).toMatchObject({ departamento: '', ciudad: '', distrito: '' });
+    expect(identidad).toMatchObject({ departamento: '', ciudad: 'Surco', distrito: 'Monterrico' });
   });
 
-  it('una ciudad ambigua (Callao es ciudad de Lima y también departamento) tampoco inventa: quedan vacíos', () => {
+  it('una ciudad ambigua (Callao es ciudad de Lima y también departamento) tampoco inventa, y se conserva', () => {
     const identidad = retomar(respuesta('country', 'Perú'), respuesta('city', 'Callao'), respuesta('district', 'Bellavista'));
-    expect(identidad).toMatchObject({ departamento: '', ciudad: '', distrito: '' });
+    expect(identidad).toMatchObject({ departamento: '', ciudad: 'Callao', distrito: 'Bellavista' });
   });
 
-  it('un país sin catálogo de ciudades no inventa departamento', () => {
-    const identidad = retomar(respuesta('country', 'Japón'), respuesta('city', 'Lima Metropolitana'), respuesta('district', 'Miraflores'));
-    expect(identidad).toMatchObject({ departamento: '', ciudad: '', distrito: '' });
+  it('un país sin catálogo de ciudades no inventa departamento, y la ciudad y el distrito se conservan', () => {
+    const identidad = retomar(respuesta('country', 'Japón'), respuesta('city', 'Osaka'), respuesta('district', 'Namba'));
+    expect(identidad).toMatchObject({ pais: 'Japón', departamento: '', ciudad: 'Osaka', distrito: 'Namba' });
+  });
+
+  it('una ciudad escrita o elegida con Google (que el catálogo no tiene) se conserva con su distrito', () => {
+    const identidad = retomar(respuesta('country', 'Perú'), respuesta('city', 'Lima'), respuesta('district', 'San Isidro'));
+    expect(identidad).toMatchObject({ departamento: '', ciudad: 'Lima', distrito: 'San Isidro' });
   });
 
   it('sin país en el servidor se usa el de la ficha (Perú) y se deduce igual', () => {
@@ -68,14 +74,20 @@ describe('retomar la ficha desde el servidor: el departamento sale de la ciudad 
     expect(identidad).toMatchObject({ pais: 'Perú', departamento: 'Cusco', ciudad: 'Cusco', distrito: 'Wanchaq' });
   });
 
-  it('sin ciudad en el servidor no queda un distrito suelto, y nada más cambia', () => {
+  it('sin ciudad en el servidor no se deduce nada y el distrito que venga se conserva como antes', () => {
     const identidad = retomar(respuesta('full_name', 'Ana Quispe'), respuesta('district', 'Miraflores'), respuesta('address_reference', 'Av. Ejército 710'));
-    expect(identidad).toMatchObject({ nombre: 'Ana Quispe', departamento: '', ciudad: '', distrito: '', direccion: 'Av. Ejército 710' });
+    expect(identidad).toMatchObject({ nombre: 'Ana Quispe', departamento: '', ciudad: '', distrito: 'Miraflores', direccion: 'Av. Ejército 710' });
   });
 
-  it('la dirección que la persona escribió se conserva aunque los tres niveles se vacíen', () => {
+  it('la dirección que la persona escribió se conserva siempre', () => {
     const identidad = retomar(respuesta('city', 'Surco'), respuesta('district', 'Monterrico'), respuesta('address_reference', 'Calle Mercaderes 123'));
-    expect(identidad).toMatchObject({ departamento: '', ciudad: '', distrito: '', direccion: 'Calle Mercaderes 123' });
+    expect(identidad).toMatchObject({ departamento: '', ciudad: 'Surco', distrito: 'Monterrico', direccion: 'Calle Mercaderes 123' });
+  });
+
+  it('un departamento que la ficha ya traía (lo eligió la persona) no se pisa con la deducción', () => {
+    const base = { ...INITIAL_FICHA_DATA, identidad: { ...INITIAL_FICHA_DATA.identidad, departamento: 'Cusco' } };
+    const identidad = reconstruirFichaDesdeRespuestas(desdeElServidor(respuesta('city', 'Lima Metropolitana')), base).identidad;
+    expect(identidad).toMatchObject({ departamento: 'Cusco', ciudad: 'Lima Metropolitana' });
   });
 
   it('sin nada de ubicación en el servidor la ficha queda como estaba (vacía)', () => {

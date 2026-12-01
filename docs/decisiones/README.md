@@ -49,7 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
-| 2026-12-01 | Ingreso | Corrección | Ficha Inicial: al retomarla desde el servidor el departamento se deduce de la ciudad con el catálogo de la app; si no se puede con certeza, los tres niveles quedan vacíos (issue #247) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
+| 2026-12-01 | Ingreso | Corrección | Ficha Inicial: al retomarla desde el servidor el departamento se deduce de la ciudad con el catálogo de la app; si no se puede con certeza queda vacío y la ciudad y el distrito se conservan (issue #247) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-11-30 | Comunidad | Decisión del dueño | Denunciar y bloquear (spec 061): «Más opciones» en publicaciones, comentarios, mensajes y personas; «Normas y contacto» y «Personas bloqueadas» en Comunidad; normas antes de publicar; bandeja «Denuncias» en Administración (autorizado el 30/11, con todas las opciones recomendadas) | [comunidad.md](comunidad.md) |  |
 | 2026-11-30 | Training, Yo | Corrección | En iPhone, la hoja previa al permiso de Salud dice «Continuar» y no se cierra antes del diálogo de Apple (norma 5.1.1(iv), issue #294) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-11-28 | Training, Hoy, Plan | Corrección | Foto de evidencia en la web: se ve el motivo cuando falta la fecha de toma y un JPG con fecha ya se entrega desde el navegador (issue #284) | [training.md](training.md) |  |

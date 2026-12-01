@@ -712,9 +712,10 @@ departamento, ciudad y distrito con eso. Toca la Ficha Inicial (onboarding), no 
   `identidad_operativa` solo tiene `city` y `district` (`CAMPOS_SIN_MAPEAR`), así que `reconstruirFichaDesdeRespuestas` no tenía de dónde recuperarlo.
 * **Ahora el departamento se deduce de la ciudad, con el catálogo que ya trae la app** (`LocationService.departamentoDeLaCiudad`, sin backend ni migración): si la ciudad del servidor está en la lista
   de un solo departamento de ese país, ese es el departamento (el mismo nombre que ofrece la cascada, así sale marcado con ✓). El distrito se conserva como vino.
-* **Si no se puede decir con certeza, no se inventa:** una ciudad que no está en el catálogo (por ejemplo, la que vino del buscador de Google), una ciudad ambigua (Callao es ciudad de Lima y también
-  departamento) o un país sin ciudades en el catálogo dejan **departamento, ciudad y distrito vacíos** («Seleccionar»), para elegirlos de nuevo en la cascada de siempre. No queda una ciudad sin departamento
-  ni un distrito sin ciudad. Lo que ya estaba en el servidor no se toca hasta que la persona elige y guarda; la dirección y el país se conservan.
+* **Si no se puede decir con certeza, no se inventa y no se pierde nada:** con una ciudad que no está en el catálogo (por ejemplo, la que vino del buscador de Google o de un país sin ciudades en el
+  catálogo) o ambigua (Callao es ciudad de Lima y también departamento), el departamento queda vacío («Seleccionar») **como antes de este arreglo**, y la **ciudad y el distrito se conservan tal como vienen
+  del servidor**: quien vive fuera del catálogo no pierde su ciudad cada vez que retoma la ficha.
+  Solo se completa el departamento, y solo cuando es seguro; un departamento que la ficha ya traía no se pisa.
 * **No cambia:** lo que se manda al servidor (el departamento sigue sin mandarse), la cascada y sus listas, el borrador local (si existe, manda como siempre), «Ciudad requerida» / «Distrito requerido», los cinco tabs.
   Sin backend, sin migración y sin APK nativo.
-* **Pruebas:** Jest `ubicacionAlRetomarLaFicha.test.ts` (la deducción, la ciudad ambigua, la que no está en el catálogo y la regla pura); Maestro `ficha-inicial/02-retomar-con-el-departamento.yaml` (sin correr).
+* **Pruebas:** Jest `ubicacionAlRetomarLaFicha.test.ts` (la deducción, la ciudad ambigua o fuera del catálogo que se conserva y la regla pura); Maestro `ficha-inicial/02-retomar-con-el-departamento.yaml` (sin correr).
