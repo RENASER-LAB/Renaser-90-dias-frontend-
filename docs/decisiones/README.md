@@ -34,7 +34,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
 | [hoy.md](hoy.md) | Hoy: tarjetas, frase del día, semáforo y lo que Hoy muestra | 8 |
 | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) | Login, onboarding, ficha, diagnóstico, términos y el Día 1 | 12 |
-| [kilometros-y-carrera.md](kilometros-y-carrera.md) | Kilómetros diarios: captura, pasos (Health Connect y Salud de Apple) y la carrera con GPS | 14 |
+| [kilometros-y-carrera.md](kilometros-y-carrera.md) | Kilómetros diarios: captura, pasos (Health Connect y Salud de Apple) y la carrera con GPS | 15 |
 | [liderazgo-y-administracion.md](liderazgo-y-administracion.md) | Mentor, líder de mentores, Administración, Alquimista y sus fichas | 20 |
 | [pagos.md](pagos.md) | Cronograma de pagos y «Mi ingreso» (spec 032) | 2 |
 | [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 18 |
@@ -51,6 +51,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 |---|---|---|---|---|---|
 | 2026-12-01 | Ingreso | Corrección | Login: al volver de segundo plano con la sesión vencida ya no sale en blanco (issue #317) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-01 | Training | Corrección | Al cerrar sesión, cambiar de cuenta o vencerse la sesión, el contador de km y la carrera con GPS ya no siguen contando ni se heredan (issue #241) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
+| 2026-12-01 | Training | Corrección | Carrera con GPS: si otra cuenta empieza la suya en el mismo teléfono, la que estaba a medias ya no se pisa: vuelve cuando entra su dueño (issue #315) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-12-01 | Ingreso | Corrección | Ficha Inicial: al retomarla desde el servidor el departamento se deduce de la ciudad con el catálogo de la app; si no se puede con certeza queda vacío y la ciudad y el distrito se conservan (issue #247) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-01 | Yo | Corrección | Yo → Notificaciones: el texto dice «Lo que apagues no te llegará.» (antes prometía que seguía en la bandeja, y no se guarda nada; issue #250) | [yo.md](yo.md) |  |
 | 2026-12-01 | Plan | Corrección | «Esta semana» dice «Revisada · te pusiste N de 10» apenas ese eje está revisado, sin esperar a los tres y sin ofrecer cerrarlo otra vez (issue #262) | [plan.md](plan.md) |  |
