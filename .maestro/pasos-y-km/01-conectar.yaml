@@ -1,6 +1,7 @@
 # P01 — Conectar los pasos (spec 037, maqueta 1.1 a 1.4). Precondición: emulador Android 14+, backend con V161, pasos sembrados
-# (README), un aprendiz con «Kilómetros diarios» hoy y SIN conexión en este teléfono (cerrar sesión y volver a entrar la borra).
+# (README), un aprendiz con «Kilómetros diarios» hoy y SIN conexión en este teléfono (cerrar sesión NO la borra: es por cuenta).
 # Textos cortos a propósito (ver ../README.md).
+# 2026-12-01: pasos 1 a 3 en verde en el emulador; el 4 no se vio (pide pasos sembrados).
 # cuenta: aprendiz
 # spec 037 FR-002, FR-003
 appId: com.renaser.app
@@ -38,7 +39,13 @@ appId: com.renaser.app
     visible: "Renaser quiere leer.*|Permitir"
     timeout: 15000
 - takeScreenshot: P01c-permiso-del-sistema
-- tapOn: "Permitir"
+# Android nuevo: «Permitir» está apagado hasta elegir qué se comparte.
+- runFlow:
+    when:
+      visible: "Permitir todo"
+    commands:
+      - tapOn: "Permitir todo"
+- tapOn: "^Permitir$"
 - extendedWaitUntil:
     visible: "Ya contamos tus pasos"
     timeout: 20000
@@ -46,8 +53,9 @@ appId: com.renaser.app
 - tapOn: "Listo"
 
 # 4. La fila muestra el avance: ya no hay enlace.
-- extendedWaitUntil:
-    visible: ".* de .* km|.* km · ¡Meta lista!"
-    timeout: 20000
+- scrollUntilVisible:
+    element: ".* de .* km|.* km · ¡Meta lista!"
+    direction: DOWN
+    timeout: 30000
 - assertNotVisible: "Cuenta tus pasos solo"
 - takeScreenshot: P01e-fila-con-avance
