@@ -6,8 +6,8 @@ const mockUbicacion = {
   Accuracy: { BestForNavigation: 6 },
   ActivityType: { Fitness: 3 },
 };
-jest.mock('expo-location', () => mockUbicacion, { virtual: true });
-jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }), { virtual: true });
+jest.mock('expo-location', () => mockUbicacion);
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 
 import { describe, expect, it, jest } from '@jest/globals';
 import { Platform } from 'react-native';
