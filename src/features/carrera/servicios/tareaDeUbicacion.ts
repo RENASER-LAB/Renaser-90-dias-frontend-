@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { laCarreraCorreEn } from '../utils/plataformaDeLaCarrera';
-import { cargarCarrera, carreraActual, recibirPuntos, resumenParaLaNotificacion } from './carreraEnVivo';
+import { cargarCarrera, carreraActual, laCarreraEstaSoltada, recibirPuntos, resumenParaLaNotificacion, soltarLaCarrera } from './carreraEnVivo';
 import { borrarCentroGuardadoDelMapa, ponerLecturaDelMapa } from './centroDelMapa';
 import { leerCarreraEnCurso } from './almacenCarrera';
 import { mostrarNotificacionDeCarrera, quitarNotificacionDeCarrera } from './notificacionDeCarrera';
@@ -29,7 +29,20 @@ export const TAREA_GPS_DE_LA_CARRERA = 'renaser-carrera-gps';
 type ModuloUbicacion = typeof import('expo-location');
 type ModuloTareas = typeof import('expo-task-manager');
 
+/**
+ * Solo para las pruebas: los módulos nativos del GPS que se usan en vez de `require('expo-location')` y `require('expo-task-manager')`.
+ * Mismo motivo y mismo estilo que `usarUbicacionParaPruebas` de `centroDelMapa` (#237): Jest recuerda, por archivo y por proceso, cómo
+ * resolvió cada `require`, y una prueba anterior del mismo proceso que lo corrió con el módulo de verdad deja a la siguiente, que lo
+ * simula con `jest.mock`, también con el de verdad. Inyectarlos no depende del orden. `null` lo quita.
+ */
+let modulosParaPruebas: { Location: ModuloUbicacion; TaskManager: ModuloTareas } | null = null;
+
+export function usarModulosDelGpsParaPruebas(modulos: { Location: ModuloUbicacion; TaskManager: ModuloTareas } | null): void {
+  modulosParaPruebas = modulos;
+}
+
 function cargar(): { Location: ModuloUbicacion; TaskManager: ModuloTareas } | null {
+  if (modulosParaPruebas) return modulosParaPruebas;
   if (!laCarreraCorreEn(Platform.OS)) return null;
   try {
     /* eslint-disable @typescript-eslint/no-require-imports */
@@ -58,6 +71,8 @@ export function definirTareaDeLaCarrera(): void {
       if (!carreraActual()) {
         const guardada = await leerCarreraEnCurso();
         if (!guardada) return;
+        // Su cuenta ya no tiene la sesión (cerró, venció, entró otra): un lote que llega tarde no la vuelve a poner a contar (#241).
+        if (laCarreraEstaSoltada(guardada.cuentaId)) return;
         // Proceso nuevo sin la pantalla, levantado por el GPS: la carrera siguió (#172), el rato sin latidos es un hueco y no una pausa.
         await cargarCarrera(guardada.cuentaId, Date.now(), { desdeLaTareaDelGps: true });
       }
@@ -173,13 +188,21 @@ export async function escucharRumbo(alCambiar: (grados: number) => void): Promis
 }
 
 /**
- * Al cerrar sesión: se apaga el GPS y la notificación fija, para que nada siga corriendo sin sesión. La carrera en curso y la cola
- * quedan guardadas POR CUENTA en el teléfono: nunca salen con la sesión de otra persona y vuelven si la misma persona entra de
- * nuevo (falta el aviso «tienes una carrera sin enviar» antes de cerrar sesión: queda anotado en el informe).
+ * Cuando la cuenta de la carrera deja de ser la activa —cierra sesión, la sesión vence, entra otra cuenta—: la carrera sale de la memoria
+ * y se apaga el GPS y la notificación fija, para que nada siga corriendo sin sesión ni se le muestre a quien entra después (issue #241).
+ * La carrera en curso (con lo último que se supo y su cuenta adentro) y la cola de lo ya terminado (esa sí, una por cuenta) quedan
+ * guardadas en el teléfono: nunca salen con la sesión de otra persona y vuelven si la misma persona entra de nuevo (falta el aviso
+ * «tienes una carrera sin enviar» antes de cerrar sesión: queda anotado en el informe).
+ *
+ * Se llama desde todos los caminos (`AuthContext`): cerrar sesión, sesión vencida, cambio de cuenta y arranque con la sesión muerta.
+ * Se puede llamar más de una vez seguida: lo que ya está apagado no se vuelve a tocar.
  */
 export async function apagarLaCarreraAlSalir(): Promise<void> {
+  // Primero lo que no espera: la carrera sale de la memoria YA, antes de que un lote tardío del GPS o un latido la sigan contando.
+  const guardada = soltarLaCarrera();
   // Privacidad (2026-11-06): dónde se vio el mapa por última vez es de quien se va.
   await borrarCentroGuardadoDelMapa();
   await detenerGps();
   await quitarNotificacionDeCarrera();
+  await guardada;
 }

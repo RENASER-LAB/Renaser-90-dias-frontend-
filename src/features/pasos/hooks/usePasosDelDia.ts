@@ -286,14 +286,19 @@ export function usePasosDelDia({
     try {
       // La lectura más fresca posible: es la que se manda y la que se compara con la meta.
       const fresca = await leer(true);
+      // Si la pantalla ya no está (cerró sesión, entró otra cuenta, cambió la formación: `MainTabs` se arma de nuevo) lo que sigue sería de
+      // la sesión de otra persona: ni se manda ni se avisa (issue #241).
+      if (!montado.current) return;
       const cuerpo = fresca ? cuerpoParaElServidor(fresca) : null;
       if (!fresca || !cuerpo || fresca.km < metaActual) {
         Alert.alert(TEXTOS_DE_PASOS.errores.noSePudoRegistrar);
         return;
       }
       const cerrado = await registrarKilometrosAutomaticos(actual.id, cuerpo);
+      if (!montado.current) return; // el servidor ya cerró el hábito; quien entre después lo ve al leer su día
       alRegistrado(actual.id, { puntosOtorgados: cerrado.puntosOtorgados, km: fresca.km });
     } catch (e) {
+      if (!montado.current) return;
       if (e instanceof DiaDeHabitosCambiadoError) {
         Alert.alert('Tu día cambió', e.message);
         alCambiarElDia();
