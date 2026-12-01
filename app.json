@@ -53,6 +53,7 @@
     "plugins": [
       "expo-font",
       "expo-web-browser",
+      "./plugins/withPantallaVerticalOpcional",
       "./plugins/withPrivacidadDelWidget",
       "./plugins/withDisenoInicialDelWidget",
       [
