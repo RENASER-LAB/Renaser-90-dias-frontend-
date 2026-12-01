@@ -586,3 +586,14 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 * **No cambia:** lo que viaja al servidor (`ItemPlanSemanal`, mismos campos y mismo recorte), poder avanzar sin llenar, guardar desde que el eje principal tiene título, el resumen y
   «Agregar otro eje», el cierre con el gesto atrás. Se suma un seguro: dos toques seguidos en «Guardar» mandan la semana una sola vez.
 * **Pruebas:** Jest `planSemanalMasSimple.test.ts`; Maestro `plan-ruta/04` (llena el objetivo, guarda y afirma Plan con la semana armada; sin correr).
+
+## Corrección — 2026-12-01 — tab `Plan`: «Esta semana» dice «Revisada» apenas ese eje está revisado (issue #262)
+
+* **Qué pasaba.** Con la semana armada en los tres ejes, la persona revisaba un eje («Cerrar este objetivo con mi revisión» → 8 de 10 → «Guardar mi revisión»). El servidor guardaba la revisión de
+  ese eje, pero su tarjeta «Esta semana» seguía ofreciendo el enlace (también al reabrir la app) y solo decía «Revisada · te pusiste 8 de 10» cuando los TRES ejes estaban revisados. La persona no veía
+  que lo guardado quedó guardado y podía abrir la hoja y revisar otra vez el mismo eje.
+* **Causa.** `TarjetaEstaSemana` decidía el texto de cada eje por el estado de TODA la semana (`estado === 'cerrada'`, que el hook `useRocasSemanales` solo da con los tres ejes revisados).
+* **Ahora.** Cada eje decide por su propia revisión: con nota (`revisada`), «Revisada · te pusiste N de 10» y sin el enlace; sin nota, el enlace. La semana entera sigue «en curso» para el resto de la pantalla
+  hasta que están los tres. El servidor no cambia.
+* **No cambia:** `useRocasSemanales` (`estado` de la semana), el texto de la revisión, la hoja «Cerrar la semana», el resto de la tarjeta y los cinco tabs. Sin backend ni APK nativo.
+* **Pruebas:** Jest `tarjetaEstaSemanaPorEje.test.ts` (con `revisada = 8` y la semana `planificada` debe decir «Revisada · te pusiste 8 de 10»; contra el código anterior ofrecía el enlace). Maestro `plan-por-dia/09a-revisar-un-eje-y-ver-su-tarjeta.yaml` (sin correr; pide `plan.ruta` apagada y la semana armada en los tres ejes).
