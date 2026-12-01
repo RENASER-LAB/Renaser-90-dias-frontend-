@@ -21,7 +21,7 @@ appId: com.renaser.app
 - tapOn: "8"
 - tapOn:
     below: "¿Qué te frenó más?"
-- inputText: "Sueño"
+- inputText: "Cama"
 - hideKeyboard
 - tapOn:
     below: "¿Qué vas a hacer distinto?"
