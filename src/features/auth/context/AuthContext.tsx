@@ -193,6 +193,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [revalidarSinRed, setRevalidarSinRed] = useState(false);
   const verComoRef = useRef<VerComoEnCurso | null>(null);
   verComoRef.current = verComo;
+  /* La carrera con GPS es de UNA cuenta (issue #241): por cualquier camino por el que esa cuenta deja de ser la activa (cerrar sesión, la
+     sesión que vence con la app abierta, «ver como», entrar con otra cuenta sin cerrar), la carrera sale de la memoria y se apaga el GPS.
+     Un solo lugar, mirando quién tiene la sesión, para que ningún camino nuevo se quede sin soltarla. Mientras sea la misma cuenta
+     (abrir la app, perder la señal, revalidar) no hace nada. */
+  const cuentaConLaSesion = useRef<string | null>(null);
+  const idDeLaCuenta = user?.id ?? null;
+  useEffect(() => {
+    const anterior = cuentaConLaSesion.current;
+    cuentaConLaSesion.current = idDeLaCuenta;
+    if (anterior && anterior !== idDeLaCuenta) void apagarLaCarreraAlSalir().catch(() => undefined);
+  }, [idDeLaCuenta]);
 
   /**
    * Rehidrata la sesión al abrir la app: lee el token guardado en el Keychain/Keystore y pregunta
@@ -271,8 +282,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // login y, apenas el servidor responda, se entra solo (`revalidarSinRed`). Antes se borraba el token (E2E 09/11).
           if (vigente) setRevalidarSinRed(true);
         } else {
-          // Token vencido o revocado: se limpia y la app arranca en el login, como corresponde.
+          // Token vencido o revocado: se limpia y la app arranca en el login, como corresponde. Lo que el GPS levantó en un proceso sin
+          // pantalla es de una sesión que ya no existe (issue #241): aquí no cambia `user`, así que no lo suelta el efecto de arriba.
           setTokenSesion(null);
+          void apagarLaCarreraAlSalir().catch(() => undefined);
         }
       } finally {
         if (vigente) setSesionCargando(false);
