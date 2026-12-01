@@ -26,7 +26,7 @@ jest.mock('../../hooks/useCarreraEnVivo', () => ({
   usePreferenciasDeLaCarrera: () => null,
 }));
 const mockPermiso = jest.fn(async () => ({ granted: true, android: { accuracy: 'coarse' } }) as unknown);
-jest.mock('expo-location', () => ({ getForegroundPermissionsAsync: () => mockPermiso() }), { virtual: true });
+jest.mock('expo-location', () => ({ getForegroundPermissionsAsync: () => mockPermiso() }));
 
 import { Alert } from '../../../../components/Alerta';
 import { ubicacionEsAproximada } from '../../servicios/ubicacionAproximada';
