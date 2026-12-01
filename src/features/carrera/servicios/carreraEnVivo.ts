@@ -100,7 +100,7 @@ export async function cargarCarrera(
   // La carrera de otra cuenta no se queda en memoria al entrar esta: no se le muestra ni se le suma (issue #241).
   if (estado) await soltarLaCarrera();
   if (cuentaSoltada === cuentaId) cuentaSoltada = null;
-  const guardada = await leerCarreraEnCurso();
+  const guardada = await leerCarreraDeLaCuenta(cuentaId);
   cargaHecha = true;
   if (!guardada) return null;
   // #172: si la levanta la tarea del GPS (el sistema mató el proceso pero el GPS siguió), la carrera nunca se detuvo: el rato sin
