@@ -9,6 +9,7 @@ import {
   TipoPreguntaOnboarding,
 } from '../types/onboarding.types';
 import { CuestionarioProfundoData } from './bloquesCuestionarioProfundo';
+import { departamentoAlRetomar } from '../utils/ubicacionAlRetomar';
 
 /**
  * Correspondencia entre los campos que YA llena el formulario (React) y las preguntas del catálogo
@@ -126,7 +127,9 @@ export const CAMPOS_SIN_MAPEAR = [
     campo: 'FichaIdentidadData.departamento',
     motivo:
       'El catálogo de identidad_operativa solo tiene city y district; no existe un nivel ' +
-      '"departamento/provincia" en las 62 preguntas de ficha_inicial.',
+      '"departamento/provincia" en las 62 preguntas de ficha_inicial. Al retomar la ficha desde el servidor ' +
+      'se DEDUCE de la ciudad con el catálogo de la app (`departamentoAlRetomar`, issue #247); si no se puede ' +
+      'con certeza queda vacío y la ciudad y el distrito se conservan como vienen del servidor.',
   },
   {
     campo: 'FichaIdentidadData.estadoCivil',
@@ -309,8 +312,11 @@ export function mapearPacto(nombreParticipante: string): RespuestaPorClaveInput[
 /**
  * Solo reconstruye los campos que SÍ tienen pregunta propia en el catálogo (ver `mapearIdentidad`/
  * `mapearSalud`/`mapearConsentimiento` arriba y `CAMPOS_SIN_MAPEAR`). Los que nunca se mandaron
- * (tipoNegocio, tipoDocumento, codigoPais, departamento, peso, estatura, etc.) quedan tal como
- * venían en `base` — no hay de dónde recuperarlos, y no es este el lugar para inventarlos.
+ * (tipoNegocio, tipoDocumento, codigoPais, peso, estatura, etc.) quedan tal como venían en `base` — no
+ * hay de dónde recuperarlos, y no es este el lugar para inventarlos.
+ *
+ * La excepción es el departamento (#247): no se manda, pero se deduce de la ciudad con el catálogo de la
+ * app; si no se puede con certeza queda vacío y la ciudad y el distrito se conservan (ver `departamentoAlRetomar`).
  */
 export function reconstruirFichaDesdeRespuestas(
   respuestas: RespuestasAgrupadasApi,
@@ -337,6 +343,11 @@ export function reconstruirFichaDesdeRespuestas(
 
   const consentimientoTexto = texto(P_DATA_CONSENT.clave);
 
+  // El departamento no viaja (#247): se deduce de la ciudad que sí está en el servidor, solo si es seguro; si no, queda como estaba (vacío).
+  const pais = texto(P_COUNTRY.clave) ?? base.identidad.pais;
+  const ciudad = texto(P_CITY.clave) ?? base.identidad.ciudad;
+  const departamento = departamentoAlRetomar({ pais, departamento: base.identidad.departamento, ciudad });
+
   return {
     identidad: {
       ...base.identidad,
@@ -348,8 +359,9 @@ export function reconstruirFichaDesdeRespuestas(
       fechaNacimiento: fechaNacimiento ?? base.identidad.fechaNacimiento,
       whatsapp: texto(P_WHATSAPP.clave) ?? base.identidad.whatsapp,
       email: texto(P_EMAIL.clave) ?? base.identidad.email,
-      pais: texto(P_COUNTRY.clave) ?? base.identidad.pais,
-      ciudad: texto(P_CITY.clave) ?? base.identidad.ciudad,
+      pais,
+      departamento,
+      ciudad,
       distrito: texto(P_DISTRICT.clave) ?? base.identidad.distrito,
       direccion: texto(P_ADDRESS_REFERENCE.clave) ?? base.identidad.direccion,
       expectativa: texto(P_EXPECTATIONS.clave) ?? base.identidad.expectativa,

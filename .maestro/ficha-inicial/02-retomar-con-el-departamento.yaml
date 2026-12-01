@@ -1,0 +1,62 @@
+# F02 — «¿Dónde vives?» al retomar la Ficha Inicial desde el servidor (issue #247): sin borrador local, el departamento sale de la ciudad
+# («Depto / Estado: Lima») en vez de «Seleccionar» con la ciudad y el distrito llenos, y ciudad y distrito siguen como se guardaron.
+# Precondición: un aprendiz con el onboarding en la Ficha Inicial (`estado_onboarding.paso_actual = 2`), los pasos 1 a 6 ya respondidos en
+# el servidor y, en el paso 7, la ciudad «Lima Metropolitana» y el distrito «Miraflores» ya guardados (`city` y `district` en las respuestas
+# de `ficha_inicial`), como `e2e-aprendiz@renaser.test` de la base clonada. `.maestro/correr.sh` limpia la app antes de cada flujo
+# (`pm clear`), así que no hay borrador local y la ficha se rearma desde el servidor, que es lo que se prueba. Se corre con E2E_APRENDIZ_EMAIL
+# apuntando a esa cuenta. El flujo no envía el capítulo: la ficha queda igual.
+# Con una ciudad que no está en el catálogo (p. ej. «Surco») el departamento volvería «Seleccionar» y la ciudad y el distrito se conservarían: eso lo cubre Jest (`ubicacionAlRetomarLaFicha`).
+# sin correr: escrito el 2026-12-01 (issue #247); lo corre la sesión general en el emulador
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow:
+    when:
+      visible: "Allow|Permitir"
+    commands:
+      - tapOn: "Allow|Permitir"
+- extendedWaitUntil:
+    visible: "Paso 1 de .*"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Allow|Permitir"
+    commands:
+      - tapOn: "Allow|Permitir"
+# Pasos 1 a 6 ya respondidos: se avanza con «Siguiente».
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "Paso 2 de .*"
+    timeout: 15000
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "Paso 3 de .*"
+    timeout: 15000
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "Paso 4 de .*"
+    timeout: 15000
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "Paso 5 de .*"
+    timeout: 15000
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "Paso 6 de .*"
+    timeout: 15000
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "¿Dónde vives\\?"
+    timeout: 15000
+# Los tres niveles coherentes: el departamento sale de la ciudad guardada.
+- assertVisible: "depto / estado: Lima"
+- assertNotVisible: "depto / estado: Seleccionar"
+- assertVisible: "ciudad / provincia: Lima Metropolitana"
+- assertVisible: "distrito / zona: Miraflores"
+- takeScreenshot: F02a-departamento-deducido
+# Con los tres niveles ya elegidos, «Siguiente» pasa al paso 8 sin pedir nada.
+- tapOn: "Siguiente"
+- extendedWaitUntil:
+    visible: "Paso 8 de .*"
+    timeout: 15000
+- takeScreenshot: F02b-paso-8

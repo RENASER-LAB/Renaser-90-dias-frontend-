@@ -471,6 +471,113 @@ describe('registrar', () => {
   });
 });
 
+/**
+ * Issue #241: la pantalla de Training se desmonta al cerrar sesión, al entrar con otra cuenta y al cambiar de formación (`MainTabs`
+ * lleva la cuenta y la formación en su `key`). Lo que todavía estaba en el aire NO puede mandarse ni avisarse después: saldría con
+ * la sesión de otra persona (o sin ninguna) y lo diría en su pantalla («Tu día cambió», «No pudimos registrar tus km»).
+ */
+describe('atado a la cuenta que lo pidió (issue #241)', () => {
+  /** Toca «Registrar» con la lectura de Health Connect todavía en el aire, y devuelve cómo soltarla. */
+  async function registrarConLaLecturaEnElAire(): Promise<{ soltarLaLectura: () => Promise<void> }> {
+    await montar();
+    let soltar: (cruda: LecturaCrudaDelDia) => void = () => undefined;
+    leer.mockImplementation(() => new Promise<LecturaCrudaDelDia>(resolver => (soltar = resolver)));
+    await act(async () => {
+      void resultado.registrar();
+      await Promise.resolve();
+    });
+    return {
+      soltarLaLectura: async () => {
+        await act(async () => {
+          soltar(crudaDe(5400, 7120));
+        });
+        await vaciar();
+      },
+    };
+  }
+
+  // spec 037 FR-007
+  it('si la pantalla se va (cerró sesión, otra cuenta, otra formación) mientras relee, no manda los km ni avisa nada', async () => {
+    const { soltarLaLectura } = await registrarConLaLecturaEnElAire();
+
+    act(() => raiz?.unmount());
+    raiz = null;
+    await soltarLaLectura();
+
+    expect(registrarApi).not.toHaveBeenCalled();
+    expect(alRegistrado).not.toHaveBeenCalled();
+    expect(alCambiarElDia).not.toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  // spec 037 FR-007
+  it('si se va con el pedido ya enviado, el aviso de los puntos no sale en la pantalla de quien entró después', async () => {
+    await montar();
+    leer.mockResolvedValue(crudaDe(5400, 7120));
+    let liberar: (valor: { id: string; estado: string; puntosOtorgados: number }) => void = () => undefined;
+    registrarApi.mockReturnValue(new Promise(resolver => (liberar = resolver)));
+    await act(async () => {
+      void resultado.registrar();
+      await Promise.resolve();
+    });
+    await vaciar();
+    expect(registrarApi).toHaveBeenCalledTimes(1);
+
+    act(() => raiz?.unmount());
+    raiz = null;
+    await act(async () => {
+      liberar({ id: 'r-km', estado: 'COMPLETADO', puntosOtorgados: 8 });
+    });
+    await vaciar();
+
+    expect(alRegistrado).not.toHaveBeenCalled();
+  });
+
+  // spec 037 FR-007
+  it('si se va con el pedido ya enviado y el servidor lo rechaza, el error tampoco sale en la pantalla de quien entró después', async () => {
+    await montar();
+    leer.mockResolvedValue(crudaDe(5400, 7120));
+    let rechazar: (e: Error) => void = () => undefined;
+    registrarApi.mockReturnValue(new Promise((_, rechazo) => (rechazar = rechazo)));
+    await act(async () => {
+      void resultado.registrar();
+      await Promise.resolve();
+    });
+    await vaciar();
+
+    act(() => raiz?.unmount());
+    raiz = null;
+    await act(async () => {
+      rechazar(new DiaDeHabitosCambiadoError());
+    });
+    await vaciar();
+
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(alCambiarElDia).not.toHaveBeenCalled();
+  });
+
+  // spec 037 FR-007
+  it('con la pantalla puesta, soltar la lectura registra como siempre (la guarda no frena el camino normal)', async () => {
+    const { soltarLaLectura } = await registrarConLaLecturaEnElAire();
+
+    await soltarLaLectura();
+
+    expect(registrarApi).toHaveBeenCalledTimes(1);
+    expect(alRegistrado).toHaveBeenCalledWith('r-km', { puntosOtorgados: 8, km: 5.4 });
+  });
+
+  // spec 037 FR-001
+  it('una cuenta sin programa empezado (sin hábito de hoy) no lee Health Connect aunque esté conectada, con permiso y con Training a la vista', async () => {
+    await montar({ habito: null, activo: true, cuentaId: 'sin-programa' });
+    await act(async () => {
+      await resultado.actualizar();
+    });
+
+    expect(leer).not.toHaveBeenCalled();
+    expect(resultado.registroId).toBeNull();
+  });
+});
+
 describe('las funciones puras', () => {
   it('inicioDelDia: la medianoche local del día del registro, sin pasar por UTC', () => {
     const inicio = inicioDelDia('2026-11-04', new Date('2026-11-05T03:00:00Z'));

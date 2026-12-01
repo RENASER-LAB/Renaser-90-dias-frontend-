@@ -83,6 +83,9 @@ export function AnfitrionDeLaCarrera() {
 function Anfitrion() {
   const { user } = useAuth();
   const cuentaId = user?.id ?? null;
+  /* La cuenta con sesión AHORA (no la de cuando se tocó «Correr»): lo que espera un diálogo del sistema vuelve con la cuenta vieja. */
+  const cuentaVigente = useRef(cuentaId);
+  cuentaVigente.current = cuentaId;
   const e = useCarreraEnVivo();
   const prefs = usePreferenciasDeLaCarrera();
   const [vista, setVista] = useState<Vista>({ tipo: 'cerrada' });
@@ -237,6 +240,7 @@ function Anfitrion() {
           }
         }
         const permiso = await pedirPermisoDeUbicacion();
+        if (cuentaVigente.current !== cuentaId) return;
         if (permiso !== 'concedido') {
           Alert.alert(
             'Ubicación',
@@ -250,6 +254,8 @@ function Anfitrion() {
         }
         // El centro del mapa (solo para mirar, nunca se mide) se prepara junto con los datos: el mapa ya se ve en la cuenta.
         const [datos, conPasos] = await Promise.all([leerDatosDeLaPersona(cuentaId), prepararPodometro(), prepararCentroDelMapa()]);
+        // La sesión se acabó o entró otra cuenta mientras se contestaban los diálogos del sistema: la carrera no empieza a nombre de ésta (#241).
+        if (cuentaVigente.current !== cuentaId) return;
         setFigura(datos.figura);
         setConHabito(registroId != null);
         const carreraId = nuevaCarreraId();
