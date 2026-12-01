@@ -35,6 +35,12 @@ let efectos: Efectos = {};
 let puntosSinGuardar = 0;
 let ultimoGuardadoMs = 0;
 let cargaHecha = false;
+/**
+ * La cuenta cuya carrera se soltó de la memoria porque dejó de ser la activa (`soltarLaCarrera`). Mientras siga así, la tarea del GPS
+ * no la levanta otra vez de lo guardado: un lote que llega tarde la volvería a poner a contar, ya sin sesión o con la de otra persona.
+ * Vuelve a valer cuando esa misma cuenta la carga o empieza otra (`cargarCarrera`, `empezarCarrera`).
+ */
+let cuentaSoltada: string | null = null;
 const oyentes = new Set<() => void>();
 
 export function ponerEfectos(nuevos: Efectos): void {
@@ -91,6 +97,9 @@ export async function cargarCarrera(
   opciones: { desdeLaTareaDelGps?: boolean } = {},
 ): Promise<EstadoDeLaCarrera | null> {
   if (estado && estado.cuentaId === cuentaId) return estado;
+  // La carrera de otra cuenta no se queda en memoria al entrar esta: no se le muestra ni se le suma (issue #241).
+  if (estado) await soltarLaCarrera();
+  if (cuentaSoltada === cuentaId) cuentaSoltada = null;
   const guardada = await leerCarreraEnCurso();
   cargaHecha = true;
   if (!guardada || guardada.cuentaId !== cuentaId) return null;
@@ -110,8 +119,30 @@ export function cargaDelTelefonoHecha(): boolean {
   return cargaHecha;
 }
 
+/**
+ * La carrera es de UNA cuenta (issue #241): cuando esa cuenta deja de ser la activa (cierra sesión, vence la sesión, entra otra),
+ * sale de la memoria AL INSTANTE —con eso dejan de correr el reloj, los pasos del teléfono y la voz, y quien entra después no la ve
+ * ni la hereda— y lo último que se supo queda guardado en el teléfono para esa misma cuenta, que la recupera al volver (`cargarCarrera`).
+ * No borra nada guardado ni toca la cola de lo ya terminado. Devuelve la promesa de guardar; la parte de la memoria ya ocurrió.
+ */
+export function soltarLaCarrera(): Promise<void> {
+  const soltada = estado;
+  if (!soltada) return Promise.resolve();
+  cuentaSoltada = soltada.cuentaId;
+  estado = null;
+  puntosSinGuardar = 0;
+  oyentes.forEach(o => o());
+  return guardarCarreraEnCurso(soltada);
+}
+
+/** ¿La carrera de esta cuenta se soltó y todavía no volvió? La tarea del GPS no la levanta de lo guardado mientras tanto. */
+export function laCarreraEstaSoltada(cuentaId: string): boolean {
+  return cuentaSoltada === cuentaId;
+}
+
 export function empezarCarrera(datos: { carreraId: string; cuentaId: string; pesoKg: number; conPasos: boolean }, ahora = Date.now()): EstadoDeLaCarrera {
   const nueva = crearCarrera({ ...datos, ahora, pausaAutomatica: preferencias.pausaAutomatica });
+  if (cuentaSoltada === datos.cuentaId) cuentaSoltada = null;
   cambiar(nueva, ahora, true);
   return nueva;
 }
@@ -183,5 +214,6 @@ export function reiniciarParaPruebas(): void {
   puntosSinGuardar = 0;
   ultimoGuardadoMs = 0;
   cargaHecha = false;
+  cuentaSoltada = null;
   oyentes.clear();
 }

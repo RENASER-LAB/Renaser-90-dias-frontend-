@@ -2,6 +2,7 @@ import { almacen } from './almacenamiento';
 
 import { ApiError } from '../../../services/http/apiClient';
 import { avisarHabitoCumplido } from '../../habits/eventos/habitoCumplido';
+import { cuentaDeLaSesion } from '../../sinRed/colaSinRed';
 import { enviarCarrera } from '../api/carrerasApi';
 import { avisarCarreraRegistrada, cambiaLosKmDelDia } from './avisoCarreraRegistrada';
 import type { CuerpoDeLaCarrera } from '../types/carrera.types';
@@ -21,6 +22,9 @@ import type { EstadoDelEnvio } from '../utils/textosDeLaCarrera';
  *
  * Un solo proceso a la vez: dos disparos juntos (terminar y volver al frente) no mandan la misma carrera dos veces. Aun así, el
  * servidor es idempotente por `carreraId` (FR-019): un reintento devuelve `repetida: true`, que acá es éxito.
+ *
+ * **Solo sale con la sesión de su cuenta** (issue #241): el envío usa la sesión de ahora, así que si entró OTRA cuenta mientras la cola
+ * de ésta se procesaba, lo que falta no se manda (la carrera de Ana quedaría registrada a nombre de Beto): espera a que vuelva Ana.
  */
 
 const PREFIJO = 'renaser.carreras.cola.';
@@ -94,6 +98,7 @@ export function procesarCola(cuentaId: string, enPrimerPlano: boolean): Promise<
     try {
       let cola = await leerCola(cuentaId);
       for (const entrada of cola) {
+        if (!esLaSesionDe(cuentaId)) break;
         if (!tocaIntentar(entrada, Date.now(), enPrimerPlano)) {
           if (!estados.has(entrada.carreraId)) {
             estados.set(
@@ -118,6 +123,15 @@ export function procesarCola(cuentaId: string, enPrimerPlano: boolean): Promise<
     }
   })();
   return procesando;
+}
+
+/**
+ * ¿La sesión de ahora es la de esta cuenta? La app anota quién tiene la sesión (`cuentaDeLaSesion`); mientras no haya anotado a nadie
+ * (arranque, pruebas) no hay otra cuenta a la que mandarle lo ajeno, y sale como siempre.
+ */
+function esLaSesionDe(cuentaId: string): boolean {
+  const activa = cuentaDeLaSesion();
+  return activa === null || activa === cuentaId;
 }
 
 async function intentar(cuerpo: CuerpoDeLaCarrera): Promise<DesenlaceDelEnvio> {
