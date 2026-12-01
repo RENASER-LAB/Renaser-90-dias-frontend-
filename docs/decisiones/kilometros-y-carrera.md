@@ -443,9 +443,3 @@ nada en la app Salud: solo lee tus pasos y la distancia para sumar tus kilómetr
 * **No cambia:** la misma cuenta que vuelve a entrar recupera su carrera con lo que llevaba (queda en pausa, sin contar el rato fuera); abrir la app, perder la señal o un servidor caído no sueltan nada (#304, #172, spec 048); la cola de carreras terminadas sigue guardada por cuenta y sale cuando vuelve su dueña; una cuenta sin programa empezado ni ficha no lee Health Connect (no tiene hábito de kilómetros que leer).
 * **Queda como estaba (se dice, no se arregla aquí):** la carrera «en curso» es UNA sola en el teléfono (clave `renaser.carrera.enCurso`, con la cuenta adentro). Si la cuenta A se va a mitad de una carrera y B empieza otra, la de A se pisa. No se tocó el formato guardado.
 * **Pruebas:** Jest `carreraAtadaALaCuenta.test.ts`, `carreraAlCambiarLaSesion.test.ts`, `anfitrionYLaSesion.test.ts` y `usePasosDelDia.test.ts` (grupo «atado a la cuenta que lo pidió»). Maestro: ver el informe del PR.
-
-## Corrección — 2026-12-01 — carrera con GPS: la carrera a medias es de su cuenta (issue #315)
-
-* **Qué pasaba.** Había un solo lugar en el teléfono para la carrera sin terminar: si otra cuenta empezaba la suya, pisaba la primera.
-* **Ahora.** Al entrar otra cuenta, la que estaba a medias se aparta en la suya y vuelve cuando esa persona entra. Sin servidor ni tablas.
-* **Pruebas:** Jest `carreraAMediasPorCuenta.test.ts` (falla contra el código anterior).
