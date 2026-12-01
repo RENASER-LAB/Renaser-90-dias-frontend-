@@ -248,7 +248,9 @@ export function TarjetaEstaSemana({
               <Text style={[t.small, { color: c.textSoft, marginTop: 6 }]}>acciones cumplidas, de hoy a fin de semana</Text>
             </>
           ) : null}
-          {estado === 'cerrada' ? (
+          {/* #262: cada eje dice si ESE eje ya está revisado (su nota). Antes decidía el estado de TODA la semana, que solo es «cerrada» con los tres
+              ejes revisados: el eje recién guardado seguía ofreciendo «Cerrar este objetivo…» y se podía revisar dos veces. */}
+          {revisada !== null ? (
             <Text style={[t.small, estilos.revisada, { color: c.success }]}>Revisada · te pusiste {revisada} de 10</Text>
           ) : (
             <Presionable onPress={alRevisar} accessibilityRole="button" style={estilos.enlace}>

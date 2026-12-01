@@ -70,7 +70,8 @@ export function InterruptoresDeAvisos() {
   const temas = temasVisibles(preferencias, { acompanaUnGrupo });
   return (
     <View style={{ gap: 10 }}>
-      <Text style={texto}>Elige qué avisos te llegan al teléfono. Lo que apagues sigue en tu bandeja.</Text>
+      {/* #250: el servidor no guarda nada de un tipo apagado (ni push ni fila en la bandeja): el texto dice lo que pasa. */}
+      <Text style={texto}>Elige qué avisos te llegan. Lo que apagues no te llegará.</Text>
       <View style={[estilos.caja, { borderColor: c.border, backgroundColor: c.cardBg }]}>
         {temas.map((tema, i) => (
           <View key={tema.clave} style={[estilos.fila, { borderTopColor: c.divider, borderTopWidth: i === 0 ? 0 : 1 }]}>
