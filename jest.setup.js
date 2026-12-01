@@ -27,6 +27,9 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+/** La entrada del login es instantánea en las pruebas: su temporizador (issue #317) solo dejaría avisos en las que no desmontan. */
+jest.mock('./src/features/auth/hooks/useEntradaAsentada', () => ({ useEntradaAsentada: () => false }));
+
 /**
  * `rive-react-native` (el fénix vivo, 2026-10-06) es un componente nativo: en Jest no hay vista que lo dibuje. El doble
  * es una `View` que guarda sus props y expone los métodos del ref que usa el fénix (`fireState`, `setInputState`) como

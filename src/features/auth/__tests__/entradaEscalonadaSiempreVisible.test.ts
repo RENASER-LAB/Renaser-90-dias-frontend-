@@ -7,6 +7,7 @@ import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 
+jest.unmock('../hooks/useEntradaAsentada');
 jest.mock('react-native-reanimated', () => {
   const doble = require('react-native-reanimated/mock');
   // La animación que nunca avanza: el valor se queda en 0.
