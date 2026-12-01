@@ -7,10 +7,12 @@ appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - runFlow: ../comun/abrir-training.yaml
-- extendedWaitUntil:
-    visible: "Kilómetros diarios"
-    timeout: 20000
-- assertVisible: "Cuenta tus pasos solo"
+# Pasada su hora (07:00) la fila baja a «Se te pasó la hora»: hay que recorrer la lista.
+- scrollUntilVisible:
+    element: "Cuenta tus pasos solo"
+    timeout: 30000
+    centerElement: true
+- assertVisible: "Kilómetros diarios"
 - takeScreenshot: P01a-sin-conectar
 
 # 1. El enlace abre la hoja: qué se lee y quién lo ve. No ofrece instalar nada.
@@ -20,7 +22,7 @@ appId: com.renaser.app
     timeout: 10000
 - assertVisible: "Con Health Connect, de Google\\."
 - assertVisible: "Renaser solo lee pasos y distancia\\."
-- assertVisible: "Tu mentor y el ranking ven tu total de km\\."
+- assertVisible: "Tu mentor y la tabla de kilómetros ven tu total de km\\."
 - assertNotVisible: "Instalar.*"
 - takeScreenshot: P01b-hoja-para-conectar
 
