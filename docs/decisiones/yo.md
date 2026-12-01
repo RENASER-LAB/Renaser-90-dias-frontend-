@@ -351,3 +351,12 @@ sin servidor, relee, una lectura vieja no pisa), `whatsappConfirmadoEnYo` (la fi
 * Autorización explícita del dueño para tocar el tab `Yo` **en esto y nada más**: una fila «Salud de Apple» con el ícono oficial de Apple y su estado (conectada, sin conectar, no disponible),
   en el grupo Preferencias, solo en iPhone y iPad. Es la respuesta al rechazo de la App Store por la norma 2.5.1 (issue #255). El detalle, el origen del ícono y las pruebas están en
   [kilometros-y-carrera.md](kilometros-y-carrera.md) (misma fecha). Android y la web no la tienen; el resto de Yo no cambia.
+
+## Corrección — 2026-12-01 — tab `Yo` → Ajustes → Notificaciones: el texto dice lo que pasa con un aviso apagado (issue #250)
+
+* **Qué pasaba.** El texto de arriba decía «Elige qué avisos te llegan al teléfono. Lo que apagues sigue en tu bandeja.», pero el servidor no guarda nada cuando un tipo de aviso está apagado
+  (`NotificacionService.emitir` devuelve antes de crear la notificación): ni push ni fila en la bandeja. El texto prometía algo que no pasa.
+* **Ahora** dice «Elige qué avisos te llegan. Lo que apagues no te llegará.» Se corrigió el texto y no el servidor (guardar en la bandeja lo apagado habría sido un cambio de comportamiento del
+  backend, que no se pidió).
+* **No cambia:** los interruptores, lo que se guarda, el servidor y los cinco tabs. Sin backend ni APK nativo.
+* **Pruebas:** Jest `textoDeLosAvisosApagados.test.ts` (fija el texto y que no vuelva a hablar de la bandeja).
