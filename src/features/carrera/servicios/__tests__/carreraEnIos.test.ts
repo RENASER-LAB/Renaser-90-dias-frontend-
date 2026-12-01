@@ -10,13 +10,13 @@ const mockUbicacion = {
   ActivityType: { Fitness: 3 },
 };
 const mockTareas: { nombre?: string; cuerpo?: (arg: { data: unknown; error: unknown }) => Promise<void> } = {};
-jest.mock('expo-location', () => mockUbicacion, { virtual: true });
+jest.mock('expo-location', () => mockUbicacion);
 jest.mock('expo-task-manager', () => ({
   defineTask: jest.fn((nombre: string, cuerpo: (arg: { data: unknown; error: unknown }) => Promise<void>) => {
     mockTareas.nombre = nombre;
     mockTareas.cuerpo = cuerpo;
   }),
-}), { virtual: true });
+}));
 const mockPasos = {
   isAvailableAsync: jest.fn(async () => true),
   getPermissionsAsync: jest.fn(async () => ({ granted: false })),
@@ -25,7 +25,7 @@ const mockPasos = {
 };
 const mockNotificaciones = { scheduleNotificationAsync: jest.fn(async () => 'id') };
 jest.mock('../../../habits/notificaciones/recordatoriosDeHabito', () => ({ cargarNotificaciones: () => mockNotificaciones }));
-jest.mock('expo-sensors', () => ({ Pedometer: mockPasos }), { virtual: true });
+jest.mock('expo-sensors', () => ({ Pedometer: mockPasos }));
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';

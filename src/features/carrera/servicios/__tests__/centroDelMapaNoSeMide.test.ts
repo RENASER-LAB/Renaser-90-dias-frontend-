@@ -4,9 +4,9 @@ const mockUbicacion = {
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: -12.1205, longitude: -77.0301 } }) as unknown),
   Accuracy: { Balanced: 3, BestForNavigation: 6 },
 };
-jest.mock('expo-location', () => mockUbicacion, { virtual: true });
+jest.mock('expo-location', () => mockUbicacion);
 const mockTareas: { fn: ((x: unknown) => Promise<void>) | null } = { fn: null };
-jest.mock('expo-task-manager', () => ({ defineTask: (_: string, fn: (x: unknown) => Promise<void>) => (mockTareas.fn = fn) }), { virtual: true });
+jest.mock('expo-task-manager', () => ({ defineTask: (_: string, fn: (x: unknown) => Promise<void>) => (mockTareas.fn = fn) }));
 jest.mock('../notificacionDeCarrera', () => ({ mostrarNotificacionDeCarrera: jest.fn(async () => undefined), quitarNotificacionDeCarrera: jest.fn() }));
 
 import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
