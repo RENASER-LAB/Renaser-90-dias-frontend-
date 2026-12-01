@@ -364,6 +364,36 @@ const INSTANT_DISTRICTS_MAP: Record<string, string[]> = {
   ],
 };
 
+/** Para comparar nombres sin importar tildes, mayúsculas ni espacios de los bordes. */
+function sinTildes(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * El departamento de una ciudad, SOLO si se puede decir con certeza (#247), o `null`.
+ *
+ * `ciudadesPorDepartamento` es el catálogo de ciudades de un país (departamento → ciudades) y `departamentos`, la lista de departamentos que la
+ * cascada ofrece para ese país. Es el departamento cuando la ciudad está en la lista de UNO solo y ningún otro departamento se llama como la
+ * ciudad: Callao es ciudad de Lima en el catálogo y también un departamento de la lista, así que no se sabe cuál eligió la persona. Una ciudad
+ * que no está en el catálogo (por ejemplo, la del buscador de Google o una de las listas de relleno) da `null`: no se inventa.
+ */
+export function deducirDepartamento(
+  ciudadesPorDepartamento: Record<string, readonly string[]>,
+  departamentos: readonly string[],
+  ciudad: string,
+): string | null {
+  const buscada = sinTildes(ciudad);
+  if (!buscada) return null;
+  const delCatalogo = Object.keys(ciudadesPorDepartamento).filter(d => ciudadesPorDepartamento[d].some(c => sinTildes(c) === buscada));
+  // Un departamento sin ciudades en el catálogo, con el mismo nombre que la ciudad (sin lo de los paréntesis): la cascada le ofrecería esa ciudad.
+  const homonimos = departamentos.filter(d => !delCatalogo.includes(d) && sinTildes(d.replace(/\s*\(.*?\)\s*/g, '')) === buscada);
+  return delCatalogo.length === 1 && homonimos.length === 0 ? delCatalogo[0] : null;
+}
+
 /** El país de la lista de la app (nombre en español, bandera y prefijo) para un código ISO, o `null`. */
 function paisPorIso(iso: string | null | undefined): DetectedLocation | null {
   const clave = (iso ?? '').trim().toUpperCase();
@@ -437,6 +467,17 @@ export class LocationService {
 
     const cleanState = stateName.replace(/\s*\(.*?\)\s*/g, '').trim();
     return [cleanState || 'Ciudad Principal', `${cleanState || 'Ciudad'} Centro`, `${cleanState || 'Ciudad'} Norte`, `${cleanState || 'Ciudad'} Sur`];
+  }
+
+  /**
+   * El departamento de una ciudad del catálogo de la app, o `null` si no se puede decir con certeza (la ciudad no está en el catálogo, está en más
+   * de un departamento o el país no tiene ciudades en el catálogo). Con el país por su nombre (sin importar tildes ni mayúsculas). Lo usa la
+   * Ficha Inicial al retomarse desde el servidor, que nunca guardó el departamento (#247). Ver `deducirDepartamento`.
+   */
+  static departamentoDeLaCiudad(countryName: string, cityName: string): string | null {
+    const pais = Object.keys(INSTANT_CITIES_MAP).find(k => sinTildes(k) === sinTildes(countryName));
+    if (!pais) return null;
+    return deducirDepartamento(INSTANT_CITIES_MAP[pais], LocationService.getStates(pais), cityName);
   }
 
   /**
