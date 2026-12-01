@@ -1,0 +1,36 @@
+# PD09a — Revisar UN eje y ver su tarjeta «Esta semana» al instante (issue #262): con la semana armada en los TRES ejes, al guardar la revisión de Cuerpo (8 de 10) su tarjeta dice
+# «Revisada · te pusiste 8 de 10» y ya no ofrece «Cerrar este objetivo con mi revisión», aunque los otros dos ejes sigan sin revisar (antes solo lo decía con los tres revisados).
+# Precondición: `plan.ruta` APAGADA (es la tarjeta «Esta semana» de Plan de hoy; con la ruta prendida la revisión es el cofre), Día 1 o más y los objetivos de 90 días escritos.
+# La semana armada en los tres ejes y sin revisar: `plan-ruta/datos.sh semana-armada` (arma Cuerpo) y después, para los otros dos ejes (SQL sin probar):
+#   plan-ruta/datos.sh sql "INSERT INTO renaser.rocas_semanales (roca_maestra_id, numero_semana, titulo) SELECT id, 1, 'Semana 1' FROM renaser.rocas_maestras WHERE participante_id=(SELECT id FROM renaser.usuarios WHERE email='e2e-ap-web@renaser.test') AND eje<>'CUERPO'"
+# Maestro tarda ~10 s por letra al escribir (ver el README de `.maestro/`): los textos son cortos y no llevan «rr».
+# sin correr: escrito el 2026-12-01 (issue #262); lo corre la sesión general en el emulador
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Cerrar este objetivo con mi revisión"
+    timeout: 30000
+- takeScreenshot: 09a-tarjeta-sin-revisar
+- tapOn: "Cerrar este objetivo con mi revisión"
+- extendedWaitUntil:
+    visible: "Cerrar la semana · Cuerpo"
+    timeout: 15000
+- tapOn: "8"
+- tapOn:
+    below: "¿Qué te frenó más?"
+- inputText: "Sueño"
+- hideKeyboard
+- tapOn:
+    below: "¿Qué vas a hacer distinto?"
+- inputText: "Dormir"
+- hideKeyboard
+- tapOn: "Guardar mi revisión"
+# La tarjeta de Cuerpo lo dice apenas se guarda (no espera a los otros dos ejes) y no ofrece cerrarlo otra vez.
+- extendedWaitUntil:
+    visible: "Revisada · te pusiste 8 de 10"
+    timeout: 20000
+- assertNotVisible: "Cerrar este objetivo con mi revisión"
+- takeScreenshot: 09a-cuerpo-revisado
