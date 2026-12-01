@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-01 | Ingreso | Corrección | Ficha Inicial: al retomarla desde el servidor el departamento se deduce de la ciudad con el catálogo de la app; si no se puede con certeza queda vacío y la ciudad y el distrito se conservan (issue #247) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-01 | Yo | Corrección | Yo → Notificaciones: el texto dice «Lo que apagues no te llegará.» (antes prometía que seguía en la bandeja, y no se guarda nada; issue #250) | [yo.md](yo.md) |  |
 | 2026-12-01 | Plan | Corrección | «Esta semana» dice «Revisada · te pusiste N de 10» apenas ese eje está revisado, sin esperar a los tres y sin ofrecer cerrarlo otra vez (issue #262) | [plan.md](plan.md) |  |
 | 2026-12-01 | Plan | Corrección | «Agendar mis acciones» siempre abre en la lista de acciones: cerrar con la ✕ desde «Elegir hora» ya no deja la rueda de una acción descartada para la próxima vez (issue #261) | [plan.md](plan.md) |  |
