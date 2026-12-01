@@ -704,3 +704,9 @@ departamento, ciudad y distrito con eso. Toca la Ficha Inicial (onboarding), no 
 * **Una sola vez:** marcar la casilla del onboarding (su texto ya es el aviso) guarda también la aceptación del aviso de IA, con la misma versión (`registrarAceptacionDeIa`,
   llamada desde `FichaInicialScreen`): quien acaba de pasar el onboarding no ve el consentimiento dos veces. Sin servidor nuevo (spec 060 FR-031).
 * **Pruebas:** Jest `consentimientoDeIa` (spec 060 FR-001 a FR-005 y FR-031); Maestro `consentimiento-de-ia/01` y `ser-al-dia/01` en el emulador (27/11).
+
+## Corrección — 2026-12-01 — login: se ve completo al volver de segundo plano (issue #317)
+
+* **Qué pasaba.** Si la sesión vencía y la persona volvía a la app, el título, los campos y el botón quedaban transparentes.
+* **Ahora.** La entrada escalonada se ve igual, pero pasado su tiempo el contenido queda visible aunque la animación no termine. El diseño no cambia.
+* **Pruebas:** Jest `entradaEscalonadaSiempreVisible.test.ts` (falla contra el código anterior); emulador: 3 de 3 veces.

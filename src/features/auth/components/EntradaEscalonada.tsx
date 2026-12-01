@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, {
   ReduceMotion,
@@ -10,6 +10,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CURVA_SALIDA } from '../../../theme/movimiento';
 import { entradaDelBloque } from '../utils/movimientoDelIngreso';
+
+const MARGEN_PARA_ASENTAR_MS = 100;
+const VISIBLE: ViewStyle = { opacity: 1, transform: [{ translateY: 0 }] };
 
 /**
  * Un bloque del login que entra con los demás, escalonado (2026-10-05): opacidad 0 → 1 y 8 px
@@ -48,10 +51,19 @@ export function EntradaEscalonada({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Al volver de segundo plano Reanimated puede no terminar lo que se monta en ese momento y el bloque quedaba transparente (issue #317).
+  // Pasado lo que dura la entrada, React lo deja visible sin depender de la animación.
+  const [asentado, setAsentado] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setAsentado(true), retardo + duracion + MARGEN_PARA_ASENTAR_MS);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const estilo = useAnimatedStyle(() => ({
     opacity: progreso.get(),
     transform: [{ translateY: (1 - progreso.get()) * recorrido }],
   }));
 
-  return <Animated.View style={[style, estilo]}>{children}</Animated.View>;
+  return <Animated.View style={[style, asentado ? VISIBLE : estilo]}>{children}</Animated.View>;
 }
