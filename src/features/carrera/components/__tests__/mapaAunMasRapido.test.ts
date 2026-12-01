@@ -45,8 +45,8 @@ const mockUbicacion = {
   stopLocationUpdatesAsync: jest.fn(async () => undefined),
   Accuracy: { Balanced: 3 },
 };
-jest.mock('expo-location', () => mockUbicacion, { virtual: true });
-jest.mock('expo-task-manager', () => ({ defineTask: () => undefined }), { virtual: true });
+jest.mock('expo-location', () => mockUbicacion);
+jest.mock('expo-task-manager', () => ({ defineTask: () => undefined }));
 jest.mock('../../servicios/notificacionDeCarrera', () => ({ mostrarNotificacionDeCarrera: jest.fn(), quitarNotificacionDeCarrera: jest.fn() }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';

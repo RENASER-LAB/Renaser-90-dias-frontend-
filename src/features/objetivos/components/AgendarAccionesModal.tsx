@@ -166,13 +166,17 @@ export function AgendarAccionesModal({
 
   /**
    * Al abrir no viene nada marcado: la sugerida del diagnóstico se ofrece pero no se agenda sola, se elige tocándola.
-   * Cada vez que la hoja se abre arranca limpia.
+   * Cada vez que la hoja se abre arranca limpia: también sin la rueda de hora de la vez anterior (#261). Cerrar con la ✕ estando en
+   * «Elegir hora» no pasa por «Listo» ni «Cancelar», así que `eligiendoHoraDe` seguía apuntando a una acción que ya no está elegida y la
+   * hoja reabría en «Elegir hora» con su nombre.
    */
   useEffect(() => {
     if (!visible) return;
     setElegidas([]);
     setQuitadas([]);
     setPasosAbiertos([]);
+    setEligiendoHoraDe(null);
+    setHoraEnCurso({ hora: 6, minuto: 0 });
   }, [visible]);
 
   /**

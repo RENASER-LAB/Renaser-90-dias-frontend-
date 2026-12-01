@@ -1,0 +1,56 @@
+# PD05b — «Agendar mis acciones» siempre abre en la lista (issue #261): se elige una acción, se abre «Elegir hora», se mueve la rueda y se cierra la hoja con la ✕
+# (sin «Listo» ni «Cancelar»); al tocar otra vez «Agendar mis acciones» la hoja abre en la lista de acciones, sin «Elegir hora» y sin la acción descartada elegida.
+# Precondición: la de `05a-agendar-acciones` (semana armada y sin acciones: `plan-ruta/datos.sh semana-armada`). No agenda nada: la semana queda como estaba.
+# Ojo: en la build de desarrollo, escribir «rr» (dos erres seguidas) recarga el JS (atajo «RR» de React Native): los textos de los flujos no las llevan.
+# corrido: 2026-12-01
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Agendar mis acciones"
+    timeout: 30000
+- tapOn: "Agendar mis acciones"
+- extendedWaitUntil:
+    visible: "Elige el día y las acciones."
+    timeout: 15000
+- tapOn:
+    text: "Escribe otra acción tuya"
+    index: 0
+- inputText: "Trotar"
+- hideKeyboard
+- tapOn:
+    text: "Agregar"
+    index: 0
+- extendedWaitUntil:
+    visible: "Hora"
+    timeout: 10000
+- tapOn: "Hora"
+- extendedWaitUntil:
+    visible: "Elegir hora"
+    timeout: 10000
+- swipe:
+    start: 26%, 37%
+    end: 26%, 23%
+    duration: 400
+- assertVisible: "0[7-9]:00|1[01]:00"
+- takeScreenshot: 05b-rueda-movida
+# Se cierra con la ✕ de la hoja, sin «Listo» ni «Cancelar».
+- tapOn: "Cerrar"
+- extendedWaitUntil:
+    notVisible: "Elegir hora"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "Agendar mis acciones"
+    timeout: 15000
+# Al volver a abrirla: la lista de acciones, no la rueda de la acción descartada.
+- tapOn: "Agendar mis acciones"
+- extendedWaitUntil:
+    visible: "Elige el día y las acciones."
+    timeout: 15000
+- assertNotVisible: "Elegir hora"
+- assertNotVisible: "Dejarla sin hora"
+- assertNotVisible: "Hora · .*"
+- assertNotVisible: "Agendar \\(1\\)"
+- takeScreenshot: 05b-reabre-en-la-lista

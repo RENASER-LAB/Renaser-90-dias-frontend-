@@ -597,3 +597,11 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
   hasta que están los tres. El servidor no cambia.
 * **No cambia:** `useRocasSemanales` (`estado` de la semana), el texto de la revisión, la hoja «Cerrar la semana», el resto de la tarjeta y los cinco tabs. Sin backend ni APK nativo.
 * **Pruebas:** Jest `tarjetaEstaSemanaPorEje.test.ts` (con `revisada = 8` y la semana `planificada` debe decir «Revisada · te pusiste 8 de 10»; contra el código anterior ofrecía el enlace). Maestro `plan-por-dia/09a-revisar-un-eje-y-ver-su-tarjeta.yaml` (sin correr; pide `plan.ruta` apagada y la semana armada en los tres ejes).
+## Corrección — 2026-12-01 — tab `Plan`: «Agendar mis acciones» siempre abre en la lista de acciones (issue #261)
+
+* **Qué pasaba.** En Plan → «Agendar mis acciones», si la persona elegía una acción, tocaba «Hora» (se abre «Elegir hora») y cerraba la hoja con la ✕ (sin «Listo» ni «Cancelar»), al volver a tocar
+  «Agendar mis acciones» la hoja reabría en «Elegir hora · <acción descartada>» con la hora que se había movido, aunque esa acción ya no estaba elegida (la lista de elegidas sí se reiniciaba).
+* **Causa.** `AgendarAccionesModal` reiniciaba al abrir las acciones elegidas, las quitadas y los pasos abiertos, pero no `eligiendoHoraDe` (qué acción tiene la rueda abierta) ni `horaEnCurso`.
+* **Ahora.** Cada vez que la hoja se abre arranca limpia: en la lista de acciones, sin acciones elegidas y con la rueda en su hora de partida (06:00).
+* **No cambia:** nada del diseño de Plan ni de la hoja; «Listo» y «Cancelar» siguen volviendo a la lista de la misma hoja abierta; las reglas de «Agendar» (tope de tres por eje, día reemplazado entero, lo que espera señal). Sin backend ni APK nativo.
+* **Pruebas:** Jest `agendarAccionesAlReabrir.test.ts` (falla contra el código anterior: reabre en «Elegir hora»); Maestro `plan-por-dia/05b-cerrar-la-hora-y-reabrir.yaml` (sin correr).
