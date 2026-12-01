@@ -8,15 +8,46 @@ import { PREFERENCIAS_POR_DEFECTO, type EstadoDeLaCarrera, type PreferenciasDeLa
  * almacenamiento roto deja la carrera en memoria y la app sigue.
  *
  * La carrera en curso va en UNA clave (no por cuenta): la tarea del GPS en segundo plano no sabe quién tiene la sesión. La cuenta
- * va adentro y quien la lee la compara con la sesión de ahora.
+ * va adentro y quien la lee la compara con la sesión de ahora. Si entra otra cuenta, la que quedó a medias se aparta en la clave de
+ * la suya (`leerCarreraDeLaCuenta`), para que la nueva no la pise (issue #315).
  */
 
 export const CLAVE_CARRERA_EN_CURSO = 'renaser.carrera.enCurso';
 const PREFIJO_PREFERENCIAS = 'renaser.carrera.preferencias.';
 
+function claveApartada(cuentaId: string): string {
+  return `${CLAVE_CARRERA_EN_CURSO}.${cuentaId}`;
+}
+
 export async function leerCarreraEnCurso(): Promise<EstadoDeLaCarrera | null> {
+  return leerDe(CLAVE_CARRERA_EN_CURSO);
+}
+
+/**
+ * La carrera a medias de ESTA cuenta. Si en la clave en curso está la de otra, la aparta en la de su cuenta; y si la de ésta estaba
+ * apartada, vuelve a ser la que está en curso. Se escribe la copia antes de borrar: un corte a la mitad no pierde ninguna.
+ */
+export async function leerCarreraDeLaCuenta(cuentaId: string): Promise<EstadoDeLaCarrera | null> {
+  const enCurso = await leerCarreraEnCurso();
+  if (enCurso?.cuentaId === cuentaId) return enCurso;
   try {
-    const crudo = await almacen().getItem(CLAVE_CARRERA_EN_CURSO);
+    if (enCurso) {
+      await almacen().setItem(claveApartada(enCurso.cuentaId), JSON.stringify(enCurso));
+      await almacen().removeItem(CLAVE_CARRERA_EN_CURSO);
+    }
+    const apartada = await leerDe(claveApartada(cuentaId));
+    if (!apartada || apartada.cuentaId !== cuentaId) return null;
+    await almacen().setItem(CLAVE_CARRERA_EN_CURSO, JSON.stringify(apartada));
+    await almacen().removeItem(claveApartada(cuentaId));
+    return apartada;
+  } catch {
+    return null;
+  }
+}
+
+async function leerDe(clave: string): Promise<EstadoDeLaCarrera | null> {
+  try {
+    const crudo = await almacen().getItem(clave);
     if (!crudo) return null;
     const e = JSON.parse(crudo) as EstadoDeLaCarrera;
     return e && e.version === 1 && typeof e.carreraId === 'string' && typeof e.cuentaId === 'string' ? e : null;

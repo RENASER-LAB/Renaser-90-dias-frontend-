@@ -11,7 +11,7 @@ import {
   ritmoActualSegPorKm,
   seguir,
 } from '../utils/motorDeCarrera';
-import { borrarCarreraEnCurso, guardarCarreraEnCurso, leerCarreraEnCurso, tocaGuardar } from './almacenCarrera';
+import { borrarCarreraEnCurso, guardarCarreraEnCurso, leerCarreraDeLaCuenta, tocaGuardar } from './almacenCarrera';
 
 /**
  * La carrera en curso, UNA para toda la app (spec 042): la usan igual la pantalla y la tarea del GPS en segundo plano, que corren
@@ -89,7 +89,7 @@ function cambiar(nuevo: EstadoDeLaCarrera | null, ahora: number, guardarYa = fal
 
 /**
  * Lee del teléfono la carrera sin terminar de esta cuenta (FR-006). Si el proceso estuvo muerto, queda en pausa sin contar ese
- * tiempo. La carrera de otra cuenta no se toca ni se muestra.
+ * tiempo. La carrera de otra cuenta no se muestra ni se pierde: se aparta en la suya (#315).
  */
 export async function cargarCarrera(
   cuentaId: string,
@@ -100,9 +100,9 @@ export async function cargarCarrera(
   // La carrera de otra cuenta no se queda en memoria al entrar esta: no se le muestra ni se le suma (issue #241).
   if (estado) await soltarLaCarrera();
   if (cuentaSoltada === cuentaId) cuentaSoltada = null;
-  const guardada = await leerCarreraEnCurso();
+  const guardada = await leerCarreraDeLaCuenta(cuentaId);
   cargaHecha = true;
-  if (!guardada || guardada.cuentaId !== cuentaId) return null;
+  if (!guardada) return null;
   // #172: si la levanta la tarea del GPS (el sistema mató el proceso pero el GPS siguió), la carrera nunca se detuvo: el rato sin
   // latidos es un hueco de GPS (lo resuelve el motor con el punto siguiente), no una pausa. Antes quedaba en pausa y se descartaba
   // todo lo que venía hasta abrir la app y tocar «Seguir».
