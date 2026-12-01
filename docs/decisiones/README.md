@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-01 | Ingreso | Corrección | Login: al volver de segundo plano con la sesión vencida ya no sale en blanco (issue #317) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-01 | Training | Corrección | Al cerrar sesión, cambiar de cuenta o vencerse la sesión, el contador de km y la carrera con GPS ya no siguen contando ni se heredan (issue #241) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-12-01 | Training | Corrección | Carrera con GPS: si otra cuenta empieza la suya en el mismo teléfono, la que estaba a medias ya no se pisa: vuelve cuando entra su dueño (issue #315) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-12-01 | Ingreso | Corrección | Ficha Inicial: al retomarla desde el servidor el departamento se deduce de la ciudad con el catálogo de la app; si no se puede con certeza queda vacío y la ciudad y el distrito se conservan (issue #247) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |

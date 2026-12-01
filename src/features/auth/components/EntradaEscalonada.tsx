@@ -9,7 +9,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { CURVA_SALIDA } from '../../../theme/movimiento';
+import { useEntradaAsentada } from '../hooks/useEntradaAsentada';
 import { entradaDelBloque } from '../utils/movimientoDelIngreso';
+
+const VISIBLE: ViewStyle = { opacity: 1, transform: [{ translateY: 0 }] };
 
 /**
  * Un bloque del login que entra con los demás, escalonado (2026-10-05): opacidad 0 → 1 y 8 px
@@ -48,10 +51,12 @@ export function EntradaEscalonada({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const asentada = useEntradaAsentada(retardo + duracion);
+
   const estilo = useAnimatedStyle(() => ({
     opacity: progreso.get(),
     transform: [{ translateY: (1 - progreso.get()) * recorrido }],
   }));
 
-  return <Animated.View style={[style, estilo]}>{children}</Animated.View>;
+  return <Animated.View style={[style, asentada ? VISIBLE : estilo]}>{children}</Animated.View>;
 }
