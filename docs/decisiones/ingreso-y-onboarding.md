@@ -704,3 +704,17 @@ departamento, ciudad y distrito con eso. Toca la Ficha Inicial (onboarding), no 
 * **Una sola vez:** marcar la casilla del onboarding (su texto ya es el aviso) guarda también la aceptación del aviso de IA, con la misma versión (`registrarAceptacionDeIa`,
   llamada desde `FichaInicialScreen`): quien acaba de pasar el onboarding no ve el consentimiento dos veces. Sin servidor nuevo (spec 060 FR-031).
 * **Pruebas:** Jest `consentimientoDeIa` (spec 060 FR-001 a FR-005 y FR-031); Maestro `consentimiento-de-ia/01` y `ser-al-dia/01` en el emulador (27/11).
+
+## Corrección — 2026-12-01 — Ficha Inicial: al retomarla desde el servidor, el departamento sale de la ciudad (issue #247)
+
+* **Qué pasaba.** Quien retomaba la ficha sin borrador local (otro teléfono, app reinstalada, datos borrados) veía en «¿Dónde vives?» «Depto / Estado: Seleccionar» y debajo la ciudad y el distrito ya
+  elegidos («Lima Metropolitana», «Miraflores»): una ciudad sin su departamento, y al tocar el departamento la ciudad y el distrito se vacían (#239). El departamento nunca se guardó: el catálogo de
+  `identidad_operativa` solo tiene `city` y `district` (`CAMPOS_SIN_MAPEAR`), así que `reconstruirFichaDesdeRespuestas` no tenía de dónde recuperarlo.
+* **Ahora el departamento se deduce de la ciudad, con el catálogo que ya trae la app** (`LocationService.departamentoDeLaCiudad`, sin backend ni migración): si la ciudad del servidor está en la lista
+  de un solo departamento de ese país, ese es el departamento (el mismo nombre que ofrece la cascada, así sale marcado con ✓). El distrito se conserva como vino.
+* **Si no se puede decir con certeza, no se inventa:** una ciudad que no está en el catálogo (por ejemplo, la que vino del buscador de Google), una ciudad ambigua (Callao es ciudad de Lima y también
+  departamento) o un país sin ciudades en el catálogo dejan **departamento, ciudad y distrito vacíos** («Seleccionar»), para elegirlos de nuevo en la cascada de siempre. No queda una ciudad sin departamento
+  ni un distrito sin ciudad. Lo que ya estaba en el servidor no se toca hasta que la persona elige y guarda; la dirección y el país se conservan.
+* **No cambia:** lo que se manda al servidor (el departamento sigue sin mandarse), la cascada y sus listas, el borrador local (si existe, manda como siempre), «Ciudad requerida» / «Distrito requerido», los cinco tabs.
+  Sin backend, sin migración y sin APK nativo.
+* **Pruebas:** Jest `ubicacionAlRetomarLaFicha.test.ts` (la deducción, la ciudad ambigua, la que no está en el catálogo y la regla pura); Maestro `ficha-inicial/02-retomar-con-el-departamento.yaml` (sin correr).
