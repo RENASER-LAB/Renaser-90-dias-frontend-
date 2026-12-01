@@ -50,6 +50,8 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
 | 2026-12-01 | Yo | Corrección | Yo → Notificaciones: el texto dice «Lo que apagues no te llegará.» (antes prometía que seguía en la bandeja, y no se guarda nada; issue #250) | [yo.md](yo.md) |  |
+| 2026-12-01 | Plan | Corrección | «Esta semana» dice «Revisada · te pusiste N de 10» apenas ese eje está revisado, sin esperar a los tres y sin ofrecer cerrarlo otra vez (issue #262) | [plan.md](plan.md) |  |
+| 2026-12-01 | Plan | Corrección | «Agendar mis acciones» siempre abre en la lista de acciones: cerrar con la ✕ desde «Elegir hora» ya no deja la rueda de una acción descartada para la próxima vez (issue #261) | [plan.md](plan.md) |  |
 | 2026-11-30 | Comunidad | Decisión del dueño | Denunciar y bloquear (spec 061): «Más opciones» en publicaciones, comentarios, mensajes y personas; «Normas y contacto» y «Personas bloqueadas» en Comunidad; normas antes de publicar; bandeja «Denuncias» en Administración (autorizado el 30/11, con todas las opciones recomendadas) | [comunidad.md](comunidad.md) |  |
 | 2026-11-30 | Training, Yo | Corrección | En iPhone, la hoja previa al permiso de Salud dice «Continuar» y no se cierra antes del diálogo de Apple (norma 5.1.1(iv), issue #294) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-11-28 | Training, Hoy, Plan | Corrección | Foto de evidencia en la web: se ve el motivo cuando falta la fecha de toma y un JPG con fecha ya se entrega desde el navegador (issue #284) | [training.md](training.md) |  |
