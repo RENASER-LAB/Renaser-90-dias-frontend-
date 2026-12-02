@@ -730,3 +730,43 @@ describe('BotonBajarAlFinal', () => {
     expect(textos(raiz)).toBe('');
   });
 });
+
+/**
+ * Issue #322: un mensaje con foto y texto se arma como en WhatsApp: la foto arriba y el texto debajo con el MISMO ancho. Antes
+ * la burbuja crecía con un texto largo hasta el 82 % de la pantalla y la foto de 240 dejaba un hueco a su derecha. Falla si la
+ * burbuja con foto vuelve a tomar el ancho del texto.
+ */
+describe('Burbuja con foto y texto', () => {
+  const base: ChatMessage = { id: 'm-podio', sender: 'Formación Renaser', senderId: 'u-programa', avatar: '', isMe: false, time: '09:00', type: 'text', text: '' };
+  const { ANCHO_DE_LA_FOTO } = jest.requireActual<typeof import('../../utils/altoDeLaFotoDelChat')>('../../utils/altoDeLaFotoDelChat');
+  const { BORDE_DE_LA_FOTO } = jest.requireActual<typeof import('../BurbujaDeMensaje')>('../BurbujaDeMensaje');
+
+  it('la burbuja mide lo que la foto y el texto se acomoda debajo, sin hueco al costado', () => {
+    const { StyleSheet } = jest.requireActual<typeof import('react-native')>('react-native');
+    const raiz = dibujar(
+      React.createElement(BurbujaDeMensaje, {
+        mensaje: {
+          ...base,
+          esDelPrograma: true,
+          type: 'image_grid',
+          text: '🏆 ¡Cerramos la semana y este es nuestro podio! Felicidades, primer puesto: tu constancia inspira a toda la comunidad.',
+          mediaUrl: 'https://s3/podio.png',
+          mediaPath: 'chat/c/fotos/podio.png',
+        },
+        enGrupo: true,
+        primeroDeLaTanda: true,
+        ultimoDeLaTanda: true,
+        colores: COLORES,
+        audioActivo: false,
+        alActivarAudio: () => undefined,
+        onAbrirFoto: () => undefined,
+      })
+    );
+    const burbuja = raiz.root.findAll(n => n.props.accessible === false && n.props.delayLongPress !== undefined)[0];
+    const estilo = StyleSheet.flatten(typeof burbuja.props.style === 'function' ? burbuja.props.style({ pressed: false }) : burbuja.props.style);
+    expect(estilo.width).toBe(ANCHO_DE_LA_FOTO + 2 * BORDE_DE_LA_FOTO);
+    expect(estilo.maxWidth).toBeUndefined();
+    const foto = imagenDe(raiz, 'Foto enviada por chat');
+    expect(StyleSheet.flatten(foto.props.style).width).toBe(ANCHO_DE_LA_FOTO);
+  });
+});

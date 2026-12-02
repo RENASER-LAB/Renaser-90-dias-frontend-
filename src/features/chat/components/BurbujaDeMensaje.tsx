@@ -13,7 +13,7 @@ import { CURVA_SALIDA } from '../../../theme/movimiento';
 import { fichaEnElMensaje } from '../utils/fichaEnElMensaje';
 import { colorDeRemitente } from '../utils/formatoChat';
 import { fuenteDeImagenDelChat } from '../utils/fuenteDeImagenDelChat';
-import { altoDeLaFotoDelChat } from '../utils/altoDeLaFotoDelChat';
+import { ANCHO_DE_LA_FOTO, altoDeLaFotoDelChat } from '../utils/altoDeLaFotoDelChat';
 import { llevaDobleMarca } from '../utils/lecturaDelChat';
 import { FotoDelPrograma } from './AvatarDeChat';
 import { BurbujaAudioChat } from './BurbujaAudioChat';
@@ -22,6 +22,8 @@ import type { ColoresDelChat } from './coloresDelChat';
 
 /** El fénix al lado de las burbujas del programa: chico, como los avatares de un grupo de WhatsApp. */
 const TAM_FOTO_DEL_PROGRAMA = 34;
+/** El borde de la burbuja alrededor de la foto (arriba y a los costados). */
+export const BORDE_DE_LA_FOTO = 4;
 
 /** Fundido corto al aparecer una foto que tuvo que bajar; desde la caché no se nota. */
 const TRANSICION_MS = 150;
@@ -395,9 +397,13 @@ const styles = StyleSheet.create({
     shadowRadius: 1.5,
     shadowOffset: { width: 0, height: 1 },
   },
+  /* Como en WhatsApp (issue #322): con foto, la burbuja mide lo que la foto y el pie se acomoda a ese ancho. Antes crecía con
+     el texto hasta el 82 % y la foto de 240 dejaba un hueco a su derecha. */
   burbujaConFoto: {
-    paddingHorizontal: 4,
-    paddingTop: 4,
+    width: ANCHO_DE_LA_FOTO + 2 * BORDE_DE_LA_FOTO,
+    maxWidth: undefined,
+    paddingHorizontal: BORDE_DE_LA_FOTO,
+    paddingTop: BORDE_DE_LA_FOTO,
   },
   /* Con cita, la burbuja deja lugar para leerla aunque la respuesta sea un «ok». */
   burbujaConCita: {
@@ -472,8 +478,8 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   foto: {
-    width: 240,
-    height: 240,
+    width: ANCHO_DE_LA_FOTO,
+    height: ANCHO_DE_LA_FOTO,
     borderRadius: 11,
   },
   horaSobreFoto: {
