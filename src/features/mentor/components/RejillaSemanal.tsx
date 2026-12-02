@@ -28,7 +28,7 @@ import type { DiaAlumnoApi, ObligacionDiaApi } from '../api/mentorSchemas';
  * selector de día muestra UN día, y lo que el mentor necesita ver es el patrón: dónde están los
  * huecos. Apilado, cada día tiene ~46 px y el título la línea completa.
  *
- * No trae scroll propio: vive dentro del único scroll de la pantalla (AGENTS.md §2).
+ * No trae scroll propio: vive dentro del único scroll de la pantalla (regla §2 de .arnes/AGENTS.md).
  */
 export function RejillaSemanal({ dias }: { dias: DiaAlumnoApi[] }) {
   const { c, t } = useTheme();
@@ -146,7 +146,7 @@ export function RejillaSemanal({ dias }: { dias: DiaAlumnoApi[] }) {
         : null}
 
       {/* Leyenda obligatoria: el color no puede ser el único portador del significado
-          (AGENTS.md §4). Quien no distingue verde de rojo tiene que poder leerla igual.
+          (regla §4 de .arnes/AGENTS.md). Quien no distingue verde de rojo tiene que poder leerla igual.
           Va DENTRO del plegado: una leyenda sin rejilla no explica nada y solo ocupa sitio. */}
       {visible ? (
         <View style={estilos.leyenda}>
@@ -233,7 +233,7 @@ const estilos = StyleSheet.create({
   // Compacta: los siete se reparten el ancho disponible en vez de medir fijo.
   celdaDiaFluida: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', gap: 1 },
   bloque: { paddingTop: 8, paddingBottom: 2 },
-  // 48 px de alto: pulsable comodo con una mano (AGENTS.md sec. 4).
+  // 48 px de alto: pulsable comodo con una mano (regla §4 de .arnes/AGENTS.md).
   plegable: {
     flexDirection: 'row',
     alignItems: 'center',

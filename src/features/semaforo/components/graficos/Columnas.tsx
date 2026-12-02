@@ -162,7 +162,7 @@ const estilos = StyleSheet.create({
   /* Las celdas de texto se reparten el ancho igual que las columnas del SVG (ancho / n), así cada
      rótulo queda centrado bajo su barra sin medir nada más. */
   celda: { flex: 1, alignItems: 'center', minWidth: 0 },
-  /* 12 px con cifras tabulares: el piso de las etiquetas de ayuda (AGENTS.md §4), y los números no
+  /* 12 px con cifras tabulares: el piso de las etiquetas de ayuda (regla §4 de .arnes/AGENTS.md), y los números no
      bailan de ancho entre columnas. */
   rotulo: { fontSize: 12, lineHeight: 16, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

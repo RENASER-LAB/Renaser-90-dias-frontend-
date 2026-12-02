@@ -280,6 +280,6 @@ const estilos = StyleSheet.create({
   rotulo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
   /* Un padding mínimo en todo texto: el reciclado de vistas de Android con Fabric arrastra el de otro (E-419, `Legible`). */
   texto: { textAlign: 'left', alignSelf: 'stretch', paddingHorizontal: 1 },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo (AGENTS.md §4). */
+  /** Cifras que cambian en pantalla: ancho de dígito fijo (regla §4 de .arnes/AGENTS.md). */
   cifras: { fontVariant: ['tabular-nums'] },
 });

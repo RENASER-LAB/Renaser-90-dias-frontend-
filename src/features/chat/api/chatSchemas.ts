@@ -8,7 +8,7 @@ import { formacionTolerante } from '../../formaciones/api/formacionTolerante';
  * Mismo criterio que `features/community/api/wallSchemas.ts`: los tipos de TypeScript se borran
  * al compilar, así que sin esto un cambio de nombre de campo en el backend se manifiesta como un
  * `undefined` silencioso muy lejos de la causa. `validarRespuesta` se duplica acá a propósito
- * (AGENTS.md: estructura modular por feature, cada una dueña de su propia validación).
+ * (regla §1 de .arnes/AGENTS.md: arquitectura por funcionalidad, cada una dueña de su propia validación).
  *
  * `passthrough()` a propósito: que el backend agregue campos nuevos no debe romper la app.
  */

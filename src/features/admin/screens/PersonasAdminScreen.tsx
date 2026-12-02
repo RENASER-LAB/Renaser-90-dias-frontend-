@@ -28,7 +28,7 @@ const POR_PAGINA = 20;
  * total que se muestra viene del servidor con el mismo filtro aplicado.
  *
  * Las páginas se acumulan con "Ver más" en vez de paginador numérico: en un teléfono, mantener
- * el pulgar en un botón fijo es más cómodo que acertarle a un número (AGENTS.md §4).
+ * el pulgar en un botón fijo es más cómodo que acertarle a un número (regla §4 de .arnes/AGENTS.md).
  */
 export function PersonasAdminScreen({
   onVolver,

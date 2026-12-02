@@ -79,7 +79,7 @@ export function FilaDeLista({
 const estilos = StyleSheet.create({
   /* El borde redondeado recorta la fila que se hunde al apretar: `overflow` en la caja y no en cada fila. */
   lista: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  /* 56 de alto como mínimo: se toca con el pulgar sin apuntar (AGENTS.md §4). */
+  /* 56 de alto como mínimo: se toca con el pulgar sin apuntar (regla §4 de .arnes/AGENTS.md). */
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10 },
   texto: { flex: 1, minWidth: 0, gap: 1 },
 });

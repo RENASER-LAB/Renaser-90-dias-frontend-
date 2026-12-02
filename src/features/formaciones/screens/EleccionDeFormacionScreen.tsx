@@ -15,7 +15,7 @@ import { PREGUNTA_DE_FORMACION, codigoActivo } from '../utils/vistaDeFormacion';
  * formación (nombre, sin más: la app no inventa cifras que el servidor no manda a esta cuenta).
  *
  * Sin ✕ ni «atrás»: no hay a dónde volver y entrar sin formación no tiene sentido. El gesto del sistema no hace nada aquí
- * (AGENTS.md §6: no cierra la app desde una vista hija). Sin animación: se ve una vez.
+ * (regla §6 de .arnes/AGENTS.md: no cierra la app desde una vista hija). Sin animación: se ve una vez.
  */
 export function EleccionDeFormacionScreen({ onElegida }: { onElegida: () => void }) {
   const { c, t } = useTheme();

@@ -22,7 +22,7 @@ export interface SignatureData {
    * `drawn` — trazo con el dedo: `data` es el JSON de los caminos SVG (lo que lee `safeParsePaths`).
    * `typed` — firma electrónica estilizada: `data` es el nombre que se selló, tal cual, sin JSON.
    *
-   * La variante nueva es `typed` (AGENTS.md §3, "Modo Dual"). Es aditiva a propósito: lo que ya
+   * La variante nueva es `typed` (regla §3 de .arnes/AGENTS.md: modo dibujo y modo nombre). Es aditiva a propósito: lo que ya
    * estaba guardado no trae `type`, o trae `'drawn'`, y en los dos casos se sigue leyendo como
    * trazo — por eso los chequeos de acá preguntan por `=== 'typed'` y nunca por `!== 'drawn'`.
    */
@@ -79,7 +79,7 @@ interface SignatureCanvasProps {
   hideControls?: boolean;
   hideHeader?: boolean;
   /**
-   * Nombre a estilizar para la FIRMA ELECTRÓNICA (AGENTS.md §3, "Modo Dual": trazo con el dedo
+   * Nombre a estilizar para la FIRMA ELECTRÓNICA (regla §3 de .arnes/AGENTS.md, modo dibujo y modo nombre: trazo con el dedo
    * **y** nombre caligráfico). Cuando llega con texto aparece el selector de modo; cuando no
    * llega —que es lo que hacen `TerminosScreen` y `PactoScreen`— el componente se comporta
    * exactamente como antes: solo dedo, sin selector y sin ninguna rama nueva a la vista.
@@ -319,7 +319,7 @@ export const SignatureCanvas = forwardRef<SignatureCanvasHandle, SignatureCanvas
       )}
 
       {/*
-        Selector de modo (AGENTS.md §3, "Modo Dual"). Se dibuja solo cuando hay nombre que
+        Selector de modo (regla §3 de .arnes/AGENTS.md: modo dibujo y modo nombre). Se dibuja solo cuando hay nombre que
         estilizar, así que las pantallas que no lo piden no ven ningún control nuevo. No depende de
         `hideControls`: eso oculta el cintillo y el pie —que `PactoScreen` reemplaza por los
         suyos—, pero el selector no es chrome, es la única puerta al segundo modo de firmar.
@@ -416,7 +416,7 @@ export const SignatureCanvas = forwardRef<SignatureCanvasHandle, SignatureCanvas
             `capturarComoPngBase64` fotografía. Así el PNG que se sube como evidencia legal es la
             misma imagen que la persona aprobó en pantalla, venga del dedo o del teclado.
 
-            la fuente negrita en cursiva y no una serif: AGENTS.md §4 reserva la fuente display para `t.hero` y
+            la fuente negrita en cursiva y no una serif: la regla §4 de .arnes/AGENTS.md reserva la fuente display para `t.hero` y
             `t.screenTitle`, y esto no es ninguno de los dos.
           */
           <View style={styles.firmaElectronicaBox} pointerEvents="none">

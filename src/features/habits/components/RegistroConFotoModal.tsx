@@ -71,7 +71,7 @@ export function RegistroConFotoModal({
   const respuestaLista = medicion ? leerKilometros(respuesta) !== null : respuestaValida(respuesta, conPregunta);
   const puedeTerminar = respuestaLista && !enviando;
 
-  // AGENTS.md §6: el gesto lateral cierra esta pantalla, nunca la app. Durante el envío se consume
+  // La regla §6 de .arnes/AGENTS.md: el gesto lateral cierra esta pantalla, nunca la app. Durante el envío se consume
   // sin cerrar: cortar a mitad dejaría la foto subida y el registro sin cerrar.
   useSystemBackHandler(
     useCallback(() => {
@@ -123,7 +123,7 @@ export function RegistroConFotoModal({
             ) : null}
           </View>
 
-          {/* Mitad de abajo: la pregunta. Un único scroll (AGENTS.md §2). */}
+          {/* Mitad de abajo: la pregunta. Un único scroll (regla §2 de .arnes/AGENTS.md). */}
           <ScrollView
             style={estilos.raiz}
             keyboardShouldPersistTaps="handled"

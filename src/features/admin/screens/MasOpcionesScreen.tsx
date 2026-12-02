@@ -261,7 +261,7 @@ export function MasOpcionesScreen({
               accessible
               accessibilityLabel={`${item.titulo}. No se abre desde el teléfono. ${item.motivo}`}
               /* Sin fondo de tarjeta y con el borde punteado: la diferencia se ve de lejos y sin
-                 depender del color, que es lo que pedía AGENTS.md §4. `opacity: 0.85` no era una
+                 depender del color, que es lo que pedía la regla §4 de .arnes/AGENTS.md. `opacity: 0.85` no era una
                  diferencia, era la misma fila un poco más pálida. */
               style={[estilos.fila, estilos.filaInerte, { borderColor: c.border }]}
             >

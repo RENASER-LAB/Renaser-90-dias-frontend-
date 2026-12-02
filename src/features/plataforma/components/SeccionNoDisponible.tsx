@@ -11,7 +11,7 @@ export const TEXTO_SECCION_NO_DISPONIBLE = 'Esta sección todavía no está disp
  * Una pestaña cuyo contenido entero no le corresponde a esta sesión (fase 2, decisión P1 del dueño: lo no disponible se
  * esconde). Las pestañas nunca desaparecen, así que en su lugar queda un texto neutro, **sin el ícono de
  * mantenimiento** (no está roto ni en arreglo: la persona todavía no lo tiene) y sin «Reintentar». Un solo
- * `ScrollView`, como pide AGENTS.md §2, con el relleno que le pase la pestaña.
+ * `ScrollView`, como pide la regla §2 de .arnes/AGENTS.md, con el relleno que le pase la pestaña.
  */
 export function SeccionNoDisponible({
   contentContainerStyle,

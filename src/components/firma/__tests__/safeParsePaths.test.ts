@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { safeParsePaths } from '../safeParsePaths';
 
 /**
- * `safeParsePaths` es el parche seguro que pide AGENTS.md §3 al deserializar una firma.
+ * `safeParsePaths` es el parche seguro que pide la regla §3 de .arnes/AGENTS.md al deserializar una firma.
  *
  * Desde que `SignatureCanvas` tiene modo dual (2026-09-21) su contrato importa más que antes: el
  * campo `data` de una `SignatureData` ya no es siempre JSON. En una firma electrónica `data` es el

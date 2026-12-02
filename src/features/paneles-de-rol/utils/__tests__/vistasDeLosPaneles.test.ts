@@ -4,7 +4,7 @@ import type { AlumnoConEstado } from '../../../mentor/types/mentor.types';
 import { SIN_VISTA, hayPanelAbierto, vistaDeEntradaAlGrupo, vistaDeRegreso, type VistaDelPanel } from '../vistasDeLosPaneles';
 
 /**
- * El atrás de los paneles de rol sube un nivel por vez hasta Yo (AGENTS.md §6; pedido del dueño del 2026-10-31).
+ * El atrás de los paneles de rol sube un nivel por vez hasta Yo (regla §6 de .arnes/AGENTS.md; pedido del dueño del 2026-10-31, «punto 16» en docs/decisiones/liderazgo-y-administracion.md).
  */
 const alumno = { participanteId: 'p-1' } as unknown as AlumnoConEstado;
 const grupo = { grupoId: 'g-1', nombre: 'Octubre', inicio: null } as unknown as NonNullable<Extract<VistaDelPanel, { tipo: 'cumplimiento' }>['grupo']>;

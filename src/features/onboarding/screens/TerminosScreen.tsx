@@ -125,7 +125,7 @@ export function TerminosScreen({
   };
 
   // El gesto/botón atrás de Android vuelve a la Ficha, igual que la flecha de arriba. Antes esta
-  // pantalla no lo atendía y el sistema podía cerrar la app (AGENTS.md §6).
+  // pantalla no lo atendía y el sistema podía cerrar la app (regla §6 de .arnes/AGENTS.md).
   useSystemBackHandler(() => {
     onBack();
     return true;

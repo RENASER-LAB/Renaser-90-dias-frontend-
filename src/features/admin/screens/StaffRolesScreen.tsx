@@ -206,7 +206,7 @@ function FilaDePersona({
  *
  * 1. La confirmación dice **dónde va a quedar la persona después**, no solo qué rol se le pone.
  *    Un administrador de 40 o 60 años no tiene por qué deducir en qué lista va a buscarla mañana
- *    (AGENTS.md §5).
+ *    (regla §5 de .arnes/AGENTS.md).
  * 2. Lo cambiado en esta visita queda fijado arriba, en «Cambios de esta sesión», con su rol nuevo
  *    y pudiendo cambiarse otra vez. Así el arrepentimiento se resuelve con un toque, sin esperar a
  *    que el listado se recargue.

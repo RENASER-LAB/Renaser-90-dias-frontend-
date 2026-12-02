@@ -22,7 +22,7 @@ import { CLAVES } from '../../plataforma/utils/clavesDeLaApp';
  * panel que abre. Dentro de un curso la entrada a SER es `ChatDelCurso`, al pie del curso y de la
  * lección, que le pasa el curso de contexto (antes abría a Sparkie, retirado en D-255).
  *
- * <p>Vive acá y no dentro de una pantalla de tab a propósito. `AGENTS.md` prohíbe alterar las
+ * <p>Vive acá y no dentro de una pantalla de tab a propósito. La regla 1 de .arnes/AGENTS.md prohíbe alterar las
  * cinco pantallas principales, y además el acompañante tiene que poder abrirse desde cualquiera
  * de ellas, no solo desde una. Montándolo una vez por encima del navegador, se cumplen las dos
  * cosas y ninguna pantalla existente cambia una línea.

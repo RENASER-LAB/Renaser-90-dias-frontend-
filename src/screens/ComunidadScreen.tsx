@@ -1044,7 +1044,7 @@ function ComunidadPorFormacion({
   /* Acá vivía `tribuTab`, el conmutador DIRECTOS | GLOBAL de la bandeja. Se eliminó el
      2026-09-22 junto con el conmutador: la pestaña Tribu ya no elige QUÉ lista se ve, muestra las
      dos —los grupos de Formación Renaser arriba, los 1 a 1 abajo—, así que no hay nada que
-     conmutar ni un estado que recordar entre visitas. Ver AGENTS.md §1. */
+     conmutar ni un estado que recordar entre visitas. Ver docs/decisiones/comunidad.md, 2026-09-22 (pestaña Tribu). */
 
   /**
    * Si el desplegable de integrantes de la tarjeta de la tribu está abierto.
@@ -1053,7 +1053,7 @@ function ComunidadPorFormacion({
    * la lista completa de la gente del grupo es una consulta ocasional. Dejarla siempre desplegada
    * empuja la bandeja de conversaciones fuera de la primera pantalla, que es justo lo que este
    * rediseño vino a evitar. El gesto de volver atrás del sistema la cierra antes de salir de la
-   * sección (AGENTS.md §6, ver `useSystemBackHandler` más abajo).
+   * sección (regla §6 de .arnes/AGENTS.md, ver `useSystemBackHandler` más abajo).
    */
   const [integrantesAbiertos, setIntegrantesAbiertos] = useState(false);
   const {
@@ -1882,7 +1882,7 @@ function ComunidadPorFormacion({
       return true;
     }
     // El desplegable de integrantes es un nivel más adentro de la pestaña Tribu: el gesto lo
-    // cierra antes de considerar salir de la sección (AGENTS.md §6).
+    // cierra antes de considerar salir de la sección (regla §6 de .arnes/AGENTS.md).
     if (integrantesAbiertos) {
       setIntegrantesAbiertos(false);
       return true;
@@ -2809,7 +2809,7 @@ function ComunidadPorFormacion({
    * `'direct'` es además el único cajón donde se ve un chat de soporte (ver
    * `chatMappers.mapearTipoConversacion`): sacarlo de acá lo dejaría invisible.
    */
-  /* REDISEÑO 2026-09-22 (autorizado por el dueño, ver AGENTS.md §1). Acá vivía
+  /* REDISEÑO 2026-09-22 (autorizado por el dueño, ver docs/decisiones/comunidad.md, 2026-09-22, pestaña Tribu). Acá vivía
      `filteredConversations`, que leía un conmutador DIRECTOS | GLOBAL y devolvía
      `'direct' + 'celula'` en un cajón y `'global'` en el otro. Los grupos quedaban repartidos
      entre las dos pestañas y el de soporte escondido entre los 1 a 1.
@@ -4435,7 +4435,7 @@ function ComunidadPorFormacion({
 
             {/* GRUPO + INTEGRANTES. Toda la fila es el interruptor del desplegable, no solo el
                 "VER TODOS": el área pulsable es de más de 48 px de alto y ocupa el ancho entero
-                (AGENTS.md §4). Los avatares van en su propio renglón con `flexWrap` para que en
+                (regla §4 de .arnes/AGENTS.md). Los avatares van en su propio renglón con `flexWrap` para que en
                 una pantalla de 320 px no empujen el rótulo fuera de la tarjeta. */}
             {/* Toda la fila se hunde al apoyar el dedo (2026-10-05, `Presionable`). */}
             <Presionable
@@ -5317,7 +5317,7 @@ function ComunidadPorFormacion({
  * **Radios.** Contenedor `space.radius` (20), interno `space.radiusSm` (12). Había dieciocho
  * valores distintos entre 2.5 y 24.
  *
- * **Alturas.** Todo lo pulsable llega a 48 px (AGENTS.md §4). Había pestañas de 28, píldoras de
+ * **Alturas.** Todo lo pulsable llega a 48 px (regla §4 de .arnes/AGENTS.md). Había pestañas de 28, píldoras de
  * categoría de 25 y botones de la barra de chat de 32.
  */
 const styles = StyleSheet.create({
@@ -5351,7 +5351,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     maxWidth: '100%',
   },
-  // 56 px de alto: entrada principal, pulsable sin apuntar (AGENTS.md §4).
+  // 56 px de alto: entrada principal, pulsable sin apuntar (regla §4 de .arnes/AGENTS.md).
   entradaMentor: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -5368,7 +5368,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.screenX,
     paddingBottom: ESPACIO_PARA_LANZADOR,
   },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (AGENTS.md §4). */
+  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (regla §4 de .arnes/AGENTS.md). */
   cifras: { fontVariant: ['tabular-nums'] },
   /* ----------------------------------------------------------------------------------------
      PESTAÑA TRIBU (rediseño 2026-09-21). Reemplazan a `section` (el rótulo + bloque que repetían
@@ -5400,7 +5400,7 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   /* Interruptor del desplegable de integrantes: toda la fila. `minHeight` por si algún día el
-     grupo no tiene nombre ni resumen y queda solo el rótulo (AGENTS.md §4, 48 px). */
+     grupo no tiene nombre ni resumen y queda solo el rótulo (regla §4 de .arnes/AGENTS.md, 48 px). */
   tribuGrupo: {
     minHeight: 48,
     justifyContent: 'center',
@@ -5418,7 +5418,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   /* `flexWrap`: con cuatro avatares, el "+N" y la letra del sistema en grande, en una pantalla de
-     320 px la fila no entra de una sola línea (AGENTS.md §2, cero desbordamientos). */
+     320 px la fila no entra de una sola línea (regla §2 de .arnes/AGENTS.md, cero desbordamientos). */
   tribuAvatares: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -5664,7 +5664,7 @@ const styles = StyleSheet.create({
     height: '80%',
   },
   /* Barra de escribir estilo WhatsApp (2026-09-26). Los botones siguen en ≥ 44–52 px de toque
-     (AGENTS.md §4); los adjuntos viven dentro del campo para que el texto tenga todo el ancho. */
+     (regla §4 de .arnes/AGENTS.md); los adjuntos viven dentro del campo para que el texto tenga todo el ancho. */
   chatInputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

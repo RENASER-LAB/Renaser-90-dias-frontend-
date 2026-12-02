@@ -116,7 +116,7 @@ const estilos = StyleSheet.create({
     minHeight: 52,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  /* Ancho de dígito fijo (AGENTS.md §4): las horas se alinean en columna. */
+  /* Ancho de dígito fijo (regla §4 de .arnes/AGENTS.md): las horas se alinean en columna. */
   etiqueta: { width: 56, fontFamily: fuentes.negrita, fontVariant: ['tabular-nums'] },
   /** El círculo vacío del estado pendiente, del tamaño del ✓ (24) para que las filas no cambien de alto. */
   circulo: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.75, marginHorizontal: 1 },

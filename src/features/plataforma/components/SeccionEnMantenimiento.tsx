@@ -6,7 +6,7 @@ import { AvisoDeMantenimiento } from './AvisoDeMantenimiento';
 /**
  * Una sección entera apagada (el Muro, el chat de Tribu, Training…): el aviso en el mismo contenedor de desplazamiento
  * que tendría la sección, con su mismo relleno, así la cabecera, la barra que se esconde al desplazar y el gesto de
- * volver siguen igual (spec 002). Un solo `ScrollView`, como pide AGENTS.md §2.
+ * volver siguen igual (spec 002). Un solo `ScrollView`, como pide la regla §2 de .arnes/AGENTS.md.
  */
 export function SeccionEnMantenimiento({
   aviso,

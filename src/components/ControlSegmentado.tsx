@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
   segmento: {
     flex: 1,
-    /* 44 de alto: el mínimo táctil (AGENTS.md §4 pide 48–52 en botones; el segmento suma los 4 px
+    /* 44 de alto: el mínimo táctil (regla §4 de .arnes/AGENTS.md pide 48–52 en botones; el segmento suma los 4 px
        de relleno de la pista por arriba y por abajo, 52 en total). */
     minHeight: 44,
     alignItems: 'center',

@@ -17,7 +17,7 @@ import { NavegacionDeSemanas } from './NavegacionDeSemanas';
  * más lo necesita).
  *
  * La lista se recorre con `map` dentro del scroll de la pantalla: un grupo son diez personas, y una
- * lista virtualizada adentro de otro scroll es el doble scroll que la guía prohíbe (AGENTS.md §2).
+ * lista virtualizada adentro de otro scroll es el doble scroll que la guía prohíbe (regla §2 de .arnes/AGENTS.md).
  */
 export function TablaDelSemaforo({
   grupo,

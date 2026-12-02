@@ -16,7 +16,7 @@ import { BackHandler } from 'react-native';
  *
  * Consecuencia practica: en iOS la UNICA salida de un modal es el control en pantalla. Se
  * comprobo que todos lo tienen (boton de cerrar, botones de accion, o tocar el fondo), asi
- * que no hay pantallas sin salida, pero el gesto lateral que pide AGENTS.md 6 no esta
+ * que no hay pantallas sin salida, pero el gesto lateral que pide la regla §6 de .arnes/AGENTS.md no esta
  * cubierto en iOS y no puede estarlo con este hook.
  *
  * Para cerrar ese hueco hay dos caminos, y ambos son decision de producto porque cambian el

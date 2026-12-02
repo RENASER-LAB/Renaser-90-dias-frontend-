@@ -7,7 +7,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 import type { ColorSemaforo } from '../../semaforo/types/semaforo.types';
 import { AvatarConSemaforo } from './AvatarConSemaforo';
 
-/** El alto mínimo de cada toque de la fila (AGENTS.md §4: 48 px). */
+/** El alto mínimo de cada toque de la fila (regla §4 de .arnes/AGENTS.md: 48 px). */
 export const ALTO_DE_TOQUE = 48;
 
 /**

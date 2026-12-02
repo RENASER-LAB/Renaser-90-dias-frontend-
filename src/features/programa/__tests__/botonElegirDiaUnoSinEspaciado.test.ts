@@ -8,7 +8,7 @@ const TARJETA_HOY = fs.readFileSync(path.resolve(__dirname, '../../home/componen
 
 /**
  * E2E de las formaciones (01/11/2026, issue #84): «Elegir mi Día 1» (hoy «Empezar mañana», spec 036) salía con las letras separadas («E l e g i r  m i  D í a  1»). `GoldButton` traía el
- * espaciado de los rótulos en versales (11 px, 2,2) y un texto en tipo oración no lleva espaciado (AGENTS.md §4). Se le pasa el mismo `textStyle` que
+ * espaciado de los rótulos en versales (11 px, 2,2) y un texto en tipo oración no lleva espaciado (regla §4 de .arnes/AGENTS.md). Se le pasa el mismo `textStyle` que
  * a «Empezar ahora ›» de Hoy. Todos los usos (Plan, Hoy, Training, Yo, el aviso de Mi Radar) pasan por `BotonElegirDiaUno`.
  */
 describe('«Empezar mañana» sin letras espaciadas', () => {

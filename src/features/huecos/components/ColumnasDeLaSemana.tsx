@@ -26,7 +26,7 @@ export const ALTO_DE_LA_BARRA = 64;
  * - **Un día sin ventana** (sin Despertar o sin Dormir) tiene la barra vacía y «—»: no se sabe cuánto es su día y no se
  *   inventa. Lo mismo si el servidor no mandó los minutos libres.
  * - **La columna entera es el botón**: ~43 dp de ancho en un teléfono de 360 y más de 110 de alto. Con siete columnas no
- *   caben 48 de ancho en ese teléfono; el alto compensa (el mínimo de 48 de `AGENTS.md` §4 se cumple en el alto).
+ *   caben 48 de ancho en ese teléfono; el alto compensa (el mínimo de 48 de la regla §4 de .arnes/AGENTS.md se cumple en el alto).
  * - **Cambiar de día es instantáneo**: se hace decenas de veces por visita. Responde con la escala de {@link Presionable}
  *   (0.97), el cambio de fondo y borde, y un «tic» de selección.
  */

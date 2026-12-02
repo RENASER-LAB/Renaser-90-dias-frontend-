@@ -10,7 +10,7 @@ import { RenombrarHabitoModal } from './RenombrarHabitoModal';
  * El ofrecimiento de cambiarle el nombre a una bebida, por ENCIMA del navegador.
  *
  * Vive en `App.tsx` junto a `RenasiaLauncher`, `SparkieOverlay` y `CodigoRenaserOverlay`, por los
- * mismos dos motivos que ellos: `AGENTS.md` §1 prohíbe alterar las cinco pantallas principales, y
+ * mismos dos motivos que ellos: la regla 1 de .arnes/AGENTS.md prohíbe alterar las cinco pantallas principales, y
  * el aviso tiene que poder aparecer sobre cualquiera de ellas. Se quita borrando su línea en
  * `App.tsx` y ninguna pantalla se entera.
  *

@@ -11,7 +11,7 @@ import { semaforoDeHoySchema } from '../../semaforo/api/semaforoSchemas';
  * `passthrough()` en todos los objetos a proposito: que el backend agregue campos nuevos no debe
  * romper la app.
  *
- * `validarRespuesta` esta duplicada en cada feature a proposito (AGENTS.md: estructura modular
+ * `validarRespuesta` esta duplicada en cada feature a proposito (regla §1 de .arnes/AGENTS.md: arquitectura
  * por feature, cada una duena de su propia validacion).
  */
 

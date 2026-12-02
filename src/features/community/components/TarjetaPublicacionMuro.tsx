@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
     borderRadius: space.radius,
     padding: space.cardPad,
   },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo (AGENTS.md §4). */
+  /** Cifras que cambian en pantalla: ancho de dígito fijo (regla §4 de .arnes/AGENTS.md). */
   cifras: { fontVariant: ['tabular-nums'] },
   dayBadge: {
     borderRadius: space.radiusSm,
@@ -650,12 +650,12 @@ const styles = StyleSheet.create({
   actionBtnSoloIcono: { flexShrink: 0, minWidth: 48, paddingHorizontal: 12 },
   actionBtn: {
     /* Sin `flex: 1`: cada botón mide lo que su contenido. `flexShrink` evita que los tres juntos
-       desborden en 360 px, que es el ancho de referencia (AGENTS.md §2). */
+       desborden en 360 px, que es el ancho de referencia (regla §2 de .arnes/AGENTS.md). */
     flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    /* 48px minimos (AGENTS.md 4): con `paddingVertical: 6` la fila medía ~26 y era la accion
+    /* 48px minimos (regla §4 de .arnes/AGENTS.md): con `paddingVertical: 6` la fila medía ~26 y era la accion
        mas usada del Muro. `flexShrink` en la etiqueta evita que "Compartir" empuje la fila. */
     minHeight: 48,
     gap: 6,
@@ -712,7 +712,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   /* El clip y el botón de enviar son los dos controles de la fila de comentario: conservan su
-     forma, pero pasan de 34 y ~30 px de alto a 48 (AGENTS.md §4). */
+     forma, pero pasan de 34 y ~30 px de alto a 48 (regla §4 de .arnes/AGENTS.md). */
   attachPhotoBtn: {
     width: 48,
     height: 48,
@@ -721,7 +721,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  /* Era `fontSize: 12`: por debajo del mínimo de input de AGENTS.md §4 (14–15.5). */
+  /* Era `fontSize: 12`: por debajo del mínimo de input de la regla §4 de .arnes/AGENTS.md (14–15.5). */
   commentInput: {
     flex: 1,
     /* Sin esto, en la web el campo no baja de su ancho propio y empujaba el botón de enviar fuera
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     fontSize: 15,
   },
-  /* Redondo como el del chat, a 48 como el de adjuntar (AGENTS.md §4: 48–52). */
+  /* Redondo como el del chat, a 48 como el de adjuntar (regla §4 de .arnes/AGENTS.md: 48–52). */
   sendCommentBtn: {
     width: 48,
     height: 48,

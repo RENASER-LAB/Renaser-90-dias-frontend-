@@ -142,7 +142,7 @@ function TarjetaDeGrupo({ grupo, onPress }: { grupo: GrupoDelResumen; onPress?: 
       </View>
     );
   }
-  /* `Presionable`: la tarjeta se hunde al apoyar el dedo (respuesta al tacto, AGENTS.md). */
+  /* `Presionable`: la tarjeta se hunde al apoyar el dedo (respuesta al tacto, docs/decisiones/liderazgo-y-administracion.md, 2026-10-19). */
   return (
     <Presionable
       onPress={onPress}

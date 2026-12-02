@@ -93,7 +93,7 @@ function textosDelFallo(fallo: FalloSemaforo, que: string): { titulo: string; te
 const estilos = StyleSheet.create({
   cargando: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   caja: { gap: 8, paddingVertical: 8 },
-  /* 48 px: pulsable con una sola mano (AGENTS.md §4). */
+  /* 48 px: pulsable con una sola mano (regla §4 de .arnes/AGENTS.md). */
   boton: {
     marginTop: 4,
     minHeight: 48,

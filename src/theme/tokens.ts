@@ -132,7 +132,7 @@ export const dark: Palette = {
  * 3. **Cifras tabulares en `metric`.** Los números que cambian —día de programa, puntos, racha— saltaban de ancho al pasar de 9 a
  *    10, y con ellos saltaba todo lo que tuvieran al lado.
  *
- * Los tamaños mínimos de `AGENTS.md` §4 se respetan: párrafo 15, ayuda 13, micro 10.5.
+ * Los tamaños mínimos de la regla §4 de .arnes/AGENTS.md se respetan: párrafo 15, ayuda 13, micro 10.5.
  */
 import type { TextStyle } from 'react-native';
 import { fuentes } from './fuentes';

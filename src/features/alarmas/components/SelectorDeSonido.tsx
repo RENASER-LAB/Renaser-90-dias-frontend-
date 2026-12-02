@@ -12,7 +12,7 @@ import { GRUPOS_DE_SONIDOS, SONIDOS, type OpcionDeSonido, type SonidoDeAlarma } 
  *
  * Cada opción es una fila con dos toques distintos, uno al lado del otro (no uno dentro del otro):
  * tocar el nombre la ELIGE; el círculo con ▶ la hace sonar sin elegirla («escucharlo antes de
- * elegir»). El círculo es de 48 px (el mínimo cómodo de AGENTS.md) y sin texto, para que el detalle
+ * elegir»). El círculo es de 48 px (el mínimo cómodo de la regla §4 de .arnes/AGENTS.md) y sin texto, para que el detalle
  * tenga ancho en un teléfono angosto; la pantalla lo explica una vez arriba de la lista y el lector
  * de pantalla lo anuncia como «Escuchar <nombre>».
  */

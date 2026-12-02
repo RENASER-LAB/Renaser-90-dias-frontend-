@@ -1,5 +1,5 @@
 /**
- * Parche seguro de JSON al deserializar una firma (AGENTS.md §3).
+ * Parche seguro de JSON al deserializar una firma (regla §3 de .arnes/AGENTS.md).
  *
  * Vive en su propio módulo, separado de `SignatureCanvas.tsx`, para poder probarse: el componente
  * arrastra `ThemeContext` -> AsyncStorage, que es un módulo nativo y no carga bajo Jest. Es el

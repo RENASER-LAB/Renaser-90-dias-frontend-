@@ -4,7 +4,7 @@ import type { AlumnoConEstado } from '../../mentor/types/mentor.types';
 
 /**
  * Las pantallas de los paneles de rol que se abren desde Yo (2026-10-31): «Mi grupo» (el mentor o la guía) y «Mis mentores» (el
- * líder), con las que cuelgan de ellas. **El atrás sube un nivel por vez hasta Yo** (AGENTS.md §6): `vistaDeRegreso` dice a dónde.
+ * líder), con las que cuelgan de ellas. **El atrás sube un nivel por vez hasta Yo** (regla §6 de .arnes/AGENTS.md): `vistaDeRegreso` dice a dónde.
  * Pura, para probar el recorrido sin montar nada.
  *
  *   Yo ← Mis grupos (si acompaña a más de uno) ← Mi grupo ← ficha del aprendiz   (con un solo grupo: Yo ← Mi grupo ← ficha)

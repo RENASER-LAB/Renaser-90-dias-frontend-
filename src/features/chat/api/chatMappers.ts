@@ -25,7 +25,7 @@ import type {
  *
  * Tiene DOS valores más que `ChatConversation['type']` a propósito. `ChatConversation` vive en
  * `screens/ComunidadScreen.tsx` y su unión sigue siendo `'celula' | 'direct' | 'global'`: esa
- * pantalla es uno de los cinco tabs principales y AGENTS.md §1 prohíbe tocarla. Así que la decisión
+ * pantalla es uno de los cinco tabs principales y la regla 1 de .arnes/AGENTS.md prohíbe tocarla. Así que la decisión
  * de "qué es esta conversación" se toma acá, con el vocabulario completo, y recién al final
  * `mapearTipoConversacion` la traduce a los tres valores que la pantalla sabe filtrar y pintar.
  */

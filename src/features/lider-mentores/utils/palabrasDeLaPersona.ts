@@ -13,7 +13,7 @@ import type {
  *
  * Tres reglas que no se negocian:
  *
- * - **El color y la forma nunca van solos** (RL-30, AGENTS.md §4): cada estado tiene su palabra.
+ * - **El color y la forma nunca van solos** (RL-30, regla §4 de .arnes/AGENTS.md): cada estado tiene su palabra.
  * - **La falta de datos no es incumplimiento**: un día en pausa, antes del Día 1 o sin hábitos se dice con
  *   su motivo, nunca como «no cumplido» (FR-019).
  * - **Lo que no se entiende no se afirma**: un estado nuevo del servidor se lee como «Sin estado».

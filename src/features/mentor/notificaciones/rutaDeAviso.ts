@@ -19,7 +19,7 @@ import { HAY_PUSH_NATIVO } from './pushNativo';
  *
  * Las vistas del mentor no son rutas del navegador: son estado dentro de `HoyScreen`
  * (`vistaMentor`), igual que el Mapa. Convertirlas en rutas para esto significaría rehacer la
- * navegación de las cinco pestañas, que AGENTS.md §1 prohíbe tocar. Así que el toque deja una
+ * navegación de las cinco pestañas, que la regla 1 de .arnes/AGENTS.md prohíbe tocar. Así que el toque deja una
  * ruta *pendiente* y la pantalla la consume cuando está montada y con sesión.
  *
  * El efecto de fondo es el que hace falta igual: el aviso puede llegar con la app cerrada, con la

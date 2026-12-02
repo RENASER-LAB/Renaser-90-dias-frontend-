@@ -11,7 +11,7 @@ import { useTheme } from '../../../theme/ThemeContext';
  *
  * Existe como componente y no copiada en cada pantalla porque el botón de volver es el que
  * sostiene el gesto lateral: si una pantalla se olvidara de ponerlo, el retroceso del sistema
- * cerraría la app en vez de subir un nivel (AGENTS.md §6).
+ * cerraría la app en vez de subir un nivel (regla §6 de .arnes/AGENTS.md).
  */
 export function CabeceraAdmin({
   titulo,
@@ -75,7 +75,7 @@ const estilos = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 10,
   },
-  /* 48 px: el mínimo cómodo para una sola mano (AGENTS.md §4). */
+  /* 48 px: el mínimo cómodo para una sola mano (regla §4 de .arnes/AGENTS.md). */
   volver: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -12 },
   accion: {
     minHeight: 48,

@@ -1,4 +1,4 @@
-# Moderar el Muro (AGENTS.md, 2026-10-31): un APRENDIZ no tiene el «…» de moderación en ninguna publicación, tampoco en la suya.
+# Moderar el Muro (docs/decisiones/comunidad.md, 2026-10-31): un APRENDIZ no tiene el «…» de moderación en ninguna publicación, tampoco en la suya.
 # ESCRITO Y SIN CORRER: se corre cuando haya emulador libre, con el backend local (base clonada, nunca producción).
 #
 # Precondición: hay al menos una publicación en el Muro con el texto «Moderar-1» (la misma del flujo 01). Mejor si la cuenta

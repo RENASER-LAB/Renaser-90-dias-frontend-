@@ -7,7 +7,7 @@ import { ActivarProgramaScreen } from '../../onboarding/screens/ActivarProgramaS
 /** Lo que dice el botón que abre «Tu programa empieza mañana» (spec 036): en Training, Plan, Yo y Mi Radar. */
 export const TEXTO_DEL_BOTON_EMPEZAR = 'Empezar mañana';
 
-/** El texto del botón dorado en tipo oración: 16 px y sin espaciado entre letras (AGENTS.md §4). */
+/** El texto del botón dorado en tipo oración: 16 px y sin espaciado entre letras (regla §4 de .arnes/AGENTS.md). */
 export const TEXTO_DEL_BOTON = { fontSize: 16, letterSpacing: 0 } as const;
 
 /**

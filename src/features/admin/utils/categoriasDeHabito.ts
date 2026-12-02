@@ -17,7 +17,7 @@ export function nombreNormalizado(nombre: string): string {
   return comparable(nombre);
 }
 
-/** Qué falta, en palabras, o `null` si se puede guardar (AGENTS.md §5: validar antes de enviar). `clave` es la que se edita (no se choca consigo misma). */
+/** Qué falta, en palabras, o `null` si se puede guardar (regla §5 de .arnes/AGENTS.md: validar antes de enviar). `clave` es la que se edita (no se choca consigo misma). */
 export function faltaEnLaCategoria(nombre: string, existentes: readonly CategoriaAdmin[], clave: string | null): string | null {
   const limpio = nombre.trim();
   if (!limpio) return 'Escribe el nombre de la categoría.';

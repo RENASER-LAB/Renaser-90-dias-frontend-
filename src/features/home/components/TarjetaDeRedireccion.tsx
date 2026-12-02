@@ -70,7 +70,7 @@ const estilos = StyleSheet.create({
   textos: {
     flex: 1,
   },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (AGENTS.md §4). */
+  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (regla §4 de .arnes/AGENTS.md). */
   cifras: {
     fontVariant: ['tabular-nums'],
   },
