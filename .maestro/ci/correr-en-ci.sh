@@ -16,6 +16,9 @@ adb install -r "${APK:?Falta APK}" || exit 1
 adb logcat -c
 adb logcat -v time > "$ARTEFACTOS/logcat.txt" 2>&1 &
 LOGCAT=$!
+# La memoria del runner cada minuto: si el emulador se cae, aquí se ve si fue por falta de memoria.
+( while sleep 60; do date +%T; free -m | sed -n 2p; done ) > "$ARTEFACTOS/memoria.txt" 2>&1 &
+MEMORIA=$!
 
 mapfile -t flujos < <(grep -vE '^\s*(#|$)' .maestro/humo-ci.txt)
 echo "Flujos de humo: ${#flujos[@]}"
@@ -24,5 +27,5 @@ inicio=$(date +%s)
 estado=$?
 echo "Maestro tardó $(( ($(date +%s) - inicio) / 60 )) min"
 
-kill "$LOGCAT" 2>/dev/null
+kill "$LOGCAT" "$MEMORIA" 2>/dev/null
 exit "$estado"

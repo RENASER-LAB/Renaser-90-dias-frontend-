@@ -106,6 +106,11 @@ flujos=("$@")
 ok=0; mal=0; malos=()
 for f in "${flujos[@]}"; do
   echo "▶ $(basename "$f")"
+  # Si el emulador se cayó, no tiene sentido esperar el login en cada flujo que queda.
+  if ! adb get-state >/dev/null 2>&1; then
+    echo "  el emulador ya no responde: se corta la suite" >&2
+    mal=$((mal+1)); malos+=("$(basename "$f") (sin emulador)"); break
+  fi
   extra=()
   if grep -q '^# cuenta: admin' "$f"; then
     correo=$E2E_ADMIN_EMAIL; clave=$E2E_ADMIN_PASSWORD

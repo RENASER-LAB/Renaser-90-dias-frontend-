@@ -90,7 +90,7 @@ jobs:
       # El APK debug solo cambia si cambia lo nativo: dependencias, configuración de Expo, plugins, módulos propios y parches.
       - name: Buscar el APK en caché
         id: apk
-        uses: actions/cache@v6.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: apk/app-debug.apk
           key: apk-debug-x86_64-${{ hashFiles('package-lock.json', 'package.json', 'app.json', 'app.config.js', 'plugins/**', 'modules/**', 'scripts/arreglar-*.js') }}
@@ -114,6 +114,17 @@ jobs:
           npx expo prebuild --platform android --no-install
           cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
           mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/
+          # Los demonios de Gradle y Kotlin quedan vivos con varios GB: el emulador los necesita (en la primera corrida se murió sin memoria).
+          ./gradlew --stop || true
+          pkill -f KotlinCompileDaemon || true
+
+      # Se guarda apenas se compila (y no al final del job): si un flujo falla, el próximo intento no vuelve a compilar.
+      - name: Guardar el APK en caché
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: apk/app-debug.apk
+          key: ${{ steps.apk.outputs.cache-primary-key }}
 
       - name: Esperar al backend y sembrar la base
         run: |
@@ -163,19 +174,23 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          ram-size: 4096M
+          ram-size: 3072M
           disk-size: 4G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash .maestro/ci/correr-en-ci.sh
+
+      - name: Juntar los registros de Maestro y del sistema
+        if: always()
+        run: |
+          cp -r ~/.maestro/tests artefactos-e2e/maestro-tests 2>/dev/null || true
+          sudo dmesg -T | grep -iE 'killed process|out of memory|oom' > artefactos-e2e/dmesg-memoria.txt || true
 
       - name: Subir capturas, reportes y registros
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-maestro
-          path: |
-            artefactos-e2e/
-            ~/.maestro/tests/
+          path: artefactos-e2e/
           if-no-files-found: warn
           retention-days: 14
