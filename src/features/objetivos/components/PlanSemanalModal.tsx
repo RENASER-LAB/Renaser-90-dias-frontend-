@@ -30,7 +30,7 @@ import { Icon, TAMANO_ICONO } from '../../../components/Icon';
  *
  * **Lo que sí exige el backend, y por eso se pide recién al guardar.** Un título no vacío en el eje
  * principal, y nada más. El botón de guardar se puede tocar siempre, y si falta algo un `Alert` dice
- * **qué** falta y **en qué eje**, que es lo que pide AGENTS.md §5. El obstáculo, la contingencia y
+ * **qué** falta y **en qué eje**, que es lo que pide la regla §5 de .arnes/AGENTS.md. El obstáculo, la contingencia y
  * la autoevaluación son opcionales de verdad, también al guardar.
  *
  * > **Corregido el 2026-09-22.** Acá decía que `POST /rocks/weekly` abre **los tres ejes de una

@@ -9,7 +9,7 @@ import type { EstadoGrupoApi } from '../api/adminSchemas';
  * Vigente / Programado / Cerrado / Sin período.
  *
  * Cada estado lleva su PALABRA además del color. El color solo sería una trampa para el público
- * de esta app —50 a 60 años, y una parte con daltonismo— y AGENTS.md §4 lo prohíbe: el estado se
+ * de esta app —50 a 60 años, y una parte con daltonismo— y la regla §4 de .arnes/AGENTS.md lo prohíbe: el estado se
  * lee, no se adivina por el tono.
  *
  * "Sin período" no es un dato faltante que haya que disimular: es lo que son todos los grupos

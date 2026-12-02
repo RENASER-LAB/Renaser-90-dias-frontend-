@@ -34,7 +34,7 @@ import type {
  * el backend agregue o todavía no mande un campo no puede tumbar una pantalla. Es la lección de
  * `home/api/__tests__/coherenciaSinAcciones.test.ts`, cuando un `null` legítimo tiró Inicio entera.
  *
- * `validarRespuesta` está duplicada en cada feature a propósito (AGENTS.md: cada feature es dueña
+ * `validarRespuesta` está duplicada en cada feature a propósito (regla §1 de .arnes/AGENTS.md: cada funcionalidad es dueña
  * de su validación).
  */
 

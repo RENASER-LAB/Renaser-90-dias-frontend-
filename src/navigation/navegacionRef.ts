@@ -5,7 +5,7 @@ import { createNavigationContainerRef } from '@react-navigation/native';
  *
  * La necesita el arranque guiado (`features/sparkie`): igual que `RenasiaLauncher`, se monta por
  * ENCIMA de `RootNavigator` — así puede aparecer sobre cualquier pestaña sin tocar ninguna de las
- * cinco pantallas principales (AGENTS.md §1, "Integridad del Core"). El precio de estar afuera es
+ * cinco pantallas principales (regla 1 de .arnes/AGENTS.md: los cinco tabs no cambian). El precio de estar afuera es
  * que `useNavigation()` no funciona ahí: fuera de un navegador, ese hook lanza. Esta referencia es
  * la salida que la propia librería documenta para el caso.
  *

@@ -42,13 +42,13 @@ import { StaffRolesScreen } from './StaffRolesScreen';
 /**
  * Administración entera, como una pila de vistas dentro de Hoy.
  *
- * **No es un sexto tab ni un navegador nuevo.** Los cinco tabs no se tocan (AGENTS.md §1), y el
+ * **No es un sexto tab ni un navegador nuevo.** Los cinco tabs no se tocan (regla 1 de .arnes/AGENTS.md), y el
  * rol Mentor ya resolvió esto mismo así: sus pantallas son estado de `HoyScreen`. Repetir ese
  * patrón deja una sola forma de entrar y salir en toda la app.
  *
  * La pila se lleva en una variable y no con un router: son una decena de vistas con un solo
  * camino de ida y vuelta. Cada una registra su `useSystemBackHandler`, así que el gesto lateral sube un nivel —
- * ficha → personas → inicio → Mi programa— en vez de cerrar la app (AGENTS.md §6).
+ * ficha → personas → inicio → Mi programa— en vez de cerrar la app (regla §6 de .arnes/AGENTS.md).
  */
 type Vista =
   | { nombre: 'inicio' }

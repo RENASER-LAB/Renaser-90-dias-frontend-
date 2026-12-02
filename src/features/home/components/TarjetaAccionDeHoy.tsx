@@ -117,7 +117,7 @@ export function TarjetaAccionDeHoy({
 const estilos = StyleSheet.create({
   tarjeta: { borderWidth: 1, borderRadius: 16, padding: 14 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  /** Cifras que cambian: ancho de dígito fijo (AGENTS.md §4). */
+  /** Cifras que cambian: ancho de dígito fijo (regla §4 de .arnes/AGENTS.md). */
   hora: { fontSize: 13, lineHeight: 18, fontFamily: fuentes.negrita, fontVariant: ['tabular-nums'], flexShrink: 1 },
   titulo: { fontSize: 16, lineHeight: 22, fontFamily: fuentes.seminegrita, marginTop: 6 },
   meta: { fontSize: 15, lineHeight: 21, marginTop: 4 },

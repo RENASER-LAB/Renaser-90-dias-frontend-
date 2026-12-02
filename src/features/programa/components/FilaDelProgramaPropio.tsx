@@ -60,7 +60,7 @@ export function FilaDelProgramaPropio({ programa }: { programa: ProgramaPropio }
 }
 
 const estilos = StyleSheet.create({
-  /** El área táctil de la ✕: 48 × 48, como todo lo pulsable (AGENTS.md §4). */
+  /** El área táctil de la ✕: 48 × 48, como todo lo pulsable (regla §4 de .arnes/AGENTS.md). */
   areaDeAhoraNo: { width: 48, height: 48 },
   ahoraNo: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

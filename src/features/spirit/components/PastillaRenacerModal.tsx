@@ -253,7 +253,7 @@ export function PastillaRenacerModal({
   }, [audio, yaEntregado, userId, preguntas, respuestas, indice, onCerrar]);
 
   /*
-   * Gesto lateral del sistema / botón atrás: cierra la hoja, nunca la app (AGENTS.md §6). Lo cablea
+   * Gesto lateral del sistema / botón atrás: cierra la hoja, nunca la app (regla §6 de .arnes/AGENTS.md). Lo cablea
    * `HojaDesdeAbajo` (el atrás de Android cierra su `Modal`) por el mismo camino que la ✕, el fondo
    * y el arrastre: `cerrar`, que guarda el borrador.
    */
@@ -332,7 +332,7 @@ export function PastillaRenacerModal({
         ) : undefined
       }
     >
-      {/* UN SOLO scroll en toda la hoja (AGENTS.md §2): el reproductor y el formulario van
+      {/* UN SOLO scroll en toda la hoja (regla §2 de .arnes/AGENTS.md): el reproductor y el formulario van
           dentro del mismo contenedor, sin scroll anidado. */}
       <ScrollView
         keyboardShouldPersistTaps="handled"

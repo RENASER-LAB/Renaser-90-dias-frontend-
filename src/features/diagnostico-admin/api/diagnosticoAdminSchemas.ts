@@ -21,7 +21,7 @@ import type {
 } from '../types/diagnosticoAdmin.types';
 
 /**
- * Lo que manda el servidor a Administración (spec 026, contrato §5), leído con tolerancia (AGENTS.md: un APK publicado no se
+ * Lo que manda el servidor a Administración (spec 026, contrato §5), leído con tolerancia (constitución, «Restricciones técnicas»: un APK publicado no se
  * rompe): una pregunta rota o de un tipo que esta app no sabe editar se pierde ELLA (y se cuenta, para avisarlo), no la pantalla;
  * un campo nuevo no rompe nada; un número que falta es 0, no un error.
  */

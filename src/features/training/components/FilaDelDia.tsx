@@ -44,7 +44,7 @@ const ACOMODO_DE_LAS_FILAS = LinearTransition.duration(DURACION_MS.avance)
  *   píldora «Subir», que abre las cuatro formas (foto, texto, audio o video), y el ✓, que cierra sin evidencia.
  * - Lo hecho lleva ✓ y la hora; lo cerrado, candado; lo planificado no lleva nada.
  *
- * Medidas: la fila entera mide ≥ 66 y el área de toque del texto y la del ✓ ≥ 48 (AGENTS.md §4).
+ * Medidas: la fila entera mide ≥ 66 y el área de toque del texto y la del ✓ ≥ 48 (regla §4 de .arnes/AGENTS.md).
  */
 export function FilaDelDia({
   item,

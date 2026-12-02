@@ -238,7 +238,7 @@ const estilos = StyleSheet.create({
     paddingRight: 4,
   },
   campo: { flex: 1, fontSize: 16, minHeight: 50 },
-  /* 48 de lado: se toca con el pulgar sin apuntar (AGENTS.md §4). */
+  /* 48 de lado: se toca con el pulgar sin apuntar (regla §4 de .arnes/AGENTS.md). */
   borrar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   fila: { marginBottom: 10 },
   seccion: { paddingTop: 10, paddingBottom: 8 },

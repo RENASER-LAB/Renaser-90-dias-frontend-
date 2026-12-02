@@ -52,7 +52,7 @@ export function AvatarPersona({
  * > **Corregido 2026-10-05 (decisión del dueño).** Era `t.micro`: 10,5 px, fuentes.media y
  * > `letterSpacing: 1.1`. El espaciado estaba pensado para versalitas, pero desde el rediseño los
  * > rótulos van en tipo oración, y en minúsculas ese aire se lee «H á b i t o s». La jerarquía la
- * > marcan el peso y el color, no las letras separadas (AGENTS.md §4). El token `t.micro` no cambió:
+ * > marcan el peso y el color, no las letras separadas (regla §4 de .arnes/AGENTS.md). El token `t.micro` no cambió:
  * > lo siguen usando a mano otras etiquetas que todavía van en versales.
  */
 const ESTILO_DEL_ROTULO = { fontFamily: fuentes.negrita, letterSpacing: 0 } as const;
@@ -78,7 +78,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
  * > **Corregido 2026-09-14.** El margen lateral estaba clavado en `paddingHorizontal: 30` dentro
  * > de `styles.header`, mientras que el `ScrollView` de cada una de las cinco pantallas que usan
  * > esta cabecera aplica el margen responsive de `useResponsive()` (14 / 18 / 20 / 32 según el
- * > ancho, AGENTS.md §2). En un teléfono estándar de 360–440 px el contenido va a 18 y el título
+ * > ancho, regla §2 de .arnes/AGENTS.md). En un teléfono estándar de 360–440 px el contenido va a 18 y el título
  * > iba a 30: el dueño del producto lo vio en el emulador como "HOY" metido 12 px más adentro que
  * > "EL CICLO ALQUÍMICO" y "DÍA 12 DE 90". Ningún ancho daba 30, así que el título nunca estuvo
  * > alineado con lo de abajo en ninguna pantalla ni en ningún dispositivo.
@@ -185,7 +185,7 @@ export function Placeholder({ style, label }: { style?: ViewStyle; label?: strin
   const { c } = useTheme();
   return (
     <View style={[{ backgroundColor: c.placeholderA, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center" }, style]}>
-      {/* Era 6px: ilegible. 10px es el minimo de micro-etiqueta (AGENTS.md 4); el ajuste
+      {/* Era 6px: ilegible. 10px es el minimo de micro-etiqueta (regla §4 de .arnes/AGENTS.md); el ajuste
           automatico solo entra si la caja del placeholder es realmente diminuta. */}
       {label ? (
         <Text

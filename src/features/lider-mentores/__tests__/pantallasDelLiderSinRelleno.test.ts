@@ -4,7 +4,7 @@ import * as path from 'path';
 
 /**
  * Las pantallas del líder (spec 056) hablan con cifras, nombres, estados y botones: ni textos de ayuda ni párrafos de relleno (FR-045), en español de Perú
- * con tuteo y en tipo oración (AGENTS.md, regla 6), sin emojis como íconos (regla 1), sin «90 días» escrito a mano (regla 7) y con el `Alert` de la app y no
+ * con tuteo y en tipo oración (regla 6 de .arnes/AGENTS.md), sin emojis como íconos (regla 1), sin «90 días» escrito a mano (regla 7) y con el `Alert` de la app y no
  * el de `react-native` (que en la web no hace nada, E-144). Es la guarda de lo que se repite (regla 10): las pantallas y piezas nuevas del líder se revisan
  * aquí; si falla, el mensaje dice qué línea y cómo se arregla.
  */

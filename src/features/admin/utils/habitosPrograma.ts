@@ -147,7 +147,7 @@ export function formularioDesde(habito: HabitoDelProgramaApi | null, categoriaPo
   };
 }
 
-/** Qué falta, en palabras, o `null` si se puede guardar (AGENTS.md §5: validar antes de enviar). */
+/** Qué falta, en palabras, o `null` si se puede guardar (regla §5 de .arnes/AGENTS.md: validar antes de enviar). */
 export function faltaEnElFormulario(formulario: FormularioDeHabito, esNuevo: boolean): string | null {
   if (esNuevo && !formulario.titulo.trim()) return 'Escribe el nombre del hábito.';
   if (esNuevo && formulario.titulo.trim().length > LARGO_MAXIMO_DEL_TITULO) {

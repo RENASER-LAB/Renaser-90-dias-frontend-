@@ -3,7 +3,7 @@ import type { MentorDeLasConsultas } from './consultasDelLider';
 
 /**
  * Las pantallas del líder dentro de «Mis mentores» (spec 056 FR-046): Mis mentores → mentor → grupo → aprendiz, y Grupos, Crear grupo, Consultas y el
- * reporte. Es una pila: **el atrás sube un nivel por vez** hasta «Mis mentores» y de ahí a Yo; nunca cierra la app desde una subpantalla (AGENTS.md §6).
+ * reporte. Es una pila: **el atrás sube un nivel por vez** hasta «Mis mentores» y de ahí a Yo; nunca cierra la app desde una subpantalla (regla §6 de .arnes/AGENTS.md).
  * Pura, para probar el recorrido sin montar nada.
  */
 export type VistaDelLider =

@@ -11,7 +11,7 @@ import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar
 import { Linea } from './Linea';
 
 /**
- * El marco de cada pantalla del líder: «‹ Título» arriba y UN solo scroll (AGENTS.md §2), igual
+ * El marco de cada pantalla del líder: «‹ Título» arriba y UN solo scroll (regla §2 de .arnes/AGENTS.md), igual
  * que el semáforo por grupos y la bandeja de tickets. El retroceso del sistema vuelve un nivel, nunca
  * cierra la app desde una subpantalla (§6).
  */

@@ -61,7 +61,7 @@ const LABELS: Record<string, string> = { Hoy: 'HOY', Plan: 'PLAN', Training: 'EN
  *
  * Se descartó quitar los nombres del todo, como pide la referencia del dueño (Facebook): esos
  * íconos se aprendieron hace quince años, y acá un diamante para "Training" o una hoja para "Plan"
- * no son evidentes para un público de 40 a 60 años — el mismo criterio por el que `AGENTS.md` §4
+ * no son evidentes para un público de 40 a 60 años — el mismo criterio por el que la regla §4 de .arnes/AGENTS.md
  * fija tamaños mínimos de lectura.
  */
 export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
      deslizamiento (`transform`). */
   pegadaAlFondo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: { flexDirection: 'row', alignItems: 'flex-end' },
-  /* 48px minimos de zona pulsable por pestana (AGENTS.md 4); antes el alto lo definia el
+  /* 48px minimos de zona pulsable por pestana (regla §4 de .arnes/AGENTS.md); antes el alto lo definia el
      contenido (icono 20 + gap + etiqueta) y se quedaba en ~38. */
   /* Issue #152: 3px a cada lado para que dos etiquetas vecinas nunca se toquen. Con la letra del sistema grande, «ENTRENAR»
      (más larga que el «TRAINING» de antes) y «COMUNIDAD» llenaban su caja entera y quedaban pegadas; con este aire,

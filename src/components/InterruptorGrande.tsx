@@ -57,7 +57,7 @@ export const MARGEN_DEL_PULGAR_GRANDE = 3;
 export const PULGAR_GRANDE = ALTO_RIEL_GRANDE - MARGEN_DEL_PULGAR_GRANDE * 2; // 34
 /** Lo que viaja el pulgar de apagado a encendido. */
 export const RECORRIDO_DEL_PULGAR_GRANDE = ANCHO_RIEL_GRANDE - PULGAR_GRANDE - MARGEN_DEL_PULGAR_GRANDE * 2; // 32
-/** El alto mínimo de la fila (AGENTS.md §4: 48–52; acá más, para la mano que no es tan firme). */
+/** El alto mínimo de la fila (regla §4 de .arnes/AGENTS.md: 48–52; acá más, para la mano que no es tan firme). */
 export const ALTO_MINIMO_DE_LA_FILA = 56;
 
 /** Gris del riel apagado (tonos medidos contra la tarjeta del tema, ver arriba). */

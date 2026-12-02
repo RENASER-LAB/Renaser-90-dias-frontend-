@@ -30,7 +30,7 @@ import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar
  * la foto; el nombre, en texto normal; debajo, una línea gris con el motivo; a la derecha, el chat. Sin lista de avisos arriba,
  * sin conteos por color y sin la insignia del rol. Al pie, el enlace a «Mi evaluación · N %».
  *
- * Un scroll único (AGENTS.md §2). La lista se recorre con `map` y no con `FlatList`: es un grupo de diez personas, y una lista
+ * Un scroll único (regla §2 de .arnes/AGENTS.md). La lista se recorre con `map` y no con `FlatList`: es un grupo de diez personas, y una lista
  * virtualizada dentro de un `ScrollView` es el doble scroll que la guía prohíbe.
  *
  * Quién es quién, y el orden, lo trae el semáforo del grupo (`GET /mentor/groups/{g}/semaforo`): la app no recalcula colores ni

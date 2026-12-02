@@ -156,7 +156,7 @@ export function EvidenciaHabitoModal({
   }, [registroId, visible, notaInicial]);
 
   /*
-   * AGENTS.md §6: el gesto lateral del sistema cierra la hoja, nunca la app. Lo cablea la propia
+   * La regla §6 de .arnes/AGENTS.md: el gesto lateral del sistema cierra la hoja, nunca la app. Lo cablea la propia
    * `HojaDesdeAbajo` (el atrás de Android cierra su `Modal`). Antes, con una subida en vuelo, el
    * gesto se consumía sin cerrar; ahora la hoja se puede cerrar igual (también arrastrándola) y la
    * subida sigue: ver `sellar`.
@@ -267,7 +267,7 @@ export function EvidenciaHabitoModal({
         </View>
       }
     >
-      {/* Un ÚNICO contenedor de scroll (AGENTS.md §2): nada de scrolls anidados adentro. Con tope
+      {/* Un ÚNICO contenedor de scroll (regla §2 de .arnes/AGENTS.md): nada de scrolls anidados adentro. Con tope
           de alto, para que el teclado no empuje el botón fuera de la hoja. */}
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -394,7 +394,7 @@ export function EvidenciaHabitoModal({
 }
 
 /**
- * Botón de acción de 52px — el mínimo cómodo de una mano que fija AGENTS.md §4. Ícono de 20 y texto
+ * Botón de acción de 52px — el mínimo cómodo de una mano que fija la regla §4 de .arnes/AGENTS.md. Ícono de 20 y texto
  * a 16 en tipo oración (eran versalitas de 12,5); se hunde al tocarlo.
  */
 function BotonAccion({

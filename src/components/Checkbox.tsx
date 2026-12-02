@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     /* La tarjeta entera es el area pulsable, no solo la casilla: con 16 de padding y una
-       casilla de 24 ya supera los 48px que pide AGENTS.md 4, pero el minimo lo deja fijo
+       casilla de 24 ya supera los 48px que pide la regla §4 de .arnes/AGENTS.md, pero el minimo lo deja fijo
        aunque el titulo sea de una sola linea corta. */
     minHeight: 56,
   },

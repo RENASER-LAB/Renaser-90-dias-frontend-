@@ -11,7 +11,7 @@ import { formacionTolerante } from '../../formaciones/api/formacionTolerante';
  * lejos de la causa, en vez de un error claro en la primera llamada.
  *
  * `validarRespuesta` se duplica acá en vez de importarse de `auth` a propósito: cada feature es
- * dueña de su propia validación (AGENTS.md, estructura modular por feature); son 10 líneas, el
+ * dueña de su propia validación (regla §1 de .arnes/AGENTS.md, arquitectura por funcionalidad); son 10 líneas, el
  * costo de la duplicación es menor que el de acoplar `community` a `auth`.
  *
  * `passthrough()` a propósito: que el backend agregue campos nuevos no debe romper la app.

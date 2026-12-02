@@ -38,9 +38,9 @@ import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar
  *
  * Se abre desde la tarjeta de Hoy o desde el aviso del sábado (ruta `/semaforo`). Es estado de Hoy
  * y no una ruta del navegador, igual que las vistas del mentor y la bandeja de tickets: los cinco
- * tabs no se tocan (AGENTS.md §1).
+ * tabs no se tocan (regla 1 de .arnes/AGENTS.md).
  *
- * Un único scroll (AGENTS.md §2), cuerpo de 16 px y controles de 48 px (§5 del contrato: público de
+ * Un único scroll (regla §2 de .arnes/AGENTS.md), cuerpo de 16 px y controles de 48 px (§5 del contrato: público de
  * 50 a 60 años). Sin animaciones de entrada ni adornos. NO recalcula nada: lo que se ve es lo que
  * mandó el servidor.
  *
@@ -345,9 +345,9 @@ function Fallo({ semaforo }: { semaforo: EstadoMiSemaforo }) {
 
 const estilos = StyleSheet.create({
   barra: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8, paddingBottom: 10 },
-  /* 48 px de alto: el mínimo cómodo para una sola mano (AGENTS.md §4). */
+  /* 48 px de alto: el mínimo cómodo para una sola mano (regla §4 de .arnes/AGENTS.md). */
   volver: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -12 },
-  /* El renglón que pliega «Cómo se calcula»: 48 de alto, el área cómoda de AGENTS.md §4. */
+  /* El renglón que pliega «Cómo se calcula»: 48 de alto, el área cómoda de la regla §4 de .arnes/AGENTS.md. */
   plegable: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
   contenido: { flexGrow: 1, paddingTop: 8, paddingBottom: 36 + ESPACIO_PARA_LANZADOR, gap: 28 },
   umbral: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },

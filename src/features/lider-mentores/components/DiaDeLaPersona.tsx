@@ -232,7 +232,7 @@ function MarcaDelEstado({ estado }: { estado: string }) {
 
 const estilos = StyleSheet.create({
   tarjeta: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  /* 56 px como mínimo: se toca con el pulgar sin apuntar (AGENTS.md §4). */
+  /* 56 px como mínimo: se toca con el pulgar sin apuntar (regla §4 de .arnes/AGENTS.md). */
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingHorizontal: 14, paddingVertical: 10 },
   cuerpo: { borderTopWidth: 1, paddingHorizontal: 14, paddingBottom: 6 },
   fila: { flexDirection: 'row', gap: 12, paddingVertical: 12 },

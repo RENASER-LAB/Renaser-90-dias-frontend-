@@ -43,7 +43,7 @@ export function InvitacionProgramaPropio({
     <Card>
       <MicroLabel>Tu programa</MicroLabel>
       <Text style={[t.cardTitle, { color: c.textStrong, marginTop: 8 }]}>{`Hacer mi programa de ${plazo}`}</Text>
-      {/* Era `fontSize: 13`, por debajo del mínimo de párrafo de AGENTS.md §4 (14–15.5). */}
+      {/* Era `fontSize: 13`, por debajo del mínimo de párrafo de la regla §4 de .arnes/AGENTS.md (14–15.5). */}
       <Text style={[t.body, { color: c.textSoft, marginTop: 8 }]}>
         Puedes recorrerlo tú también: tus hábitos y tus objetivos, con tu propio día. No cambia
         nada de lo que ves como acompañante.

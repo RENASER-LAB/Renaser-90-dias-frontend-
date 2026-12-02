@@ -98,7 +98,7 @@ export function FilaAprendizDelSemaforo({
 }
 
 const estilos = StyleSheet.create({
-  /* Más de 48 px de alto siempre: se toca con el pulgar sin apuntar (AGENTS.md §4). */
+  /* Más de 48 px de alto siempre: se toca con el pulgar sin apuntar (regla §4 de .arnes/AGENTS.md). */
   fila: { paddingVertical: 14, minHeight: 56, gap: 6 },
   cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   nombre: { flex: 1, minWidth: 0 },

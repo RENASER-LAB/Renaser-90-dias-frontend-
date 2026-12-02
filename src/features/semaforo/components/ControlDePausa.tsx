@@ -89,7 +89,7 @@ export function ControlDePausa({
   );
 }
 
-/** Un botón del selector: 48 × 48, pulsable con una mano (AGENTS.md §4). */
+/** Un botón del selector: 48 × 48, pulsable con una mano (regla §4 de .arnes/AGENTS.md). */
 function Paso({
   signo,
   etiqueta,

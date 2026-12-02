@@ -528,7 +528,7 @@ export default function TrainingScreen() {
       return true;
     }
     // «Tus prácticas» (spec 014): la hoja de Planificar, la dimensión y la pantalla suben UN nivel por vez con el
-    // gesto lateral (AGENTS.md §6); nunca cierran la app desde una vista hija. La hoja de Planificar es un `Modal`
+    // gesto lateral (regla §6 de .arnes/AGENTS.md); nunca cierran la app desde una vista hija. La hoja de Planificar es un `Modal`
     // con su propio atrás (la ‹ de sus pasos), así que acá solo llega lo que está por debajo de ella.
     const atrasDePracticas = alRetroceder(practicas);
     if (atrasDePracticas) {

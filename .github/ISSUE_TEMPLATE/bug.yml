@@ -1,5 +1,5 @@
 name: Bug
-description: Algo de la app no hace lo que debería. Primero el issue, después el arreglo (AGENTS.md).
+description: Algo de la app no hace lo que debería. Primero el issue, después el arreglo (regla 3 de .arnes/AGENTS.md).
 labels: [bug]
 body:
   - type: markdown

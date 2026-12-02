@@ -6,7 +6,7 @@ import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
  * ONB-02 (e2e web del 27/09): en Términos del onboarding, «CONTINUAR» quedaba apagado hasta marcar
  * la casilla y firmar, sin ningún texto que dijera qué faltaba. Las alertas que lo dicen («Aceptación
  * requerida», «Firma requerida») ya estaban escritas, pero con el botón apagado nunca salían. Los
- * otros capítulos avisan así, con el botón encendido (AGENTS.md §5).
+ * otros capítulos avisan así, con el botón encendido (regla §5 de .arnes/AGENTS.md).
  */
 
 const mockAlerta = jest.fn<(titulo: string, mensaje?: string) => void>();

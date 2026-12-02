@@ -475,7 +475,7 @@ export function FichaAprendizScreen({
                     style={[estilos.tarjeta, { backgroundColor: c.cardBg, borderColor: c.border, gap: 4 }]}
                   >
                     <Text style={[t.body, { color: c.textStrong, fontSize: 16 }]}>{tituloEnTipoOracion(o.titulo)}</Text>
-                    {/* Estado en PALABRAS además de color: el color solo no alcanza (AGENTS.md §4). */}
+                    {/* Estado en PALABRAS además de color: el color solo no alcanza (regla §4 de .arnes/AGENTS.md). */}
                     <Text style={[t.body, { color: c.textSoft, fontSize: 16 }]}>
                       {etiquetaDeEstado(o.estadoHabito)} · {etiquetaDeEntrega(o.entrega)}
                       {o.revision ? ` · revisión: ${o.revision.toLowerCase()}` : ''}

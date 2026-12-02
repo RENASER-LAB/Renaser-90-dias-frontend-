@@ -16,7 +16,7 @@ import { GraficoDeDias } from './graficos';
  * La tarjeta del semáforo en Hoy: color + palabra + porcentaje + días con datos + siete barritas.
  * Nada más (§5: no sobrecargar). Todo lo demás está en el detalle, que se abre al tocarla.
  *
- * Hoy es pestaña protegida (AGENTS.md §1): el dueño autorizó el 2026-09-25 solo ESTA tarjeta.
+ * Hoy es pestaña protegida (regla 1 de .arnes/AGENTS.md): el dueño autorizó el 2026-09-25 solo ESTA tarjeta (docs/decisiones/hoy.md).
  *
  * > **Ampliada 2026-10-19 (spec 006 del backend, «Mensaje del semáforo con sticker»).** Entre la palabra del
  * > color y las siete barras suma el mensaje del día con el búho (`MensajeDelSemaforo`), solo si el servidor lo

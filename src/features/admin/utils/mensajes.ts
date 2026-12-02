@@ -10,7 +10,7 @@ import { ApiError, mensajeDeError } from '../../../services/http/apiClient';
  * app.</blockquote>
  *
  * La regla: el mensaje explica QUÉ pasó y QUÉ hacer, y no expone detalles del transporte
- * (AGENTS.md §5).
+ * (regla §5 de .arnes/AGENTS.md).
  *
  * <blockquote><b>Corregido 2026-09-27 (E-373).</b> Todo error de la API que no fuera de red, 401 o 403
  * devolvía `alFallar`, y se tragaba el motivo que el servidor escribe para leerse: con un nombre de grupo de

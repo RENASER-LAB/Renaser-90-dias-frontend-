@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { PRACTICAS_ABIERTAS, PRACTICAS_CERRADAS, alRetroceder, type EstadoDePracticas } from '../navegacionDePracticas';
 
-describe('El retroceso dentro de «Tus prácticas» (AGENTS.md §6)', () => {
+describe('El retroceso dentro de «Tus prácticas» (regla §6 de .arnes/AGENTS.md)', () => {
   it('con las prácticas cerradas, el atrás no es de esta vista', () => {
     expect(alRetroceder(PRACTICAS_CERRADAS)).toBeNull();
   });

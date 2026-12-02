@@ -1715,7 +1715,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         </Presionable>
 
         {h.isDeactivatable === false ? (
-          // SIN `hitSlop`: el candado ya mide 48×48, de sobra para el dedo (AGENTS.md §4), y el
+          // SIN `hitSlop`: el candado ya mide 48×48, de sobra para el dedo (regla §4 de .arnes/AGENTS.md), y el
           // hitSlop de 10px le agregaba área hacia la IZQUIERDA — se comía los 8px de `gap` y
           // llegaba a tapar el chevron. Como un Pressable anidado se queda con el toque, tocar la
           // flecha de "abrir" en un hábito OBLIGATORIO disparaba "no se puede pausar" en vez de
@@ -1957,7 +1957,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         {/* La rueda de la hora queda fija arriba y lo demás se desliza debajo: con */}
         {/* los días marcados, el recordatorio y los botones por día no entran en */}
         {/* un teléfono bajo, ni con la letra del sistema grande. Las dos ruedas no */}
-        {/* se anidan (AGENTS.md §2). «Otra» es una fila «−  +» dentro de lo que se desliza.  */}
+        {/* se anidan (regla §2 de .arnes/AGENTS.md). «Otra» es una fila «−  +» dentro de lo que se desliza.  */}
         {/* El botón de guardar va fijo en el pie.                                */}
         {/* =================================================================== */}
         {estado === 'listo' && paso === 'habito' && habitoEnEdicion && (
@@ -2085,7 +2085,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               {/* Apagar esos días, o volver a encenderlos. Se ofrece una cosa o la otra según cómo
                   estén los marcados: mostrar las dos sería pedir que la persona adivine cuál aplica.
                   "No hacer" es una decisión de peso: botón con borde y alto de toque cómodo
-                  (AGENTS.md §4). En un hábito OBLIGATORIO no aparece: esos se pueden mover de hora
+                  (regla §4 de .arnes/AGENTS.md). En un hábito OBLIGATORIO no aparece: esos se pueden mover de hora
                   pero no sacar. 2026-10-05: ⊘ y ↺ de texto pasan a íconos de línea. */}
               {diasEnEdicion.length > 0
                 && habitoEnEdicion.isDeactivatable !== false
@@ -2533,7 +2533,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: fuentes.media,
   },
-  // 48×48 y no 44: es el mínimo cómodo de AGENTS.md §4, y hace innecesario el `hitSlop` que le
+  // 48×48 y no 44: es el mínimo cómodo de la regla §4 de .arnes/AGENTS.md, y hace innecesario el `hitSlop` que le
   // robaba el toque al chevron de la fila. Crece 2px por lado, que caben en el `gap` de 8.
   // `marginVertical: 10` es el relleno vertical que la fila le daba antes de partirse (PLN-03): sin
   // él, las filas de los obligatorios quedaban 12 px más bajas que antes (de 70 a 58).
@@ -2645,7 +2645,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   // Alto de toque cómodo y borde propio: "no hacerlo" es una decisión de peso y tiene que verse
-  // como una acción, no como una nota al pie (AGENTS.md §4).
+  // como una acción, no como una nota al pie (regla §4 de .arnes/AGENTS.md).
   accionApagar: {
     flexDirection: 'row',
     gap: 8,
@@ -2670,7 +2670,7 @@ const styles = StyleSheet.create({
   /* 31 % y no 47 %: desde que se puede elegir una antelación propia hay hasta seis elementos en
      esta fila, y a dos por renglón el botón de guardar quedaba fuera de la hoja —que no tiene
      scroll a propósito—. A tres por renglón entran en el mismo alto de antes. La altura de 44 no
-     se toca: es el mínimo cómodo para el dedo (AGENTS.md §4). El ancho va en el área táctil
+     se toca: es el mínimo cómodo para el dedo (regla §4 de .arnes/AGENTS.md). El ancho va en el área táctil
      (`Presionable`), el dibujo la llena. */
   pastillaArea: {
     flexGrow: 1,
@@ -2694,7 +2694,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   /* La fila de "Otra" (spec 011): «−  15 min antes  +» centrada, debajo de las opciones y dentro de lo que se
-     desliza. Botones redondos de 48 (AGENTS.md §4) con borde dorado; los minutos, a 18 en negrita. */
+     desliza. Botones redondos de 48 (regla §4 de .arnes/AGENTS.md) con borde dorado; los minutos, a 18 en negrita. */
   filaOtra: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2735,7 +2735,7 @@ const styles = StyleSheet.create({
   },
   // Tira HORIZONTAL y no una grilla que envuelve: 17 iconos en dos o tres filas empujaban la rueda
   // fuera de la hoja, y un ScrollView vertical acá adentro se pelearía con las ruedas por el dedo
-  // (AGENTS.md §2). En horizontal no compiten: cada uno se lleva su propio eje.
+  // (regla §2 de .arnes/AGENTS.md). En horizontal no compiten: cada uno se lleva su propio eje.
   grillaIconos: {
     flexDirection: 'row',
     gap: 8,

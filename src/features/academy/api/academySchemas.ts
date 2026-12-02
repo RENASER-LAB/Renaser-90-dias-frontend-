@@ -10,7 +10,7 @@ import { formacionTolerante } from '../../formaciones/api/formacionTolerante';
  * el backend (ya pasó una vez en este proyecto: `{disponible}` vs `{available}`) se manifiesta
  * como un `undefined` silencioso muy lejos de la causa, en vez de un error claro en la primera
  * llamada. `validarRespuesta` se duplica acá a propósito — cada feature es dueña de su propia
- * validación (AGENTS.md, estructura modular por feature).
+ * validación (regla §1 de .arnes/AGENTS.md, arquitectura por funcionalidad).
  *
  * `passthrough()` en todos los objetos a propósito: que el backend agregue campos nuevos no debe
  * romper la app.

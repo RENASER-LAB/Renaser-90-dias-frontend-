@@ -180,7 +180,7 @@ export function RenombrarHabitoModal({
         </View>
       }
     >
-      {/* UN SOLO contenedor de scroll (AGENTS.md §2): con el teclado abierto en una pantalla
+      {/* UN SOLO contenedor de scroll (regla §2 de .arnes/AGENTS.md): con el teclado abierto en una pantalla
           corta los dos campos no entran. Con tope de alto: el botón queda a la vista. */}
       <ScrollView
         style={{ maxHeight: altoMaximo }}

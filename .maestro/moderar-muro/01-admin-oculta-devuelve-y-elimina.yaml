@@ -1,4 +1,4 @@
-# Moderar el Muro (AGENTS.md, 2026-10-31): un ADMIN o ALCHEMIST oculta una publicación desde su «…», la ve en Administración →
+# Moderar el Muro (docs/decisiones/comunidad.md, 2026-10-31): un ADMIN o ALCHEMIST oculta una publicación desde su «…», la ve en Administración →
 # Más opciones → «Publicaciones ocultas», la devuelve al Muro, y después la elimina para siempre (con confirmación).
 # ESCRITO Y SIN CORRER: se corre cuando haya emulador libre, con el backend local (base clonada, nunca producción).
 #

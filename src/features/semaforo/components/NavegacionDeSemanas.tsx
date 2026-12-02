@@ -98,6 +98,6 @@ export function Flecha({
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%' },
   centro: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
-  /* 48 × 48: el mínimo cómodo para una sola mano (AGENTS.md §4, contrato §5). */
+  /* 48 × 48: el mínimo cómodo para una sola mano (regla §4 de .arnes/AGENTS.md, contrato §5). */
   flecha: { width: 48, height: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

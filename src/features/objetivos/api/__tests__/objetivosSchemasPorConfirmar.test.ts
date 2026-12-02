@@ -5,7 +5,7 @@ import type { RocaMaestraApi } from '../../types/objetivos.types';
 
 /**
  * `GET /rocks/master` suma `origin` y `confirmed` por fila (spec 026). Se leen con tolerancia: un servidor anterior no los
- * manda, y un valor desconocido no rompe la lista (AGENTS.md: un APK publicado no se rompe).
+ * manda, y un valor desconocido no rompe la lista (constitución, «Restricciones técnicas»: un campo nuevo no rompe un APK publicado).
  */
 const base = {
   id: 'm1', eje: 'CUERPO', objetivo: 'Bajar de peso', meta: null, avance: null, unidad: null, lineaBase: null, porcentaje: null,

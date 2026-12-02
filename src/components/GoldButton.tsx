@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   gradient: {
-    /* AGENTS.md 4 pide 48-52px de area tactil; con 15 de padding el boton medía ~45. */
+    /* La regla §4 de .arnes/AGENTS.md pide 48-52px de area tactil; con 15 de padding el boton medía ~45. */
     minHeight: 52,
     paddingVertical: 15,
     paddingHorizontal: 20,
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  /* 44 de alto: el mínimo táctil de AGENTS.md para un botón de apoyo dentro de una tarjeta. */
+  /* 44 de alto: el mínimo táctil de la regla §4 de .arnes/AGENTS.md para un botón de apoyo dentro de una tarjeta. */
   gradientCompacto: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 16 },
   /* El texto de TODO botón dorado: tipo oración, 16 px y sin espaciar (decisión del dueño, 2026-11-02:
      «unificar al estilo nuevo»). Era `t.micro` en versales: 11 px y `letterSpacing` 2,2 / 1,6, que en tipo

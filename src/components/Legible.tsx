@@ -15,7 +15,7 @@ import { Icon, type IconName } from './Icon';
  *   texto rojo suelto, y siempre pasa por una confirmación (eso lo hace quien lo usa).
  *
  * No reemplazan a `MicroLabel` ni a `GoldButton` en el resto de la app: los cinco tabs principales
- * no se tocan (AGENTS.md §1).
+ * no se tocan (regla 1 de .arnes/AGENTS.md).
  */
 
 /** Título de una sección, en palabras normales (no en mayúsculas espaciadas). */
@@ -188,7 +188,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
   },
-  /* 44 de alto (el mínimo táctil de AGENTS.md), 15 px y un solo renglón. */
+  /* 44 de alto (el mínimo táctil de la regla §4 de .arnes/AGENTS.md), 15 px y un solo renglón. */
   botonCompacto: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, gap: 8 },
   plegable: { borderWidth: 1, borderRadius: 16 },
   cabeceraPlegable: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },

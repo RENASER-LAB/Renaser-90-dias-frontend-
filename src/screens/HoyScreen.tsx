@@ -122,7 +122,7 @@ export default function HoyScreen() {
   /* Spec 002, fase 2: las tarjetas que llevan a algo que esta cuenta todavía no tiene no se dibujan. */
   const esDisponible = useDisponibilidad();
   const [chatDelOrbeAbierto, setChatDelOrbeAbierto] = useState(false);
-  /* "Tomar foto" en la hoja del orbe (autorizado por el dueño el 2026-09-26, ver AGENTS.md): el
+  /* "Tomar foto" en la hoja del orbe (autorizado por el dueño el 2026-09-26, ver docs/decisiones/training.md, «registro con foto»): el
      acompañante pidió la foto de un hábito (evento `evidencia`) y se abre la cámara y la misma
      pantalla partida de Training. Al registrarse, Hoy relee el resumen y el hábito del momento. */
   const registroConFoto = useRegistroConFoto({
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
     paddingBottom: ESPACIO_PARA_LANZADOR,
     gap: space.gapLg,
   },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (AGENTS.md §4). */
+  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (regla §4 de .arnes/AGENTS.md). */
   cifras: {
     fontVariant: ['tabular-nums'],
   },
@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
   heroCenter: {
     alignItems: 'center',
   },
-  /** 48 px, como todo lo pulsable (AGENTS.md §4). Estaba en 44. */
+  /** 48 px, como todo lo pulsable (regla §4 de .arnes/AGENTS.md). Estaba en 44. */
   definirRocaEnlace: {
     flexDirection: 'row',
     alignItems: 'center',

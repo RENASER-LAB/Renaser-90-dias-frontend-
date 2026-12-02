@@ -11,7 +11,7 @@ import { AccessibilityInfo, Animated, Easing, StyleProp, ViewStyle } from 'react
  * `useNativeDriver` deja la animacion en el hilo de UI, asi que no se entrecorta cuando el
  * hilo de JS esta ocupado pintando la lista o resolviendo una peticion.
  *
- * Si el sistema tiene activada la reduccion de movimiento (AGENTS.md y las pautas de
+ * Si el sistema tiene activada la reduccion de movimiento (las pautas de
  * accesibilidad de iOS/Android), el contenido aparece ya colocado: sin desplazamiento ni
  * desvanecido. No se "acorta" la animacion, se omite.
  */

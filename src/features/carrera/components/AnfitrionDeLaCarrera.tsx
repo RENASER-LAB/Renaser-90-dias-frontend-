@@ -351,7 +351,7 @@ function Anfitrion() {
     [cuentaId],
   );
 
-  /** El atrás del sistema: sube un nivel, nunca cierra la app (AGENTS.md §6). En la carrera, la deja seguir y vuelve a la app. */
+  /** El atrás del sistema: sube un nivel, nunca cierra la app (regla §6 de .arnes/AGENTS.md). En la carrera, la deja seguir y vuelve a la app. */
   const atras = useCallback((): boolean => {
     if (vista.tipo === 'cuenta') {
       void descartarCarrera().then(detenerTodo);

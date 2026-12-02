@@ -24,7 +24,7 @@ export const MARGEN_DERECHO = 18;
  * el Muro). Se exporta desde aqui para que el dia que el boton cambie de tamano o de
  * separacion no haya que perseguir el numero por cinco pantallas.
  *
- * Cubre el minimo de 36 que pide AGENTS.md 2 con holgura.
+ * Cubre el minimo de 36 que pide la regla §2 de .arnes/AGENTS.md con holgura.
  */
 export const ESPACIO_PARA_LANZADOR = DIAMETRO + SEPARACION + 20;
 

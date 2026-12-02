@@ -108,7 +108,7 @@ export function AvisoRenombrarHabito({
           </View>
 
           {/* `flexWrap` porque en un teléfono de 360 px las dos acciones pueden no entrar en una
-              línea junto al texto (AGENTS.md §2, cero desbordamientos). */}
+              línea junto al texto (regla §2 de .arnes/AGENTS.md, cero desbordamientos). */}
           <View style={styles.acciones}>
             <Pressable
               onPress={onAceptar}
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   texto: { flex: 1, flexShrink: 1 },
   cerrar: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  /** 44 px: pulsación cómoda sin que el aviso se vuelva una tarjeta grande (AGENTS.md §4). */
+  /** 44 px: pulsación cómoda sin que el aviso se vuelva una tarjeta grande (regla §4 de .arnes/AGENTS.md). */
   accion: {
     minHeight: 44,
     flexGrow: 1,

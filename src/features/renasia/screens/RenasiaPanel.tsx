@@ -71,13 +71,13 @@ export interface RenasiaPanelProps {
 const TAMANO_FENIX_ENCABEZADO = 48;
 const TAMANO_FENIX_BIENVENIDA = 140;
 
-/** Altura mínima de controles táctiles (AGENTS.md: 48–52px para pulsación cómoda con una mano). */
+/** Altura mínima de controles táctiles (regla §4 de .arnes/AGENTS.md: 48–52px para pulsación cómoda con una mano). */
 const ALTURA_MIN_CONTROL = 50;
 
 /**
  * Panel de conversación con SER, el asistente del programa. Autocontenido: se
  * monta donde se decida pasándole `agent`, `visible` y `onClose`. A propósito NO está conectado
- * a ninguna pantalla de tab — AGENTS.md prohíbe tocar `HoyScreen`, `PlanScreen`, `TrainingScreen`,
+ * a ninguna pantalla de tab — la regla 1 de .arnes/AGENTS.md prohíbe tocar `HoyScreen`, `PlanScreen`, `TrainingScreen`,
  * `ComunidadScreen`, `YoScreen` o `RootNavigator.tsx`; la entrada la cuelgan `RenasiaLauncher`
  * (flotante) y `ChatDelCurso` (al pie del curso, con el curso de contexto; antes era Sparkie, D-255).
  */

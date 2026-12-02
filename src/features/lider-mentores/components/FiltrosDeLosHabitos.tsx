@@ -137,6 +137,6 @@ function FilaDeOpciones({
 const estilos = StyleSheet.create({
   cuerpo: { gap: 12 },
   opciones: { flexDirection: 'row', gap: 8, paddingRight: 8 },
-  /* 48 de alto: se toca con el pulgar sin apuntar (AGENTS.md §4). */
+  /* 48 de alto: se toca con el pulgar sin apuntar (regla §4 de .arnes/AGENTS.md). */
   chip: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },
 });

@@ -6,7 +6,7 @@ import { z } from 'zod';
  * Mismo criterio que `features/academy/api/academySchemas.ts`: los tipos de TypeScript se borran
  * al compilar, así que sin esto un cambio de nombre de campo en el backend aparece como un
  * `undefined` silencioso muy lejos de la causa. `validarRespuesta` se duplica por feature a
- * propósito (AGENTS.md, estructura modular).
+ * propósito (regla §1 de .arnes/AGENTS.md, arquitectura por funcionalidad).
  *
  * `passthrough()` en todos los objetos: que el backend agregue campos no debe romper la app.
  */

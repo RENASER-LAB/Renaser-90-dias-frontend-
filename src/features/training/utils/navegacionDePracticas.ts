@@ -2,7 +2,7 @@ import type { DimensionDeTraining } from './dimensionDelHabito';
 
 /**
  * Dónde está la persona dentro de «Tus prácticas» (el engranaje de Training, spec 014). Un solo estado, un solo lugar
- * para el retroceso del sistema (AGENTS.md §6): el gesto lateral y el atrás de Android suben UN nivel por vez y
+ * para el retroceso del sistema (regla §6 de .arnes/AGENTS.md): el gesto lateral y el atrás de Android suben UN nivel por vez y
  * nunca cierran la app desde una vista hija.
  *
  *   Training → Tus prácticas → la hoja «Planificar <dimensión>» → el editor de un hábito

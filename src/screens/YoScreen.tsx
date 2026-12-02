@@ -643,7 +643,7 @@ export default function YoScreen() {
     solo abría un `Alert` y volvía a la lista de etapas. Por eso además la etapa 1 no se marcaba
     nunca — la barra de progreso no tenía de dónde sacar un Pacto firmado.
 
-    El estado vive ACÁ y no dentro de la sub-vista (AGENTS.md §3, "Persistencia Incondicional"):
+    El estado vive ACÁ y no dentro de la sub-vista (regla §3 de .arnes/AGENTS.md: firmas y respuestas en el estado raíz):
     la sub-vista se monta y desmonta con `activeView`, así que una firma guardada adentro se
     perdería con solo tocar "VOLVER A ETAPAS" y entrar de nuevo.
   */
@@ -1620,7 +1620,7 @@ export default function YoScreen() {
               propósito: acá el borde es el canto de un documento que se firma, no un adorno para
               destacar una tarjeta (baja de 1.5 a 1).
               El cambio de fondo es el importante: el manifiesto estaba a 11 px y las diez
-              cláusulas a 10.5. AGENTS.md §4 dice, con todas las letras, que las cláusulas van
+              cláusulas a 10.5. La regla §4 de .arnes/AGENTS.md dice, con todas las letras, que las cláusulas van
               entre 14 y 15.5 — se le estaba pidiendo a alguien de 40–60 años que leyera y firmara
               un compromiso en letra de nota al pie. Todo pasa a `t.body` (15/22). */}
           <View style={[styles.pactoDocumentCard, { borderColor: c.gold, backgroundColor: c.cardBgAlt }]}>
@@ -1667,7 +1667,7 @@ export default function YoScreen() {
 
                   Acá vivía la maqueta que no dejaba firmar (ver el comentario de `sellarPacto`).
                   Ahora es el `SignatureCanvas` de verdad, el mismo que usan Términos y `PactoScreen`:
-                  trae los tres flags anti-intercepción de AGENTS.md §3 para que el `ScrollView` de
+                  trae los tres flags anti-intercepción de la regla §3 de .arnes/AGENTS.md para que el `ScrollView` de
                   Android no le robe el gesto al dedo, y en modo dual, porque el nombre caligráfico
                   que se veía antes era —sin serlo— la firma electrónica que §3 pide ofrecer. */}
               <View style={styles.signatureBox}>
@@ -2102,7 +2102,7 @@ export default function YoScreen() {
  * **Radios.** Contenedor `space.radius` (20), interno `space.radiusSm` (12). Antes había once
  * valores distintos entre 6 y 25 sin criterio.
  *
- * **Alturas.** Todo lo pulsable llega a 48 px (AGENTS.md §4). Había botones de 25 px de alto.
+ * **Alturas.** Todo lo pulsable llega a 48 px (regla §4 de .arnes/AGENTS.md). Había botones de 25 px de alto.
  */
 const styles = StyleSheet.create({
   /* `gapLg` entre bloques: el espacio es lo que ahora separa las secciones, así que los
@@ -2114,7 +2114,7 @@ const styles = StyleSheet.create({
     paddingBottom: ESPACIO_PARA_LANZADOR,
     gap: space.gapLg,
   },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (AGENTS.md §4). */
+  /** Cifras que cambian en pantalla: ancho de dígito fijo para que nada salte (regla §4 de .arnes/AGENTS.md). */
   cifras: { fontVariant: ['tabular-nums'] },
   metodoContent: { gap: space.gap, paddingBottom: 34 },
   /* Alineado a la izquierda: el título del método y su bajada son texto de lectura. */
@@ -2183,7 +2183,7 @@ const styles = StyleSheet.create({
   momentSwitchBtn: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
   goalCard: { borderWidth: 1.5, borderRadius: 18, padding: 14 },
   /* Campo de formulario: el borde se queda (es afordancia). Lo que cambió es el tamaño — 12 px
-     estaba por debajo del mínimo de input de AGENTS.md §4 (14–15.5) — y la altura, que con
+     estaba por debajo del mínimo de input de la regla §4 de .arnes/AGENTS.md (14–15.5) — y la altura, que con
      `paddingVertical: 8` daba unos 34 px y ahora llega a 48. */
   modalInputText: { borderWidth: 1, borderRadius: space.radiusSm, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 15 },
 });

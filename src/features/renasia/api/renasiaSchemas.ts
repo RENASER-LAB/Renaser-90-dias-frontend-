@@ -6,7 +6,7 @@ import { z } from 'zod';
  * cambio de nombre de campo en el backend aparece como un `undefined` silencioso muy lejos de la
  * causa, en vez de un error claro en la primera llamada.
  *
- * `validarRespuesta` está duplicada acá a propósito (AGENTS.md: estructura modular por feature,
+ * `validarRespuesta` está duplicada acá a propósito (regla §1 de .arnes/AGENTS.md: arquitectura por funcionalidad,
  * cada una dueña de su propia validación).
  *
  * `passthrough()` en los objetos, a propósito: que el backend agregue campos nuevos no debe

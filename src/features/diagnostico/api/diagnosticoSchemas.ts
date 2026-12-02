@@ -19,7 +19,7 @@ import type {
 } from '../types/diagnostico.types';
 
 /**
- * Lo que manda el servidor del diagnóstico (spec 026), leído con tolerancia (AGENTS.md: un APK publicado no se rompe):
+ * Lo que manda el servidor del diagnóstico (spec 026), leído con tolerancia (constitución, «Restricciones técnicas»: un campo nuevo no rompe un APK publicado):
  * una pregunta rota o de un tipo que esta app no conoce se pierde ELLA, no el diagnóstico; un campo nuevo no rompe nada.
  */
 

@@ -35,7 +35,7 @@ import { esPasoAccionable, reabreLaGuia, tarjetaPendiente, tarjetaVisible as tar
  * siguiente: el pacto de sangre, para que lo firme y proceda a disfrutar de la app."
  *
  * <p><b>Por qué vive acá arriba y no dentro de una pantalla.</b> Exactamente el mismo motivo que
- * `RenasiaLauncher`: `AGENTS.md` §1 prohíbe alterar las cinco pantallas principales, y el
+ * `RenasiaLauncher`: la regla 1 de .arnes/AGENTS.md prohíbe alterar las cinco pantallas principales, y el
  * acompañamiento tiene que poder aparecer sobre cualquiera de ellas. Montado una vez por encima
  * del navegador, ninguna pantalla existente cambia — salvo el punto de entrada al composer del
  * Muro en `ComunidadScreen`, que sigue el patrón de parámetros de ruta que esa pantalla YA usaba
@@ -45,7 +45,7 @@ import { esPasoAccionable, reabreLaGuia, tarjetaPendiente, tarjetaVisible as tar
  * (ver `data/asistente.ts`): hoy `renaser.ia.proveedor` está en `noop` y el modelo devuelve una
  * línea fija de "faltan credenciales", así que un arranque que dependiera de él nacería roto.
  *
- * <p><b>Nunca atrapa a nadie.</b> `AGENTS.md` §6 exige que el gesto lateral del sistema cierre el
+ * <p><b>Nunca atrapa a nadie.</b> La regla §6 de .arnes/AGENTS.md exige que el gesto lateral del sistema cierre el
  * overlay y jamás la app; y no se inventó ninguna regla de "no puedes usar la app hasta publicar"
  * — nadie la dictó. Se puede minimizar y seguir; el acompañamiento vuelve como una burbuja
  * discreta, y reaparece en el próximo arranque mientras el Pacto siga sin firmar.
@@ -183,7 +183,7 @@ export function SparkieOverlay() {
               },
             ]}
           >
-            {/* UN SOLO contenedor de scroll (AGENTS.md §2): el contenido puede no entrar en
+            {/* UN SOLO contenedor de scroll (regla §2 de .arnes/AGENTS.md): el contenido puede no entrar en
                 pantallas cortas y no hay ningún otro scroll anidado acá dentro. */}
             <ScrollView
               contentContainerStyle={styles.contenido}
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     borderRadius: 1,
     marginVertical: 2,
   },
-  /** 48px de alto: touch target cómodo con una sola mano (AGENTS.md §4). */
+  /** 48px de alto: touch target cómodo con una sola mano (regla §4 de .arnes/AGENTS.md). */
   botonSecundario: {
     minHeight: 48,
     justifyContent: 'center',

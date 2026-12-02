@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  /** 48 px de alto: se pulsa con el pulgar, no se apunta (AGENTS.md §4). */
+  /** 48 px de alto: se pulsa con el pulgar, no se apunta (regla §4 de .arnes/AGENTS.md). */
   botonChat: {
     flexDirection: 'row',
     gap: 6,

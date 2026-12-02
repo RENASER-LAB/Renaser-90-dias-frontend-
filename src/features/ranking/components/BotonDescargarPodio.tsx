@@ -106,7 +106,7 @@ export function BotonDescargarPodio({
 }
 
 const estilos = StyleSheet.create({
-  /* 48 de alto: el área táctil cómoda de la app (AGENTS.md §4). */
+  /* 48 de alto: el área táctil cómoda de la app (regla §4 de .arnes/AGENTS.md). */
   boton: {
     minHeight: 48,
     /* Que «Descargar» y «Preparando…» ocupen lo mismo: al cambiar de texto, la línea de al lado no se re-acomoda. */

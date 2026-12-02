@@ -19,7 +19,7 @@ export async function abrirElChatConElAprendiz(aprendizId: string, nombre: strin
  * El ícono de chat de «Mi grupo» y de la ficha (spec 055 FR-007): abre —o crea— el 1 a 1 con el aprendiz y lleva hasta él,
  * SIN enviar nada (escribirle es decisión del mentor, no un efecto de tocar un ícono). Es idempotente en el servidor.
  *
- * **Un toque, un pedido** (AGENTS.md, familias de errores): mientras uno viaja, otro toque no hace nada; el ícono queda apagado
+ * **Un toque, un pedido** (.arnes/docs/arnes/familias-de-errores.md): mientras uno viaja, otro toque no hace nada; el ícono queda apagado
  * con `escribiendoId`. Se guarda en un `ref` además del estado, porque dos toques en el mismo cuadro ven el mismo estado viejo.
  * Si el servidor responde con un motivo, se muestra; si no hay red, se dice.
  */

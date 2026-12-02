@@ -416,7 +416,7 @@ export default function LoginScreen() {
   };
 
   /**
-   * El gesto lateral del sistema retrocede UN paso y nunca cierra la app (AGENTS.md §6). En la
+   * El gesto lateral del sistema retrocede UN paso y nunca cierra la app (regla §6 de .arnes/AGENTS.md). En la
    * recuperación, "un paso atrás" desde el código o desde la contraseña nueva es volver a pedir
    * el código: el que se tipeó ya quedó consumido en el backend, así que mostrar de nuevo las
    * casillas sería mentir. Para el resto de subpantallas, atrás es el login.
@@ -1712,7 +1712,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    /* `flexGrow: 1` lo pide AGENTS.md 2 para un contenedor de scroll fluido. El `paddingBottom`
+    /* `flexGrow: 1` lo pide la regla §2 de .arnes/AGENTS.md para un contenedor de scroll fluido. El `paddingBottom`
        (en la vista, según haya pie o no) es el aire que permite que el último campo llegue a
        acomodarse sobre el teclado sin chocar contra el final del contenido. */
     flexGrow: 1,
