@@ -31,9 +31,17 @@ env:
 
 jobs:
   maestro:
-    name: Maestro en el emulador (humo)
+    name: Maestro en el emulador (humo, ${{ matrix.emu.nombre }})
     runs-on: ubuntu-latest
     timeout-minutes: 100
+    # PRUEBA TEMPORAL: tres configuraciones del emulador a la vez para elegir la estable.
+    strategy:
+      fail-fast: false
+      matrix:
+        emu:
+          - { nombre: g34-vulkan, target: google_apis, api: 34, opciones: '-gpu swiftshader_indirect' }
+          - { nombre: aosp34-sin-vulkan, target: default, api: 34, opciones: '-gpu swiftshader_indirect -feature -Vulkan' }
+          - { nombre: g31, target: google_apis, api: 31, opciones: '-gpu swiftshader_indirect' }
 
     steps:
       - name: Descargar la app
@@ -59,8 +67,13 @@ jobs:
         with:
           java-version: '25'
           distribution: temurin
-          cache: maven
-          cache-dependency-path: backend/pom.xml
+
+      - name: Buscar las dependencias de Maven en caché
+        id: m2
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: m2-backend-${{ hashFiles('backend/pom.xml') }}
 
       # El jar sale del workspace y el código del backend se borra: Metro vigila toda la carpeta del proyecto.
       - name: Compilar el backend
@@ -69,6 +82,13 @@ jobs:
           ./mvnw -B -ntp -q -DskipTests -Djacoco.skip package
           cp target/renaser-backend-*.jar "$RUNNER_TEMP/backend.jar"
           cd .. && rm -rf backend
+
+      - name: Guardar las dependencias de Maven en caché
+        if: steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.m2.outputs.cache-primary-key }}
 
       # En segundo plano: Flyway arma el esquema mientras se prepara la app. Sin .env ni perfil prod: todo lo externo queda en noop.
       - name: Arrancar el backend (local, base vacía)
@@ -170,13 +190,14 @@ jobs:
           E2E_LIMPIAR_LIMITE_LOCAL: '1'
           E2E_BASE: ${{ env.BASE }}
         with:
-          api-level: 34
-          target: google_apis
+          api-level: ${{ matrix.emu.api }}
+          target: ${{ matrix.emu.target }}
+          cores: 3
           arch: x86_64
           profile: pixel_6
           ram-size: 3072M
           disk-size: 4G
-          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window ${{ matrix.emu.opciones }} -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           # El emulador se cerraba sin aviso al abrir la app (con 37.3 y con 35.2): sin Vulkan en el invitado la app dibuja por OpenGL ES
           # sobre SwiftShader. Se fija la versión del emulador para que una nueva no cambie el resultado sin avisar.
@@ -194,7 +215,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: e2e-maestro
+          name: e2e-maestro-${{ matrix.emu.nombre }}
           path: artefactos-e2e/
           if-no-files-found: warn
           retention-days: 14
