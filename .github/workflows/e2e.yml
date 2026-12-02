@@ -176,10 +176,10 @@ jobs:
           profile: pixel_6
           ram-size: 3072M
           disk-size: 4G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          # El emulador más nuevo (37.3) se murió sin aviso al dibujar la app con SwiftShader en las dos primeras corridas: se fija uno
-          # anterior (35.2.10).
+          # El emulador se cerraba sin aviso al abrir la app (con 37.3 y con 35.2): sin Vulkan en el invitado la app dibuja por OpenGL ES
+          # sobre SwiftShader. Se fija la versión del emulador para que una nueva no cambie el resultado sin avisar.
           emulator-build: 12414864
           script: bash .maestro/ci/correr-en-ci.sh
 
