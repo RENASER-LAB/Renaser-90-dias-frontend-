@@ -17,7 +17,7 @@ import {
  * `GET /api/v1/me/cell` — mentor y célula del aprendiz que llama.
  *
  * Contempla DOS formas de "sin célula asignada", a propósito: el backend correcto (corregido en
- * esta misma tarea, ver `docs/informes/comunidad-mentor-y-tribu.md`) responde `200
+ * esta misma tarea, ver `docs/historial/informes/comunidad-mentor-y-tribu.md`) responde `200
  * {"assigned":false}`, pero hasta que el servidor en ejecución se recompile con ese cambio
  * sigue respondiendo `404` con el mismo cuerpo — un estado válido, no un error. Sin este
  * `catch`, cada aprendiz sin célula vería "no pudimos cargar tu mentor" en vez del mensaje

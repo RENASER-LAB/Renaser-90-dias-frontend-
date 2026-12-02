@@ -11,7 +11,7 @@ import { z } from 'zod';
  * (`11111111-1111-1111-1111-111111111111`, célula "Celula Humo", mentor "Mentor De Prueba"):
  *
  * - Sin célula: hoy el backend responde `404 {"assigned":false}` — bloqueante conocido, ver
- *   `docs/informes/comunidad-mentor-y-tribu.md`. `celulaApi.obtenerMiCelula` ya contempla los
+ *   `docs/historial/informes/comunidad-mentor-y-tribu.md`. `celulaApi.obtenerMiCelula` ya contempla los
  *   dos casos (200 y 404) para no depender de cuándo se recompile el backend.
  * - Con célula: `200 {"cellId","cellName","cohortName","cohortStatus","mentorName",
  *   "mentorAvatarUrl","memberCount","totalCellsInCohort","videoCallUrl","nextSessionAt"}`.

@@ -84,7 +84,7 @@ export type CategoriaHabitoApi = string;
  *
  * `scope`/`participantId` NO existen a propósito: el backend fuerza ámbito PERSONAL y el actor
  * autenticado. Un `habitType` distinto de `CHECKBOX` es aceptado por el DTO pero el propio
- * informe del backend (`docs/informes/habits-eleccion-y-personales.md`, pregunta abierta 5)
+ * informe del backend (`docs/historial/informes/habits-eleccion-y-personales.md`, pregunta abierta 5)
  * advierte que no está verificado que `JOURNALING`/`RATING`/`BLOCKING` funcionen sobre un hábito
  * PERSONAL, así que la app manda solo `CHECKBOX` — un hábito propio que se marca y listo.
  */
