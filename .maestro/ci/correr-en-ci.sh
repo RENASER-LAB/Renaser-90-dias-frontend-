@@ -1,0 +1,28 @@
+#!/bin/bash
+# Corre los flujos de humo (.maestro/humo-ci.txt) en el emulador del CI (.github/workflows/e2e.yml). Lo llama
+# android-emulator-runner cuando el emulador ya arrancó; el backend (con la base sembrada por siembra.sql) y Metro ya están
+# levantados en el runner. Entra con correr.sh, el mismo corredor de local: la sesión se abre por adb y cada flujo dice su cuenta.
+#
+# Uso: APK=<ruta del APK debug> E2E_*_EMAIL/PASSWORD=… .maestro/ci/correr-en-ci.sh
+set -u
+cd "$(dirname "$0")/../.."
+ARTEFACTOS=${ARTEFACTOS:-artefactos-e2e}
+export MAESTRO_SALIDA=$ARTEFACTOS/capturas MAESTRO_REPORTE=$ARTEFACTOS/reporte
+mkdir -p "$MAESTRO_SALIDA" "$MAESTRO_REPORTE"
+
+adb wait-for-device
+# Sin -g: los permisos se piden como en un teléfono nuevo (carrera-gps/04 necesita la ubicación sin conceder).
+adb install -r "${APK:?Falta APK}" || exit 1
+adb logcat -c
+adb logcat -v time > "$ARTEFACTOS/logcat.txt" 2>&1 &
+LOGCAT=$!
+
+mapfile -t flujos < <(grep -vE '^\s*(#|$)' .maestro/humo-ci.txt)
+echo "Flujos de humo: ${#flujos[@]}"
+inicio=$(date +%s)
+.maestro/correr.sh "${flujos[@]}"
+estado=$?
+echo "Maestro tardó $(( ($(date +%s) - inicio) / 60 )) min"
+
+kill "$LOGCAT" 2>/dev/null
+exit "$estado"

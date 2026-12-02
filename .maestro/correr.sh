@@ -125,9 +125,12 @@ for f in "${flujos[@]}"; do
   # `# antes: <comando>` (opcional, arriba del flujo): deja el estado de datos que el flujo necesita al empezar (un hábito pendiente, un
   # evento a la vista…). Se corre desde la raíz del repo, en la base LOCAL de pruebas; ver comun/antes-del-flujo.sh.
   "$(dirname "$0")/comun/antes-del-flujo.sh" "$f"
+  # MAESTRO_REPORTE=<carpeta> (opcional, lo usa el CI): un reporte JUnit por flujo en esa carpeta.
+  reporte=()
+  [ -n "${MAESTRO_REPORTE:-}" ] && mkdir -p "$MAESTRO_REPORTE" && reporte=(--format junit --output "$MAESTRO_REPORTE/$(basename "$f" .yaml).xml")
   estado=1
   if entrar "$correo" "$clave"; then
-    ~/.maestro/bin/maestro test "${extra[@]}" "$f" --test-output-dir "$SALIDA" 2>&1 | tapar | grep -E "COMPLETED|FAILED|Flow "
+    ~/.maestro/bin/maestro test "${extra[@]}" "${reporte[@]}" "$f" --test-output-dir "$SALIDA" 2>&1 | tapar | grep -E "COMPLETED|FAILED|Flow "
     estado=${PIPESTATUS[0]}
   fi
   if [ "$estado" -eq 0 ]; then

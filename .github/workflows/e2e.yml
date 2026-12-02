@@ -1,0 +1,181 @@
+# E2E de humo con Maestro en un emulador de Android, en cada PR a master (y a mano). Issue del backend #174: «el E2E corre a mano
+# en el emulador, no en el CI».
+#
+# Todo vive y muere dentro del runner, NUNCA producción: el backend sale del repo del backend (master) y arranca en local contra
+# un Postgres y un Redis del propio job, con la base vacía que arma Flyway y dos cuentas de prueba sembradas por
+# .maestro/ci/siembra.sql. La contraseña de esas cuentas se genera en cada corrida (no hay secretos). Sin claves de IA, WhatsApp,
+# correo ni almacenamiento: el backend usa sus adaptadores «noop» y los flujos elegidos no dependen de ellos.
+#
+# La app es una build debug (la misma que se usa en local) que toma el JavaScript de Metro, levantado acá con
+# EXPO_PUBLIC_API_URL=http://10.0.2.2:8080 (el host, visto desde el emulador). El APK solo depende de lo nativo, así que se
+# guarda en caché con la huella de lo nativo: un PR que solo toca JavaScript no compila Android.
+#
+# Los flujos están en .maestro/humo-ci.txt; cómo sumar uno: .maestro/README.md, «Maestro en el CI».
+name: E2E
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BASE: renaser_e2e_ci
+  EXPO_PUBLIC_API_URL: http://10.0.2.2:8080
+
+jobs:
+  maestro:
+    name: Maestro en el emulador (humo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+
+    steps:
+      - name: Descargar la app
+        uses: actions/checkout@v7.0.1
+
+      - name: Descargar el backend (master)
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: ricardoIsmael/Renaser-90-dias-backend
+          ref: master
+          path: backend
+
+      # Postgres con pgvector (la misma imagen de docker-compose.yml del backend) y Redis, con los nombres que usan los scripts
+      # de .maestro/comun (renaser-db, renaser-redis): por eso `docker run` y no `services:`, que no deja elegir el nombre.
+      - name: Levantar Postgres y Redis
+        run: |
+          docker run -d --name renaser-db -p 5433:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres \
+            -e POSTGRES_DB=$BASE pgvector/pgvector:pg16
+          docker run -d --name renaser-redis -p 6379:6379 redis:7-alpine
+
+      - name: Instalar JDK 25 (backend)
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: '25'
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      # El jar sale del workspace y el código del backend se borra: Metro vigila toda la carpeta del proyecto.
+      - name: Compilar el backend
+        working-directory: backend
+        run: |
+          ./mvnw -B -ntp -q -DskipTests -Djacoco.skip package
+          cp target/renaser-backend-*.jar "$RUNNER_TEMP/backend.jar"
+          cd .. && rm -rf backend
+
+      # En segundo plano: Flyway arma el esquema mientras se prepara la app. Sin .env ni perfil prod: todo lo externo queda en noop.
+      - name: Arrancar el backend (local, base vacía)
+        run: |
+          mkdir -p artefactos-e2e
+          cd "$RUNNER_TEMP"
+          DB_URL=jdbc:postgresql://localhost:5433/$BASE EMAIL_PROVEEDOR=noop \
+            nohup "$JAVA_HOME/bin/java" -Xmx1g -jar backend.jar > "$GITHUB_WORKSPACE/artefactos-e2e/backend.log" 2>&1 &
+
+      - name: Instalar Node 20
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # El APK debug solo cambia si cambia lo nativo: dependencias, configuración de Expo, plugins, módulos propios y parches.
+      - name: Buscar el APK en caché
+        id: apk
+        uses: actions/cache@v6.1.0
+        with:
+          path: apk/app-debug.apk
+          key: apk-debug-x86_64-${{ hashFiles('package-lock.json', 'package.json', 'app.json', 'app.config.js', 'plugins/**', 'modules/**', 'scripts/arreglar-*.js') }}
+
+      - name: Instalar JDK 17 (Android)
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v6.3.0
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Preparar Gradle
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v6.4.1
+        with:
+          cache-read-only: false
+
+      - name: Compilar el APK debug (solo x86_64)
+        if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
+          mkdir -p ../apk && cp app/build/outputs/apk/debug/app-debug.apk ../apk/
+
+      - name: Esperar al backend y sembrar la base
+        run: |
+          for i in $(seq 1 60); do
+            c=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' localhost:8080/api/v1/auth/login || true)
+            [ "$c" = 400 ] && break
+            sleep 5
+          done
+          [ "$c" = 400 ] || { echo "El backend no arrancó"; tail -100 artefactos-e2e/backend.log; exit 1; }
+          CLAVE="Ci$(openssl rand -hex 5)"
+          echo "::add-mask::$CLAVE"
+          docker exec -i renaser-db psql -U postgres -d $BASE -v clave="$CLAVE" < .maestro/ci/siembra.sql
+          {
+            echo "E2E_APRENDIZ_EMAIL=e2e-ci-aprendiz@renaser.test"
+            echo "E2E_ADMIN_EMAIL=e2e-ci-admin@renaser.test"
+            echo "E2E_APRENDIZ_PASSWORD=$CLAVE"
+            echo "E2E_ADMIN_PASSWORD=$CLAVE"
+          } >> "$GITHUB_ENV"
+
+      - name: Arrancar Metro y armar el bundle
+        run: |
+          nohup npx expo start --port 8081 > artefactos-e2e/metro.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8081/status >/dev/null && break; sleep 2; done
+          # La primera vez Metro transforma todo: se hace ahora y no mientras el emulador espera el login.
+          curl -s -o /dev/null -w 'bundle: %{http_code} en %{time_total} s\n' --max-time 600 \
+            'http://localhost:8081/index.bundle?platform=android&dev=true&minify=false&transform.engine=hermes&transform.bytecode=1&unstable_transformProfile=hermes-stable' || true
+
+      - name: Instalar Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.11.0 bash
+          ~/.maestro/bin/maestro --version
+
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Correr los flujos de humo
+        uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        env:
+          APK: apk/app-debug.apk
+          E2E_LIMPIAR_LIMITE_LOCAL: '1'
+          E2E_BASE: ${{ env.BASE }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 4G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .maestro/ci/correr-en-ci.sh
+
+      - name: Subir capturas, reportes y registros
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-maestro
+          path: |
+            artefactos-e2e/
+            ~/.maestro/tests/
+          if-no-files-found: warn
+          retention-days: 14

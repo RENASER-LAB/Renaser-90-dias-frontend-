@@ -1,0 +1,15 @@
+# Flujos de humo que corre el CI en cada PR a master (.github/workflows/e2e.yml), en este orden.
+# Una ruta por línea, desde la raíz del repo; lo que empieza con # no cuenta.
+# Para sumar uno: tiene que estar en verde en local (`# corrido: …`), no depender de la IA, de la hora del día ni de datos que no
+# deje .maestro/ci/siembra.sql (ver «Maestro en el CI» en .maestro/README.md).
+
+# Aprendiz (e2e-ci-aprendiz@renaser.test, Día 10 de la Escuela)
+.maestro/regresion/07-yo-y-ajustes.yaml
+.maestro/regresion/06-chats-aprendiz.yaml
+.maestro/consentimiento-de-ia/01-aviso-antes-del-primer-chat.yaml
+.maestro/carrera-gps/04-sin-permiso.yaml
+
+# Administración (e2e-ci-admin@renaser.test)
+.maestro/regresion/05-chats-admin.yaml
+.maestro/regresion/20-admin-entrar-y-volver.yaml
+.maestro/regresion/21-admin-personas-y-volver.yaml
