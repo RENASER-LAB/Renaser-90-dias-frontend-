@@ -1,0 +1,18 @@
+# El mentor abre la ficha de su aprendiz por el camino de la spec 055: Yo → «Abrir Mis grupos» → el grupo → «Abrir la ficha de …».
+# Variables: GRUPO = parte del nombre del grupo; PERSONA = parte del nombre del aprendiz. Reemplaza al camino viejo «Mi grupo» (#234).
+appId: com.renaser.app
+---
+- tapOn: "YO"
+- scrollUntilVisible:
+    element: "Abrir Mis grupos"
+    direction: DOWN
+    timeout: 40000
+- tapOn: "Abrir Mis grupos"
+- extendedWaitUntil:
+    visible: ".*${GRUPO}.*"
+    timeout: 30000
+- tapOn: ".*${GRUPO}.*"
+- extendedWaitUntil:
+    visible: "Abrir la ficha de .*${PERSONA}.*"
+    timeout: 30000
+- tapOn: "Abrir la ficha de .*${PERSONA}.*"

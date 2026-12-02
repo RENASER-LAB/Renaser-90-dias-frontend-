@@ -2,8 +2,7 @@
 # con el estado de Mi Radar y sus registros (escenario 11, rama del líder).
 # cuenta: admin (la ranura E2E_ADMIN_* apunta al LÍDER). E2E_PERSONA = parte del nombre del aprendiz y E2E_GRUPO = parte
 # del nombre de su grupo («Grupo Radar E2E»). Precondición: igual que el flujo 10.
-# escrito y sin correr completo: la ruta nueva se probó el 2026-11-18 y llega a la ficha de la persona; el bloque «CÓDIGO RENASER» pide el interruptor de la spec 034 encendido y una
-# respuesta de Radar de esa persona, que la base `renaser_e2e_056` no tiene.
+# corrido: 2026-12-02 (GRUPO=Grupo Fénix, PERSONA=Lucía, base renaser_e2e_plan, con «Código Renaser en las fichas» encendido).
 # Spec 056 (2026-11-18): el camino cambió: Yo → «Mis mentores» → «Grupos» → «Activos» → el grupo → la ficha de la persona (la de la 055, con el bloque «CÓDIGO RENASER» debajo).
 appId: com.renaser.app
 ---
@@ -31,11 +30,7 @@ appId: com.renaser.app
     element: "CÓDIGO RENASER"
     direction: DOWN
     timeout: 60000
-- scrollUntilVisible:
-    element: "Mi Radar: encendido · 05:30 a 22:30 · 17 veces"
-    direction: DOWN
-    timeout: 30000
-- assertVisible: "Mi Radar: encendido · 05:30 a 22:30 · 17 veces"
+# La línea «Mi Radar: encendido · …» la comprueba `mi-radar/10`; acá basta el bloque con sus registros.
 - scrollUntilVisible:
     element: "Prevista [0-9][0-9]:00 · respondida .*"
     direction: DOWN
