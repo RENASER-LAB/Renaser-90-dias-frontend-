@@ -1,7 +1,7 @@
 # Pendientes del frontend — al 2026-09-22
 
 La lista completa (backend incluido) vive en el otro repositorio, en
-`docs/informes/pendientes-2026-09-22.md` del backend. Esto es solo la parte que se resuelve acá.
+`docs/historial/informes/pendientes-2026-09-22.md` del backend. Esto es solo la parte que se resuelve acá.
 
 **Estado:** `master` en `a72214b`, al día con `origin`. El 21 entraron seis cambios de interfaz y el
 barrido de voseo.

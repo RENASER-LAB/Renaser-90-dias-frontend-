@@ -130,7 +130,7 @@ entradas, con los tabs que nombra cada una, en [`README.md`](README.md). Cuando 
   * **«Mi grupo»** (`MiCelulaScreen`): el sello de la cabecera dice «GUÍA DE APRENDIZ» a la guía y «MENTOR» a cualquier
     otro que acompañe (`mentor/utils/insigniaDeQuienAcompana`). «Más opciones» nombra los seis roles.
     > **Corregido 2026-11-17 (spec 055).** «Mi grupo» ya no lleva insignia del rol: se quitó con el rediseño del mentor (ver la entrada del 2026-11-17).
-  * **E2E en el emulador** (backend `docs/informes/e2e-guia-de-aprendiz-2026-10-13.md`): aprobar con cada rol, el atrás
+  * **E2E en el emulador** (backend `docs/historial/informes/e2e-guia-de-aprendiz-2026-10-13.md`): aprobar con cada rol, el atrás
     en las confirmaciones, Equipo y roles, hábitos por rol, la guía al frente de un grupo y entrando con su cuenta.
   * **E-606:** el atrás de Android cierra los diálogos nativos como «Cancelar» (`opcionesNativasDeDescarte` en
     `components/Alerta.tsx`, que usan `Alert` y `admin/utils/dialogo.ts`); una elección obligada no se cierra.

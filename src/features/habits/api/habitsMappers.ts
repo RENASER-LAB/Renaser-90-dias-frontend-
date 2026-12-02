@@ -229,7 +229,7 @@ export function mapearPlanHabit(
     // disparo (ver `cambiarHorario` en `habitsApi.ts`).
     limitTime: preferencia?.limitTime ?? null,
     // `false` = obligatorio (el catálogo real hoy trae 21 de 22 hábitos así, no solo los 4 que
-    // nombró el dueño del producto — ver `docs/informes/plan-horarios-y-bloqueos.md`).
+    // nombró el dueño del producto — ver `docs/historial/informes/plan-horarios-y-bloqueos.md`).
     isOptional: habito.isOptional,
     // Regla distinta de isOptional: esta dice si el aprendiz puede SACARLO de su plan. Los cuatro
     // hábitos que el dueño marcó (audioterapia, pastilla, clase diaria, post diario) vienen en
