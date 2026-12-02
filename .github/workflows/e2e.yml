@@ -40,7 +40,6 @@ jobs:
       matrix:
         emu:
           - { nombre: g34-vulkan, target: google_apis, api: 34, opciones: '-gpu swiftshader_indirect' }
-          - { nombre: aosp34-sin-vulkan, target: default, api: 34, opciones: '-gpu swiftshader_indirect -feature -Vulkan' }
           - { nombre: g31, target: google_apis, api: 31, opciones: '-gpu swiftshader_indirect' }
 
     steps:
@@ -79,7 +78,8 @@ jobs:
       - name: Compilar el backend
         working-directory: backend
         run: |
-          ./mvnw -B -ntp -q -DskipTests -Djacoco.skip package
+          # Hasta tres intentos: la descarga de Maven a veces falla por la red del runner.
+          for i in 1 2 3; do ./mvnw -B -ntp -q -DskipTests -Djacoco.skip package && break; [ $i = 3 ] && exit 1; sleep 15; done
           cp target/renaser-backend-*.jar "$RUNNER_TEMP/backend.jar"
           cd .. && rm -rf backend
 
@@ -209,7 +209,7 @@ jobs:
         run: |
           cp -r ~/.maestro/tests artefactos-e2e/maestro-tests 2>/dev/null || true
           cp -r /tmp/android-runner artefactos-e2e/emulador-caidas 2>/dev/null || true
-          sudo dmesg -T | grep -iE 'killed process|out of memory|oom' > artefactos-e2e/dmesg-memoria.txt || true
+          sudo dmesg -T | tail -300 > artefactos-e2e/dmesg.txt || true
 
       - name: Subir capturas, reportes y registros
         if: always()

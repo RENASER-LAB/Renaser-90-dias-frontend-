@@ -16,8 +16,8 @@ adb install -r "${APK:?Falta APK}" || exit 1
 adb logcat -c
 adb logcat -v time > "$ARTEFACTOS/logcat.txt" 2>&1 &
 LOGCAT=$!
-# La memoria del runner cada minuto: si el emulador se cae, aquí se ve si fue por falta de memoria.
-( while sleep 60; do date +%T; free -m | sed -n 2p; done ) > "$ARTEFACTOS/memoria.txt" 2>&1 &
+# La memoria, el disco y el proceso del emulador cada 30 s: si el emulador se cae, aquí se ve por qué.
+( while sleep 30; do date +%T; free -m | sed -n 2p; df -h / | tail -1; ps -o pid,rss,etime,args -C qemu-system-x86_64 | cut -c1-120 | tail -n +2; done ) > "$ARTEFACTOS/memoria.txt" 2>&1 &
 MEMORIA=$!
 
 mapfile -t flujos < <(grep -vE '^\s*(#|$)' .maestro/humo-ci.txt)
