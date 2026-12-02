@@ -178,12 +178,16 @@ jobs:
           disk-size: 4G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
+          # El emulador más nuevo (37.3) se murió sin aviso al dibujar la app con SwiftShader en las dos primeras corridas: se fija uno
+          # anterior (35.2.10).
+          emulator-build: 12414864
           script: bash .maestro/ci/correr-en-ci.sh
 
       - name: Juntar los registros de Maestro y del sistema
         if: always()
         run: |
           cp -r ~/.maestro/tests artefactos-e2e/maestro-tests 2>/dev/null || true
+          cp -r /tmp/android-runner artefactos-e2e/emulador-caidas 2>/dev/null || true
           sudo dmesg -T | grep -iE 'killed process|out of memory|oom' > artefactos-e2e/dmesg-memoria.txt || true
 
       - name: Subir capturas, reportes y registros
