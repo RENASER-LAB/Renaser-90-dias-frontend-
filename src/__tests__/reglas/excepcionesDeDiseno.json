@@ -1,0 +1,32 @@
+{
+  "$comentario": "Pantallas que ya incumplían una regla de diseño de AGENTS.md el día que nació su chequeo en reglasDeDiseno.test.ts (#231). Solo se achica: al arreglar una, se borra de acá (la prueba avisa si sobra). Lo nuevo no entra a esta lista: se arregla.",
+  "margenesAMano": {
+    "fecha": "2026-12-02",
+    "motivo": "El contenido del scroll principal lleva un paddingHorizontal escrito a mano en sus estilos en vez del horizontalPadding de useResponsive (AGENTS.md §2). Las tres son pasos del onboarding: ya llaman useResponsive, pero solo para isTablet y rs. No se reescriben en #231 (regla 11): lo decide el dueño.",
+    "archivos": [
+      "src/features/onboarding/screens/BienvenidaScreen.tsx",
+      "src/features/onboarding/screens/CuestionarioProfundoScreen.tsx",
+      "src/features/onboarding/screens/GongVictoriaScreen.tsx"
+    ]
+  },
+  "scrollAnidado": {
+    "fecha": "2026-12-02",
+    "motivo": "Sin excepciones: ningún archivo anida hoy un scroll vertical dentro de otro fuera de un Modal.",
+    "archivos": []
+  },
+  "scrollConMaxHeightFijo": {
+    "fecha": "2026-12-02",
+    "motivo": "Sin excepciones: los maxHeight que hay salen del alto de la ventana y viven en hojas o modales, o son de un TextInput.",
+    "archivos": []
+  },
+  "modalSinVolver": {
+    "fecha": "2026-12-02",
+    "motivo": "Sin excepciones: todo Modal declara onRequestClose.",
+    "archivos": []
+  },
+  "subpantallaSinVolver": {
+    "fecha": "2026-12-02",
+    "motivo": "Sin excepciones: toda pantalla de screens/ que recibe un «volver» lo engancha con useSystemBackHandler (directo o con su marco).",
+    "archivos": []
+  }
+}
