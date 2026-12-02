@@ -90,6 +90,32 @@ pase por `correr.sh` llama a `.maestro/comun/antes-del-flujo.sh <flujo.yaml>` an
    .maestro/correr.sh .maestro/regresion/10-gimnasio-con-foto.yaml   # un flujo
    ```
 
+## Maestro en el CI (humo en cada PR)
+
+`.github/workflows/e2e.yml` corre en cada PR a master (y a mano, «Run workflow») los flujos de **`.maestro/humo-ci.txt`** en un emulador
+de Android del runner. Todo vive dentro del job, nunca producción:
+
+- El backend sale del repo del backend (`master`) y arranca en local contra un Postgres (pgvector) y un Redis del job, con la base
+  **vacía** que arma Flyway. Sin claves de IA, WhatsApp, correo ni almacenamiento: el backend usa sus adaptadores «noop».
+- `.maestro/ci/siembra.sql` deja dos cuentas listas para entrar (sin onboarding, términos ni recorrido pendientes):
+  `e2e-ci-aprendiz@renaser.test` (aprendiz de la Escuela en su Día 10, sin grupo) y `e2e-ci-admin@renaser.test` (ADMIN). La
+  contraseña se genera en cada corrida: no hay secretos que guardar.
+- La app es la build debug de siempre con el JavaScript de Metro (`EXPO_PUBLIC_API_URL=http://10.0.2.2:8080`). El APK se guarda
+  en caché con la huella de lo nativo (dependencias, `app.json`, plugins, módulos y parches): un PR que solo toca JavaScript no
+  compila Android.
+- `.maestro/ci/correr-en-ci.sh` instala el APK y llama a `correr.sh` con la lista: la misma entrada por adb y el mismo `# cuenta:`
+  que en local. Capturas, un reporte JUnit por flujo, `logcat`, y los registros del backend y de Metro quedan en el artefacto
+  `e2e-maestro` de la corrida. Si un flujo falla, el job falla.
+
+**Cómo sumar un flujo a la lista:**
+
+1. Que esté en verde en local (`# corrido: …`) y que no dependa de la IA (SER respondiendo), de la hora del día, de un `# antes:`
+   con datos de otra base, de fotos de la galería ni de otra cuenta que las dos de arriba (`# cuenta: aprendiz` o `admin`).
+2. Si necesita datos, agrégalos a `.maestro/ci/siembra.sql` (solo datos inventados: el repo es público) y comprueba que los
+   flujos que ya están siguen igual.
+3. Agrega su ruta a `.maestro/humo-ci.txt` y abre el PR: el job «E2E / Maestro en el emulador (humo)» lo corre. Para repetir solo
+   ese flujo, deja la lista con él en una rama de prueba.
+
 ## Tres cosas que no son obvias
 
 - **La sesión la abre `correr.sh` y no Maestro** (Maestro #3667, abierto al 2026-10-13). La build de desarrollo tarda
