@@ -1,0 +1,39 @@
+# 03 — La Pastilla Renacer se entrega desde SER (issue #230): con el audio de Espíritu de hoy pendiente, la persona le cuenta a SER
+# qué sintió y qué se lleva; SER deja la propuesta «Enviar tus respuestas de Espiritu del audio …» y al confirmar la Pastilla de hoy
+# queda hecha en Entrenar.
+# Precondición: aprendiz con un `registros_espiritu` PENDIENTE de hoy (se desbloquea solo después de las 07:00 desde el día 8; en una
+# base clonada basta insertar uno, como `src/test/resources/cuenta/semilla-de-una-persona.sql` del backend) y el interruptor del
+# backend `renaser.ia.acompanante.confirmacion-con-botones` encendido. Lo que dice SER lo decide la IA: por eso la espera es larga.
+# cuenta: aprendiz
+# corrido: 2026-12-02 con e2e-ap-web (base renaser_e2e_plan, audio 9 «Tengo miedo» desbloqueado a mano). Como en `02`, el inputText de
+# Maestro se cuelga con la build de desarrollo: el texto se escribió por adb una letra a la vez con el campo enfocado (si una letra cae
+# fuera del campo, la doble «r» recarga la app de desarrollo). Propuesta, confirmación y Entrenar: capturas en
+# ~/Imágenes/e2e-2026-12-02-230/. En la base: `registros_espiritu` del día 9 ENTREGADO y el hábito PASTILLA_RENACER COMPLETADO (+10).
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "Hablar con SER, tu acompañante.*"
+- runFlow: ../comun/aceptar-consentimiento-de-ia.yaml
+- extendedWaitUntil:
+    visible: "Cerrar SER"
+    timeout: 15000
+- tapOn: "Escríbele a SER…"
+- inputText: "Escuche mi Pastilla de hoy. Senti calma y me llevo esperar antes de actuar. Envialo"
+- tapOn: "Enviar pregunta"
+- extendedWaitUntil:
+    visible: "Confirmar"
+    timeout: 90000
+- assertVisible: ".*Espiritu.*|.*Espíritu.*"
+- takeScreenshot: 03a-propuesta-de-la-pastilla
+- tapOn: "Confirmar"
+- extendedWaitUntil:
+    visible: ".*Hecho.*|.*enviado.*"
+    timeout: 30000
+- takeScreenshot: 03b-pastilla-entregada
+- tapOn: "Cerrar SER"
+# En Entrenar, la Pastilla Renacer de hoy ya no está pendiente.
+- tapOn: "ENTRENAR"
+- extendedWaitUntil:
+    visible: "[1-9]\\d* de \\d+ hechos.*"
+    timeout: 20000
+- takeScreenshot: 03c-pastilla-hecha-en-entrenar
