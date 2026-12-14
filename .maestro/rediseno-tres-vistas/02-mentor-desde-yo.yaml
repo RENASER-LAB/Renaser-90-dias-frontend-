@@ -1,0 +1,34 @@
+# Rediseño (2026-12-14): las filas de cada rol siguen en Yo, bajo «Mi proceso», y llevan a sus pantallas con los colores nuevos.
+# Precondición: cuenta de MENTOR con un grupo activo GRUPO y en él una persona PERSONA (`-e GRUPO=… -e PERSONA=…`).
+# cuenta: admin
+# corrido: 2026-12-14
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "Yo"
+- scrollUntilVisible:
+    element: "Mi grupo|Mis grupos"
+    direction: DOWN
+    timeout: 40000
+- takeScreenshot: R02a-yo-del-mentor
+- tapOn: "Mi grupo|Mis grupos"
+- extendedWaitUntil:
+    visible: "${GRUPO}"
+    timeout: 30000
+- takeScreenshot: R02b-mis-grupos
+- tapOn: "${GRUPO}"
+- extendedWaitUntil:
+    visible: ".*${PERSONA}.*"
+    timeout: 30000
+- takeScreenshot: R02c-mi-grupo
+- tapOn:
+    text: "Abrir la ficha de .*${PERSONA}.*"
+- extendedWaitUntil:
+    visible: "Evidencias.*|Semana.*|Esta semana.*"
+    timeout: 30000
+- takeScreenshot: R02d-ficha
+- back
+- back
+- extendedWaitUntil:
+    visible: "Mis grupos|Mi proceso|Mi grupo"
+    timeout: 15000

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
+import { BARRITAS_DEL_SEMAFORO } from '../../../theme/tokens';
 import type { DiaDelSemaforo } from '../types/semaforo.types';
 import { coloresDelSemaforo } from '../utils/coloresDelSemaforo';
 
@@ -25,7 +26,7 @@ export function BarritasDeLaSemana({ dias }: { dias: readonly DiaDelSemaforo[] }
             {dia.porcentaje !== null ? (
               <View
                 testID="barrita-medida"
-                style={{ height: `${Math.min(100, Math.max(6, dia.porcentaje))}%`, borderRadius: 5, backgroundColor: coloresDelSemaforo(dia.color, c).relleno }}
+                style={{ height: `${Math.min(100, Math.max(6, dia.porcentaje))}%`, borderRadius: 5, backgroundColor: dia.color === 'VERDE' || dia.color === 'AMARILLO' ? BARRITAS_DEL_SEMAFORO[dia.color] : coloresDelSemaforo(dia.color, c).relleno }}
               />
             ) : null}
           </View>

@@ -108,6 +108,9 @@ export const dark: Palette = {
   velo: 'rgba(0,0,0,0.78)',
 };
 
+/** Las barritas del semáforo en Yo, con el verde y el ámbar exactos del mockup `aprendiz.html` (más suaves que los de texto: son superficies). */
+export const BARRITAS_DEL_SEMAFORO = { VERDE: '#45916C', AMARILLO: '#D89329' } as const;
+
 /** El dorado de texto e íconos sobre un fondo SIEMPRE oscuro (una etiqueta sobre una foto, un video), en los dos modos: ahí `c.goldInk` claro no se lee. */
 export const DORADO_SOBRE_OSCURO = dark.goldInk;
 
