@@ -3,17 +3,16 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
-import { MicroLabel } from '../../../components/ui';
+import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
 import type { DiaDelSemaforo, SemaforoDeHoy } from '../types/semaforo.types';
 import { formatearPorcentaje, palabraDelSemaforo, textoDiasConDatos } from '../utils/lecturaDelSemaforo';
-import { CifraDelSemaforo } from './CifraDelSemaforo';
-import { EtiquetaSemaforo } from './EtiquetaSemaforo';
+import { coloresDelSemaforo } from '../utils/coloresDelSemaforo';
+import { BarritasDeLaSemana } from './BarritasDeLaSemana';
 import { MensajeDelSemaforo } from './MensajeDelSemaforo';
-import { GraficoDeDias } from './graficos';
 
 /**
- * La tarjeta del semáforo en Hoy: color + palabra + porcentaje + días con datos + siete barritas.
+ * El semáforo propio en Yo (nació en Hoy; el 2026-10-31 pasó a Yo): color + palabra + porcentaje + días con datos + siete barritas.
  * Nada más (§5: no sobrecargar). Todo lo demás está en el detalle, que se abre al tocarla.
  *
  * Hoy es pestaña protegida (regla 1 de .arnes/AGENTS.md): el dueño autorizó el 2026-09-25 solo ESTA tarjeta (docs/decisiones/hoy.md).
@@ -55,46 +54,38 @@ export function TarjetaSemaforoHoy({
        pantalla y lo que está adentro no se lee por separado. El texto ya viene del servidor con su punto. */
     (semaforo.mensaje ? ` ${semaforo.mensaje.texto}` : '');
 
-  /* Rediseño de Hoy (2026-10-05): responde al dedo como las demás tarjetas (`Presionable`, se hunde
-     un 3 % al apoyar) en vez de teñirse, y el chevron de «entrar» va a 16 y centrado a la derecha,
-     como en todas las tarjetas de Hoy (antes iba arriba, junto al rótulo). */
+  /* Rediseño de Yo (2026-12-14, mockup `aprendiz.html` del dueño): una fila entre dos líneas, sin tarjeta; a la izquierda lo que dice el
+     semáforo y al medio los siete días. Los «6 de 7 días con datos» los sigue diciendo la etiqueta y están en el detalle. */
+  const { tinta } = coloresDelSemaforo(semaforo.color, c);
   return (
     <Presionable
       onPress={onAbrir}
       accessibilityRole="button"
       accessibilityLabel={dicho}
-      style={[estilos.tarjeta, { borderColor: c.border, backgroundColor: c.cardBg }]}
+      style={[estilos.fila, { borderColor: c.divider }]}
     >
-      <View style={estilos.contenido}>
-        <MicroLabel>Tu semáforo · últimos 7 días</MicroLabel>
-
-        <View style={estilos.cuerpo}>
-          <View style={estilos.textos}>
-            <EtiquetaSemaforo color={semaforo.color} etiqueta={semaforo.etiqueta} />
-            {detalle ? <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{detalle}</Text> : null}
-          </View>
-          <CifraDelSemaforo porcentaje={semaforo.porcentaje} color={semaforo.color} />
+      <View style={estilos.cuerpo}>
+        <View style={estilos.textos}>
+          <Text style={[estilos.titulo, { color: c.textStrong }]}>Tu semáforo</Text>
+          <Text style={[t.small, { color: c.textSoft }]}>{semaforo.pausado ? 'En pausa' : 'Últimos 7 días'}</Text>
+          <Text style={[estilos.lectura, { color: tinta }]}>
+            {palabra}
+            {semaforo.porcentaje !== null ? ` · ${formatearPorcentaje(semaforo.porcentaje)}` : ''}
+          </Text>
         </View>
-
-        {/* Spec 006: lo que el programa le dice hoy a la persona, con el búho. Con `mensaje: null` (backend
-            anterior, nadie a quien medir o un mensaje mal formado) no se monta nada y la tarjeta queda igual. */}
-        {semaforo.mensaje ? <MensajeDelSemaforo key={semaforo.mensaje.id} mensaje={semaforo.mensaje} /> : null}
-
-        {dias && dias.length > 0 ? (
-          <View style={{ marginTop: 12 }}>
-            <GraficoDeDias dias={dias} tamano="chico" />
-          </View>
-        ) : null}
+        {dias && dias.length > 0 ? <BarritasDeLaSemana dias={dias} /> : null}
+        <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
       </View>
-      <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
+      {/* Spec 006: lo que el programa le dice hoy a la persona, con el búho. Con `mensaje: null` no se monta nada. */}
+      {semaforo.mensaje ? <MensajeDelSemaforo key={semaforo.mensaje.id} mensaje={semaforo.mensaje} /> : null}
     </Presionable>
   );
 }
 
 const estilos = StyleSheet.create({
-  /* La misma caja que `Card` (borde 1, radio 16, relleno 17): una tarjeta más del día. */
-  tarjeta: { borderWidth: 1, borderRadius: 16, padding: 17, width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
-  contenido: { flex: 1 },
-  cuerpo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12 },
-  textos: { flex: 1, flexShrink: 1, gap: 4 },
+  fila: { borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: 18, width: '100%' },
+  cuerpo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  textos: { flexShrink: 1, minWidth: 0, gap: 2 },
+  titulo: { fontFamily: fuentes.seminegrita, fontSize: 16, lineHeight: 21, letterSpacing: -0.4 },
+  lectura: { fontFamily: fuentes.seminegrita, fontSize: 15, lineHeight: 21, letterSpacing: -0.3, marginTop: 3 },
 });

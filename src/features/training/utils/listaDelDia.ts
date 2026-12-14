@@ -176,7 +176,7 @@ export function textoDelResumenDeHoy(hechos: number, total: number, puntos: numb
   return `${hechos} de ${total} ${total === 1 ? 'hecho' : 'hechos'} · ${puntos} pts`;
 }
 
-/** La etiqueta del plegado al final: «1 hecho hoy», «4 hechos hoy». */
+/** La etiqueta del plegado de lo hecho: «1 registro completado», «4 registros completados» (2026-12-14; antes «4 hechos hoy», al final). */
 export function etiquetaDeLosHechos(cantidad: number): string {
-  return `${cantidad} ${cantidad === 1 ? 'hecho' : 'hechos'} hoy`;
+  return `${cantidad} ${cantidad === 1 ? 'registro completado' : 'registros completados'}`;
 }

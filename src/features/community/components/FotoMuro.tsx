@@ -22,6 +22,8 @@ interface FotoMuroProps {
   url: string;
   /** Spec 049: si `url` (la miniatura) falla —la Lambda todavía no la armó, o es una foto vieja—, se muestra esta (la completa). */
   urlRespaldo?: string;
+  /** Lo que se ve mientras baja `url`: la miniatura, que ya suele estar en el teléfono (2026-12-14, la foto grande de la lista del Muro). */
+  urlPrevia?: string;
   mimeType: string;
   /**
    * Radio de borde de la caja contenedora (`mediaSingleBox`=12, `mediaHalfBox`/`mediaLargeLeft`=10,
@@ -55,6 +57,7 @@ interface FotoMuroProps {
 export function FotoMuro({
   url,
   urlRespaldo,
+  urlPrevia,
   mimeType,
   radioBorde,
   colorFondo,
@@ -77,6 +80,8 @@ export function FotoMuro({
     <Image
       source={{ uri: aMostrar, cacheKey: cacheKeyEstable(aMostrar) }}
       style={[styles.overlay, { borderRadius: radioBorde, backgroundColor: colorFondo }]}
+      placeholder={urlPrevia && urlPrevia !== aMostrar ? { uri: urlPrevia, cacheKey: cacheKeyEstable(urlPrevia) } : undefined}
+      placeholderContentFit={ajuste}
       contentFit={ajuste} // nunca 'fill': deformaría la foto. Ver el javadoc de `ajuste`.
       transition={150}
       // El tamaño real de la foto no viaja en el feed, así que se lee acá, del propio

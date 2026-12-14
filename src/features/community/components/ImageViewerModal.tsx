@@ -467,7 +467,7 @@ export function ImageViewerModal({
                   style={styles.actionBtnTransparent}
                   hitSlop={8}
                 >
-                  <Icon name="thumbsUp" size={16} color={userReaction === 'like' ? VERDE_SOBRE_NEGRO : '#FFFFFF'} />
+                  <Icon name="heart" size={16} color={userReaction === 'like' ? VERDE_SOBRE_NEGRO : '#FFFFFF'} />
                   <Text
                     style={[
                       styles.actionBtnText,
@@ -524,7 +524,7 @@ export function ImageViewerModal({
                   hitSlop={10}
                   style={styles.rxChipVisor}
                 >
-                  <Icon name="thumbsUp" size={12} color={VERDE_SOBRE_NEGRO} />
+                  <Icon name="heart" size={12} color={VERDE_SOBRE_NEGRO} />
                   <Text style={styles.rxChipVisorTexto}>{likes}</Text>
                 </Pressable>
               </View>
@@ -621,7 +621,7 @@ export function ImageViewerModal({
                               style={styles.commentVoteBtn}
                               hitSlop={6}
                             >
-                              <Icon name="thumbsUp" size={11} color="#8F8678" />
+                              <Icon name="heart" size={11} color="#8F8678" />
                               <Text
                                 style={[
                                   styles.commentVoteCount,

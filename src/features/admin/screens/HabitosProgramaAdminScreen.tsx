@@ -120,7 +120,7 @@ export function HabitosProgramaAdminScreen({
             style={[estilos.fila, { backgroundColor: c.cardBg, borderColor: c.border }]}
           >
             <View style={[estilos.baldosa, { backgroundColor: c.goldWash }]}>
-              <Icon name="layoutGrid" size={20} color={c.gold} />
+              <Icon name="layoutGrid" size={20} color={c.goldInk} />
             </View>
             <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
               <Text style={[t.body, { color: c.textStrong, fontSize: 16, fontFamily: fuentes.media }]}>Categorías</Text>
@@ -225,7 +225,7 @@ function FilaDeHabito({
       style={[estilos.fila, { backgroundColor: c.cardBg, borderColor: c.border, opacity: habito.isActive ? 1 : 0.72 }]}
     >
       <View style={[estilos.baldosa, { backgroundColor: c.goldWash }]}>
-        <Icon name={iconoDelHabito(habito.category, categorias.filter(x => x.formation === deLaFormacion))} size={20} color={c.gold} />
+        <Icon name={iconoDelHabito(habito.category, categorias.filter(x => x.formation === deLaFormacion))} size={20} color={c.goldInk} />
       </View>
       <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
         <Text numberOfLines={2} style={[t.body, { color: c.textStrong, fontSize: 16, fontFamily: fuentes.media }]}>
@@ -240,7 +240,7 @@ function FilaDeHabito({
           {audiencia}
         </Text>
         {pendiente ? (
-          <Text style={[t.body, { color: c.gold, fontSize: 16, fontFamily: fuentes.media }]}>Rige desde mañana</Text>
+          <Text style={[t.body, { color: c.goldInk, fontSize: 16, fontFamily: fuentes.media }]}>Rige desde mañana</Text>
         ) : null}
       </View>
       <Icon name="chevron" size={16} color={c.chevron} />

@@ -28,7 +28,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme/ThemeContext';
-import { space } from '../theme/tokens';
+import { BotonDeSerEnLaCabecera } from '../features/renasia/components/BotonDeSerEnLaCabecera';
+import { FilaDeSecciones } from '../features/community/components/FilaDeSecciones';
+import { DORADO_SOBRE_OSCURO, space } from '../theme/tokens';
 import { ChatDelCurso } from '../features/renasia/components/ChatDelCurso';
 import { useProgramaDia } from '../features/programa/hooks/useProgramaDia';
 import { useResponsive } from '../theme/responsive';
@@ -50,7 +52,6 @@ import { Presionable } from '../components/Presionable';
 import { AvisoDeAbajo } from '../components/AvisoDeAbajo';
 import { ConfirmacionEnLinea } from '../components/ConfirmacionEnLinea';
 import { tacto } from '../utils/tacto';
-import { separacionDeLaFila } from '../features/community/utils/filaDeMedallones';
 import { useMiSobrenombre } from '../features/sobrenombre/hooks/useMiSobrenombre';
 import { useAuth } from '../features/auth/context/AuthContext';
 import { useWallFeed } from '../features/community/hooks/useWallFeed';
@@ -626,7 +627,7 @@ const ICONO_POR_TIPO_DE_LECCION: Record<ResourceType, IconName> = {
 /** El aire entre dos publicaciones del Muro: el mismo `gap` que tenían dentro del `.map`. */
 /* Lista compacta estilo Skool (pedido del dueño 2026-11-05): franjas finas del fondo entre fila y fila. */
 function SeparadorDePublicaciones() {
-  return <View style={{ height: 8 }} />;
+  return <View style={{ height: 6 }} />;
 }
 
 /**
@@ -713,25 +714,14 @@ function ComunidadPorFormacion({
   // D-99: el chat dentro de un curso le dice a SER (antes Sparkie, D-255) en que dia del programa va la persona.
   const { diaPrograma } = useProgramaDia();
   const isDark = mode === 'dark';
-  const { rs, isTablet, horizontalPadding, contentMaxWidth, width: anchoPantalla } = useResponsive();
+  const { rs, isTablet, horizontalPadding, contentMaxWidth } = useResponsive();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const mentorPhoto = rs(50);
   const avatarSize = rs(42);
-  const medallionSize = rs(40);
-  /* La fila de medallones deja ASOMAR medio medallón cuando no entra entera (2026-10-05): así se ve
-     que se desliza. Ver `separacionDeLaFila`. */
-  const [anchoFilaSecciones, setAnchoFilaSecciones] = useState(0);
-  const anchoMedallon = medallionSize + 26;
   /* Spec 002, fase 2: las secciones que se dibujan (lo no disponible para esta cuenta no se dibuja; ver `seccionActiva`). */
   const esDisponible = useDisponibilidad();
   const seccionesVisibles = useMemo(() => seccionesDisponibles(SECCIONES, esDisponible), [esDisponible]);
-  const filaDeSecciones = separacionDeLaFila({
-    anchoVisible: anchoFilaSecciones || anchoPantalla,
-    relleno: horizontalPadding,
-    anchoMedallon,
-    cantidad: Math.max(seccionesVisibles.length, 1),
-  });
   // Nombre real de quien está usando la app, para las publicaciones y comentarios propios del
   // Muro — reemplaza el "Kelin Arango" fijo del mock por el dato de la sesión.
   const nombreUsuario = user?.name?.trim() || 'Tú';
@@ -974,25 +964,6 @@ function ComunidadPorFormacion({
     // La elegida se escondió: queda elegida la que se muestra, para no volver a saltar si reaparece.
     if (seccionActiva !== seccionElegida) setSeccionActiva(seccionActiva);
   }, [seccionActiva, seccionElegida]);
-  /*
-   * La sección elegida queda ENTERA a la vista en la fila (2026-10-05). Con el medallón que asoma por
-   * la mitad, tocarlo dejaba su etiqueta cortada contra el borde («Ranl…»). Solo se mueve si hace
-   * falta: tocar una que ya se ve entera no desplaza nada. La posición se guarda en una referencia,
-   * no en el estado: desplazar la fila no vuelve a dibujar la pantalla.
-   */
-  const filaDeSeccionesRef = useRef<ScrollView>(null);
-  const desplazamientoDeLaFila = useRef(0);
-  useEffect(() => {
-    const indice = seccionesVisibles.findIndex(seccion => seccion.id === seccionActiva);
-    if (indice < 0 || anchoFilaSecciones <= 0) return;
-    const inicio = horizontalPadding + indice * (anchoMedallon + filaDeSecciones.separacion);
-    const fin = inicio + anchoMedallon;
-    const desde = desplazamientoDeLaFila.current;
-    const hasta = desde + anchoFilaSecciones;
-    if (inicio >= desde && fin <= hasta) return;
-    const destino = fin > hasta ? fin + horizontalPadding - anchoFilaSecciones : inicio - horizontalPadding;
-    filaDeSeccionesRef.current?.scrollTo({ x: Math.max(0, destino), animated: true });
-  }, [seccionActiva, seccionesVisibles, anchoFilaSecciones, anchoMedallon, filaDeSecciones.separacion, horizontalPadding]);
   /* Eventos (E-5): el evento que pidió un aviso (`/eventos/{id}`) y el «atrás» de su sección, que
      vuelve del detalle o del formulario a la lista antes de dejar la sección. */
   const [eventoPedido, setEventoPedido] = useState<string | null>(null);
@@ -3026,7 +2997,7 @@ function ComunidadPorFormacion({
   if (comunidadSinSecciones) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.bg }}>
-        <ScreenHeader title="COMUNIDAD" />
+        <ScreenHeader antes={<BotonDeSerEnLaCabecera />} title="Comunidad" />
         <SeccionNoDisponible
           contentContainerStyle={{
             paddingHorizontal: horizontalPadding,
@@ -3117,7 +3088,8 @@ function ComunidadPorFormacion({
       {/* La ⓘ abre la info de tu grupo; sin grupo no se dibuja (E-409). */}
       {!pantallaCompleta && (
         <ScreenHeader
-          title="COMUNIDAD"
+          antes={<BotonDeSerEnLaCabecera />}
+          title="Comunidad"
           {...botonDeInfo}
           {...(denunciasDisponibles || bloqueosDisponibles
             ? { extra: 'dots' as const, onPressExtra: abrirNormasYContacto, etiquetaExtra: 'Normas y contacto' }
@@ -3128,21 +3100,8 @@ function ComunidadPorFormacion({
       {/* ========================================================================= */}
       {/* FILA DE SECCIONES: LAS CINCO, SIEMPRE A LA VISTA                          */}
       {/* ========================================================================= */}
-      {/*
-        REDISEÑO 2026-09-07. Antes acá vivía una portada ("TU TRIBU. TU SOPORTE. TU LEGADO.") con
-        tres medallones que abrían sub-módulos, y recién adentro de cada uno había pestañas. El
-        Muro —lo que la gente viene a ver— quedaba a dos toques y detrás de un nombre que no lo
-        anunciaba. Ahora las cinco secciones están acá arriba, siempre visibles, y el contenido de
-        la elegida se pinta abajo: un solo toque para cualquiera de ellas.
-
-        Los medallones son EXACTAMENTE los de la portada que reemplazan (`styles.medallion`, mismo
-        tamaño `medallionSize`, mismo oro, misma tipografía micro) — se movieron de lugar y se les
-        agregó el estado activo, no se rediseñaron.
-
-        Scroll horizontal y no cinco columnas repartidas: en un teléfono angosto cinco medallones
-        a `flex: 1` dejan las etiquetas partidas en varios renglones. Con scroll cada una entra en
-        uno, y la fila sigue sirviendo si mañana vuelve a haber seis.
-      */}
+      {/* Las secciones, siempre a la vista, y abajo el contenido de la elegida (2026-09-07). Desde el 2026-12-14 (mockup `aprendiz.html`
+          del dueño) son ícono y nombre con una línea dorada bajo la abierta; antes eran medallones, con el lema de la casa encima. */}
       {/*
         Se esconde en las tres vistas que se toman la pantalla entera y traen su propio "atrás":
         la lección a pantalla completa, la sala de chat y la ficha del grupo. Ahí la fila no sirve
@@ -3154,89 +3113,17 @@ function ComunidadPorFormacion({
         onLayout={encabezado.medir.bloqueDeSecciones}
         style={[styles.seccionesBar, { borderBottomColor: c.divider }]}
       >
-        {/* El lema de la casa. Estaba en la portada que se retiró y se conserva acá, en un solo
-            renglón: es la voz de la marca, no un adorno de esa pantalla en particular. */}
-        <Text
-          style={[
-            t.micro,
-            { color: c.textSoft, textAlign: 'center', fontSize: 11, letterSpacing: 1.4, marginBottom: 10 },
-          ]}
-        >
-          TU TRIBU. TU SOPORTE. TU LEGADO.
-        </Text>
-
-        <ScrollView
-          ref={filaDeSeccionesRef}
-          onScroll={e => {
-            desplazamientoDeLaFila.current = e.nativeEvent.contentOffset.x;
-          }}
-          scrollEventThrottle={32}
-          onLayout={e => {
-            encabezado.medir.fila(e);
-            setAnchoFilaSecciones(e.nativeEvent.layout.width);
-          }}
-          keyboardShouldPersistTaps="handled"
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          accessibilityRole="tablist"
-          accessibilityHint={filaDeSecciones.desliza ? 'Desliza para ver más secciones' : undefined}
-          contentContainerStyle={{ paddingHorizontal: horizontalPadding, gap: filaDeSecciones.separacion, alignItems: 'flex-start' }}
-        >
-          {seccionesVisibles.map(s => {
-            const activa = seccionActiva === s.id;
-            return (
-              /* Se hunde al apoyar el dedo (`Presionable`, 0.97 en 120 ms) y vibra con un «tic» al
-                 CAMBIAR de sección; tocar la que ya está abierta no vibra (2026-10-05). */
-              <Presionable
-                key={s.id}
-                onPress={() => {
-                  if (!activa) tacto.seleccion();
-                  irASeccion(s.id);
-                }}
-                hitSlop={6}
-                accessibilityRole="tab"
-                accessibilityLabel={s.label}
-                accessibilityState={{ selected: activa }}
-                style={{ alignItems: 'center', gap: 6, width: anchoMedallon }}
-              >
-                <View
-                  style={[
-                    styles.medallion,
-                    {
-                      width: medallionSize,
-                      height: medallionSize,
-                      borderRadius: medallionSize / 2,
-                      borderColor: c.gold,
-                      borderWidth: activa ? 1.6 : 1,
-                      backgroundColor: activa ? c.gold : c.cardBgAlt,
-                    },
-                  ]}
-                >
-                  <Icon name={s.icon} size={TAMANO_ICONO.normal} color={activa ? c.onGold : c.goldInk} />
-                </View>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    t.micro,
-                    {
-                      color: activa ? c.goldInk : c.textSoft,
-                      textAlign: 'center',
-                      letterSpacing: 0,
-                      fontSize: 11,
-                      fontFamily: activa ? fuentes.negrita : fuentes.regular,
-                    },
-                  ]}
-                >
-                  {s.label}
-                </Text>
-              </Presionable>
-            );
-          })}
-        </ScrollView>
+        <FilaDeSecciones
+          secciones={seccionesVisibles}
+          activa={seccionActiva}
+          margen={horizontalPadding}
+          onElegir={irASeccion}
+          onLayout={encabezado.medir.fila}
+        />
         {/* Spec 024: «Todas · Escuela · Diplomado · Certificación». Solo lo dibuja quien ve las tres formaciones (Administración,
             Alquimista, Soporte TI); para las demás cuentas no hay nada ni un hueco. Debajo de la fila de círculos, así al subir
             un poco (que deja a la vista solo esa fila) también queda a mano. Cambiar de formación arma la pestaña de nuevo. */}
-        <SelectorDeFormacionDeLaComunidad estilo={{ paddingHorizontal: horizontalPadding, marginTop: 8 }} />
+        <SelectorDeFormacionDeLaComunidad estilo={{ paddingHorizontal: horizontalPadding, marginTop: 8, marginBottom: 10 }} />
       </View>
       )}
       </Reanimated.View>
@@ -3276,7 +3163,7 @@ function ComunidadPorFormacion({
           keyExtractor={post => post.id}
           renderItem={renderPublicacion}
           ListHeaderComponent={
-            <View style={{ gap: space.gap, paddingTop: 10, marginBottom: space.gap }}>
+            <View style={{ gap: space.gap, paddingTop: 10, marginBottom: 6 }}>
               {/* Botón Ventana Externa de Publicación. Se hunde al apoyar el dedo (2026-10-05) y lleva
                   TU foto o tus iniciales: el águila que había no eras tú. */}
               {/* Spec 002: «Publicar» apagado → el aviso en el lugar de la barra; el muro se sigue leyendo. */}
@@ -3287,24 +3174,12 @@ function ComunidadPorFormacion({
                 onPress={abrirElComposer}
                 accessibilityRole="button"
                 accessibilityLabel="Crear una publicación"
-                style={[styles.createPostBar, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}
+                style={[styles.createPostBar, { borderBottomColor: c.divider }]}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <AvatarPersona nombre={nombreUsuario} avatarUrl={user?.avatarUrl} size={36} />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.media }]}>
-                      ¿Qué conquistaste hoy, {primerNombreUsuario}?
-                    </Text>
-                    {/* Era 10 px: por debajo del mínimo de micro-etiqueta. Decía «Publicación sin límite de caracteres ›»; el dueño
-                        pidió (2026-11-03) una invitación en su lugar: «Queremos leerte y acompañarte». */}
-                    <Text style={[t.small, { color: c.goldInk }]}>
-                      Queremos leerte y acompañarte ›
-                    </Text>
-                  </View>
-                </View>
-                <View style={[styles.plusBadge, { backgroundColor: c.gold }]}>
-                  <Icon name="plus" size={TAMANO_ICONO.normal} color={c.onGold} />
-                </View>
+                {/* Una línea sola, sin tarjeta (2026-12-14). Decía «¿Qué conquistaste hoy, {nombre}?» y «Queremos leerte y acompañarte». */}
+                <AvatarPersona nombre={nombreUsuario} avatarUrl={user?.avatarUrl} size={42} />
+                <Text style={[t.body, { color: c.textSoft, flex: 1 }]}>¿Qué lograste hoy?</Text>
+                <Icon name="imagePlus" size={TAMANO_ICONO.normal} color={c.goldInk} />
               </Presionable>
               ) : null}
               {pidioPublicarSinFormacion && hayQueElegirParaPublicar ? (
@@ -3818,7 +3693,7 @@ function ComunidadPorFormacion({
                 <View style={styles.courseCoverHeader}>
                   <CursoPortada url={course.coverUrl} />
                   <View style={[styles.courseCategoryBadge, { backgroundColor: 'rgba(0,0,0,0.65)' }]}>
-                    <Text style={[t.small, { color: c.goldInk, fontSize: 12, lineHeight: 16, fontFamily: fuentes.negrita }]}>
+                    <Text style={[t.small, { color: DORADO_SOBRE_OSCURO, fontSize: 12, lineHeight: 16, fontFamily: fuentes.negrita }]}>
                       {course.category}
                     </Text>
                   </View>
@@ -5309,8 +5184,8 @@ function ComunidadPorFormacion({
  * propio, y la lista de lecciones apilaba tres niveles (tarjeta de sección → fila de lección →
  * cuadrito del ícono).
  *
- * **Por qué a veces cambia el fondo al quitar un borde.** En modo claro `bg` (#FCFBF9) y `cardBg`
- * (#FDFCFA) son casi el mismo color: lo que dibuja una caja es su BORDE, no su fondo. Así que lo
+ * **Por qué a veces cambia el fondo al quitar un borde.** En modo claro `bg` (#FFFDF9) y `cardBg`
+ * (#FFFEFA) son casi el mismo color: lo que dibuja una caja es su BORDE, no su fondo. Así que lo
  * que pierde la línea y tiene que seguir viéndose pasa a `goldWash` o `divider`. Lo que no
  * necesita verse como caja (los recuadros detrás de una foto) se queda sin nada.
  *
@@ -5439,19 +5314,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  medallion: {
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  /**
-   * Franja de la fila de secciones. Va FUERA de los `ScrollView` de contenido a propósito: es lo
-   * que la deja fija mientras el Muro (o el catálogo, o el ranking) scrollea debajo.
-   */
   seccionesBar: {
     borderBottomWidth: 1,
     paddingTop: 4,
-    paddingBottom: 10,
   },
   detailTopBar: {
     flexDirection: 'row',
@@ -5473,24 +5338,7 @@ const styles = StyleSheet.create({
   /* Acá vivían `tabsRow` y `tabBtn`, el control segmentado DIRECTOS / GLOBAL de la pestaña
      Tribu. Se eliminaron el 2026-09-22 con el conmutador: no quedó un solo uso en esta pantalla.
      (`LoginScreen` tiene sus propios `tabBtn`/`tabBtnActive`, que no son estos.) */
-  createPostBar: {
-    borderWidth: 1,
-    borderRadius: space.radius,
-    padding: space.cardPad,
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  /* 44 y no 28 (2026-10-05): el «+» era un carácter de 16 px en un círculo de 28. */
-  plusBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  createPostBar: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 14, borderBottomWidth: 1 },
   avatarCircle: {
     width: 32,
     height: 32,

@@ -89,7 +89,7 @@ export function HojaDeReacciones({
                     </Text>
                   ) : null}
                 </View>
-                <Icon name="thumbsUp" size={18} color={c.goldInk} />
+                <Icon name="heart" size={18} color={c.goldInk} />
               </View>
             </View>
           ))}

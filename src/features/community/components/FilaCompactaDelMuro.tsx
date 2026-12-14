@@ -12,7 +12,6 @@ import { space } from '../../../theme/tokens';
 import { useFuncionalidad } from '../../plataforma/estado/useFuncionalidad';
 import { CLAVES } from '../../plataforma/utils/clavesDeLaApp';
 import {
-  LADO_DE_LA_MINIATURA,
   LINEAS_DE_LA_FILA,
   etiquetaDeComentarios,
   etiquetaDeLaFila,
@@ -48,9 +47,11 @@ type Props = {
 };
 
 /**
- * Una publicación del Muro en lista compacta, estilo Skool (pedido del dueño, 2026-11-05): cabecera con la insignia del
- * día y el «…», el texto cortado a tres líneas con la primera foto a la derecha (y «+N» si hay más), y un pie delgado con
- * «me gusta» y comentarios. Tocar la fila abre la publicación completa (`TarjetaPublicacionMuro`, sin cambios).
+ * Una publicación en la lista del Muro (rediseño del 2026-12-14, mockup `aprendiz.html` del dueño): quién, «Día 18 · Hace 12 min» y el «…»;
+ * el texto cortado a tres líneas; la primera foto a todo el ancho (con «+N» si hay más) y, al pie, el corazón y los comentarios. Sin tarjeta:
+ * una línea separa una publicación de otra. Tocarla abre la publicación completa (`TarjetaPublicacionMuro`).
+ *
+ * > **Corregido 2026-12-14.** Era una tarjeta estilo Skool con la foto en miniatura de 66 a la derecha (2026-11-05).
  *
  * Sin animación propia: se toca decenas de veces por visita. Solo el hundimiento de `Presionable`.
  */
@@ -72,14 +73,15 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpc
       accessibilityLabel={etiquetaDeLaFila(post)}
       style={[
         estilos.fila,
-        { backgroundColor: c.cardBg, borderColor: destacada ? c.gold : c.border },
+        { borderBottomColor: c.divider },
+        destacada && { backgroundColor: c.goldWash, borderRadius: space.radiusSm },
         // La que espera señal se lee entera (su aviso y «Borrar»); la que está subiendo, atenuada.
         post.pendiente && { opacity: post.enEsperaDeSenal ? 0.85 : 0.55 },
       ]}
     >
       <View style={estilos.cabecera}>
         <View style={estilos.autor}>
-          <AvatarPersona nombre={post.author} avatarUrl={post.avatarUrl} size={44} />
+          <AvatarPersona nombre={post.author} avatarUrl={post.avatarUrl} size={42} />
           <View style={estilos.autorTextos}>
             <Text numberOfLines={2} style={[t.cardTitle, { color: c.textStrong }]}>
               {post.author}
@@ -91,18 +93,11 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpc
               </Text>
             ) : null}
             <Text numberOfLines={1} style={[t.small, { color: c.textSoft }]}>
-              {lineaDelAutor(post.cell, post.timeAgo)}
+              {lineaDelAutor(post.diaPrograma !== null ? `Día ${post.diaPrograma}` : null, lineaDelAutor(post.cell, post.timeAgo))}
             </Text>
           </View>
         </View>
         <View style={estilos.insigniaYModerar}>
-          {post.diaPrograma !== null ? (
-            <View style={[estilos.insigniaDelDia, { backgroundColor: c.goldWash }]}>
-              <Text style={[t.micro, { color: c.goldInk, fontSize: 11, fontFamily: fuentes.negrita }]}>
-                Día {post.diaPrograma}
-              </Text>
-            </View>
-          ) : null}
           {puedeModerar && abrible ? (
             <Presionable
               onPress={() => acciones.moderar(post.id)}
@@ -119,24 +114,29 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpc
         </View>
       </View>
 
-      <View style={estilos.cuerpo}>
+      {post.text ? (
         <Text numberOfLines={LINEAS_DE_LA_FILA} style={[t.body, estilos.texto, { color: c.text }]}>
           {post.text}
         </Text>
-        {vista.miniatura ? (
-          <View style={[estilos.miniatura, { backgroundColor: c.placeholderA }]} testID="miniatura-del-muro">
-            <Text style={[t.micro, { color: c.goldInk, fontSize: 10 }]} numberOfLines={1}>
-              {vista.miniatura.titulo}
-            </Text>
-            <FotoMuro url={vista.miniatura.url} urlRespaldo={vista.miniatura.respaldo} mimeType={vista.miniatura.mimeType} radioBorde={10} colorFondo={c.cardBgAlt} />
-            {vista.fotosDeMas > 0 ? (
-              <View style={estilos.chapaDeMas} accessibilityLabel={`${vista.fotosDeMas} fotos más`}>
-                <Text style={estilos.chapaDeMasTexto}>+{vista.fotosDeMas}</Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
+      ) : null}
+      {vista.miniatura ? (
+        /* La foto, a todo el ancho (2026-12-14). La miniatura de la spec 049 sale al instante y la completa la reemplaza al llegar. */
+        <View style={[estilos.foto, { backgroundColor: c.placeholderA }]} testID="foto-del-muro">
+          {vista.miniatura.mimeType.startsWith('video/') ? <Icon name="video" size={TAMANO_ICONO.grande} color={c.goldInk} /> : null}
+          <FotoMuro
+            url={vista.miniatura.respaldo}
+            urlPrevia={vista.miniatura.url}
+            mimeType={vista.miniatura.mimeType}
+            radioBorde={RADIO_DE_LA_FOTO}
+            colorFondo={c.placeholderA}
+          />
+          {vista.fotosDeMas > 0 ? (
+            <View style={estilos.chapaDeMas} accessibilityLabel={`${vista.fotosDeMas} fotos más`}>
+              <Text style={estilos.chapaDeMasTexto}>+{vista.fotosDeMas}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {post.enEsperaDeSenal ? (
         <View style={estilos.pie}>
@@ -165,12 +165,12 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpc
               (leGusta || pressed) && { backgroundColor: c.goldWash },
             ]}
           >
-            <Icon name="thumbsUp" size={TAMANO_ICONO.chico} color={leGusta ? c.goldInk : c.textSoft} />
+            <Icon name="heart" size={TAMANO_ICONO.normal} color={leGusta ? c.goldInk : c.textStrong} />
             <Text
               style={[
                 t.small,
                 estilos.cifra,
-                leGusta ? { color: c.goldInk, fontFamily: fuentes.negrita } : { color: c.textSoft },
+                leGusta ? { color: c.goldInk, fontFamily: fuentes.negrita } : { color: c.textStrong },
               ]}
             >
               {post.likes}
@@ -185,8 +185,8 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpc
             accessibilityLabel={etiquetaDeComentarios(vista.comentarios)}
             style={({ pressed }) => [estilos.botonDelPie, pressed && { backgroundColor: c.goldWash }]}
           >
-            <Icon name="messageCircle" size={TAMANO_ICONO.chico} color={c.textSoft} />
-            <Text style={[t.small, estilos.cifra, { color: c.textSoft }]}>{vista.comentarios}</Text>
+            <Icon name="messageCircle" size={TAMANO_ICONO.normal} color={c.textStrong} />
+            <Text style={[t.small, estilos.cifra, { color: c.textStrong }]}>{vista.comentarios}</Text>
           </Pressable>
         ) : null}
       </View>
@@ -197,42 +197,28 @@ function FilaCompactaDelMuroBase({ post, destacada, puedeModerar = false, masOpc
 
 export const FilaCompactaDelMuro = memo(FilaCompactaDelMuroBase);
 
+const RADIO_DE_LA_FOTO = 18;
+
 const estilos = StyleSheet.create({
-  fila: {
-    borderWidth: 1,
-    borderRadius: space.radius,
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 4,
-  },
-  cabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  autor: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fila: { borderBottomWidth: 1, paddingBottom: 4 },
+  cabecera: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 11 },
+  autor: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
   autorTextos: { flexShrink: 1, minWidth: 0 },
   insigniaYModerar: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  insigniaDelDia: { borderRadius: space.radiusSm, paddingHorizontal: 8, paddingVertical: 4 },
   botonModerar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginVertical: -6, marginRight: -12 },
-  cuerpo: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginTop: 10 },
-  texto: { flex: 1, minWidth: 0 },
-  miniatura: {
-    width: LADO_DE_LA_MINIATURA,
-    height: LADO_DE_LA_MINIATURA,
-    borderRadius: 10,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
+  texto: { letterSpacing: -0.2 },
+  foto: { width: '100%', aspectRatio: 1.35, borderRadius: RADIO_DE_LA_FOTO, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 14 },
   chapaDeMas: {
     position: 'absolute',
-    right: 4,
-    bottom: 4,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    right: 12,
+    bottom: 12,
+    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     backgroundColor: 'rgba(0, 0, 0, 0.62)',
   },
   chapaDeMasTexto: { color: '#FFFFFF', fontSize: 12, fontFamily: fuentes.negrita, fontVariant: ['tabular-nums'] },
-  pie: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4, marginLeft: -8 },
+  pie: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, marginLeft: -10 },
   botonDelPie: {
     flexDirection: 'row',
     alignItems: 'center',

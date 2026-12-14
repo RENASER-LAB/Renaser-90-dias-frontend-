@@ -15,7 +15,7 @@ export type RelacionConHoy = 'pasado' | 'hoy' | 'futuro';
 export interface DiaDeLaSemana {
   /** `YYYY-MM-DD`. */
   iso: string;
-  /** La inicial que dibuja la pastilla (`L`, `M`, `M`, `J`, `V`, `S`, `D`). */
+  /** La inicial que dibuja la pastilla (`L`, `M`, `X`, `J`, `V`, `S`, `D`). */
   letra: string;
   /** El día del mes, sin cero a la izquierda (`29`). */
   numero: string;
@@ -25,7 +25,7 @@ export interface DiaDeLaSemana {
 }
 
 const NOMBRES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
-const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
+const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
 
 /** 0 = lunes … 6 = domingo, para `YYYY-MM-DD`. */
 export function indiceIsoDeLaFecha(fechaIso: string): number {
@@ -61,6 +61,11 @@ export function semanaDe(hoyIso: string): DiaDeLaSemana[] {
 /** «Jueves 29»: el título del día elegido. */
 export function tituloDelDia(fechaIso: string): string {
   return `${NOMBRES[indiceIsoDeLaFecha(fechaIso)]} ${Number(fechaIso.slice(8, 10))}`;
+}
+
+/** Lo mismo en dos piezas, para dibujar el número en cursiva: `['Jueves', '29']`. */
+export function partesDelTitulo(fechaIso: string): [string, string] {
+  return [NOMBRES[indiceIsoDeLaFecha(fechaIso)], String(Number(fechaIso.slice(8, 10)))];
 }
 
 /** El nombre del día en minúsculas, para frases («el jueves»). */
