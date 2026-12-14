@@ -69,8 +69,8 @@ appId: com.renaser.app
     visible: ".* de .* hechos · .* pts"
     timeout: 20000
 - scrollUntilVisible:
-    element: ".* hechos? hoy"
-    direction: DOWN
+    element: ".* registros? completados?"
+    direction: UP
     timeout: 30000
 - assertNotVisible: ".*Meditar 10 minutos.*"
 - takeScreenshot: T10g-meditar-ya-no-esta-en-hoy

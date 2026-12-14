@@ -23,7 +23,7 @@ appId: com.renaser.app
 - takeScreenshot: 01b-hoy-registrado
 # Yo no ofrece Mi Radar antes del día 8.
 - tapOn: "YO"
-- assertVisible: "Tu evolución"
+- assertVisible: "Coherencia"
 - scrollUntilVisible:
     element: "Cerrar sesión|Tuve una emergencia"
     direction: DOWN

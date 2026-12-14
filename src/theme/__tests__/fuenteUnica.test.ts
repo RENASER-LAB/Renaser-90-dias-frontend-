@@ -60,9 +60,11 @@ describe('la fuente vive en un solo archivo', () => {
 });
 
 describe('fuentes.ts', () => {
-  it('tiene los cinco roles pedidos, todos de la misma familia', () => {
-    expect(Object.keys(fuentes).sort()).toEqual(['display', 'media', 'negrita', 'regular', 'seminegrita']);
-    for (const nombre of Object.values(fuentes)) expect(nombre).toMatch(/^Inter_[0-9]{3}[A-Za-z]+$/);
+  it('tiene los cinco roles de Inter y los dos con serifa (solo acento, 2026-12-14)', () => {
+    expect(Object.keys(fuentes).sort()).toEqual(['display', 'media', 'negrita', 'regular', 'seminegrita', 'serif', 'serifCursiva']);
+    const { serif, serifCursiva, ...deTexto } = fuentes;
+    expect([serif, serifCursiva]).toEqual(['LiberationSerif', 'LiberationSerif-Italic']);
+    for (const nombre of Object.values(deTexto)) expect(nombre).toMatch(/^Inter_[0-9]{3}[A-Za-z]+$/);
   });
 
   it('los pesos son los que dicen sus nombres', () => {

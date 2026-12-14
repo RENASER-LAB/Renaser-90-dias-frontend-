@@ -217,9 +217,9 @@ describe('el resumen de hoy', () => {
   it('sin nada planificado no dice «0 de 0»', () => {
     expect(textoDelResumenDeHoy(0, 0, 0)).toBe('Hoy no tienes nada planificado.');
   });
-  it('el plegado dice «1 hecho hoy» / «4 hechos hoy»', () => {
-    expect(etiquetaDeLosHechos(1)).toBe('1 hecho hoy');
-    expect(etiquetaDeLosHechos(4)).toBe('4 hechos hoy');
+  it('el plegado dice «1 registro completado» / «4 registros completados» (2026-12-14)', () => {
+    expect(etiquetaDeLosHechos(1)).toBe('1 registro completado');
+    expect(etiquetaDeLosHechos(4)).toBe('4 registros completados');
   });
 });
 

@@ -211,7 +211,6 @@ export interface HabitItem {
 
 export default function TrainingScreen() {
   const trainingActivo = useIsFocused();
-  const barraAlDesplazar = useOcultarBarraAlDesplazar();
   /* Spec 002: el interruptor «Hábitos». Al volver de mantenimiento se relee lo que falló mientras estaba apagado. */
   const habitosPrendidos = useFuncionalidad(CLAVES.habitos);
   const { c, t } = useTheme();
@@ -219,6 +218,8 @@ export default function TrainingScreen() {
 
   /* Spec 014: «Tus prácticas» (el engranaje) y dónde está la persona adentro. Un solo estado, un solo retroceso. */
   const [practicas, setPracticas] = useState<EstadoDePracticas>(PRACTICAS_CERRADAS);
+  /* Al entrar y salir de «Tus prácticas» la barra de pestañas vuelve a la vista: su botón del pie se toca con la barra ya escondida (2026-12-14). */
+  const barraAlDesplazar = useOcultarBarraAlDesplazar({ vista: practicas.abierta ? 'practicas' : 'lista' });
   /** El día que se mira en la lista (`null` = hoy). Lo necesita la pantalla: en un día anterior no monta ningún registro. */
   const [diaElegido, setDiaElegido] = useState<string | null>(null);
 

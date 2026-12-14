@@ -49,7 +49,10 @@ export function FilaDeSemana({
             style={estilos.pastilla}
           >
             {activo ? <LinearGradient colors={c.goldGrad} start={{ x: 0, y: 0.3 }} end={{ x: 1, y: 0.7 }} style={[StyleSheet.absoluteFill, estilos.fondo]} /> : null}
-            <Text style={[t.small, estilos.letra, { color: activo ? c.onGold : c.textSoft }]}>{dia.letra}</Text>
+            <Text style={[t.small, estilos.letra, { color: activo ? c.onGold : c.textSoft }]}>
+              {/* La «X» de miércoles, como en el mockup: en esta fila las dos «M» seguidas se confunden. */}
+              {dia.nombre === 'Miércoles' ? 'X' : dia.letra}
+            </Text>
             <Text
               style={[
                 t.body,

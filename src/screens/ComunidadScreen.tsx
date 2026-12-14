@@ -728,7 +728,6 @@ function ComunidadPorFormacion({
   // Spec 046 (D3): el compositor muestra cómo te verán en el Muro: con tu sobrenombre, si lo elegiste.
   const { mio: miSobrenombre } = useMiSobrenombre();
   const nombreEnElCompositor = miSobrenombre?.sobrenombre?.trim() || nombreUsuario;
-  const primerNombreUsuario = nombreUsuario.split(' ')[0];
 
   /*
    * Qué recursos ya se pidieron (V-3, retroalimentación del 26/09/2026). Al abrir, solo el Muro y

@@ -12,7 +12,7 @@ appId: com.renaser.app
 - takeScreenshot: F01a-hoy-de-la-escuela-sin-nombre
 - tapOn: "YO"
 - scrollUntilVisible:
-    element: "Tu evolución"
+    element: "Coherencia"
     direction: DOWN
     timeout: 40000
 # La tarjeta de fase de siempre: 90 días, la Fase II empieza el día 8.

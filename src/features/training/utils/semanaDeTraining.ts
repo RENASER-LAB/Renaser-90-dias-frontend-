@@ -15,7 +15,7 @@ export type RelacionConHoy = 'pasado' | 'hoy' | 'futuro';
 export interface DiaDeLaSemana {
   /** `YYYY-MM-DD`. */
   iso: string;
-  /** La inicial que dibuja la pastilla (`L`, `M`, `X`, `J`, `V`, `S`, `D`). */
+  /** La inicial que dibuja la pastilla (`L`, `M`, `M`, `J`, `V`, `S`, `D`). */
   letra: string;
   /** El día del mes, sin cero a la izquierda (`29`). */
   numero: string;
@@ -25,7 +25,7 @@ export interface DiaDeLaSemana {
 }
 
 const NOMBRES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'] as const;
-const LETRAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
+const LETRAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'] as const;
 
 /** 0 = lunes … 6 = domingo, para `YYYY-MM-DD`. */
 export function indiceIsoDeLaFecha(fechaIso: string): number {

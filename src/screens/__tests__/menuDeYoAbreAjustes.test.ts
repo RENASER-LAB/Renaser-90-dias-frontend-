@@ -14,7 +14,7 @@ const YO = path.resolve(__dirname, '..', 'YoScreen.tsx');
 describe('el botón de Ajustes de Yo (eran los «⋯»)', () => {
   it('abre el Centro de Perfil y Ajustes', () => {
     const texto = fs.readFileSync(YO, 'utf-8');
-    const cabecera = texto.match(/<ScreenHeader\s+title="YO"[^\n]*\/>/);
+    const cabecera = texto.match(/<ScreenHeader\s+antes=\{<BotonDeSerEnLaCabecera \/>\}\s+title="Yo"[^\n]*\/>/);
     expect(cabecera).not.toBeNull();
     expect(cabecera![0]).toMatch(/onPressRight=\{\(\) => setActiveView\('hub'\)\}/);
   });
@@ -22,12 +22,13 @@ describe('el botón de Ajustes de Yo (eran los «⋯»)', () => {
   /* Rediseño del 2026-10-05 (decisión 10 del dueño): los «⋯» de 38 px sin nombre pasaron a un
      engranaje con nombre, y es la ÚNICA entrada (la tarjeta del usuario abría lo mismo). Contra el
      código anterior falla: era `right="dots"` sin `etiquetaRight`, y la tarjeta tenía su `onPress`. */
-  it('es un engranaje con nombre, y la única entrada a Ajustes desde Yo', () => {
+  it('es un engranaje con nombre; la otra entrada es la última fila de «Mi proceso»', () => {
     const texto = fs.readFileSync(YO, 'utf-8');
-    const cabecera = texto.match(/<ScreenHeader\s+title="YO"[^\n]*\/>/)![0];
+    const cabecera = texto.match(/<ScreenHeader\s+antes=\{<BotonDeSerEnLaCabecera \/>\}\s+title="Yo"[^\n]*\/>/)![0];
     expect(cabecera).toContain('right="settings"');
     expect(cabecera).toContain('etiquetaRight="Ajustes"');
-    // Ninguna otra cosa de Yo abre Ajustes con un toque (guardar el perfil sí VUELVE ahí, sin toque propio).
-    expect(texto).not.toMatch(/\bonPress=\{\(\) => setActiveView\('hub'\)\}/);
+    // > Corregido 2026-12-14 (mockup del dueño): además del engranaje, «Ajustes» es la última fila de «Mi proceso». Y ninguna más.
+    expect(texto.match(/\bonPress=\{\(\) => setActiveView\('hub'\)\}/g)).toHaveLength(1);
+    expect(texto).toMatch(/titulo="Ajustes"\s+detalle="Documentos, evidencias y preferencias"\s+onPress=\{\(\) => setActiveView\('hub'\)\}/);
   });
 });
