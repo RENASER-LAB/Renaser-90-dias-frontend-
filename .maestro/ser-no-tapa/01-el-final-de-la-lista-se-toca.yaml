@@ -5,7 +5,7 @@
 # Lo que Maestro no ve y se mira en las capturas: que el fénix no está sobre el texto mientras se baja (las capturas «bajando») y que está
 # otra vez al subir (la captura «subiendo»).
 # cuenta: admin
-# corrido: 2026-11-29 (mentor con dos grupos activos)
+# corrido: 2026-12-14 (con el rediseño; mentor con dos grupos activos y `E2E_CORREO=<mentor> .maestro/plan-ruta/datos.sh semana-con-acciones`)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
