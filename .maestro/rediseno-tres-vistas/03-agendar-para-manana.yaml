@@ -63,4 +63,7 @@ appId: com.renaser.app
 - tapOn: ".*Meditar.*"
 - assertNotVisible: "Marcar como hecha"
 - assertNotVisible: "Subir evidencia"
-- assertVisible: "Acción · Cuerpo"
+- scrollUntilVisible:
+    element: "Acción · Cuerpo"
+    direction: DOWN
+    timeout: 20000
