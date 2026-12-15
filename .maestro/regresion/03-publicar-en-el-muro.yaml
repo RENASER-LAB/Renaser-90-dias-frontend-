@@ -15,16 +15,16 @@ appId: com.renaser.app
 - hideKeyboard
 - tapOn: "Agregar una foto"
 - extendedWaitUntil:
-    visible: "Photo taken on.*"
+    visible: "(Photo taken on|Foto tomada|Foto del|Foto).* [0-9].*"
     timeout: 20000
 - tapOn:
-    text: "Photo taken on.*"
+    text: "(Photo taken on|Foto tomada|Foto del|Foto).* [0-9].*"
     index: 0
 - runFlow:
     when:
-      visible: "Done"
+      visible: "Done|Listo"
     commands:
-      - tapOn: "Done"
+      - tapOn: "Done|Listo"
 - runFlow:
     when:
       visible: "Listo"

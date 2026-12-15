@@ -32,12 +32,12 @@ describe('Yo: la fila «Mi diagnóstico»', () => {
   it('sale de `useEstadoDeMiDiagnostico` y de `filaDeMiDiagnostico`, con la forma de las filas vecinas y su ícono', () => {
     expect(YO).toMatch(/const miDiagnostico = useEstadoDeMiDiagnostico\(\);/);
     expect(YO).toMatch(/const filaDelDiagnostico = filaDeMiDiagnostico\(miDiagnostico\.estado\);/);
-    expect(YO).toMatch(/\{filaDelDiagnostico \? \(\s*<FilaDeAjuste\s+key="mi-diagnostico"\s+icono="fileText"/);
+    expect(YO).toMatch(/\{filaDelDiagnostico \? \(\s*<FilaDeProceso\s+key="mi-diagnostico"\s+icono="fileText"/);
   });
 
-  it('va en la lista de Yo, después de «Tuve una emergencia» y de «Mi Radar» (que sigue justo debajo de la emergencia), no en Ajustes', () => {
+  it('va en «Mi proceso», justo después de «Mi Radar» (orden del mockup, 2026-12-14), no en Ajustes', () => {
     const fila = YO.indexOf('key="mi-diagnostico"');
-    expect(fila).toBeGreaterThan(YO.indexOf('key="emergencia"'));
+    expect(fila).toBeLessThan(YO.indexOf('key="emergencia"'));
     expect(fila).toBeGreaterThan(YO.indexOf('key="mi-radar"'));
   });
 

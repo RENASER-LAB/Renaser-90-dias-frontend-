@@ -66,10 +66,12 @@ describe('Comunidad: secciones', () => {
     for (const f of filas) expect(EMOJI.test(f.icon + f.label)).toBe(false);
   });
 
-  it('los medallones son pestañas con estado, se hunden al tocarlas y vibran al cambiar', () => {
-    expect(COMUNIDAD).toMatch(/<Presionable\s+key=\{s\.id\}[\s\S]{0,200}if \(!activa\) tacto\.seleccion\(\);/);
-    expect(COMUNIDAD).toMatch(/accessibilityRole="tab"\s+accessibilityLabel=\{s\.label\}\s+accessibilityState=\{\{ selected: activa \}\}/);
-    expect(COMUNIDAD).toMatch(/gap: filaDeSecciones\.separacion/);
+  it('las secciones son pestañas con estado, se hunden al tocarlas, vibran al cambiar y la abierta lleva su línea', () => {
+    const fila = sinComentarios(leer('features/community/components/FilaDeSecciones.tsx'));
+    expect(COMUNIDAD).toMatch(/<FilaDeSecciones\s+secciones=\{seccionesVisibles\}\s+activa=\{seccionActiva\}/);
+    expect(fila).toMatch(/<Presionable\s+key=\{s\.id\}[\s\S]{0,300}if \(!abierta\) tacto\.seleccion\(\);/);
+    expect(fila).toMatch(/accessibilityRole="tab"\s+accessibilityLabel=\{s\.label\}\s+accessibilityState=\{\{ selected: abierta \}\}/);
+    expect(fila).toMatch(/\{abierta \? <View testID="linea-de-la-seccion-abierta"/);
   });
 });
 

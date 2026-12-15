@@ -23,6 +23,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BORDES_DE_UNA_PESTANA } from '../navigation/bordesDeUnaPestana';
 import { useTheme } from '../theme/ThemeContext';
 import { space } from '../theme/tokens';
+import { FilaDeProceso } from '../components/FilaDeProceso';
+import { BotonDeSerEnLaCabecera } from '../features/renasia/components/BotonDeSerEnLaCabecera';
+import { etiquetaDeRol } from '../features/admin/utils/rolesAsignables';
 import { useResponsive } from '../theme/responsive';
 import { useAuth } from '../context/AuthContext';
 import { InterruptoresDeAvisos } from '../features/alarmas/components/InterruptoresDeAvisos';
@@ -840,7 +843,7 @@ export default function YoScreen() {
           misma de la Caja, la emergencia y eliminar la cuenta (antes convivían «← VOLVER A AJUSTES»
           con una píldora y la «‹»). */}
       {activeView === 'main' ? (
-        <ScreenHeader title="YO" right="settings" etiquetaRight="Ajustes" onPressRight={() => setActiveView('hub')} />
+        <ScreenHeader antes={<BotonDeSerEnLaCabecera />} title="Yo" right="settings" etiquetaRight="Ajustes" onPressRight={() => setActiveView('hub')} />
       ) : (
         <CabeceraAdmin titulo={TITULO_DE_VISTA[activeView]} onVolver={volver} />
       )}
@@ -872,25 +875,31 @@ export default function YoScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {/* Quién eres. Era una tarjeta con «›» que abría Ajustes, lo mismo que los «⋯» de la
-              cabecera: dos entradas a un mismo lugar (decisión 10 del dueño, 2026-10-05). Quedó el
-              engranaje; esto ya no se toca, así que perdió el borde y el «›» (un borde dice «se
-              toca»). */}
+          {/* Quién eres: la foto, el nombre, tu formación y tu rol, y el lápiz que abre «Editar perfil» (2026-12-14). El correo está en
+              Ajustes y en «Editar perfil». */}
           <View style={styles.userCard}>
-            {/* El disco perdió su contorno dorado — estaba dentro del borde de la tarjeta. Ahora
-                la forma la da el lavado dorado, que se ve en claro y en oscuro; el `cardBgAlt`
-                que tenía antes es blanco puro y sin la línea habría desaparecido en modo claro. */}
-            <View style={[styles.avatar, { backgroundColor: c.goldWash }]}>
+            <View style={[styles.avatar, { backgroundColor: c.goldWash, borderColor: c.border }]}>
               {profileAvatar ? (
                 <Image source={{ uri: profileAvatar }} style={styles.avatarImage} accessibilityLabel="Foto de perfil" />
               ) : (
                 <Text style={[styles.avatarInitials, { color: c.goldInk }]}>{profileInitials}</Text>
               )}
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[t.cardTitle, { color: c.textStrong }]}>{profileName}</Text>
-              <Text style={[t.small, { color: c.micro, marginTop: 3 }]}>{profileEmail}</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text style={[styles.nombre, { color: c.textStrong }]}>{profileName}</Text>
+              <Text style={[t.small, { color: c.textSoft }]}>
+                {[formacionDeLaSesion?.activa?.nombre, user?.rolPersonalizado?.nombre ?? (user?.role ? etiquetaDeRol(user.role) : null)].filter(Boolean).join(' · ')}
+              </Text>
             </View>
+            <Presionable
+              onPress={() => setActiveView('editar_perfil')}
+              accessibilityRole="button"
+              accessibilityLabel="Editar perfil"
+              hitSlop={4}
+              style={styles.lapiz}
+            >
+              <Icon name="pencil" size={TAMANO_ICONO.normal} color={c.textStrong} />
+            </Presionable>
           </View>
 
           {/* El programa propio (D-260): la entrada que queda después de «Ahora no» en Hoy (antes la
@@ -916,13 +925,13 @@ export default function YoScreen() {
           {/* Sin programa, o con la fila sin activar, no se dibuja nada (ni el rótulo): un bloque vacío deja igual su separación del scroll y ese era el hueco. */}
           {evolucion.tipo === 'en-curso' && (faseActual || (resumen?.semaforo && esDisponible(CLAVES.semaforo))) ? (
           <View>
-            <Text style={[t.small, styles.rotulo, { color: c.textSoft }]}>Tu evolución</Text>
             {/* La tarjeta de tu fase (diseño B elegido por el dueño, 2026-10-06): el animal, la fase y los
                 días. Es el mismo componente que previsualiza Administración. La fase sale de
                 `resumen.fase`; el rango y los días de la fase, de `faseEnCurso`, lo mismo que lee Plan. */}
             {faseActual ? (
-              <View style={{ marginTop: 10 }}>
+              <View>
                 <TarjetaDeFase
+                  onAbrir={() => setActiveView('metodo')}
                   numero={faseActual.numero}
                   totalDeFases={FASES_EN_ORDEN.length}
                   nombreDeLaFase={faseActual.nombre}
@@ -948,58 +957,27 @@ export default function YoScreen() {
           </View>
           ) : null}
 
-          {/* STATS REALES CALCULADOS POR EL BACKEND
-              Eran tres cajas con borde y fondo, una dorada y dos grises sin motivo. Ahora son tres
-              columnas de texto sobre el fondo de la pantalla, separadas por líneas de pelo — el
-              mismo tratamiento que recibieron las métricas de Hoy, para que las dos pestañas
-              muestren los mismos números de la misma forma. Las cifras pasan a `t.metric`, que
-              trae ancho de dígito fijo: antes, al subir de 99 a 100 puntos, la columna se corría. */}
-          {/* Los rótulos, en tipo oración y sin espaciar, como los de Hoy (pedido del dueño del
-              2026-10-05): decían «COHERENCIA», «PUNTOS LIGA» y «RACHA DÍAS» en versales de 10.5 px.
-              La racha dice «días» como en Hoy (era una «d» suelta), y el «%» aparece solo con cifra:
-              «—%» no es un porcentaje. */}
-          <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: space.gap }}>
-            {/* Coherencia */}
-            <View style={styles.statBloque}>
-              <Text style={[t.small, styles.rotulo, { color: c.textSoft }]}>Coherencia</Text>
-              <View style={styles.statCifra}>
-                <Text style={[t.metric, { color: c.goldInk }]}>
-                  {/* Sin acciones planificadas no hay coherencia: un guion, no un 100 (D-128). */}
-                  {resumen?.coherencia == null ? '—' : Math.round(resumen.coherencia)}
+          {/* Tus tres cifras, las que calcula el servidor: columnas de texto separadas por una línea. Sin acciones planificadas no hay
+              coherencia: un guion, no un 100 (D-128). */}
+          <View style={[styles.cifrasFila, { borderBottomColor: c.divider }, evolucion.tipo === 'en-curso' && resumen?.semaforo ? { marginTop: -space.gapLg } : null]}>
+            {[
+              { rotulo: 'Coherencia', cifra: resumen?.coherencia == null ? '—' : `${Math.round(resumen.coherencia)} %`, nota: null },
+              { rotulo: 'Puntos de liga', cifra: String(resumen?.puntosLiga ?? '—'), nota: null },
+              {
+                rotulo: 'Racha',
+                cifra: resumen?.rachaActual == null ? '—' : `${resumen.rachaActual} ${resumen.rachaActual === 1 ? 'día' : 'días'}`,
+                // El récord (2026-10-31): sin dato no se dibuja.
+                nota: typeof resumen?.rachaMaxima === 'number' ? textoDelRecord(resumen.rachaMaxima) : null,
+              },
+            ].map((x, i) => (
+              <View key={x.rotulo} accessible style={[styles.statBloque, i > 0 && { borderLeftWidth: 1, borderLeftColor: c.divider, paddingLeft: 12 }]}>
+                <Text style={[t.small, { color: c.textSoft }]}>{x.rotulo}</Text>
+                <Text style={[styles.cifraGrande, { color: c.textStrong }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {x.cifra}
                 </Text>
-                {resumen?.coherencia == null ? null : (
-                  <Text style={{ fontFamily: fuentes.media, fontSize: 15, color: c.goldInk }}>%</Text>
-                )}
+                {x.nota ? <Text style={[t.small, styles.statRecord, { color: c.textSoft }]}>{x.nota}</Text> : null}
               </View>
-            </View>
-
-            <View style={[styles.statSeparador, { backgroundColor: c.divider }]} />
-
-            {/* Puntos de liga */}
-            <View style={styles.statBloque}>
-              <Text style={[t.small, styles.rotulo, { color: c.textSoft }]}>Puntos de liga</Text>
-              <View style={styles.statCifra}>
-                <Text style={[t.metric, { color: c.textStrong }]}>{resumen?.puntosLiga ?? '—'}</Text>
-              </View>
-            </View>
-
-            <View style={[styles.statSeparador, { backgroundColor: c.divider }]} />
-
-            {/* Racha */}
-            <View style={styles.statBloque}>
-              <Text style={[t.small, styles.rotulo, { color: c.textSoft }]}>Racha</Text>
-              <View style={styles.statCifra}>
-                <Text style={[t.metric, { color: c.textStrong }]}>{resumen?.rachaActual ?? '—'}</Text>
-                {resumen?.rachaActual == null ? null : (
-                  <Text style={[t.small, { color: c.textSoft }]}>{resumen.rachaActual === 1 ? 'día' : 'días'}</Text>
-                )}
-              </View>
-              {/* El récord de racha (2026-10-31, pedido del dueño: lo que Hoy mostraba como «Récord histórico» y se quitó con
-                  Coherencia / Racha): una línea chica bajo la racha. Sin dato (`/home` caído o sin el campo) no se dibuja. */}
-              {typeof resumen?.rachaMaxima === 'number' ? (
-                <Text style={[t.small, styles.statRecord, { color: c.textSoft }]}>{textoDelRecord(resumen.rachaMaxima)}</Text>
-              ) : null}
-            </View>
+            ))}
           </View>
 
           {/* La tira «Evidencia» (las tres miniaturas) se quitó el 2026-10-31, pedido del dueño: «Mis evidencias» sigue en
@@ -1020,85 +998,11 @@ export default function YoScreen() {
               > **Corregido 2026-10-05 (pedido del dueño).** Acá estaba también la fila «Mi ficha y
               > Pacto», que abría la misma vista que «Mi onboarding» de Ajustes: dos entradas a un mismo
               > lugar. Quedó solo la de Ajustes (Ajustes → Mi onboarding → El Pacto / el Mapa). */}
-          <GrupoDeAjustes>
-            {/* TU CAJA RENASER (D-219) — solo si el servidor dice que hay algo que mostrarle */}
-            {miCaja.visible && miCaja.caja && esDisponible(CLAVES.caja) ? (
-              <FilaDeAjuste
-                key="caja"
-                icono="package"
-                titulo="Tu Caja Renaser"
-                detalle={etiquetaParaElAprendiz(miCaja.caja.estado)}
-                onPress={() => setEnCaja(true)}
-              />
-            ) : null}
-            {/* SOPORTE TI (spec 002) — solo la cuenta con ese rol: los interruptores de la app y su auditoría */}
-            {veSoporteTi ? (
-              <FilaDeAjuste
-                key="soporte-ti"
-                icono="toggleRight"
-                titulo="Soporte TI"
-                detalle="Interruptores y auditoría"
-                etiqueta="Abrir la consola Soporte TI"
-                onPress={() => setEnSoporteTi(true)}
-              />
-            ) : null}
-            {/* ADMINISTRACIÓN — solo si el servidor dice que esta cuenta puede */}
-            {capacidades.administrar && esDisponible(CLAVES.admin) ? (
-              <FilaDeAjuste
-                key="administracion"
-                icono="users"
-                titulo="Administración"
-                detalle="Grupos, personas y solicitudes"
-                etiqueta="Abrir Administración"
-                onPress={() => setEnAdministracion(true)}
-              />
-            ) : null}
-            {/* MI GRUPO (mentor o guía que acompaña un grupo) y MIS MENTORES (líder): como Administración, no en Hoy (2026-10-31).
-                Las reglas son las de siempre: el rol, si acompaña un grupo y las entradas de Soporte TI. */}
-            {paneles.filas.miGrupo ? (
-              <FilaDeAjuste
-                key="mi-grupo"
-                icono="users"
-                titulo={hayVariosGrupos(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores) ? 'Mis grupos' : 'Mi grupo'}
-                detalle={hayVariosGrupos(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores) ? 'Tus grupos y aprendices' : 'Tus aprendices'}
-                etiqueta={hayVariosGrupos(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores) ? 'Abrir Mis grupos' : 'Abrir Mi grupo'}
-                onPress={() => paneles.ir(vistaDeEntradaAlGrupo(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores))}
-              />
-            ) : null}
-            {paneles.filas.misMentores ? (
-              <FilaDeAjuste
-                key="mis-mentores"
-                icono="award"
-                titulo="Mis mentores"
-                detalle="Grupos, consultas y reporte del mes"
-                etiqueta="Abrir Mis mentores"
-                onPress={() => paneles.ir({ tipo: 'misMentores' })}
-              />
-            ) : null}
-            {/* CAMBIAR DE FORMACIÓN (spec 022): solo si el servidor dice que esta persona trabaja en más de una. Su detalle es la que usa ahora. */}
-            {formacionDeLaSesion?.puedeElegir ? (
-              <FilaDeAjuste
-                key="cambiar-de-formacion"
-                icono="layoutGrid"
-                titulo="Cambiar de formación"
-                detalle={formacionDeLaSesion.activa?.nombre ?? null}
-                etiqueta={`Cambiar de formación. Ahora: ${formacionDeLaSesion.activa?.nombre ?? 'ninguna'}`}
-                onPress={() => setEligiendoFormacion(true)}
-              />
-            ) : null}
-            {/* TUVE UNA EMERGENCIA (D-244): solo si el servidor dice que esta cuenta puede pedirlo. */}
-            {miEmergencia.visible && esDisponible(CLAVES.emergencia) ? (
-              <FilaDeAjuste
-                key="emergencia"
-                icono="lifeBuoy"
-                titulo="Tuve una emergencia"
-                etiqueta="Tuve una emergencia: pedir volver a un día del programa"
-                onPress={() => setEnEmergencia(true)}
-              />
-            ) : null}
+          <View>
+            <Text accessibilityRole="header" style={[styles.tituloDeSeccion, { color: c.textStrong }]}>Mi proceso</Text>
             {/* MI RADAR (spec 012): desde el día 8, justo debajo de la emergencia. Su estado en una línea. */}
             {veMiRadar ? (
-              <FilaDeAjuste
+              <FilaDeProceso
                 key="mi-radar"
                 icono="compass"
                 titulo="Mi Radar"
@@ -1113,7 +1017,7 @@ export default function YoScreen() {
             ) : null}
             {/* MI DIAGNÓSTICO (spec 026): solo para quien tiene la ficha con diagnóstico. Reemplaza al Mapa de Renacimiento, que se retiró. */}
             {filaDelDiagnostico ? (
-              <FilaDeAjuste
+              <FilaDeProceso
                 key="mi-diagnostico"
                 icono="fileText"
                 titulo={filaDelDiagnostico.titulo}
@@ -1125,7 +1029,7 @@ export default function YoScreen() {
             {/* MI INGRESO (spec 032): solo si el servidor dice que hay un pago anotado. No repite «Mi onboarding» de Ajustes: esa es la de los
                 documentos (ficha, Términos, Pacto); esta es la de los pagos, con los pasos como orientación. */}
             {miIngreso.visible && miIngreso.ingreso && esDisponible(CLAVES.pagos) ? (
-              <FilaDeAjuste
+              <FilaDeProceso
                 key="mi-ingreso"
                 icono="wallet"
                 titulo="Mi ingreso"
@@ -1134,7 +1038,89 @@ export default function YoScreen() {
                 onPress={() => setEnMiIngreso(true)}
               />
             ) : null}
-          </GrupoDeAjustes>
+            {/* TU CAJA RENASER (D-219) — solo si el servidor dice que hay algo que mostrarle */}
+            {miCaja.visible && miCaja.caja && esDisponible(CLAVES.caja) ? (
+              <FilaDeProceso
+                key="caja"
+                icono="package"
+                titulo="Tu Caja Renaser"
+                detalle={etiquetaParaElAprendiz(miCaja.caja.estado)}
+                onPress={() => setEnCaja(true)}
+              />
+            ) : null}
+            {/* TUVE UNA EMERGENCIA (D-244): solo si el servidor dice que esta cuenta puede pedirlo. */}
+            {miEmergencia.visible && esDisponible(CLAVES.emergencia) ? (
+              <FilaDeProceso
+                key="emergencia"
+                icono="lifeBuoy"
+                titulo="Tuve una emergencia"
+                etiqueta="Tuve una emergencia: pedir volver a un día del programa"
+                onPress={() => setEnEmergencia(true)}
+              />
+            ) : null}
+            {/* MI GRUPO (mentor o guía que acompaña un grupo) y MIS MENTORES (líder): como Administración, no en Hoy (2026-10-31).
+                Las reglas son las de siempre: el rol, si acompaña un grupo y las entradas de Soporte TI. */}
+            {paneles.filas.miGrupo ? (
+              <FilaDeProceso
+                key="mi-grupo"
+                icono="users"
+                titulo={hayVariosGrupos(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores) ? 'Mis grupos' : 'Mi grupo'}
+                detalle={hayVariosGrupos(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores) ? 'Tus grupos y aprendices' : 'Tus aprendices'}
+                etiqueta={hayVariosGrupos(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores) ? 'Abrir Mis grupos' : 'Abrir Mi grupo'}
+                onPress={() => paneles.ir(vistaDeEntradaAlGrupo(paneles.celula.vista?.grupos.length ?? 0, paneles.celula.hayAnteriores))}
+              />
+            ) : null}
+            {paneles.filas.misMentores ? (
+              <FilaDeProceso
+                key="mis-mentores"
+                icono="award"
+                titulo="Mis mentores"
+                detalle="Grupos, consultas y reporte del mes"
+                etiqueta="Abrir Mis mentores"
+                onPress={() => paneles.ir({ tipo: 'misMentores' })}
+              />
+            ) : null}
+            {/* CAMBIAR DE FORMACIÓN (spec 022): solo si el servidor dice que esta persona trabaja en más de una. Su detalle es la que usa ahora. */}
+            {formacionDeLaSesion?.puedeElegir ? (
+              <FilaDeProceso
+                key="cambiar-de-formacion"
+                icono="layoutGrid"
+                titulo="Cambiar de formación"
+                detalle={formacionDeLaSesion.activa?.nombre ?? null}
+                etiqueta={`Cambiar de formación. Ahora: ${formacionDeLaSesion.activa?.nombre ?? 'ninguna'}`}
+                onPress={() => setEligiendoFormacion(true)}
+              />
+            ) : null}
+            {/* ADMINISTRACIÓN — solo si el servidor dice que esta cuenta puede */}
+            {capacidades.administrar && esDisponible(CLAVES.admin) ? (
+              <FilaDeProceso
+                key="administracion"
+                icono="users"
+                titulo="Administración"
+                detalle="Grupos, personas y solicitudes"
+                etiqueta="Abrir Administración"
+                onPress={() => setEnAdministracion(true)}
+              />
+            ) : null}
+            {/* SOPORTE TI (spec 002) — solo la cuenta con ese rol: los interruptores de la app y su auditoría */}
+            {veSoporteTi ? (
+              <FilaDeProceso
+                key="soporte-ti"
+                icono="toggleRight"
+                titulo="Soporte TI"
+                detalle="Interruptores y auditoría"
+                etiqueta="Abrir la consola Soporte TI"
+                onPress={() => setEnSoporteTi(true)}
+              />
+            ) : null}
+            {/* Ajustes, también como última fila (2026-12-14): el engranaje de la cabecera abre lo mismo. */}
+            <FilaDeProceso
+              icono="settings"
+              titulo="Ajustes"
+              detalle="Documentos, evidencias y preferencias"
+              onPress={() => setActiveView('hub')}
+            />
+          </View>
         </ScrollView>
       )}
 
@@ -1438,7 +1424,7 @@ export default function YoScreen() {
           */}
 
           {/* Barra de Progreso — el riel pasó de `cardBg` con borde a `divider` sin borde: en modo
-              claro `cardBg` (#FDFCFA) es casi el fondo de la pantalla, así que el único que
+              claro `cardBg` (#FFFEFA) es casi el fondo de la pantalla, así que el único que
               dibujaba la barra era el contorno. Ahora la dibuja el color, como en `metodoProgressTrack`. */}
           <View style={{ gap: 8 }}>
             <View style={[styles.progressBarBg, { backgroundColor: c.divider }]}>
@@ -2093,8 +2079,8 @@ export default function YoScreen() {
  * vivía DENTRO de otro borde se fue — los discos de avatar, los círculos de ícono, la píldora de
  * estado de una evidencia. Ahí la forma la da un fondo lavado, no una línea.
  *
- * **Por qué, cuando se quita un borde, a veces cambia el fondo.** En modo claro `bg` (#FCFBF9) y
- * `cardBg` (#FDFCFA) son prácticamente el mismo color: lo que dibuja una tarjeta es su BORDE, no
+ * **Por qué, cuando se quita un borde, a veces cambia el fondo.** En modo claro `bg` (#FFFDF9) y
+ * `cardBg` (#FFFEFA) son prácticamente el mismo color: lo que dibuja una tarjeta es su BORDE, no
  * su fondo. Así que un disco al que se le quita la línea y se le deja `cardBg` desaparece. Por eso
  * los que perdieron el borde pasaron a `goldWash`/`divider`, que sí se ven en los dos modos — es
  * el mismo movimiento que se hizo en Hoy con `eventIconBox` y `wallAvatar`.
@@ -2123,9 +2109,14 @@ const styles = StyleSheet.create({
   metodoHeroSubtitle: { maxWidth: 420 },
   /* Quién eres, arriba de Yo. Ya no se toca (2026-10-05), así que no lleva borde: un borde dice
      «esto se toca». */
-  userCard: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  userCard: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 13, marginTop: 6, marginBottom: -10 },
+  nombre: { fontFamily: fuentes.seminegrita, fontSize: 21, lineHeight: 26, letterSpacing: -0.8 },
+  lapiz: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
+  tituloDeSeccion: { fontFamily: fuentes.seminegrita, fontSize: 21, lineHeight: 27, letterSpacing: -0.7, marginBottom: 4 },
+  cifrasFila: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 18, borderBottomWidth: 1 },
+  cifraGrande: { fontFamily: fuentes.seminegrita, fontSize: 21, lineHeight: 27, letterSpacing: -0.7, fontVariant: ['tabular-nums'] },
   /* `overflow: 'hidden'`: la foto toma la forma del disco, mida lo que mida el disco. */
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatar: { width: 54, height: 54, borderRadius: 27, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarLg: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   /** La cámara sobre la foto de Editar perfil: dice «toca para cambiarla» sin texto con emoji. */
   insigniaCamara: {
@@ -2141,9 +2132,9 @@ const styles = StyleSheet.create({
   },
   /** El nombre de un campo, en tipo oración (eran versales doradas con dos puntos: «NOMBRE COMPLETO:»). */
   rotuloCampo: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20 },
-  avatarImage: { width: '100%', height: '100%', borderRadius: 22 },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 27 },
   avatarImageLarge: { width: '100%', height: '100%', borderRadius: 35 },
-  avatarInitials: { fontSize: 15, fontFamily: fuentes.negrita },
+  avatarInitials: { fontSize: 17, fontFamily: fuentes.negrita },
   /* Era una tarjeta con borde dorado de 1.5 que contenía otro disco con borde: dos rectángulos
      para presentar a una persona. Ahora es una fila de encabezado sobre el fondo de la pantalla,
      igual que la barra de estado de Hoy. */

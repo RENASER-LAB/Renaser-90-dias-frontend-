@@ -28,6 +28,7 @@ import type { VistaDeKilometros } from '../../../pasos/utils/vistaDeKilometros';
 import { lugarDeLaCarrera } from '../../../carrera/utils/entradaDeLaCarrera';
 import type { ItemDelDia } from '../../utils/itemsDelDia';
 import type { ModoDeLaFila } from '../../utils/filaDelDia';
+import { Icon } from '../../../../components/Icon';
 import { FilaDelDia } from '../FilaDelDia';
 import { HojaDelHabito } from '../HojaDelHabito';
 
@@ -90,16 +91,18 @@ describe('dónde va la carrera en la fila (pura)', () => {
 });
 
 describe('la fila de «Kilómetros diarios» según el teléfono', () => {
-  it('sin la carrera (web, iPhone, backend anterior o interruptor apagado) es la fila de siempre, con «Subir»', () => {
+  it('sin la carrera (web, iPhone, backend anterior o interruptor apagado) es la fila de siempre, con la cámara', () => {
     montar(pasosDe(captura, false));
-    expect(textos()).toContain('Subir');
+    // Desde el 2026-12-14 la captura es la cámara de la derecha, sin la palabra «Subir».
+    expect(raiz!.root.findAll(n => n.type === Icon && n.props.name === 'camera').length).toBeGreaterThan(0);
     expect(textos()).not.toContain('Correr');
     expect(textos()).not.toContain('Correr con GPS');
   });
 
-  it('sin proveedor de pasos (un backend anterior) también, con «Subir»', () => {
+  it('sin proveedor de pasos (un backend anterior) también, con la cámara', () => {
     montar(null);
-    expect(textos()).toContain('Subir');
+    // Desde el 2026-12-14 la captura es la cámara de la derecha, sin la palabra «Subir».
+    expect(raiz!.root.findAll(n => n.type === Icon && n.props.name === 'camera').length).toBeGreaterThan(0);
     expect(textos()).not.toContain('Correr');
   });
 

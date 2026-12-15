@@ -28,10 +28,10 @@ appId: com.renaser.app
     notVisible: "(?i)[0-9:]+, GIMNASIO(, Te toca ahora|, Lo que sigue)?"
     timeout: 30000
 - scrollUntilVisible:
-    element: ".* hechos? hoy"
-    direction: DOWN
+    element: ".* registros? completados?"
+    direction: UP
     timeout: 30000
-- tapOn: ".* hechos? hoy"
+- tapOn: ".* registros? completados?"
 - scrollUntilVisible:
     element: "(?i).*GIMNASIO, hecho"
     direction: DOWN

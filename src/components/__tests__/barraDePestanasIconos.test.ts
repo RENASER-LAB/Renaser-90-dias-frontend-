@@ -30,14 +30,14 @@ import { GROSOR_TRAZO_PX, Icon, type IconName } from '../Icon';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const RUTAS = ['Hoy', 'Plan', 'Training', 'Comunidad', 'Yo'];
-const NOMBRES = ['HOY', 'PLAN', 'ENTRENAR', 'COMUNIDAD', 'YO'];
+const NOMBRES = ['Hoy', 'Plan', 'Entrenar', 'Comunidad', 'Yo'];
 
 const ESPERADOS: Record<string, IconName> = {
-  HOY: 'house',
-  PLAN: 'clipboardList',
-  ENTRENAR: 'bicepsFlexed',
-  COMUNIDAD: 'usersThree',
-  YO: 'circleUser',
+  Hoy: 'house',
+  Plan: 'clipboardList',
+  Entrenar: 'bicepsFlexed',
+  Comunidad: 'usersThree',
+  Yo: 'circleUser',
 };
 
 /**
@@ -111,7 +111,7 @@ const iconoDeLaBarra = (raiz: ReactTestRenderer, nombre: string): IconName => {
 };
 
 describe('los íconos de la barra de pestañas', () => {
-  it('cada pestaña lleva el suyo, también el botón dorado de ENTRENAR', () => {
+  it('cada pestaña lleva el suyo, también Entrenar', () => {
     const raiz = dibujar(0);
     const dibujados = Object.fromEntries(NOMBRES.map(n => [n, iconoDeLaBarra(raiz, n)]));
     expect(dibujados).toEqual(ESPERADOS);

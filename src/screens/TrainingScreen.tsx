@@ -8,6 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BORDES_DE_UNA_PESTANA } from '../navigation/bordesDeUnaPestana';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
+import { BotonDeSerEnLaCabecera } from '../features/renasia/components/BotonDeSerEnLaCabecera';
+import { ResplandorDeLaCabecera } from '../components/ResplandorDeLaCabecera';
 import { space } from '../theme/tokens';
 import { useResponsive } from '../theme/responsive';
 import { useSystemBackHandler } from '../hooks/useSystemBackHandler';
@@ -209,7 +211,6 @@ export interface HabitItem {
 
 export default function TrainingScreen() {
   const trainingActivo = useIsFocused();
-  const barraAlDesplazar = useOcultarBarraAlDesplazar();
   /* Spec 002: el interruptor «Hábitos». Al volver de mantenimiento se relee lo que falló mientras estaba apagado. */
   const habitosPrendidos = useFuncionalidad(CLAVES.habitos);
   const { c, t } = useTheme();
@@ -217,6 +218,8 @@ export default function TrainingScreen() {
 
   /* Spec 014: «Tus prácticas» (el engranaje) y dónde está la persona adentro. Un solo estado, un solo retroceso. */
   const [practicas, setPracticas] = useState<EstadoDePracticas>(PRACTICAS_CERRADAS);
+  /* Al entrar y salir de «Tus prácticas» la barra de pestañas vuelve a la vista: su botón del pie se toca con la barra ya escondida (2026-12-14). */
+  const barraAlDesplazar = useOcultarBarraAlDesplazar({ vista: practicas.abierta ? 'practicas' : 'lista' });
   /** El día que se mira en la lista (`null` = hoy). Lo necesita la pantalla: en un día anterior no monta ningún registro. */
   const [diaElegido, setDiaElegido] = useState<string | null>(null);
 
@@ -987,7 +990,8 @@ export default function TrainingScreen() {
   if (!habitosPrendidos.disponible) {
     return (
       <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
-        <ScreenHeader title="ENTRENAR" />
+        <ScreenHeader antes={<BotonDeSerEnLaCabecera />}
+          title="Entrenar" />
         <SeccionNoDisponible
           {...barraAlDesplazar}
           contentContainerStyle={[
@@ -1003,7 +1007,8 @@ export default function TrainingScreen() {
   if (!habitosPrendidos.prendida) {
     return (
       <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
-        <ScreenHeader title="ENTRENAR" />
+        <ScreenHeader antes={<BotonDeSerEnLaCabecera />}
+          title="Entrenar" />
         <SeccionEnMantenimiento
           {...barraAlDesplazar}
           aviso={habitosPrendidos.aviso}
@@ -1018,6 +1023,7 @@ export default function TrainingScreen() {
 
   return (
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
+      {practicas.abierta ? null : <ResplandorDeLaCabecera />}
       {practicas.abierta ? (
         /* «Tus prácticas» (el engranaje, spec 014): pantalla completa, solo para planificar. Ninguna fila registra. */
         <PracticasDeTraining
@@ -1048,7 +1054,8 @@ export default function TrainingScreen() {
         <>
           {/* El engranaje a la derecha (24 en una caja de 44 con `hitSlop`): «Tus prácticas», para planificar. */}
           <ScreenHeader
-            title="ENTRENAR"
+            antes={<BotonDeSerEnLaCabecera />}
+          title="Entrenar"
             right={programaEnOtraFormacion ? undefined : 'settings'}
             onPressRight={programaEnOtraFormacion ? undefined : () => setPracticas(PRACTICAS_ABIERTAS)}
             etiquetaRight="Tus prácticas: planificar"
@@ -1148,6 +1155,7 @@ export default function TrainingScreen() {
                 onAbrirEvento={eventoId => irAPestana('Comunidad', { abrirEventoId: eventoId })}
                 pasos={pasos}
                 ofrecerCarrera={ofrecerCarrera}
+                onAbrirPracticas={practicasDeshabilitadas ? undefined : () => setPracticas(PRACTICAS_ABIERTAS)}
               />
               </>
             ) : null}

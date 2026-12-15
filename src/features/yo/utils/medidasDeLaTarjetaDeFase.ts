@@ -6,14 +6,15 @@
  * **El texto manda y el animal se adapta.** La columna de texto termina siempre `SEPARACION` px antes de donde
  * empieza la caja del animal, en cualquier ancho y con cualquier `fontScale`: se garantiza por cuenta, no por la
  * transparencia de la imagen (una imagen configurada en Administración puede no tener margen). En un teléfono
- * ancho el animal queda casi como en el diseño B (hasta 240 px); en uno angosto o con letra grande se achica,
+ * ancho el animal llena el alto de la tarjeta (160 px); en uno angosto o con letra grande se achica,
  * hasta `LADO_MINIMO`, y sigue saliendo por el borde derecho.
  */
 export const PADDING_DE_LA_TARJETA = 20;
 /** Lo que el animal sale por el borde derecho (la tarjeta lo recorta). */
-export const SALIDA_POR_LA_DERECHA = 26;
+export const SALIDA_POR_LA_DERECHA = 12;
 const SEPARACION = 8;
-const LADO_MAXIMO = 240;
+/** 2026-12-14: la tarjeta bajó de 262 a 154 de alto; el animal la llena de abajo hacia arriba. */
+const LADO_MAXIMO = 160;
 const LADO_MINIMO = 112;
 /** El ancho que la columna de texto pide con letra normal; crece con `fontScale`. */
 const COLUMNA_DE_TEXTO = 156;

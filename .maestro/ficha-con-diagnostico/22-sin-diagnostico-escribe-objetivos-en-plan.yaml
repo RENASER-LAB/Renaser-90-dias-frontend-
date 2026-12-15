@@ -60,7 +60,7 @@ appId: com.renaser.app
 # Yo: sin diagnóstico no hay fila, y «Mi onboarding» no tiene etapa del Mapa.
 - tapOn: "YO"
 - extendedWaitUntil:
-    visible: "Tu evolución"
+    visible: "Coherencia"
     timeout: 30000
 - assertNotVisible: "Mi diagnóstico"
 - assertNotVisible: "Completa tu diagnóstico"

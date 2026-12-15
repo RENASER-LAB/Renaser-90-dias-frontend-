@@ -50,6 +50,7 @@ export function usePlanDeLaSemana({ cuentaId, semana }: { cuentaId: string; sema
           titulo: r.titulo,
           horaInicio: r.horaInicio,
           completada: r.completada,
+          eje: r.eje,
         })));
       } else console.warn('[Training] no se pudieron leer las acciones agendadas:', rocas.reason);
       setCargando(false);

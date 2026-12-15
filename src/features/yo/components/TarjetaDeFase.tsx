@@ -7,33 +7,38 @@ import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } 
 import { useTheme } from '../../../theme/ThemeContext';
 import { escalaDeLetra } from '../../../theme/topeDeLetra';
 import type { Palette } from '../../../theme/tokens';
+import { Presionable } from '../../../components/Presionable';
+import { Regleta } from '../../../components/Regleta';
 import { tacto } from '../../../utils/tacto';
 import type { AnimalParaLaTarjeta } from '../utils/animalConfigurado';
 import type { DiasDeLaFase } from '../../home/utils/faseEnCurso';
 import { medidasDeLaTarjetaDeFase, PADDING_DE_LA_TARJETA, SALIDA_POR_LA_DERECHA } from '../utils/medidasDeLaTarjetaDeFase';
 
 const ENTRADA = { damping: 14, stiffness: 170, reduceMotion: ReduceMotion.System } as const;
-const ALTO = 262;
+const ALTO = 154;
+const ROMANOS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const enRomano = (n: number) => ROMANOS[n] ?? String(n);
 
 /** Un nombre largo («Sistema de Alto Rendimiento») baja un punto para no pisar al animal. */
 function tamanoDelTitulo(nombre: string) {
-  return nombre.length > 20 ? { fontSize: 23, lineHeight: 27 } : { fontSize: 27, lineHeight: 30 };
+  return nombre.length > 20 ? { fontSize: 23, lineHeight: 26 } : { fontSize: 27, lineHeight: 30 };
 }
 
 /**
- * La tarjeta «héroe» de Yo (diseño B elegido por el dueño, 2026-10-06): «FASE 2 DE 4», el nombre de la
- * fase en serif, «Tu animal: Gorila», los días dentro de la fase con su barra, el día del programa y el
- * animal grande saliendo por la derecha, sobre un degradado dorado sutil. Claro y oscuro.
+ * La tarjeta de tu fase en Yo (rediseño del 2026-12-14, mockup `aprendiz.html` del dueño): «Fase II de IV», el nombre con serifa, «Días 8 al
+ * 34» y el animal a la derecha sobre un resplandor dorado; debajo, «Día 18 de 90» con su regleta. Claro y oscuro.
+ *
+ * > **Corregido 2026-12-14.** Era el diseño B (2026-10-06), más alto, con «Tu animal: Gorila», la barra de la fase y «Te quedan 19 días en
+ * > esta fase». Lo que ya no se ve lo sigue diciendo la etiqueta para el lector de pantalla.
  *
  * **Es la misma que ve el administrador al previsualizar** (`AnimalDeFaseDetalleScreen`): por eso
  * recibe todo por props, la imagen incluida, y la paleta opcional para dibujarla en claro y en oscuro a
- * la vez. Sin `diasDeLaFase` no dibuja la barra ni su línea.
+ * la vez.
  *
  * - `imagen` es la configurada o la de la app; si no carga (URL vencida, sin red) cae a
  *   `imagenDeRespaldo`.
- * - `rango` («Días 8–34») es el mismo texto que Plan muestra en «Fase actual» y en «Arquitectura de
- *   tiempo» (pedido del dueño, 2026-10-06: «los mismos días que salen en Plan»). Va junto a «FASE 2 DE 4»,
- *   como en Plan va junto al «02».
+ * - `rango` («Días 8–34») son los mismos días que muestra Plan (pedido del dueño, 2026-10-06); acá se leen «Días 8 al 34».
+ * - `onAbrir`: al tocarla se abre El Método. Sin él (la vista previa de Administración) no es un botón.
  * - **El animal nunca tapa el texto** (2026-10-06): su tamaño y el ancho reservado a la columna de texto
  *   salen de `medidasDeLaTarjetaDeFase` con el ancho real de la tarjeta (`onLayout`) y la letra del sistema.
  *   A 360 px el gorila de 240 px quedaba encima de «de esta fase» y «en total».
@@ -51,6 +56,7 @@ export function TarjetaDeFase({
   diasDelPrograma,
   celebrar = false,
   paleta,
+  onAbrir,
 }: {
   numero: number;
   totalDeFases: number;
@@ -63,6 +69,7 @@ export function TarjetaDeFase({
   diasDelPrograma: number;
   celebrar?: boolean;
   paleta?: Palette;
+  onAbrir?: () => void;
 }) {
   const tema = useTheme();
   const c = paleta ?? tema.c;
@@ -87,78 +94,65 @@ export function TarjetaDeFase({
   }, [celebrar, escala]);
   const estiloAnimal = useAnimatedStyle(() => ({ transform: [{ scale: escala.get() }] }));
 
-  const avance = diasDeLaFase ? Math.min(1, diasDeLaFase.dia / diasDeLaFase.total) : 0;
   const dichoDelDia = diaDelPrograma != null ? `Día ${diaDelPrograma} de ${diasDelPrograma}` : null;
   const loQueQueda = diasDeLaFase ? queQuedaDeLaFase(diasDeLaFase) : null;
-  return (
-    <View
-      accessible
-      accessibilityLabel={
-        `Fase ${numero} de ${totalDeFases}, ${nombreDeLaFase}, ${rango.toLowerCase()}. Tu animal: ${animal.nombre}.` +
-        (dichoDelDia ? ` ${dichoDelDia}.` : '') +
-        (loQueQueda ? ` ${loQueQueda}.` : '')
-      }
-      onLayout={e => setAncho(e.nativeEvent.layout.width)}
-      style={{ minHeight: ALTO, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: c.border, backgroundColor: c.cardBg }}
-    >
-      <LinearGradient
-        colors={[c.cardBg, c.goldWash, c.goldWash]}
-        locations={[0, 0.55, 1]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[{ position: 'absolute', right: -SALIDA_POR_LA_DERECHA, bottom: -14, width: ladoDelAnimal, height: ladoDelAnimal }, estiloAnimal]}
+  const etiqueta =
+    `Fase ${numero} de ${totalDeFases}, ${nombreDeLaFase}, ${rango.toLowerCase()}. Tu animal: ${animal.nombre}.` +
+    (dichoDelDia ? ` ${dichoDelDia}.` : '') +
+    (loQueQueda ? ` ${loQueQueda}.` : '');
+  const contenido = (
+    <>
+      <View
+        onLayout={e => setAncho(e.nativeEvent.layout.width)}
+        style={{ minHeight: ALTO, borderRadius: 22, overflow: 'hidden', backgroundColor: c.goldWash }}
       >
-        <Image
-          source={fallo ? animal.imagenDeRespaldo : animal.imagen}
-          onError={() => setFallo(true)}
-          contentFit="contain"
-          contentPosition="bottom right"
-          style={{ width: ladoDelAnimal, height: ladoDelAnimal }}
-          accessibilityIgnoresInvertColors
+        <LinearGradient
+          colors={[c.goldWash, c.goldWash, c.ring3]}
+          locations={[0, 0.4, 1]}
+          start={{ x: 0, y: 1 }}
+          end={{ x: 1, y: 0 }}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
         />
-      </Animated.View>
-      {/* Una sola columna con el texto de arriba y los días abajo: si un nombre largo da otra línea, la tarjeta
-          crece en vez de que los dos bloques se pisen. */}
-      <View style={{ flex: 1, minHeight: ALTO - 2, padding: PADDING_DE_LA_TARJETA, paddingRight: reservaDerecha, justifyContent: 'space-between', gap: 14 }}>
-        <View>
-          {celebrar ? (
-            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.negrita, marginBottom: 2 }]}>
-              ¡Entraste en la Fase {numero}!
-            </Text>
-          ) : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 }}>
-            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.negrita, letterSpacing: 1.4 }]}>
-              FASE {numero} DE {totalDeFases}
-            </Text>
-            <Text style={[t.small, { color: c.micro }]}>{rango}</Text>
-          </View>
-          <Text style={{ fontFamily: fuentes.display, ...tamanoDelTitulo(nombreDeLaFase), letterSpacing: -0.5, color: c.textStrong, marginTop: 6 }}>
+        <Animated.View
+          pointerEvents="none"
+          style={[{ position: 'absolute', right: -SALIDA_POR_LA_DERECHA, bottom: -4, width: ladoDelAnimal, height: ladoDelAnimal }, estiloAnimal]}
+        >
+          <Image
+            source={fallo ? animal.imagenDeRespaldo : animal.imagen}
+            onError={() => setFallo(true)}
+            contentFit="contain"
+            contentPosition="bottom right"
+            style={{ width: ladoDelAnimal, height: ladoDelAnimal }}
+            accessibilityIgnoresInvertColors
+          />
+        </Animated.View>
+        {/* Si un nombre largo da otra línea, la tarjeta crece; el animal nunca tapa el texto (`medidasDeLaTarjetaDeFase`). */}
+        <View style={{ flex: 1, minHeight: ALTO, padding: PADDING_DE_LA_TARJETA, paddingRight: reservaDerecha, justifyContent: 'center', gap: 7 }}>
+          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>
+            {celebrar ? `¡Entraste en la Fase ${enRomano(numero)}!` : `Fase ${enRomano(numero)} de ${enRomano(totalDeFases)}`}
+          </Text>
+          <Text style={{ fontFamily: fuentes.serif, ...tamanoDelTitulo(nombreDeLaFase), letterSpacing: -0.9, color: c.textStrong }}>
             {nombreDeLaFase}
           </Text>
-          <Text style={[t.body, { color: c.textSoft, marginTop: 8, fontSize: 16 }]}>
-            Tu animal: <Text style={{ fontFamily: fuentes.media, color: c.textStrong }}>{animal.nombre}</Text>
-          </Text>
-        </View>
-        {/* El número grande es el MISMO día que Plan y Hoy («Día 30 de 90»); la barra y la línea de abajo cuentan la
-            fase. Antes el grande era «Día 23 de 27 de esta fase» y no coincidía con el día que el dueño ve en Plan. */}
-        <View>
-          {dichoDelDia ? (
-            <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.media, fontSize: 17 }]}>{dichoDelDia}</Text>
-          ) : null}
-          {diasDeLaFase ? (
-            <>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: c.border, marginTop: 10, marginBottom: 8, overflow: 'hidden' }}>
-                <View style={{ width: `${avance * 100}%`, height: '100%', borderRadius: 4, backgroundColor: c.gold }} />
-              </View>
-              <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{loQueQueda}</Text>
-            </>
-          ) : null}
+          <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{rango.replace('–', ' al ')}</Text>
         </View>
       </View>
+      {dichoDelDia ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 13 }}>
+          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita, fontVariant: ['tabular-nums'] }]}>{dichoDelDia}</Text>
+          {/* El mismo día que Plan y Hoy («Día 30 de 90»), no el día dentro de la fase. */}
+          <Regleta avance={(diaDelPrograma ?? 0) / diasDelPrograma} paleta={c} />
+        </View>
+      ) : null}
+    </>
+  );
+  return onAbrir ? (
+    <Presionable onPress={onAbrir} accessibilityRole="button" accessibilityLabel={etiqueta} accessibilityHint="Abre El Método Renaser">
+      {contenido}
+    </Presionable>
+  ) : (
+    <View accessible accessibilityLabel={etiqueta}>
+      {contenido}
     </View>
   );
 }

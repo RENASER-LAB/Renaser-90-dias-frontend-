@@ -1030,3 +1030,29 @@ Pedido: «que el toque lo lleve directo a completar». Antes, tocar una fila abr
 
 * **Qué pasaba** (el dueño: «el widget carga y luego desaparece»). `AnfitrionDelWidget` leía `isAuthenticated`/`user` sin mirar `sesionCargando`: en cada arranque, mientras se rehidrataba la sesión, `user` era `null` y publicaba «Entra a NaSer», pisando la copia de las acciones de hoy; recién después volvía a pintar lo bueno. Con la rehidratación lenta, o si la app se cierra antes, el widget se quedaba en «Entra a NaSer».
 * **Qué cambia.** `queHacerConLaSesion` (`src/features/widget/utils/sesionDelWidget.ts`): mientras la sesión carga, no se publica nada. Prueba: `sesionDelWidget.test.ts` (`// spec 059 FR-017`).
+
+## Cambio por pedido del dueño — 2026-12-14 — Rediseño de Entrenar, Comunidad y Yo, y los colores de toda la app
+
+El dueño pasó el mockup `docs/mockups/aprendiz.html` con una captura de Entrenar, Comunidad y Yo. Textual: «cambia al diseño como está acá de acuerdo a las
+funcionalidades que tenemos, solo esas 3 vistas por el momento» y «ahora está en ese color que te mandé, el blanco tal cual, tendrás que cambiar la regla
+general». Autoriza el diseño de **Entrenar, Comunidad y Yo** y los **colores de toda la app**. Lo que cambia y nada más:
+
+* **Colores de toda la app** (`theme/tokens.ts`): fondo blanco `#FFFDF9`, dorado `#EFA930` en superficies y `#904E07` en texto; su versión oscura. Hoy y Plan
+  toman los colores, no un diseño nuevo.
+* **Letra con serifa, solo de acento** (`fuentes.serif`): Liberation Serif (OFL-1.1, en `assets/fuentes/`), la letra con la que el dueño vio el mockup. Solo en el
+  día de Entrenar («Lunes *14*») y en el nombre de la fase de Yo. El resto sigue en Inter.
+* **Barra de pestañas** (es una sola para las cinco): nombres en tipo oración, Entrenar como las demás —sin el círculo dorado— y una marca dorada arriba de la abierta.
+* **SER, en la cabecera** de las tres vistas (el globo). Ahí el fénix flotante no se dibuja; en Hoy, Plan y las demás pantallas sigue igual.
+* **Entrenar**: el día con serifa, el medidor «4/12», la semana (miércoles es «X»), «Por hora» con «Tus prácticas», lo registrado plegado **arriba** («4 registros
+  completados»), y cada fila con su ícono y una línea que dice de qué es («Hábito», «Con evidencia», «Acción · Negocio»). Al pie, «Planificar mis prácticas».
+  > Corrige el pedido del 29/10 (la fila era solo el nombre) y el fondo dorado de la primera fila. «Te toca ahora» lo sigue oyendo el lector de pantalla. Sigue sin
+  > mostrarse cuántos puntos paga cada fila.
+* **Comunidad**: las secciones como ícono y nombre con una línea bajo la abierta (antes medallones, con el lema encima); «¿Qué lograste hoy?» en una línea; y en el Muro
+  la foto a todo el ancho, «Día 18 · Hace 12 min» y corazón en vez de pulgar.
+  > Corrige la lista compacta estilo Skool del 5/11 (foto de 66). La miniatura de la spec 049 sale al instante y la foto completa la reemplaza al llegar.
+* **Yo**: foto, nombre, formación y rol con el lápiz de «Editar perfil»; la tarjeta de la fase más baja con «Día 18 de 90» en una regleta (al tocarla abre El Método); el
+  semáforo en una fila con siete barritas; las tres cifras; y «Mi proceso» sin cajas, con Ajustes al final.
+
+**Lo que el mockup muestra y no se puso, porque la app no tiene el dato:** la etiqueta del hábito sobre la foto («Kilómetros diarios») y «Evidencia» al pie de cada publicación: el
+Muro no recibe de qué hábito viene. **No cambian**: ninguna función, permiso, estado sin programa, aviso de mantenimiento ni el servidor. Las filas de cada rol (Mi grupo, Mis mentores,
+Administración, Soporte TI) siguen en Yo, debajo de las del programa. Las demás secciones de Comunidad toman los colores, sin diseño nuevo.

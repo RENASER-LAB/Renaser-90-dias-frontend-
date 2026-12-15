@@ -21,11 +21,11 @@ describe('Yo dibuja el récord bajo la Racha', () => {
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
   it('con el dato de /home (`rachaMaxima`) y sin él no se dibuja nada', () => {
-    expect(YO).toMatch(/typeof resumen\?\.rachaMaxima === 'number' \? \(\s*<Text style=\{\[t\.small, styles\.statRecord, \{ color: c\.textSoft \}\]\}>\{textoDelRecord\(resumen\.rachaMaxima\)\}<\/Text>\s*\) : null/);
+    expect(YO).toMatch(/nota: typeof resumen\?\.rachaMaxima === 'number' \? textoDelRecord\(resumen\.rachaMaxima\) : null/);
   });
 
   it('13 px, gris secundario y cifras tabulares, justo después de la Racha', () => {
     expect(YO).toMatch(/statRecord: \{ fontSize: 13, [^}]*fontVariant: \['tabular-nums'\] \}/);
-    expect(YO.indexOf('<Text style={[t.small, styles.rotulo, { color: c.textSoft }]}>Racha</Text>')).toBeLessThan(YO.indexOf('textoDelRecord(resumen.rachaMaxima)'));
+    expect(YO.indexOf("rotulo: 'Racha'")).toBeLessThan(YO.indexOf('textoDelRecord(resumen.rachaMaxima)'));
   });
 });

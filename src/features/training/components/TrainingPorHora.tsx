@@ -30,7 +30,7 @@ import {
   type ItemDelDia,
 } from '../utils/itemsDelDia';
 import { contarElDia, textoDelResumenDeHoy } from '../utils/listaDelDia';
-import { fechaDelDiaUno, semanaDe, sePuedeLeerElDia, tituloDelDia } from '../utils/semanaDeTraining';
+import { fechaDelDiaUno, partesDelTitulo, semanaDe, sePuedeLeerElDia, tituloDelDia } from '../utils/semanaDeTraining';
 import { vistaDeOtroDia } from '../utils/vistaDeOtroDia';
 import { HojaConectarPasos } from '../../pasos/components/HojaConectarPasos';
 import { HojaDeKilometros } from '../../pasos/components/HojaDeKilometros';
@@ -40,7 +40,9 @@ import { abreLaHojaDeKilometros } from '../../pasos/utils/vistaDeKilometros';
 import { useCarreraEnVivo } from '../../carrera/hooks/useCarreraEnVivo';
 import { pedirLaCarrera } from '../../carrera/servicios/pedidosDeLaCarrera';
 import { lugarDeLaCarrera } from '../../carrera/utils/entradaDeLaCarrera';
+import { fuentes } from '../../../theme/fuentes';
 import { FilaDeSemana } from './FilaDeSemana';
+import { MedidorDelDia } from './MedidorDelDia';
 import { HojaDelHabito } from './HojaDelHabito';
 import { ListaDeHoy } from './ListaDeHoy';
 import { ListaDeOtroDia } from './ListaDeOtroDia';
@@ -81,6 +83,7 @@ export function TrainingPorHora({
   onAbrirEvento,
   pasos,
   ofrecerCarrera = false,
+  onAbrirPracticas,
 }: {
   activa: boolean;
   /**
@@ -118,6 +121,8 @@ export function TrainingPorHora({
   pasos?: PasosEnTraining;
   /** Spec 042: ofrecer «Correr con GPS» en la fila de «Kilómetros diarios» de hoy. */
   ofrecerCarrera?: boolean;
+  /** «Tus prácticas», lo mismo que el engranaje de la cabecera. Ausente = no hay nada que planificar y no se dibuja. */
+  onAbrirPracticas?: () => void;
 }) {
   const { c, t } = useTheme();
   // Con el día de hoy del servidor como llave: al pasar la medianoche la hora de «ahora» se toma de nuevo en ese mismo render.
@@ -345,6 +350,8 @@ export function TrainingPorHora({
     if (itemDeKilometros?.habit) onRegistrar(itemDeKilometros.habit);
   }, [itemDeKilometros, onRegistrar]);
 
+  const cuentaDeHoy = esHoy && estado === 'listo' ? contarElDia(itemsHoy) : null;
+  const [nombreDelDia, numeroDelDia] = partesDelTitulo(dia.iso);
   const resumen = esHoy
     ? estado !== 'listo'
       ? ''
@@ -356,16 +363,43 @@ export function TrainingPorHora({
 
   return (
     <View>
-      <View style={estilos.titulo}>
-        <Text accessibilityRole="header" style={[t.screenTitle, { color: c.textStrong }]}>
-          {tituloDelDia(dia.iso)}
-        </Text>
-        <Text style={[t.small, { color: c.textSoft, fontVariant: ['tabular-nums'] }]} accessibilityLiveRegion="polite">
-          {resumen}
-        </Text>
+      {/* El día, grande y con serifa, y el medidor a la derecha (rediseño del 2026-12-14). El medidor solo en hoy y con algo planificado: en
+          otro día no hay avance que medir. */}
+      <View style={estilos.cabecera}>
+        <View style={estilos.titulo}>
+          <View style={estilos.cuando}>
+            <Icon name="sunrise" size={TAMANO_ICONO.chico} color={c.goldInk} />
+            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>{CUANDO_ES[dia.relacion]}</Text>
+          </View>
+          <Text
+            accessibilityRole="header"
+            accessibilityLabel={tituloDelDia(dia.iso)}
+            style={[estilos.dia, { color: c.textStrong }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {nombreDelDia} <Text style={{ fontFamily: fuentes.serifCursiva, color: c.goldInk }}>{numeroDelDia}</Text>
+          </Text>
+          <Text style={[t.small, { color: c.textSoft, fontVariant: ['tabular-nums'] }]} accessibilityLiveRegion="polite">
+            {resumen}
+          </Text>
+        </View>
+        {cuentaDeHoy && cuentaDeHoy.total > 0 ? <MedidorDelDia hechos={cuentaDeHoy.hechos} total={cuentaDeHoy.total} /> : null}
       </View>
 
       <FilaDeSemana dias={dias} elegido={dia.iso} onElegir={elegirDia} />
+
+      <View style={estilos.porHora}>
+        <Text accessibilityRole="header" style={[estilos.tituloDeLaLista, { color: c.textStrong }]}>
+          Por hora
+        </Text>
+        {onAbrirPracticas ? (
+          <Presionable onPress={onAbrirPracticas} hitSlop={8} accessibilityRole="button" accessibilityLabel="Abrir tus prácticas" style={estilos.enlace}>
+            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>Tus prácticas</Text>
+            <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
+          </Presionable>
+        ) : null}
+      </View>
 
       {avisoDeFila ? (
         <View style={estilos.avisoDeFila} accessibilityLiveRegion="polite" accessibilityRole="alert">
@@ -401,7 +435,7 @@ export function TrainingPorHora({
           </View>
         ) : esHoy ? (
           <ProveedorDePasosDeLaLista value={pasosDeLaLista}>
-            <ListaDeHoy items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
+            <ListaDeHoy onAbrirPracticas={onAbrirPracticas} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
           </ProveedorDePasosDeLaLista>
         ) : otroDia && otroDia.estado === 'cargando' ? (
           <Text style={[t.body, estilos.cargando, { color: c.textSoft }]} accessibilityLiveRegion="polite">
@@ -469,8 +503,16 @@ export function TrainingPorHora({
   );
 }
 
+const CUANDO_ES = { hoy: 'Hoy', pasado: 'Ya pasó', futuro: 'Próximamente' } as const;
+
 const estilos = StyleSheet.create({
-  titulo: { marginTop: 6, gap: 2 },
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8, minHeight: 112 },
+  titulo: { flex: 1, minWidth: 0, gap: 4 },
+  cuando: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  dia: { fontFamily: fuentes.serif, fontSize: 37, lineHeight: 43, letterSpacing: -1.8 },
+  porHora: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 20 },
+  tituloDeLaLista: { fontFamily: fuentes.seminegrita, fontSize: 21, lineHeight: 27, letterSpacing: -0.7 },
+  enlace: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   cargando: { marginTop: 16 },
   avisoDeFila: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, minHeight: 24 },
   esqueleto: { height: 66, borderTopWidth: StyleSheet.hairlineWidth },

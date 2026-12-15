@@ -135,9 +135,8 @@ describe('lo que oye el lector de pantalla en los días', () => {
 describe('la barra de crear publicación del Muro', () => {
   const fuente = fs.readFileSync(path.resolve(__dirname, '../../../../screens/ComunidadScreen.tsx'), 'utf8');
 
-  it('dice «Queremos leerte y acompañarte ›» bajo «¿Qué conquistaste hoy, …?»', () => {
-    expect(fuente).toContain('¿Qué conquistaste hoy, {primerNombreUsuario}?');
-    expect(fuente).toMatch(/Queremos leerte y acompañarte ›/);
+  it('invita con «¿Qué lograste hoy?» en una sola línea (mockup del dueño, 2026-12-14)', () => {
+    expect(fuente).toMatch(/<Text[^>]*>¿Qué lograste hoy\?<\/Text>/);
   });
 
   it('ya no dice «Publicación sin límite de caracteres»', () => {

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { MicroLabel } from '../../../components/ui';
+import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
 import { modoDeHoy, type ModoDeLaFila } from '../utils/filaDelDia';
 import type { ItemDelDia } from '../utils/itemsDelDia';
@@ -18,7 +19,7 @@ import { FilaDelDia } from './FilaDelDia';
  * 2. «Sin hora»;
  * 3. «Se te pasó la hora · todavía puedes registrarlos hoy»;
  * 4. lo que ya no se puede registrar (su día cerró), si lo hay;
- * 5. plegado, «N hechos hoy».
+ * y, antes de todo eso, plegado, «N registros completados» (2026-12-14: subió desde el final).
  *
  * Lo hecho sale con un fundido y la lista se acomoda (`FilaDelDia`). Los que se acaban de cumplir (`retenidos`)
  * se quedan en su lugar el tiempo justo para que el check se llene y suba su «+N».
@@ -30,6 +31,7 @@ export function ListaDeHoy({
   onAbrir,
   onMarcar,
   onSubir,
+  onAbrirPracticas,
 }: {
   items: ItemDelDia[];
   ahoraMs: number;
@@ -37,6 +39,8 @@ export function ListaDeHoy({
   onAbrir: (item: ItemDelDia, modo: ModoDeLaFila) => void;
   onMarcar: (item: ItemDelDia) => void;
   onSubir?: (item: ItemDelDia) => void;
+  /** «Planificar mis prácticas», al pie. Ausente = no se dibuja. */
+  onAbrirPracticas?: () => void;
 }) {
   const { c, t } = useTheme();
   const [hechosAbiertos, setHechosAbiertos] = useState(false);
@@ -53,7 +57,6 @@ export function ListaDeHoy({
       modo={modo}
       marca={primero ? lista.marcaDelPrimero : null}
       ahoraMs={ahoraMs}
-      resaltada={primero}
       animada
       onAbrir={onAbrir}
       onMarcar={onMarcar}
@@ -67,6 +70,26 @@ export function ListaDeHoy({
         <View style={[estilos.terminaste, { borderColor: c.border, backgroundColor: c.cardBg }]}>
           <Text style={[t.cardTitle, { color: c.textStrong }]}>Terminaste lo de hoy</Text>
           <Text style={[t.body, { color: c.textSoft }]}>Mañana aparece lo que planificaste.</Text>
+        </View>
+      ) : null}
+
+      {/* Lo ya registrado va plegado ARRIBA (rediseño del 2026-12-14; antes al final): se abre con un toque. */}
+      {hayHechos ? (
+        <View>
+          <Presionable
+            onPress={() => setHechosAbiertos(abierto => !abierto)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: hechosAbiertos }}
+            accessibilityLabel={etiquetaDeLosHechos(sumaDeHechos)}
+            style={estilos.plegado}
+          >
+            <Icon name="checkCheck" size={TAMANO_ICONO.normal} color={c.textSoft} />
+            <Text style={[t.small, { color: c.textSoft, flex: 1 }]}>{etiquetaDeLosHechos(sumaDeHechos)}</Text>
+            <View style={{ transform: [{ rotate: hechosAbiertos ? '-90deg' : '90deg' }] }}>
+              <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
+            </View>
+          </Presionable>
+          {hechosAbiertos ? <View>{lista.hechos.map(item => fila(item, modoDeHoy('hechos')))}</View> : null}
         </View>
       ) : null}
 
@@ -101,39 +124,26 @@ export function ListaDeHoy({
         </View>
       ) : null}
 
-      {hayHechos ? (
-        <View style={{ marginTop: 12 }}>
-          <Presionable
-            onPress={() => setHechosAbiertos(abierto => !abierto)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: hechosAbiertos }}
-            accessibilityLabel={etiquetaDeLosHechos(sumaDeHechos)}
-            style={estilos.plegado}
-          >
-            <Icon name="check" size={TAMANO_ICONO.chico} color={c.textSoft} />
-            <Text style={[t.body, { color: c.textSoft, flexShrink: 1 }]}>{etiquetaDeLosHechos(sumaDeHechos)}</Text>
-            <View style={{ transform: [{ rotate: hechosAbiertos ? '90deg' : '0deg' }] }}>
-              <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
-            </View>
-          </Presionable>
-          {hechosAbiertos ? <View style={estilos.grupo}>{lista.hechos.map(item => fila(item, modoDeHoy('hechos')))}</View> : null}
-        </View>
-      ) : null}
-
-      {quedaAlgo ? (
-        <Text style={[t.small, estilos.pie, { color: c.textSoft }]}>
-          Van en el orden y a la hora que planificaste. Lo que haces desaparece y sube lo que sigue.
-        </Text>
+      {onAbrirPracticas ? (
+        <Presionable
+          onPress={onAbrirPracticas}
+          accessibilityRole="button"
+          accessibilityLabel="Planificar mis prácticas"
+          style={[estilos.planificar, { backgroundColor: c.goldWash }]}
+        >
+          <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>Planificar mis prácticas</Text>
+          <Icon name="settings" size={TAMANO_ICONO.normal} color={c.goldInk} />
+        </Presionable>
       ) : null}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  grupo: { marginTop: 8 },
+  grupo: {},
   rotulo: { marginTop: 16, marginBottom: 4 },
   terminaste: { marginTop: 6, borderWidth: 1, borderRadius: 16, padding: 16, gap: 2 },
-  // 48 de alto: el plegado se toca con una mano, y va alineado con el texto de las filas (46 + 10 de hueco).
-  plegado: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingLeft: 56 },
-  pie: { marginTop: 12 },
+  // 48 de alto: el plegado se toca con una mano.
+  plegado: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  planificar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, minHeight: 48, borderRadius: 15, marginTop: 16 },
 });

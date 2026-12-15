@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
+import { fuentes } from '../theme/fuentes';
 import { useResponsive } from '../theme/responsive';
 import { Icon, IconName } from './Icon';
 import { pestanasOcultas } from '../navigation/pestanasOcultas';
@@ -27,7 +28,7 @@ import { avisarQueLaBarraSeMovio, registrarBotonDePestana } from '../features/re
  * > `barraDePestanasIconos.test.ts` frena que se repita un dibujo que ya significa otra cosa.
  */
 const ICONS: Record<string, IconName> = { Hoy: 'house', Plan: 'clipboardList', Training: 'bicepsFlexed', Comunidad: 'usersThree', Yo: 'circleUser' };
-const LABELS: Record<string, string> = { Hoy: 'HOY', Plan: 'PLAN', Training: 'ENTRENAR', Comunidad: 'COMUNIDAD', Yo: 'YO' };
+const LABELS: Record<string, string> = { Hoy: 'Hoy', Plan: 'Plan', Training: 'Entrenar', Comunidad: 'Comunidad', Yo: 'Yo' };
 
 /**
  * **Los cinco nombres se ven siempre**, y la pestaña activa se distingue por el color dorado
@@ -53,6 +54,10 @@ const LABELS: Record<string, string> = { Hoy: 'HOY', Plan: 'PLAN', Training: 'EN
  * > estaba escrito tres párrafos más abajo y que en su momento evitó quitar los nombres del todo —
  * > un diamante para "Training" o una hoja para "Plan" no son evidentes para un público de 40 a 60
  * > años.
+ *
+ * > **Cambiado el 2026-12-14** (rediseño del aprendiz, mockup `aprendiz.html` del dueño). Entrenar ya no es un círculo dorado que asoma: las
+ * > cinco pestañas son iguales, con su nombre en tipo oración. La abierta lleva una **marca dorada arriba** y un resplandor suave, además del
+ * > color; reemplaza a la pastilla. Sin animación, por lo mismo que decía la pastilla.
  *
  * El lector de pantalla no lee este texto sino el `accessibilityLabel` del `Pressable`, que se
  * mantiene en las cinco y es de donde las pruebas E2E toman la pestaña
@@ -117,12 +122,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     return null;
   }
 
-  const centerSize = rs(46);
-  const iconSize = rs(20);
-  /* La pastilla de la pestaña abierta: 4 px por encima y por debajo del ícono (queda a 3 del
-     nombre, que está a 7) y ~2,6 veces su ancho, como la de Android. */
-  const altoPastilla = iconSize + 8;
-  const anchoPastilla = rs(52);
+  const iconSize = rs(22);
   const maxBarWidth = isTablet ? 480 : undefined;
 
   return (
@@ -141,64 +141,33 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         pointerEvents={escondidaEnJs ? 'none' : 'auto'}
         importantForAccessibility={escondidaEnJs ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={escondidaEnJs}
-        style={[styles.barOuter, pegadaAlFondo, { backgroundColor: c.bg, borderTopColor: c.divider, paddingBottom: Math.max(insets.bottom, 14) }, estiloDeLaBarra]}
+        style={[styles.barOuter, pegadaAlFondo, { backgroundColor: c.bg, borderTopColor: c.divider, paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
       >
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.cardBg }]} />
         <View style={[styles.bar, { maxWidth: maxBarWidth, alignSelf: 'center', width: '100%' }]}>
           {state.routes.map((route, i) => {
             const focused = state.index === i;
-            const isCenter = route.name === 'Training';
-            const onPress = () => navigation.navigate(route.name);
-
-            if (isCenter) {
-              return (
-                <Pressable key={route.key} onPress={onPress} style={styles.item} hitSlop={8}
-                ref={boton => registrarBotonDePestana(route.name, boton)} onLayout={avisarQueLaBarraSeMovio}
-                accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={LABELS[route.name]}>
-                  {/* `c.bg` y no `c.cardBg`: el aro es opaco a propósito (mismo bug de arriba) y
-                      además separa el círculo tanto de la barra como del contenido de la pantalla,
-                      contra el que también se recorta por el `marginTop` negativo. */}
-                  <View style={[styles.centerWrap, { shadowColor: c.gold, borderColor: c.bg }]}>
-                    <LinearGradient
-                      colors={c.goldGrad}
-                      start={{ x: 0.2, y: 0 }}
-                      end={{ x: 0.8, y: 1 }}
-                      style={[styles.center, { width: centerSize, height: centerSize, borderRadius: centerSize / 2 }]}
-                    >
-                      <Icon name={ICONS[route.name]} size={rs(18)} color={c.onGold} />
-                    </LinearGradient>
-                  </View>
-                  <Text style={[t.tab, { color: focused ? c.goldInk : c.tabInactive }]} numberOfLines={1} adjustsFontSizeToFit>
-                    {LABELS[route.name]}
-                  </Text>
-                </Pressable>
-              );
-            }
-
+            const color = focused ? c.goldInk : c.tabInactive;
             return (
-              <Pressable key={route.key} onPress={onPress} style={styles.item} hitSlop={8}
+              <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} style={styles.item} hitSlop={8}
                 ref={boton => registrarBotonDePestana(route.name, boton)} onLayout={avisarQueLaBarraSeMovio}
                 accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={LABELS[route.name]}>
-                {/* La caja mide lo que el ícono: la pastilla va por fuera del flujo (`absolute`) y no
-                    cambia el alto de la barra ni corre el nombre. */}
-                <View style={{ width: iconSize, height: iconSize }}>
-                  {focused ? (
-                    <View
-                      testID="pastilla-de-la-pestana-abierta"
-                      pointerEvents="none"
-                      style={[styles.pastilla, {
-                        width: anchoPastilla,
-                        height: altoPastilla,
-                        borderRadius: altoPastilla / 2,
-                        left: (iconSize - anchoPastilla) / 2,
-                        top: (iconSize - altoPastilla) / 2,
-                        backgroundColor: c.goldWash,
-                      }]}
-                    />
-                  ) : null}
-                  <Icon name={ICONS[route.name]} size={iconSize} color={focused ? c.goldInk : c.tabInactive} />
-                </View>
-                <Text style={[t.tab, { color: focused ? c.goldInk : c.tabInactive }]} numberOfLines={1} adjustsFontSizeToFit>
+                {focused ? (
+                  <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={styles.marcaYResplandor}>
+                    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+                      <Defs>
+                        <RadialGradient id="resplandorDeLaPestana" cx="50%" cy="0%" rx="50%" ry="95%">
+                          <Stop offset="0" stopColor={c.gold} stopOpacity={0.18} />
+                          <Stop offset="1" stopColor={c.gold} stopOpacity={0} />
+                        </RadialGradient>
+                      </Defs>
+                      <Rect width="100%" height="100%" fill="url(#resplandorDeLaPestana)" />
+                    </Svg>
+                    <View style={[styles.marca, { backgroundColor: c.gold }]} />
+                  </View>
+                ) : null}
+                <Icon name={ICONS[route.name]} size={iconSize} color={color} />
+                <Text style={[t.tab, { color, fontFamily: focused ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1} adjustsFontSizeToFit>
                   {LABELS[route.name]}
                 </Text>
               </Pressable>
@@ -212,13 +181,13 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
 
 const sinSuscripcion = () => () => undefined;
 
-/** Cuánto asoma el botón de TRAINING por encima de la barra (`marginTop` −22 más el aro de 6). */
-const SOBRESALE = 30;
+/** Un margen para que al esconderse no quede a la vista ni la línea de arriba. Hasta el 2026-12-14 cubría el botón dorado que asomaba. */
+const SOBRESALE = 4;
 
 const styles = StyleSheet.create({
   /* 10 y no 14: con cinco pestanas, cada 4px de padding le quita ~0.8px de ancho util a
      cada etiqueta, y "COMUNIDAD" es la que va justa. */
-  barOuter: { borderTopWidth: 1, paddingTop: 12, paddingHorizontal: 10 },
+  barOuter: { borderTopWidth: 1, paddingHorizontal: 9 },
   /* Al fondo de la caja: cuando la caja se achica, la barra no se corre, solo la tapa el
      deslizamiento (`transform`). */
   pegadaAlFondo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
@@ -228,8 +197,8 @@ const styles = StyleSheet.create({
   /* Issue #152: 3px a cada lado para que dos etiquetas vecinas nunca se toquen. Con la letra del sistema grande, «ENTRENAR»
      (más larga que el «TRAINING» de antes) y «COMUNIDAD» llenaban su caja entera y quedaban pegadas; con este aire,
      `adjustsFontSizeToFit` las achica un poco antes. */
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, gap: 7, paddingHorizontal: 3 },
-  centerWrap: { marginTop: -22, borderRadius: 29, borderWidth: 6, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  pastilla: { position: 'absolute' },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 5, paddingHorizontal: 3 },
+  /* La marca va por fuera del flujo: ni cambia el alto de la barra ni corre el nombre. −1: se apoya sobre la línea de arriba. */
+  marcaYResplandor: { position: 'absolute', top: -1, left: 0, right: 0, height: 52, alignItems: 'center' },
+  marca: { width: 29, height: 3, borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
 });

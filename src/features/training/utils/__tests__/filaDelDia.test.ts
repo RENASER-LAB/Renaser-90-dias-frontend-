@@ -192,36 +192,39 @@ describe('a dónde lleva el toque (un día que NO es hoy)', () => {
 });
 
 describe('lo que dice la fila', () => {
-  it('la fila de un hábito es solo su nombre (pedido del dueño, 2026-10-29); el primero abre con «Te toca ahora» o «Lo que sigue»', () => {
-    const ahora = Date.now();
-    expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', null, ahora)).toEqual({ marca: null, texto: '', tonoDeAviso: false });
+  const ahora = Date.parse('2026-10-29T12:00:00Z');
+  const texto = (x: ItemDelDia, modo: ModoDeLaFila = 'hoy') => subtituloDeLaFila(x, modo, null, ahora).texto;
+
+  it('debajo del nombre va de qué es, sin puntos ni dimensión (rediseño del 2026-12-14); «Te toca ahora» solo lo oye el lector de pantalla', () => {
+    expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', null, ahora)).toEqual({ marca: null, texto: 'Hábito', tonoDeAviso: false });
     expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', 'ahora', ahora).marca).toBe('Te toca ahora');
     expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', 'sigue', ahora).marca).toBe('Lo que sigue');
   });
 
-  it('atrasado, la fila no dice nada más que el nombre (pedido del dueño, 2026-10-29)', () => {
-    const ahora = Date.parse('2026-10-29T12:00:00Z');
-    const atrasado = item({}, { estado: 'PENDIENTE', pointsAtStake: 6, maxPoints: 10, deadline: '2026-10-29T20:00:00Z' });
-    const sub = subtituloDeLaFila(atrasado, 'atrasado', null, ahora);
-    expect(sub.texto).toBe('');
-    expect(sub.tonoDeAviso).toBe(false);
+  it('un hábito que exige foto dice «Con evidencia»; la Pastilla, los rituales y el post, lo suyo', () => {
+    expect(texto(item({}, { evidenceRequirement: 'REQUIRED' }))).toBe('Con evidencia');
+    expect(texto(item({}, { systemKey: 'PASTILLA_RENACER', evidenceRequirement: 'REQUIRED' }))).toBe('Audio y reflexión');
+    expect(texto(item({}, { systemKey: 'DAILY_CLASS', evidenceRequirement: 'REQUIRED' }))).toBe('Hábito');
+    expect(texto(item({}, { systemKey: 'RITUAL_MORNING' }))).toBe('Escrito');
+    expect(texto(item({}, { systemKey: 'COMMUNITY_POST' }))).toBe('Publicación en el Muro');
   });
 
-  it('un evento y una acción también son solo su nombre; atrasada, la acción invita a cumplir (pedido del dueño, 29/10)', () => {
-    const ahora = Date.now();
-    expect(subtituloDeLaFila(item({ tipo: 'evento', lugar: 'Zoom' }, null), 'hoy', null, ahora).texto).toBe('');
-    expect(subtituloDeLaFila(item({ tipo: 'accion' }, null), 'hoy', 'ahora', ahora)).toEqual({ marca: 'Te toca ahora', texto: '', tonoDeAviso: false });
-    expect(subtituloDeLaFila(item({ tipo: 'accion' }, null), 'atrasado', null, ahora).texto).toBe('');
-    expect(subtituloDeLaFila(item({ tipo: 'evento' }, null), 'atrasado', null, ahora).texto).toBe('');
+  it('una acción dice su eje y un evento dónde es; sin el dato no se inventa', () => {
+    expect(texto(item({ tipo: 'accion' }, { eje: 'TRABAJO' }))).toBe('Acción · Negocio');
+    expect(texto(item({ tipo: 'accion', eje: 'CUERPO' }, null))).toBe('Acción · Cuerpo'); // un día que viene: sin `habit`
+    expect(texto(item({ tipo: 'accion' }, null))).toBe('Acción de tus objetivos');
+    expect(texto(item({ tipo: 'evento', lugar: 'Zoom' }, null))).toBe('Evento · Zoom');
+    expect(texto(item({ tipo: 'evento', lugar: null }, null))).toBe('Evento');
   });
 
-  it('lo atrasado tampoco repite la invitación: la dice una vez el encabezado de su sección (E2E del 29/10)', () => {
-    const atrasado = item({}, { estado: 'PENDIENTE', pointsAtStake: 10, maxPoints: 10, deadline: '2026-10-29T23:00:00Z' });
-    expect(subtituloDeLaFila(atrasado, 'atrasado', null, Date.parse('2026-10-29T12:00:00Z')).texto).toBe('');
+  it('atrasado no repite la invitación ni habla de puntos: la dice una vez el encabezado de su sección (E2E del 29/10)', () => {
+    const atrasado = item({}, { estado: 'PENDIENTE', pointsAtStake: 6, maxPoints: 10, deadline: '2026-10-29T10:00:00Z' });
+    expect(subtituloDeLaFila(atrasado, 'atrasado', null, ahora)).toEqual({ marca: null, texto: 'Hábito', tonoDeAviso: false });
   });
 
-  it('un día planificado no promete puntos', () => {
-    expect(subtituloDeLaFila(item({ puntos: 10 }, null), 'planificado', null, Date.now()).texto).toBe('');
+  it('lo hecho dice «Registrado» y un día planificado no promete puntos', () => {
+    expect(texto(item({ puntos: 10 }), 'hecho')).toBe('Registrado');
+    expect(texto(item({ puntos: 10 }, null), 'planificado')).toBe('Hábito');
   });
 });
 

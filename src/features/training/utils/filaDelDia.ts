@@ -3,6 +3,7 @@ import type { RelacionConHoy } from './semanaDeTraining';
 import type { MarcaDelPrimero } from './listaDelDia';
 import { TEXTO_DE_LA_MARCA } from './listaDelDia';
 import type { ItemDelDia } from './itemsDelDia';
+import { NOMBRE_DEL_EJE_EN_LA_FILA } from './ejeDeLaAccion';
 import { ETIQUETA_DEL_BOTON_DEL_RITUAL, seRegistraConTexto } from '../../habits/utils/registroConFoto';
 import { CLAVES_CON_FLUJO_PROPIO } from './registroConFotoEnTraining';
 
@@ -182,8 +183,33 @@ export function subtituloDeLaFila(
   // Lo atrasado tampoco repite nada: el encabezado de su sección ya dice «Se te pasó la hora · todavía puedes cumplir tu
   // compromiso» una vez, y la hoja lo vuelve a decir al abrirlo. Repetido en cada fila era ruido (E2E del 29/10). El
   // lector de pantalla lo oye en cada fila (`etiquetaDeLaFila`).
+  // > Corregido 2026-12-14 (rediseño, mockup `aprendiz.html` del dueño): debajo del nombre vuelve una línea corta que dice DE QUÉ ES
+  // > («Hábito», «Con evidencia», «Acción · Negocio», «Evento · Zoom»). Sigue sin puntos, sin dimensión y sin «Te toca ahora».
   void ahoraMs;
-  return { marca: textoDeLaMarca, texto: '', tonoDeAviso: false };
+  return { marca: textoDeLaMarca, texto: deQueEsLaFila(item, modo), tonoDeAviso: false };
+}
+
+/** La línea de debajo del nombre (2026-12-14): de qué es la fila, en dos o tres palabras. */
+export function deQueEsLaFila(item: ItemDelDia, modo: ModoDeLaFila): string {
+  if (item.tipo === 'evento') return item.lugar ? `Evento · ${item.lugar}` : 'Evento';
+  if (item.tipo === 'accion') {
+    const clave = item.habit?.eje ?? item.eje;
+    const eje = clave ? NOMBRE_DEL_EJE_EN_LA_FILA[clave] : undefined;
+    return eje ? `Acción · ${eje}` : 'Acción de tus objetivos';
+  }
+  if (modo === 'hecho') return 'Registrado';
+  switch (item.habit?.systemKey) {
+    case 'PASTILLA_RENACER':
+    case 'AUDIO_THERAPY_WEEKLY':
+      return 'Audio y reflexión';
+    case 'COMMUNITY_POST':
+      return 'Publicación en el Muro';
+    default:
+      break;
+  }
+  if (item.habit && seRegistraConTexto(item.habit.systemKey)) return 'Escrito';
+  const pideFoto = item.habit?.evidenceRequirement === 'REQUIRED' && !CLAVES_CON_FLUJO_PROPIO.has(item.habit.systemKey ?? '');
+  return pideFoto ? 'Con evidencia' : 'Hábito';
 }
 
 /* ------------------------------------------------------------------------------------------------

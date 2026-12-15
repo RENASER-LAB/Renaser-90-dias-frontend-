@@ -1,6 +1,7 @@
 import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { Presionable } from '../../../components/Presionable';
 import { useTheme } from '../../../theme/ThemeContext';
@@ -30,7 +31,7 @@ export function FilaDeSemana({
 }) {
   const { c, t } = useTheme();
   return (
-    <View style={estilos.fila} accessibilityRole="radiogroup" accessibilityLabel="Días de la semana">
+    <View style={[estilos.fila, { borderBottomColor: c.divider }]} accessibilityRole="radiogroup" accessibilityLabel="Días de la semana">
       {dias.map(dia => {
         const activo = dia.iso === elegido;
         const esHoy = dia.relacion === 'hoy';
@@ -45,9 +46,13 @@ export function FilaDeSemana({
             accessibilityState={{ selected: activo }}
             accessibilityLabel={`${dia.nombre} ${dia.numero}${esHoy ? ', hoy' : ''}`}
             contenedorStyle={{ flex: 1 }}
-            style={[estilos.pastilla, activo && { backgroundColor: c.gold }]}
+            style={estilos.pastilla}
           >
-            <Text style={[t.small, estilos.letra, { color: activo ? c.onGold : c.textSoft }]}>{dia.letra}</Text>
+            {activo ? <LinearGradient colors={c.goldGrad} start={{ x: 0, y: 0.3 }} end={{ x: 1, y: 0.7 }} style={[StyleSheet.absoluteFill, estilos.fondo]} /> : null}
+            <Text style={[t.small, estilos.letra, { color: activo ? c.onGold : c.textSoft }]}>
+              {/* La «X» de miércoles, como en el mockup: en esta fila las dos «M» seguidas se confunden. */}
+              {dia.nombre === 'Miércoles' ? 'X' : dia.letra}
+            </Text>
             <Text
               style={[
                 t.body,
@@ -65,8 +70,9 @@ export function FilaDeSemana({
 }
 
 const estilos = StyleSheet.create({
-  fila: { flexDirection: 'row', gap: 4, marginTop: 12 },
-  pastilla: { minHeight: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  fila: { flexDirection: 'row', gap: 4, marginTop: 16, paddingBottom: 16, borderBottomWidth: 1 },
+  fondo: { borderRadius: 15 },
+  pastilla: { minHeight: 60, borderRadius: 15, alignItems: 'center', justifyContent: 'center', gap: 3 },
   letra: { fontFamily: fuentes.media, fontSize: 13 },
-  numero: { fontFamily: fuentes.negrita, fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  numero: { fontFamily: fuentes.seminegrita, fontSize: 16, lineHeight: 21, fontVariant: ['tabular-nums'] },
 });
