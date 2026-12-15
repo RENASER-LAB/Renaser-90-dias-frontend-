@@ -211,6 +211,7 @@ describe('lo que dice la fila', () => {
 
   it('una acción dice su eje y un evento dónde es; sin el dato no se inventa', () => {
     expect(texto(item({ tipo: 'accion' }, { eje: 'TRABAJO' }))).toBe('Acción · Negocio');
+    expect(texto(item({ tipo: 'accion', eje: 'CUERPO' }, null))).toBe('Acción · Cuerpo'); // un día que viene: sin `habit`
     expect(texto(item({ tipo: 'accion' }, null))).toBe('Acción de tus objetivos');
     expect(texto(item({ tipo: 'evento', lugar: 'Zoom' }, null))).toBe('Evento · Zoom');
     expect(texto(item({ tipo: 'evento', lugar: null }, null))).toBe('Evento');

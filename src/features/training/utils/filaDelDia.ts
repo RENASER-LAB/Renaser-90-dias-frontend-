@@ -193,7 +193,8 @@ export function subtituloDeLaFila(
 export function deQueEsLaFila(item: ItemDelDia, modo: ModoDeLaFila): string {
   if (item.tipo === 'evento') return item.lugar ? `Evento · ${item.lugar}` : 'Evento';
   if (item.tipo === 'accion') {
-    const eje = item.habit?.eje ? NOMBRE_DEL_EJE_EN_LA_FILA[item.habit.eje] : undefined;
+    const clave = item.habit?.eje ?? item.eje;
+    const eje = clave ? NOMBRE_DEL_EJE_EN_LA_FILA[clave] : undefined;
     return eje ? `Acción · ${eje}` : 'Acción de tus objetivos';
   }
   if (modo === 'hecho') return 'Registrado';

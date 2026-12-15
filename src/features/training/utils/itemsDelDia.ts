@@ -44,6 +44,8 @@ export interface ItemDelDia extends ItemBase {
   eventoId?: string | null;
   /** Solo eventos: «Zoom», una dirección, o `null`. */
   lugar?: string | null;
+  /** Solo acciones de otro día (sin `habit`): su eje, para «Acción · Cuerpo». */
+  eje?: string | null;
   cumplido?: DatosDeCumplido | null;
 }
 
@@ -207,6 +209,8 @@ export interface AccionDeUnDia {
   titulo: string;
   horaInicio: string | null;
   completada: boolean;
+  /** `CUERPO`, `TRABAJO` o `RELACIONES`: lo que dice la fila («Acción · Cuerpo»). Ausente en una lectura sin el dato. */
+  eje?: string | null;
 }
 
 export interface ContextoPlanificado extends ContextoDeHoy {
@@ -273,6 +277,7 @@ export function itemsPlanificados(contexto: ContextoPlanificado): ItemDelDia[] {
       clave: `plan-accion-${a.id}`,
       tipo: 'accion',
       titulo: a.titulo,
+      eje: a.eje ?? null,
       hora: horaCorta(a.horaInicio),
       hecho: false,
       icono: null,
