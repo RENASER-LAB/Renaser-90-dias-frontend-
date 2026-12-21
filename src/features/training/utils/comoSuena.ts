@@ -67,6 +67,9 @@ export function filasDeComoSuena(habito: HabitoConVoz | undefined): ReadonlyArra
 
 export const MENSAJE_SONIDO_O_VIBRACION =
   'Deja encendido el sonido o la vibración. Si no quieres alarma, elige «Sin aviso» en Recordatorio.';
+/** Lo mismo con las palabras del Horario rediseñado (2026-12-21): ahí «Sin aviso» es el interruptor «Avisos» apagado. */
+export const MENSAJE_SONIDO_O_VIBRACION_EN_AVISOS =
+  'Deja encendido el sonido o la vibración. Si no quieres alarma, apaga «Avisos».';
 export const MENSAJE_VOZ_NECESITA_SONIDO = 'La voz necesita el sonido';
 export const MENSAJE_VOZ_DEL_TONO = 'Ya habla porque tu tono en Yo → Alarmas es «Voz»';
 export const MENSAJE_TONO_SOLO_VIBRAR = 'Tu tono en Yo → Alarmas es «Solo vibrar»: elige otro para que suene';

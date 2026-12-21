@@ -2,7 +2,9 @@ import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Icon, TAMANO_ICONO, type IconName } from '../../../components/Icon';
 import { InterruptorGrande, type ValorDelInterruptorGrande } from '../../../components/InterruptorGrande';
+import { Presionable } from '../../../components/Presionable';
 import { MicroLabel } from '../../../components/ui';
 import { useTheme } from '../../../theme/ThemeContext';
 import type { HabitoConVoz } from '../../alarmas/vozDeLosHabitos';
@@ -43,6 +45,8 @@ export function SeccionComoSuena({
   vozPorElTono = false,
   atenuada,
   alTocar,
+  variante = 'filas',
+  tono,
 }: {
   /** El rótulo del bloque: «Cómo suena», o «Cómo suena de sáb, dom» con días marcados. */
   titulo: string;
@@ -60,8 +64,15 @@ export function SeccionComoSuena({
   /** Por qué no se puede usar ahora, o `null`. */
   atenuada: MotivoDeAtenuacion | null;
   alTocar: (clave: ClaveDeLaCombinacion) => void;
+  /**
+   * `filas` (la de siempre: cuatro interruptores grandes; la usan las acciones de los objetivos) o `botones` (rediseño de Entrenar,
+   * 2026-12-21): la fila «Tono» y cuatro botones con ícono que se prenden y se apagan. Las reglas, los mensajes y lo que se guarda son los mismos.
+   */
+  variante?: 'filas' | 'botones';
+  /** Solo en `botones`: el tono vigente (el de Yo → Alarmas) y cómo escucharlo. */
+  tono?: { nombre: string; onEscuchar?: () => void };
 }) {
-  const { c } = useTheme();
+  const { c, t } = useTheme();
 
   /** El mensaje de regla que va bajo la fila `clave`, y su color. */
   const mensajeDe = (clave: ClaveDeLaCombinacion): { texto: string; color: string; vivo: boolean } | null => {
@@ -70,6 +81,75 @@ export function SeccionComoSuena({
     if (clave === 'voz' && mensajes.voz) return { texto: mensajes.voz, color: c.text, vivo: false };
     return null;
   };
+
+  if (variante === 'botones') {
+    return (
+      <View testID="como-suena" style={estilos.botones}>
+        {/* Con días marcados el rótulo dice de cuáles son («Cómo suena de sáb, dom»); sin ellos no hace falta repetirlo. */}
+        {titulo !== 'Cómo suena' ? <Text style={[t.small, { color: c.textSoft, fontFamily: fuentes.seminegrita, marginTop: 6 }]}>{titulo}</Text> : null}
+        {tono ? (
+          <View style={[estilos.filaDelTono, { borderTopColor: c.divider }]}>
+            <Presionable
+              onPress={tono.onEscuchar}
+              disabled={!tono.onEscuchar}
+              accessibilityRole="button"
+              accessibilityLabel={`Escuchar el tono ${tono.nombre}`}
+              style={[estilos.escuchar, { backgroundColor: c.goldWash }]}
+            >
+              <Icon name="play" size={TAMANO_ICONO.chico} color={c.goldInk} />
+            </Presionable>
+            <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.seminegrita, flex: 1 }]}>Tono</Text>
+            <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.media }]} numberOfLines={1}>
+              {tono.nombre}
+            </Text>
+          </View>
+        ) : null}
+        {atenuada && (
+          <View style={estilos.motivo} accessibilityLiveRegion="polite">
+            <Text style={[estilos.motivoTitulo, { color: c.text }]}>{atenuada.titulo}</Text>
+            <Text style={[estilos.motivoAyuda, { color: c.textSoft }]}>{atenuada.ayuda}</Text>
+          </View>
+        )}
+        <View style={estilos.cuatro}>
+          {(filas ?? filasDeComoSuena(habito)).map(({ clave, etiqueta, descripcion }) => {
+            const esVoz = clave === 'voz';
+            const valor: ValorDelInterruptorGrande = esVoz && vozPorElTono && mostrados.sonido === true ? true : mostrados[clave];
+            const sinTocar = atenuada !== null || (esVoz && (vozDeshabilitada(mostrados) || vozPorElTono));
+            const encendido = valor === true;
+            const color = encendido ? c.success : valor === 'varia' ? c.goldInk : c.textSoft;
+            return (
+              <Presionable
+                key={clave}
+                testID={`como-suena-${clave}`}
+                onPress={() => alTocar(clave)}
+                disabled={sinTocar}
+                accessibilityRole="switch"
+                accessibilityLabel={etiqueta}
+                accessibilityHint={descripcion}
+                accessibilityState={{ checked: valor === 'varia' ? 'mixed' : encendido, disabled: sinTocar }}
+                contenedorStyle={estilos.celda}
+                style={[estilos.boton, sinTocar && { opacity: 0.45 }]}
+              >
+                <Icon name={ICONO_DEL_BOTON[clave]} size={TAMANO_ICONO.normal} color={color} />
+                <Text style={[t.small, { color: encendido ? c.textStrong : c.textSoft, fontFamily: encendido ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1}>
+                  {ROTULO_CORTO[clave]}
+                </Text>
+                {valor === 'varia' ? <Text style={[estilos.varia, { color: c.goldInk }]}>Varía</Text> : null}
+              </Presionable>
+            );
+          })}
+        </View>
+        {(['sonido', 'vibracion', 'voz'] as const).map(clave => {
+          const mensaje = atenuada ? null : mensajeDe(clave);
+          return mensaje ? (
+            <Text key={clave} style={[estilos.mensaje, { color: mensaje.color }]} accessibilityLiveRegion={mensaje.vivo ? 'polite' : undefined}>
+              {mensaje.texto}
+            </Text>
+          ) : null;
+        })}
+      </View>
+    );
+  }
 
   return (
     <View testID="como-suena" style={estilos.seccion}>
@@ -117,7 +197,29 @@ export function SeccionComoSuena({
   );
 }
 
+const ICONO_DEL_BOTON: Readonly<Record<ClaveDeLaCombinacion, IconName>> = {
+  sonido: 'bell',
+  vibracion: 'activity',
+  voz: 'audioLines',
+  repetir: 'rotateCcw',
+};
+
+/** El rótulo del botón; el nombre completo («Voz que dice el hábito») lo oye el lector de pantalla. */
+const ROTULO_CORTO: Readonly<Record<ClaveDeLaCombinacion, string>> = {
+  sonido: 'Sonido',
+  vibracion: 'Vibración',
+  voz: 'Voz',
+  repetir: 'Repetir',
+};
+
 const estilos = StyleSheet.create({
+  botones: { marginTop: 4, gap: 4 },
+  filaDelTono: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
+  escuchar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginLeft: -4 },
+  cuatro: { flexDirection: 'row', gap: 4 },
+  celda: { flex: 1 },
+  boton: { minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6 },
+  varia: { fontSize: 11, lineHeight: 13, fontFamily: fuentes.media },
   seccion: { marginTop: 22 },
   rotulo: { minHeight: 24, justifyContent: 'center', marginBottom: 2 },
   motivo: { paddingVertical: 8, gap: 2 },

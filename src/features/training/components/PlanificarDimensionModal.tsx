@@ -4,10 +4,8 @@ import { useSinConexion } from '../../sinRed/useSinConexion';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Alert } from '../../../components/Alerta';
-import { ControlSegmentado } from '../../../components/ControlSegmentado';
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
 import { GoldButton } from '../../../components/GoldButton';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
@@ -15,8 +13,11 @@ import { Interruptor } from '../../../components/Interruptor';
 import { Presionable } from '../../../components/Presionable';
 import { MicroLabel } from '../../../components/ui';
 import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
+import { PantallaCompleta } from '../../../components/PantallaCompleta';
+import { PestanasDeTexto } from '../../../components/PestanasDeTexto';
 import { OpcionDeHoja } from '../../../components/hojaDesdeAbajo/HojaDeOpciones';
 import { useTheme } from '../../../theme/ThemeContext';
+import { useResponsive } from '../../../theme/responsive';
 import { CURVA_SALIDA } from '../../../theme/movimiento';
 import { tacto } from '../../../utils/tacto';
 import { ApiError, mensajeDeError } from '../../../services/http/apiClient';
@@ -34,7 +35,32 @@ import {
   type CombinacionDeAlarma,
 } from '../../habits/notificaciones/utils/combinacionDeAlarma';
 import type { SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
-import { ICONOS_ELEGIBLES } from '../../habits/utils/iconosDeHabito';
+import { IlustracionDeHabito } from '../../habits/components/IlustracionDeHabito';
+import {
+  CLAVE_QUE_SE_GUARDA,
+  NOMBRE_DE_LA_ILUSTRACION,
+  emblemaDeLaDimension,
+  type IdDeIlustracion,
+  type IlustracionDePractica,
+} from '../../habits/utils/ilustracionDeHabito';
+import { escucharSonido } from '../../alarmas/probarSonido';
+import { SONIDOS } from '../../alarmas/sonidoDeAlarma';
+import { dimensionesDeTraining, nombreDeLaDimension } from '../data/dimensiones';
+import {
+  estadoDeLaFila as textoDelEstado,
+  horaDelAviso,
+  momentoDelDia,
+  vecinoDe,
+  type MomentoDelDia,
+} from '../utils/filaDeLaDimension';
+import {
+  REPETICIONES_RAPIDAS,
+  errorDelNuevoHabito,
+  etiquetaDeRepeticion,
+  nombreCortoDelDia,
+  ordenDeLaGaleria,
+} from '../utils/nuevoHabito';
+import { DialDeLaHora } from './DialDeLaHora';
 import { esRenombrable } from '../../habits/utils/renombreDeHabito';
 import { tituloEnTipoOracion, tituloParaMostrar } from '../../habits/utils/tituloEnTipoOracion';
 import * as recordatorios from '../../habits/notificaciones/recordatoriosDeHabito';
@@ -96,6 +122,7 @@ import {
   estadosIniciales,
   estadosMostrados,
   hayCambios,
+  MENSAJE_SONIDO_O_VIBRACION_EN_AVISOS,
   mensajesEnLinea,
   motivoDeAtenuacion,
   reglaIncumplidaDeLaSeleccion,
@@ -275,7 +302,27 @@ const ANTELACIONES_SUGERIDAS: readonly number[] = [30, 10];
  * Ya no es un bloque del día: son los dos únicos grupos que quedan tras sacarlos (2026-09-08).
  * "Sin hora" es un estado real del hábito; el resto va junto, en orden de reloj.
  */
-type SeccionDeLista = 'sinHora' | 'conHora';
+
+/** El orden de los grupos al agrupar por hora. */
+const MOMENTOS_EN_ORDEN: readonly MomentoDelDia[] = ['Sin hora', 'Mañana', 'Tarde', 'Noche', 'En pausa'];
+
+/** El ancho de la ilustración en una fila de la lista y en el dial del Horario (el alto sale de la proporción). */
+const ANCHO_DE_LA_ILUSTRACION_DE_LA_FILA = 52;
+const ANCHO_DEL_DIAL = 210;
+const ANCHO_DE_LA_ILUSTRACION_DEL_DIAL = 118;
+
+/** El borde y el aviso de un campo con error (regla §5 de `.arnes/AGENTS.md`). */
+const ERROR_DE_CAMPO = '#E06A66';
+
+const NOMBRE_LARGO_DEL_DIA: Readonly<Record<DiaDelPlan, string>> = {
+  LUN: 'Lunes', MAR: 'Martes', 'MIÉ': 'Miércoles', JUE: 'Jueves', VIE: 'Viernes', 'SÁB': 'Sábado', DOM: 'Domingo',
+};
+
+/** ¿Los días en que corre el hábito no tienen todos la misma hora? (la fila dice «Según el día»). */
+function horasDistintasPorDia(p: PreferenciaHabitoApi | undefined): boolean {
+  const horas = new Set((p?.weekdays ?? []).filter(d => d.active !== false).map(d => d.triggerTime?.slice(0, 5)).filter(Boolean));
+  return horas.size > 1;
+}
 
 /** Dónde arranca la jornada cuando un hábito todavía no tiene hora. Antes salía del bloque
  *  "mañana", que el aprendiz podía mover; sin bloques es un default y nada más. */
@@ -310,7 +357,7 @@ function avisosDelServidor(p: PreferenciaHabitoApi | undefined): number[] {
 
 export function PlanificarDimensionModal({ visible, dimension, nombreDimension, habits, onCerrar, onGuardado, renombre, diaPrograma, duracionDias }: Props) {
   const { c, t } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { horizontalPadding } = useResponsive();
   const nombre = nombreDimension ?? dimension;
   /** El hábito al que se le está eligiendo hasta cuándo pausarlo (hoja de opciones). */
   const [pausando, setPausando] = useState<HabitoPlanificable | null>(null);
@@ -355,9 +402,6 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * editando pero no se sabe qué".
    */
   const [habitoEnEdicion, setHabitoEnEdicion] = useState<HabitoPlanificable | null>(null);
-  /** Secciones plegadas. Arrancan TODAS abiertas: llegar a una lista vacía es el problema que esta
-   *  pantalla vino a resolver, no uno que convenga reintroducir por prolijidad. */
-  const [plegadas, setPlegadas] = useState<Set<SeccionDeLista>>(new Set());
   /**
    * Los días en que va a correr el hábito que se está creando. **Los siete por defecto**: es lo que
    * hacían todos los hábitos propios hasta el 2026-09-08, así que quien no toque nada obtiene el
@@ -369,7 +413,19 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   /** `true` = el formulario de hábito nuevo (paso 3). */
   const [creando, setCreando] = useState(false);
   const [tituloNuevo, setTituloNuevo] = useState('');
-  const [iconoNuevo, setIconoNuevo] = useState<string | null>(null);
+  const [iconoNuevo, setIconoNuevo] = useState<IlustracionDePractica | null>(null);
+  /** La dimensión del hábito nuevo (la abierta, mientras no se elija otra en el chip). */
+  const [dimensionNueva, setDimensionNueva] = useState(dimension);
+  const [hojaDeDimension, setHojaDeDimension] = useState(false);
+  const [hojaDeHora, setHojaDeHora] = useState(false);
+  const [hojaDeRepetir, setHojaDeRepetir] = useState(false);
+  /** Lo que falta para crear el hábito: «Escribe el nombre de tu hábito.» o «Elige al menos un día.» (en línea, bajo el campo). */
+  const [errorNuevo, setErrorNuevo] = useState<{ campo: 'nombre' | 'dias'; texto: string } | null>(null);
+  /** Rediseño del 2026-12-21: la lista agrupa por hora (Mañana, Tarde, Noche) con el reloj de arriba. */
+  const [agruparPorHora, setAgruparPorHora] = useState(false);
+  /** Horario: la rueda de la hora (se abre tocando la hora grande) y el panel para sumar o quitar avisos (el «+»). */
+  const [ruedaAbierta, setRuedaAbierta] = useState(false);
+  const [panelDeAvisos, setPanelDeAvisos] = useState(false);
   /**
    * QUÉ DÍAS se están editando. Vacío = el horario general, que rige todos los días; con días = la
    * hora propia de ESOS días, todas las semanas (V39).
@@ -457,6 +513,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const [guardados, setGuardados] = useState<Record<string, string>>({});
   const [preferencias, setPreferencias] = useState<Map<string, PreferenciaHabitoApi>>(new Map());
   const [pausados, setPausados] = useState<Set<string>>(new Set());
+  /** De los pausados, los que vuelven mañana («Pausa por hoy»). */
+  const [pausadosSoloHoy, setPausadosSoloHoy] = useState<Set<string>>(new Set());
   /** Hábitos con el interruptor en vuelo, para no disparar dos PATCH sobre el mismo. */
   const [enVuelo, setEnVuelo] = useState<Set<string>>(new Set());
   /**
@@ -497,8 +555,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     if (!visible) return;
     setEstado('cargando');
     setHabitoEnEdicion(null);
-    setPlegadas(new Set());
     setCreando(false);
+    setDimensionNueva(dimension);
+    setRuedaAbierta(false);
+    setPanelDeAvisos(false);
     setTituloNuevo('');
     setIconoNuevo(null);
     setGuardados({});
@@ -523,6 +583,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               .map(d => d.habitId),
           ),
         );
+        setPausadosSoloHoy(new Set(desbloqueos.items.filter(d => d.paused && d.pausedUntil === hoyIso).map(d => d.habitId)));
         setEstado('listo');
       } catch (e) {
         setEstado('error');
@@ -596,6 +657,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     setHora(Math.floor(inicial / 60));
     setMinuto(inicial % 60);
     setSemillaRueda(n => n + 1);
+    setRuedaAbierta(false);
+    setPanelDeAvisos(false);
     setArranqueDeLaRueda(inicial);
     setDiasEnEdicion([]);
     setHorarioSemanal({});
@@ -911,6 +974,11 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   /** Se tocó algo que cambia lo que ya estaba (tocar y dejarlo como estaba no cuenta). */
   const cambioLaAlarma = hayComoSuena && hayCambios(combinacionesEnEdicion, alarmaTocada);
   const reglaDeComoSuena = hayComoSuena ? reglaIncumplidaDeLaSeleccion(combinacionesEnEdicion, alarmaTocada) : null;
+  /** Los mensajes en línea de «Cómo suena», con «Avisos» donde la hoja de antes decía «Recordatorio». */
+  const mensajesDelHorario = (() => {
+    const m = mensajesEnLinea({ mostrados: mostradosDeComoSuena, regla: reglaDeComoSuena, tonoDeYo });
+    return m.sonidoOVibracion ? { ...m, sonidoOVibracion: MENSAJE_SONIDO_O_VIBRACION_EN_AVISOS } : m;
+  })();
   /** Qué se guardaría ahora con los días marcados. Sin avisos por día en el servidor, la hora, como siempre. */
   const queSeGuarda: QueGuardarConAlarma = enModoDias && avisoPorDiaDisponible
     ? queGuardarConAlarma({ movioLaRueda, cambioElAviso: avisoDiasTocado !== null, cambioLaAlarma })
@@ -929,6 +997,12 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    */
   const aplicarEstado = async (habitoId: string, activo: boolean, pausadoHasta?: string) => {
     const estabaPausado = pausados.has(habitoId);
+    setPausadosSoloHoy(prev => {
+      const siguiente = new Set(prev);
+      if (activo || pausadoHasta === undefined) siguiente.delete(habitoId);
+      else siguiente.add(habitoId);
+      return siguiente;
+    });
     setEnVuelo(prev => new Set(prev).add(habitoId));
     setPausados(prev => {
       const siguiente = new Set(prev);
@@ -1554,36 +1628,17 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const diasDe = (h: HabitoPlanificable) => h.diasCatalogo ?? todosLosDias();
 
   /**
-   * Dos grupos, no cuatro bloques: los que todavía no tienen hora, y el resto EN ORDEN DE RELOJ.
-   *
-   * **Cambiado el 2026-09-08 por decisión del cliente**: antes esto repartía los hábitos en
-   * madrugada / mañana / tarde / noche. Los bloques se sacaron de toda la pantalla, así que
-   * agrupar por ellos dejaría de tener sentido — y ordenar por hora dice lo mismo que decían los
-   * cuatro encabezados, sin partir el día en cajas que no son de nadie.
+   * La lista en orden de reloj, con los que todavía no tienen hora arriba de todo (lo único que hay que hacer con ellos es ponerles hora, y
+   * esconderlos abajo lo dejaría en el último lugar donde se mira). Antes eran dos secciones plegables («Sin hora todavía» y «Tu día»); desde el
+   * rediseño del 2026-12-21 es una sola lista, y «Agrupar por hora» (el reloj de arriba) la parte en Mañana, Tarde y Noche.
    */
-  const porSeccion = (): { seccion: SeccionDeLista; habitos: HabitoPlanificable[] }[] => {
+  const ordenDeLaLista = (() => {
     const sinHora: HabitoPlanificable[] = [];
     const conHora: HabitoPlanificable[] = [];
-    for (const h of planificables) {
-      const minutos = minutosDe(h.habitoId, h.time);
-      if (minutos === null) sinHora.push(h);
-      else conHora.push(h);
-    }
-    conHora.sort((a, b) => (minutosDe(a.habitoId, a.time) ?? 0) - (minutosDe(b.habitoId, b.time) ?? 0));
-    // Un grupo vacío NO se dibuja: un encabezado con cero filas es ruido, no información.
-    return ([
-      { seccion: 'sinHora' as const, habitos: sinHora },
-      { seccion: 'conHora' as const, habitos: conHora },
-    ]).filter(g => g.habitos.length > 0);
-  };
-
-  const alternarSeccion = (sec: SeccionDeLista) =>
-    setPlegadas(prev => {
-      const siguiente = new Set(prev);
-      if (siguiente.has(sec)) siguiente.delete(sec);
-      else siguiente.add(sec);
-      return siguiente;
-    });
+    for (const h of planificables) (minutosDe(h.habitoId, h.time) === null ? sinHora : conHora).push(h);
+    conHora.sort((x, y) => (minutosDe(x.habitoId, x.time) ?? 0) - (minutosDe(y.habitoId, y.time) ?? 0));
+    return [...sinHora, ...conHora];
+  })();
 
   /* Spec 023: la categoría del servidor de esta dimensión (BODY, DIPLOMADO_ESTUDIO…); en «Vida y negocio» y «Mis hábitos» no hay: ahí no se crea. */
   const categoriaDeLaDimension = categoriaDeDimension(dimension) ?? undefined;
@@ -1597,39 +1652,61 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * > llama de entrada.
    */
   /**
-   * Prender y apagar un día del hábito que se está creando. **No se puede dejar ninguno**: un
-   * hábito que no corre ningún día no es un hábito, es una fila que no genera nada.
+   * Prender y apagar un día del hábito que se está creando. Se puede dejar sin ninguno mientras se elige, pero **no se puede crear así**: un
+   * hábito que no corre ningún día no es un hábito, es una fila que no genera nada («Elige al menos un día.»).
    */
   const alternarDiaNuevo = (dia: DiaDelPlan) => {
-    if (!(diasNuevo.has(dia) && diasNuevo.size === 1)) tacto.seleccion();
+    tacto.seleccion();
     setDiasNuevo(prev => {
       const siguiente = new Set(prev);
-      if (siguiente.has(dia)) {
-        if (siguiente.size === 1) return prev;
-        siguiente.delete(dia);
-      } else {
-        siguiente.add(dia);
-      }
+      if (siguiente.has(dia)) siguiente.delete(dia);
+      else siguiente.add(dia);
       return siguiente;
     });
+    if (errorNuevo?.campo === 'dias') setErrorNuevo(null);
   };
 
+  /** Abre el formulario «Nuevo hábito» en la dimensión que está abierta, con la hora en que arranca la jornada y los siete días. */
+  const abrirNuevoHabito = () => {
+    const inicio = INICIO_DE_JORNADA_MIN;
+    setHora(Math.floor(inicio / 60));
+    setMinuto(inicio % 60);
+    setSemillaRueda(n => n + 1);
+    setTituloNuevo('');
+    setIconoNuevo(null);
+    setDimensionNueva(dimension);
+    setErrorNuevo(null);
+    setDiasNuevo(new Set(DIAS_DEL_PLAN));
+    setConfirmacion(null);
+    setCreando(true);
+  };
+
+  /**
+   * Da de alta un hábito PROPIO del aprendiz, en el backend.
+   *
+   * > Ojo con el antecedente: el "➕ Crear Hábito" de Training armaba un objeto en memoria con un id inventado y anunciaba que lo creó. El hábito
+   * > no existía en ninguna parte y desaparecía al recargar — es el mismo bug que E-137 ya corrigió en Plan llamando a este endpoint. Acá se
+   * > llama de entrada. Mismo endpoint y mismo cuerpo de siempre: solo cambia que la clave del ícono sale de la ilustración elegida
+   * > (`CLAVE_QUE_SE_GUARDA`, una de `iconos_habito`) y la categoría, de la dimensión del chip.
+   */
   const crearHabito = async () => {
     const titulo = tituloNuevo.trim();
-    if (!titulo) {
-      Alert.alert('Falta el nombre', 'Escribe cómo se llama el hábito.');
+    const falta = errorDelNuevoHabito(titulo, diasNuevo);
+    if (falta) {
+      setErrorNuevo(falta);
       return;
     }
-    if (!categoriaDeLaDimension) return;
+    if (!categoriaDeNueva) return;
+    setErrorNuevo(null);
     setGuardando(true);
     try {
       await habitsApi.crearHabitoPersonal({
         title: titulo,
         habitType: 'CHECKBOX',
-        category: categoriaDeLaDimension,
+        category: categoriaDeNueva,
         template: 'OTRO',
         goalLabel: null,
-        iconKey: iconoNuevo,
+        iconKey: iconoNuevo ? CLAVE_QUE_SE_GUARDA[iconoNuevo] : null,
         triggerTime: `${horaTexto}:00`,
         // Un hábito propio no vence dentro del día: sin hora límite.
         limitTime: null,
@@ -1645,7 +1722,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       setIconoNuevo(null);
       setDiasNuevo(new Set(DIAS_DEL_PLAN));
       // Acá SÍ se recarga todo: el hábito nuevo no está en `habits`, que viene de la pantalla de
-      // atrás, así que la única forma de verlo es que Training vuelva a pedir su lista. La hoja se
+      // atrás, así que la única forma de verlo es que Training vuelva a pedir su lista. La pantalla se
       // cierra y Training lo confirma en línea, arriba de la lista (2026-10-05; antes, un diálogo).
       const cuando = diasNuevo.size === DIAS_DEL_PLAN.length
         ? 'todos los días'
@@ -1658,28 +1735,33 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     }
   };
 
+  /** Con qué se elige la ilustración de un hábito de esta lista (ver `ilustracionDeHabito`). */
+  const datosDeLaIlustracion = (h: HabitoPlanificable) => ({ systemKey: h.systemKey, iconKey: h.iconKey, titulo: h.title, dimension: h.dimension });
+
   /**
-   * Una fila de la lista. Tocarla abre su hora; el interruptor de la derecha la prende o apaga.
+   * Una fila de la vista de la dimensión (rediseño de Entrenar, 2026-12-21, mockup `entrenar-nuevo-habito.html`): la ilustración, el nombre
+   * (con un candadito si es obligatorio), «06:00 · Con alarma» y el chevron; a la derecha, el interruptor VERDE. Tocar la fila abre su
+   * Horario; el interruptor queda AL LADO de lo que lo abre, no adentro (PLN-03, e2e web del 2026-09-27: el clic del `Switch` subía hasta el
+   * `Pressable` de la fila y abría también el editor).
    *
-   * El interruptor y el candado van AL LADO de lo que abre el editor, no adentro (PLN-03, e2e web del
-   * 2026-09-27): en la web, el clic del `Switch` (un `<input type="checkbox">`) subía hasta el
-   * `Pressable` de la fila y abría también el editor, detrás del diálogo de pausa. En el teléfono no
-   * pasaba porque el interruptor nativo se queda con el toque. Se ve igual: el borde y el relleno de
-   * la fila son los de siempre, repartidos entre las dos partes.
-   *
-   * 2026-10-05: el ícono de línea del hábito en vez del emoji, el título a 16, la hora a 14 y
-   * «Guardado» / «Pausado» en tipo oración a 14 (eran versalitas de 10).
+   * **El interruptor hace lo de siempre: pausa o reactiva el hábito** («Solo hoy» / «Hasta que yo lo reactive»), no solo la alarma. Un hábito
+   * obligatorio del programa se ve encendido y, al tocarlo, dice que no se puede pausar.
    */
-  const filaDeHabito = (h: HabitoPlanificable) => {
+  const filaDeHabito = (h: HabitoPlanificable, conHoraAlLado: boolean) => {
     const horaGuardada = guardados[h.habitoId];
     const horaActual = horaDe(h.habitoId, h.time);
     const tieneHora = minutosDe(h.habitoId, h.time) !== null;
     const activo = !pausados.has(h.habitoId);
+    const preferencia = preferencias.get(h.habitoId);
+    const estadoDeLaFila = textoDelEstado({
+      pausado: !activo,
+      pausaSoloHoy: pausadosSoloHoy.has(h.habitoId),
+      tieneHora,
+      avisos: avisosDelServidor(preferencia).length,
+      horasDistintasPorDia: horasDistintasPorDia(preferencia),
+    });
     return (
-      <View
-        key={h.habitoId}
-        style={[styles.filaHabito, { borderColor: c.border, opacity: activo ? 1 : 0.55 }]}
-      >
+      <View key={h.habitoId} style={[styles.filaHabito, { borderBottomColor: c.divider, opacity: activo ? 1 : 0.6 }]}>
         <Presionable
           onPress={() => abrirHabito(h)}
           accessibilityRole="button"
@@ -1687,58 +1769,45 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
           contenedorStyle={styles.filaHabitoAbrirArea}
           style={styles.filaHabitoAbrir}
         >
-          <View style={[styles.iconoHabito, { backgroundColor: c.goldWash }]}>
-            <Icon name={h.icon ?? 'target'} size={TAMANO_ICONO.normal} color={c.goldInk} />
+          {conHoraAlLado ? (
+            <Text style={[t.small, styles.horaAlLado, { color: c.textSoft }]} numberOfLines={1}>
+              {tieneHora ? horaActual : '—'}
+            </Text>
+          ) : null}
+          <View style={styles.ilustracionDeLaFila} accessible={false} importantForAccessibility="no-hide-descendants">
+            <IlustracionDeHabito habito={datosDeLaIlustracion(h)} ancho={ANCHO_DE_LA_ILUSTRACION_DE_LA_FILA} />
           </View>
 
           <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
-            <Text style={[t.body, { color: c.text, fontSize: 16 }]} numberOfLines={2}>
-              {nombreDe(h)}
-            </Text>
-            <View style={styles.filaMeta}>
-              <Text style={[t.small, styles.hora, { color: c.textSoft }]}>
-                {tieneHora ? horaActual : 'Toca para ponerle hora'}
+            <View style={styles.filaDelTitulo}>
+              <Text style={[styles.tituloDeLaFila, { color: c.textStrong, flexShrink: 1 }]} numberOfLines={2}>
+                {nombreDe(h)}
               </Text>
-              {horaGuardada && (
-                <View style={styles.marca}>
-                  <Icon name="check" size={TAMANO_ICONO.chico} color={c.success} />
-                  <Text style={[t.small, styles.marcaTexto, { color: c.success }]}>Guardado</Text>
+              {h.isDeactivatable === false ? (
+                <View accessible accessibilityLabel="Obligatorio del programa">
+                  <Icon name="lock" size={TAMANO_ICONO.chico} color={c.tabInactive} />
                 </View>
-              )}
-              {!activo && (
-                <Text style={[t.small, styles.marcaTexto, { color: c.danger }]}>Pausado</Text>
-              )}
+              ) : null}
             </View>
+            <Text style={[t.small, { color: c.textSoft }]} numberOfLines={1}>
+              {tieneHora && !conHoraAlLado ? <Text style={[styles.hora, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>{horaActual}</Text> : null}
+              {tieneHora && !conHoraAlLado ? ' · ' : ''}
+              {estadoDeLaFila}
+              {horaGuardada ? ' · Guardado' : ''}
+            </Text>
           </View>
 
           <Icon name="chevron" size={TAMANO_ICONO.normal} color={c.chevron} />
         </Presionable>
 
-        {h.isDeactivatable === false ? (
-          // SIN `hitSlop`: el candado ya mide 48×48, de sobra para el dedo (regla §4 de .arnes/AGENTS.md), y el
-          // hitSlop de 10px le agregaba área hacia la IZQUIERDA — se comía los 8px de `gap` y
-          // llegaba a tapar el chevron. Como un Pressable anidado se queda con el toque, tocar la
-          // flecha de "abrir" en un hábito OBLIGATORIO disparaba "no se puede pausar" en vez de
-          // abrir el editor: la hora de los obligatorios no había forma de cambiarla desde acá.
-          // Los no obligatorios llevan un Switch en ese lugar, sin hitSlop, y por eso no fallaban.
-          <Presionable
-            onPress={() => alternarActivo(h)}
-            accessibilityRole="button"
-            accessibilityLabel={`${nombreDe(h)} es obligatorio del programa`}
-            style={styles.candado}
-          >
-            <Icon name="lock" size={TAMANO_ICONO.normal} color={c.tabInactive} />
-          </Presionable>
-        ) : (
-          // `Interruptor` y no el `Switch` con colores a mano (prueba en Android, 2026-10-05): en
-          // oscuro el pulgar casi desaparecía. Sigue AL LADO de lo que abre el editor (PLN-03).
-          <Interruptor
-            valor={activo}
-            deshabilitado={enVuelo.has(h.habitoId)}
-            onCambiar={() => alternarActivo(h)}
-            etiqueta={nombreDe(h)}
-          />
-        )}
+        {/* `Interruptor` y no el `Switch` con colores a mano (prueba en Android, 2026-10-05): en oscuro el pulgar casi desaparecía. */}
+        <Interruptor
+          valor={activo}
+          deshabilitado={enVuelo.has(h.habitoId)}
+          onCambiar={() => alternarActivo(h)}
+          etiqueta={nombreDe(h)}
+          verde
+        />
       </View>
     );
   };
@@ -1796,15 +1865,30 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   ) : null;
 
   const paso: 'lista' | 'habito' | 'nuevo' = creando ? 'nuevo' : habitoEnEdicion ? 'habito' : 'lista';
-  const tituloDeLaHoja =
-    paso === 'habito' && habitoEnEdicion ? nombreDe(habitoEnEdicion)
-      : paso === 'nuevo' ? `Hábito nuevo en ${nombre}`
-        : `Planificar ${nombre}`;
-  const subtituloDeLaHoja =
-    estado !== 'listo' ? undefined
-      : paso === 'habito' ? `Ahora: ${horasDelHabitoAbierto?.ahora || 'sin hora'}`
-        : paso === 'nuevo' ? 'Es tuyo: puedes pausarlo cuando quieras.'
-          : 'Toca uno para cambiarle la hora.';
+  const tituloDeLaPantalla = paso === 'habito' ? 'Horario' : paso === 'nuevo' ? 'Nuevo hábito' : nombre;
+
+  /** Los hábitos de la dimensión en el orden de la lista: las ‹ › del Horario pasan de uno a otro. */
+  const indiceEnLaLista = habitoEnEdicion ? ordenDeLaLista.findIndex(h => h.habitoId === habitoEnEdicion.habitoId) : -1;
+  const irAlVecino = (sentido: 1 | -1) => {
+    const vecino = vecinoDe(ordenDeLaLista, indiceEnLaLista, sentido);
+    if (!vecino) return;
+    tacto.seleccion();
+    abrirHabito(vecino);
+  };
+
+  /** Sonar el tono vigente (el de Yo → Alarmas) por el mismo canal de una alarma de verdad. */
+  const escucharElTono = async () => {
+    if (!(await escucharSonido(tonoDeYo))) {
+      Alert.alert('No se pudo reproducir', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
+    }
+  };
+
+  /* El formulario «Nuevo hábito». */
+  const categoriaDeNueva = categoriaDeDimension(dimensionNueva);
+  const nombreDeLaDimensionNueva = nombreDeLaDimension(dimensionNueva);
+  const dimensionesParaCrear = dimensionesDeTraining().filter(d => categoriaDeDimension(d.key) !== null);
+  const ilustracionDeLaVistaPrevia: IdDeIlustracion = iconoNuevo ?? emblemaDeLaDimension(dimensionNueva);
+  const galeria = ordenDeLaGaleria(dimensionNueva);
 
   const pie =
     estado === 'listo' && paso === 'habito' && habitoEnEdicion ? (
@@ -1834,25 +1918,56 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       />
     ) : estado === 'listo' && paso === 'nuevo' ? (
       <GoldButton
-        label={guardando ? 'Creando…' : `Crear a las ${horaTexto}`}
+        label={guardando ? 'Creando…' : 'Crear hábito'}
         onPress={() => void crearHabito()}
         disabled={guardando}
         textStyle={TEXTO_DE_BOTON}
         style={{ width: '100%' }}
       />
+    ) : estado === 'listo' && paso === 'lista' && categoriaDeLaDimension ? (
+      // Crear un hábito propio, en la dimensión que está abierta. Solo en las que son categorías de verdad: VIDA Y NEGOCIO son rocas, de otro módulo.
+      <GoldButton
+        label="Crear un hábito"
+        onPress={abrirNuevoHabito}
+        textStyle={TEXTO_DE_BOTON}
+        style={{ width: '100%' }}
+      />
     ) : undefined;
+
+  const botonDeAgrupar = (
+    <Presionable
+      onPress={() => setAgruparPorHora(v => !v)}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityState={{ selected: agruparPorHora }}
+      accessibilityLabel={agruparPorHora ? 'Ver por hábito' : 'Agrupar por hora'}
+      style={styles.botonDeAgrupar}
+    >
+      <Icon name={agruparPorHora ? 'stack' : 'clock'} size={TAMANO_ICONO.normal} color={c.textStrong} />
+    </Presionable>
+  );
+
+  /** La lista, con o sin grupos de hora. */
+  const grupos: { clave: string; titulo: string | null; habitos: HabitoPlanificable[] }[] = agruparPorHora
+    ? MOMENTOS_EN_ORDEN
+      .map(momento => ({
+        clave: momento,
+        titulo: momento as string,
+        habitos: ordenDeLaLista.filter(h => momentoDelDia(minutosDe(h.habitoId, h.time), pausados.has(h.habitoId)) === momento),
+      }))
+      .filter(g => g.habitos.length > 0)
+    : [{ clave: 'todos', titulo: null, habitos: ordenDeLaLista }];
 
   return (
     <>
-      <HojaDesdeAbajo
+      <PantallaCompleta
         visible={visible}
         alCerrar={cerrar}
         alVolver={paso === 'nuevo' ? () => setCreando(false) : paso === 'habito' ? volverALaLista : undefined}
-        etiquetaVolver="Volver a la lista"
-        etiquetaCerrar="Cerrar Planificar"
-        titulo={tituloDeLaHoja}
-        subtitulo={subtituloDeLaHoja}
-        tamano="completa"
+        variante={paso === 'nuevo' ? 'formulario' : 'serifa'}
+        etiquetaVolver={paso === 'nuevo' ? 'Cerrar Nuevo hábito' : paso === 'habito' ? 'Volver a la lista' : 'Volver a Tus prácticas'}
+        titulo={tituloDeLaPantalla}
+        derecha={estado === 'listo' && paso === 'lista' && planificables.length > 1 ? botonDeAgrupar : undefined}
         pie={pie}
       >
         {/* Spec 048 fase 3 (FR-019): planificar hábitos y alarmas también se hace sin señal (se guarda en la cola con la hora real). */}
@@ -1869,15 +1984,14 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         )}
 
         {/* =================================================================== */}
-        {/* PASO 1 — LA LISTA. Encontrar el hábito y, si hace falta, apagarlo.  */}
-        {/* La ayuda de arriba quedó en una línea en el subtítulo de la hoja:   */}
-        {/* el interruptor se explica solo (2026-10-05).                        */}
+        {/* PASO 1 — LA LISTA («Tu día»). Encontrar el hábito y, si hace falta,  */}
+        {/* pausarlo con su interruptor.                                         */}
         {/* =================================================================== */}
         {estado === 'listo' && paso === 'lista' && (
           <ScrollView
             keyboardShouldPersistTaps="handled"
             style={{ flex: 1 }}
-            contentContainerStyle={[styles.cuerpoLista, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}
+            contentContainerStyle={[styles.cuerpoLista, { paddingBottom: 24, paddingHorizontal: horizontalPadding }]}
             showsVerticalScrollIndicator={false}
           >
             {lineaConfirmacion}
@@ -1891,128 +2005,43 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               </Text>
             )}
 
-            {porSeccion().map(({ seccion, habitos }) => {
-              const plegada = plegadas.has(seccion);
-              const esSinHora = seccion === 'sinHora';
-              const etiqueta = esSinHora ? 'Sin hora todavía' : 'Tu día';
-              return (
-                <View key={seccion} style={{ gap: 8 }}>
-                  {/* Antes: «🕗 TU DÍA (7) ▾» y «⏳ SIN HORA TODAVÍA» en versalitas de 11, con el
-                      triángulo de texto. Ahora reloj o reloj de arena de línea y un chevron. */}
-                  <Presionable
-                    onPress={() => alternarSeccion(seccion)}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: !plegada }}
-                    accessibilityLabel={`${etiqueta}, ${habitos.length} ${habitos.length === 1 ? 'hábito' : 'hábitos'}`}
-                    style={[styles.cabezaSeccion, { borderBottomColor: c.divider }]}
-                  >
-                    <Icon name={esSinHora ? 'hourglass' : 'clock'} size={TAMANO_ICONO.normal} color={c.goldInk} />
-                    <Text style={[t.body, styles.rotulo, { color: c.textStrong, flex: 1 }]}>
-                      {etiqueta} ({habitos.length})
-                    </Text>
-                    <View style={{ transform: [{ rotate: plegada ? '0deg' : '90deg' }] }}>
-                      <Icon name="chevron" size={TAMANO_ICONO.normal} color={c.textSoft} />
-                    </View>
-                  </Presionable>
-
-                  {!plegada && habitos.map(h => filaDeHabito(h))}
-                </View>
-              );
-            })}
-
-            {/* Crear un hábito propio, en la dimensión que está abierta. Solo en las cuatro que
-                son categorías de verdad: VIDA Y NEGOCIO son rocas, de otro módulo.
-                2026-10-05: una fila más de la lista, con su «+», en vez del recuadro punteado en
-                versalitas. */}
-            {categoriaDeLaDimension && (
-              <Presionable
-                onPress={() => {
-                  const inicio = INICIO_DE_JORNADA_MIN;
-                  setHora(Math.floor(inicio / 60));
-                  setMinuto(inicio % 60);
-                  setSemillaRueda(n => n + 1);
-                  setTituloNuevo('');
-                  setIconoNuevo(null);
-                  setDiasNuevo(new Set(DIAS_DEL_PLAN));
-                  setConfirmacion(null);
-                  setCreando(true);
-                }}
-                accessibilityRole="button"
-                style={[styles.crearHabito, { borderColor: c.border }]}
-              >
-                <View style={[styles.iconoHabito, { backgroundColor: c.goldWash }]}>
-                  <Icon name="plus" size={TAMANO_ICONO.normal} color={c.goldInk} />
-                </View>
-                <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.media, fontSize: 16 }]}>
-                  Crear un hábito
+            {planificables.length > 0 ? (
+              <View style={[styles.encabezadoDeLaLista, { borderBottomColor: c.divider }]}>
+                <Text accessibilityRole="header" style={[t.body, styles.rotulo, { color: c.textStrong }]}>
+                  {agruparPorHora ? 'Por hora' : 'Tu día'}
                 </Text>
-              </Presionable>
-            )}
+                {/* Es el rótulo de la columna de interruptores de la derecha. */}
+                <View style={styles.rotuloDeAlarmas} accessible={false} importantForAccessibility="no-hide-descendants">
+                  <Icon name="alarmClock" size={TAMANO_ICONO.chico} color={c.goldInk} />
+                  <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>Alarmas</Text>
+                </View>
+              </View>
+            ) : null}
+
+            {grupos.map(g => (
+              <View key={g.clave}>
+                {g.titulo ? (
+                  <Text accessibilityRole="header" style={[t.small, styles.tituloDelGrupo, { color: c.textSoft }]}>
+                    {g.titulo}
+                  </Text>
+                ) : null}
+                {g.habitos.map(h => filaDeHabito(h, agruparPorHora))}
+              </View>
+            ))}
           </ScrollView>
         )}
 
         {/* =================================================================== */}
-        {/* PASO 2 — UN HÁBITO. Tres bloques, siempre en este orden: la HORA, los */}
-        {/* DÍAS y el RECORDATORIO, cada uno con su rótulo (spec 008).            */}
-        {/* La rueda de la hora queda fija arriba y lo demás se desliza debajo: con */}
-        {/* los días marcados, el recordatorio y los botones por día no entran en */}
-        {/* un teléfono bajo, ni con la letra del sistema grande. Las dos ruedas no */}
-        {/* se anidan (regla §2 de .arnes/AGENTS.md). «Otra» es una fila «−  +» dentro de lo que se desliza.  */}
-        {/* El botón de guardar va fijo en el pie.                                */}
+        {/* PASO 2 — EL HORARIO DE UN HÁBITO. La ilustración con el dial, la hora, */}
+        {/* «Siempre / Por semana», los días, los avisos y cómo suena (spec 008). */}
+        {/* El botón de guardar va fijo en el pie.                               */}
         {/* =================================================================== */}
         {estado === 'listo' && paso === 'habito' && habitoEnEdicion && (
           <View style={styles.cuerpo}>
-            {/* «Cambiar nombre» (D-127): solo en Agua tibia con limón y Jugo verde, junto al nombre que va en el título
-                de la hoja. Antes vivía en el detalle de la dimensión, fuera del editor. */}
-            {renombre && esRenombrable(habitoEnEdicion.systemKey) && (
-              <Presionable
-                onPress={() => setRenombrando(habitoEnEdicion)}
-                accessibilityRole="button"
-                accessibilityLabel={`Cambiarle el nombre a ${nombreDe(habitoEnEdicion)}`}
-                contenedorStyle={{ alignSelf: 'flex-start' }}
-                style={styles.cambiarNombre}
-              >
-                <Icon name="pencil" size={18} color={c.goldInk} />
-                <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.media, fontSize: 16 }]}>
-                  {renombre.titulos[habitoEnEdicion.habitoId] ? 'Cambiar o quitar el nombre' : 'Cambiar nombre'}
-                </Text>
-              </Presionable>
-            )}
-
-            {lineaConfirmacion}
-
-            {/* El cambio ya guardado que todavía no rige (D-91), con la misma frase que la tarjeta
-                del hábito en Plan. Sin esto, «Ahora: 09:00» parecía decir que el cambio no se
-                había guardado (PLN-02). Solo aparece cuando hay uno. */}
-            {horasDelHabitoAbierto?.programado && (
-              <View style={[styles.cambioProgramado, { backgroundColor: c.goldWash }]}>
-                <Icon name="clock" size={TAMANO_ICONO.chico} color={c.goldInk} />
-                <Text style={[t.body, { color: c.goldInk, fontSize: 16, lineHeight: 22, flexShrink: 1 }]}>
-                  {textoDelCambioProgramado(horasDelHabitoAbierto.programado)}
-                </Text>
-              </View>
-            )}
-
-            {/* HORA. Los bloques del día (madrugada / mañana / tarde / noche) se sacaron el
-                2026-09-08 por decisión del cliente: no los quiere ver. La hora se elige libre en la
-                rueda y ya — es lo mismo que pedía el caso de quien trabaja de noche. */}
-            <View style={styles.bloqueDeLaHora}>
-              <MicroLabel>Hora</MicroLabel>
-              <RuedaHoraPicker
-                key={`rueda-${semillaRueda}`}
-                horaInicial={hora}
-                minutoInicial={minuto}
-                onCambiar={(h, m) => {
-                  setHora(h);
-                  setMinuto(m);
-                }}
-              />
-            </View>
-
             <ScrollView
               ref={desplazableRef}
               style={styles.cuerpoDesplazable}
-              contentContainerStyle={styles.contenidoDesplazable}
+              contentContainerStyle={[styles.contenidoDesplazable, { paddingHorizontal: horizontalPadding }]}
               keyboardShouldPersistTaps="handled"
               // La barra queda visible mientras hay algo más abajo (el recordatorio): quien no desliza no se
               // entera de que sigue, y las personas mayores no suelen probar si la hoja se mueve.
@@ -2022,21 +2051,98 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => { desplazamientoY.current = e.nativeEvent.contentOffset.y; }}
               scrollEventThrottle={32}
             >
-              {/* ALCANCE (spec 028, decisión del dueño 028-1 A; «Siempre | Por semana» desde el 2026-11-02). «Siempre» es el de siempre y el
-                  valor por defecto; «Por semana» guarda por FECHA los días que faltan de la semana que se ve, sin tocar el plan de siempre, y
-                  deja pasar de semana con las flechas o deslizando la fila de días. Solo se ofrece si el servidor sabe de esto (manda
-                  `dateOverrides`): contra uno anterior la hoja es la de siempre. Sin párrafos de ayuda: el control, la semana, la fila de
-                  días y los botones se explican solos. */}
-              {ofreceElAlcance && (
-                <View style={styles.bloqueDelAlcance}>
-                  <ControlSegmentado
-                    opciones={OPCIONES_DE_ALCANCE}
-                    valor={alcance}
-                    onCambiar={cambiarAlcance}
-                    rol="radio"
-                    accessibilityLabel="Desde cuándo vale el cambio"
+              {/* «Cambiar nombre» (D-127): solo en Agua tibia con limón y Jugo verde. */}
+              {renombre && esRenombrable(habitoEnEdicion.systemKey) && (
+                <Presionable
+                  onPress={() => setRenombrando(habitoEnEdicion)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Cambiarle el nombre a ${nombreDe(habitoEnEdicion)}`}
+                  contenedorStyle={{ alignSelf: 'flex-start' }}
+                  style={styles.cambiarNombre}
+                >
+                  <Icon name="pencil" size={18} color={c.goldInk} />
+                  <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.media, fontSize: 16 }]}>
+                    {renombre.titulos[habitoEnEdicion.habitoId] ? 'Cambiar o quitar el nombre' : 'Cambiar nombre'}
+                  </Text>
+                </Presionable>
+              )}
+
+              {lineaConfirmacion}
+
+              {/* El cambio ya guardado que todavía no rige (D-91), con la misma frase que la tarjeta del hábito en Plan. Solo aparece cuando hay uno. */}
+              {horasDelHabitoAbierto?.programado && (
+                <View style={[styles.cambioProgramado, { backgroundColor: c.goldWash }]}>
+                  <Icon name="clock" size={TAMANO_ICONO.chico} color={c.goldInk} />
+                  <Text style={[t.body, { color: c.goldInk, fontSize: 16, lineHeight: 22, flexShrink: 1 }]}>
+                    {textoDelCambioProgramado(horasDelHabitoAbierto.programado)}
+                  </Text>
+                </View>
+              )}
+
+              {/* La ilustración con el dial de rayas y, a los lados, ‹ › para pasar al hábito anterior o siguiente de la dimensión. */}
+              <View style={styles.heroe}>
+                <Presionable
+                  onPress={() => irAlVecino(-1)}
+                  disabled={ordenDeLaLista.length < 2}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hábito anterior"
+                  style={[styles.flechaDelHeroe, ordenDeLaLista.length < 2 && { opacity: 0.3 }]}
+                >
+                  <Icon name="arrowLeft" size={TAMANO_ICONO.normal} color={c.textSoft} />
+                </Presionable>
+                <DialDeLaHora hora={hora} minuto={minuto} lado={ANCHO_DEL_DIAL}>
+                  <IlustracionDeHabito habito={datosDeLaIlustracion(habitoEnEdicion)} ancho={ANCHO_DE_LA_ILUSTRACION_DEL_DIAL} />
+                </DialDeLaHora>
+                <Presionable
+                  onPress={() => irAlVecino(1)}
+                  disabled={ordenDeLaLista.length < 2}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hábito siguiente"
+                  style={[styles.flechaDelHeroe, ordenDeLaLista.length < 2 && { opacity: 0.3 }]}
+                >
+                  <Icon name="chevron" size={TAMANO_ICONO.normal} color={c.textSoft} />
+                </Presionable>
+              </View>
+              <Text accessibilityRole="header" style={[styles.nombreDelHabito, { color: c.textStrong }]} numberOfLines={2}>
+                {nombreDe(habitoEnEdicion)}
+              </Text>
+
+              {/* La hora grande. Tocarla abre la rueda de siempre (`RuedaHoraPicker`) debajo; volver a tocarla la cierra. */}
+              <Presionable
+                onPress={() => setRuedaAbierta(v => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: ruedaAbierta }}
+                accessibilityLabel={`Hora ${horaTexto}. Toca para cambiarla`}
+                contenedorStyle={{ alignSelf: 'center' }}
+                style={styles.horaGrande}
+              >
+                <Text style={[styles.digitosDeLaHora, { color: c.textStrong }]} maxFontSizeMultiplier={1.1}>{horaTexto}</Text>
+              </Presionable>
+              {ruedaAbierta ? (
+                <View style={styles.bloqueDeLaHora}>
+                  <RuedaHoraPicker
+                    key={`rueda-${semillaRueda}`}
+                    horaInicial={hora}
+                    minutoInicial={minuto}
+                    onCambiar={(h, m) => {
+                      setHora(h);
+                      setMinuto(m);
+                    }}
                   />
                 </View>
+              ) : null}
+
+              {/* ALCANCE (spec 028, decisión del dueño 028-1 A). «Siempre» es el de siempre y el valor por defecto; «Por semana» guarda por FECHA los
+                  días que faltan de la semana que se ve, sin tocar el plan de siempre. Solo se ofrece si el servidor sabe de esto (manda `dateOverrides`).
+                  Rediseño del 2026-12-21: dos textos, el elegido subrayado, no un control segmentado. */}
+              {ofreceElAlcance && (
+                <PestanasDeTexto
+                  opciones={OPCIONES_DE_ALCANCE.map(o => ({ valor: o.valor, etiqueta: o.etiqueta, accessibilityLabel: o.accessibilityLabel }))}
+                  valor={alcance}
+                  onCambiar={cambiarAlcance}
+                  rol="radio"
+                  accessibilityLabel="Desde cuándo vale el cambio"
+                />
               )}
 
               {enSemana ? (
@@ -2051,9 +2157,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                 </SelectorDeSemana>
               ) : (
                 <>
-                  {/* DÍAS, tocables (V39). Tocar uno pasa a editar SU hora y su aviso; tocarlo de nuevo vuelve
-                      al horario general. Cada pastilla muestra la hora que rige ese día y, si su aviso es
-                      distinto del general, la campana: la fila entera se lee de un vistazo. */}
+                  {/* DÍAS, tocables (V39). Tocar uno pasa a editar SU hora y su aviso; tocarlo de nuevo vuelve al horario general. Cada pastilla
+                      muestra la hora que rige ese día y, si su aviso es distinto del general, la campana. */}
                   <View style={styles.filaTituloCompacta}>
                     <View style={styles.rotuloDeLosDias}>
                       <MicroLabel>
@@ -2167,30 +2272,69 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                 </Presionable>
               )}
 
-              {/* RECORDATORIO. En Android es alarma local; en web es Web Push y los dos avisos salen del
-                  scheduler del backend. Expo Go sigue sin ofrecer el canal remoto.
-                  Sin días marcados es el general (lo usan los días sin aviso propio); con días marcados
-                  es el de ESOS días (spec 008). Contra un backend anterior, que no informa avisos por día,
-                  guardar días no guarda el aviso: no se ofrece (E-408). */}
+              {/* AVISOS. En Android es alarma local; en web es Web Push y los avisos salen del scheduler del backend. Con el interruptor apagado
+                  no hay aviso («Sin aviso»); encendido, las horas a las que suena cada uno y «+» para sumar o quitar. Sin días marcados es el
+                  general; con días marcados es el de ESOS días (spec 008). Contra un backend anterior, que no informa avisos por día, guardar días
+                  no guarda el aviso: no se ofrece (E-408). */}
               {recordatorios.HAY_RECORDATORIOS && enModoDias && !avisoPorDiaDisponible && (
                 <Text style={[t.small, styles.ayuda, { color: c.textSoft, marginTop: 12 }]}>
                   El recordatorio se elige sin días marcados.
                 </Text>
               )}
               {recordatorios.HAY_RECORDATORIOS && (!enModoDias || avisoPorDiaDisponible) && (
-                <>
-                  <View style={styles.rotuloDelRecordatorio}>
-                    <MicroLabel>
-                      {enModoDias
-                        ? `Recordatorio de ${diasEnFrase(diasEnEdicion)}`
-                        : `Recordatorio${antelaciones.length > 1 ? ` · ${antelaciones.length} avisos` : ''}`}
-                    </MicroLabel>
+                <View style={[styles.bloqueDeAvisos, { borderTopColor: c.divider }]}>
+                  <View style={styles.filaDeAvisos}>
+                    <Icon name="alarmClock" size={TAMANO_ICONO.normal} color={c.goldInk} />
+                    <Text style={[t.body, styles.rotuloDeAvisos, { color: c.textStrong }]}>
+                      {enModoDias ? `Avisos de ${diasEnFrase(diasEnEdicion)}` : 'Avisos'}
+                    </Text>
+                    <Interruptor
+                      valor={avisoMostrado.length > 0 && !avisosDistintos}
+                      onCambiar={encendido => {
+                        if (encendido) {
+                          if (!avisoMostrado.includes(0)) alternarAntelacion(0);
+                        } else {
+                          elegirSinAviso();
+                          setPanelDeAvisos(false);
+                        }
+                      }}
+                      etiqueta="Avisos"
+                      verde
+                    />
+                    <View style={styles.horasDeLosAvisos}>
+                      {avisoMostrado.length > 0 ? (
+                        <>
+                          {[...avisoMostrado].sort((a, b) => b - a).map(min => (
+                            <Text
+                              key={min}
+                              style={[t.body, styles.horaDelAviso, { color: c.textStrong }]}
+                              accessibilityLabel={`Aviso a las ${horaDelAviso(hora * 60 + minuto, min)}`}
+                            >
+                              {horaDelAviso(hora * 60 + minuto, min)}
+                            </Text>
+                          ))}
+                          {!avisoMostrado.includes(0) ? <Text style={[t.body, styles.horaDelAviso, { color: c.textSoft }]}>{horaTexto}</Text> : null}
+                        </>
+                      ) : null}
+                      <Presionable
+                        onPress={() => setPanelDeAvisos(v => !v)}
+                        hitSlop={4}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: panelDeAvisos }}
+                        accessibilityLabel="Añadir o quitar avisos"
+                        style={styles.sumarAviso}
+                      >
+                        <Icon name={panelDeAvisos ? 'check' : 'plus'} size={TAMANO_ICONO.normal} color={c.goldInk} />
+                      </Presionable>
+                    </View>
                   </View>
                   {avisosDistintos && (
                     <Text style={[t.small, styles.lineaDeAvisosDistintos, { color: c.text }]}>
                       Estos días tienen avisos distintos
                     </Text>
                   )}
+                  {panelDeAvisos || filaOtraVisible ? (
+                    <>
                   <View style={styles.filaAntelaciones}>
                     {/* "Sin aviso" no es una opción más: es el conjunto vacío, y por eso va aparte
                         y no compite con las otras tres. Con avisos distintos no hay ninguno elegido,
@@ -2285,138 +2429,248 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                       </Presionable>
                     </Animated.View>
                   )}
-                </>
+                    </>
+                  ) : null}
+                </View>
               )}
 
-              {/* CÓMO SUENA (spec 009): el lugar que dejó la 008 debajo del recordatorio. Cuatro interruptores
-                  grandes —sonido, vibración, voz y repetir—; con días marcados valen para esos días, y sin días
-                  marcados para el hábito entero. Es el último bloque: hora → días → recordatorio → cómo suena →
-                  guardar (FR-012). Contra un backend anterior, que no la informa, el espacio queda vacío. */}
+              {/* CÓMO SUENA (spec 009): el tono, y Sonido, Vibración, Voz y Repetir como cuatro botones que se prenden y se apagan; con días marcados
+                  valen para esos días, y sin días marcados para el hábito entero. Contra un backend anterior, que no la informa, el espacio queda vacío. */}
               <View testID="espacio-para-tipos-de-alarma" style={hayComoSuena ? undefined : styles.espacioParaTiposDeAlarma}>
                 {/* Sin aviso (o el hábito apagado ese día) no hay nada que decidir y la sección no se dibuja. */}
                 {hayComoSuena ? (
                   <SeccionComoSuena
+                    variante="botones"
                     titulo={enModoDias ? `Cómo suena de ${diasEnFrase(diasEnEdicion)}` : 'Cómo suena'}
                     habito={habitoEnEdicion ? { id: habitoEnEdicion.habitoId, titulo: habitoEnEdicion.title } : undefined}
                     mostrados={mostradosDeComoSuena}
-                    mensajes={mensajesEnLinea({ mostrados: mostradosDeComoSuena, regla: reglaDeComoSuena, tonoDeYo })}
+                    mensajes={mensajesDelHorario}
                     vozPorElTono={tonoDeYo === 'voz'}
                     atenuada={null}
                     alTocar={tocarComoSuena}
+                    tono={{ nombre: SONIDOS.find(s => s.clave === tonoDeYo)?.nombre ?? 'El del teléfono', onEscuchar: () => void escucharElTono() }}
                   />
                 ) : null}
               </View>
               </>
               )}
             </ScrollView>
-
           </View>
         )}
 
         {/* =================================================================== */}
-        {/* PASO 3 — HÁBITO NUEVO. Nombre y hora, nada más: la categoría sale de */}
-        {/* la dimensión que ya está abierta y los días son todos.               */}
+        {/* PASO 3 — HÁBITO NUEVO. La dimensión, el nombre, el ícono, la hora y   */}
+        {/* los días; abajo, cómo se verá.                                       */}
         {/* =================================================================== */}
         {estado === 'listo' && paso === 'nuevo' && (
-          <View style={styles.cuerpo}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            style={{ flex: 1 }}
+            contentContainerStyle={[styles.cuerpoNuevo, { paddingHorizontal: horizontalPadding }]}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* La dimensión del hábito nuevo: un chip que abre la lista de dimensiones (solo las que son categorías de verdad). */}
+            <Presionable
+              onPress={() => setHojaDeDimension(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Dimensión: ${nombreDeLaDimensionNueva}. Toca para cambiarla`}
+              contenedorStyle={{ alignSelf: 'flex-start' }}
+              style={styles.chipDeDimension}
+            >
+              <IlustracionDeHabito id={emblemaDeLaDimension(dimensionNueva)} ancho={34} />
+              <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>{nombreDeLaDimensionNueva}</Text>
+              <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
+            </Presionable>
+
+            <Text style={[t.body, styles.rotuloDelFormulario, { color: c.textStrong }]}>¿Qué vas a hacer?</Text>
             <TextInput
               value={tituloNuevo}
-              onChangeText={setTituloNuevo}
-              placeholder="Caminar 30 minutos"
+              onChangeText={texto => {
+                setTituloNuevo(texto);
+                if (errorNuevo?.campo === 'nombre') setErrorNuevo(null);
+              }}
+              placeholder="Ej. Caminar 30 minutos"
               placeholderTextColor={c.tabInactive}
               accessibilityLabel="Nombre del hábito"
-              style={[styles.campoTitulo, { borderColor: c.border, color: c.text, backgroundColor: c.cardBgAlt }]}
+              style={[styles.campoTitulo, { borderColor: errorNuevo?.campo === 'nombre' ? ERROR_DE_CAMPO : c.border, color: c.text, backgroundColor: c.cardBgAlt }]}
               maxLength={80}
               returnKeyType="done"
             />
+            {errorNuevo?.campo === 'nombre' ? (
+              <Text style={[t.small, { color: ERROR_DE_CAMPO }]} accessibilityLiveRegion="polite">{errorNuevo.texto}</Text>
+            ) : null}
 
-            <Text style={[rotulo, { marginTop: 14 }]}>Elige un ícono</Text>
-            {/* Los mismos iconos del catálogo, no una lista aparte: así un hábito propio se ve
-                igual de curado que uno del programa. Sin elegir ninguno se guarda `null` y el
-                hábito hereda el de su categoría, que es como nacían todos hasta ahora.
-                2026-10-05: de línea, por la misma clave (antes, la grilla de emojis). */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={styles.grillaIconos}
-              keyboardShouldPersistTaps="handled"
-            >
-              {ICONOS_ELEGIBLES.map(({ clave, icono, nombre: nombreDelIcono }) => {
-                const elegido = iconoNuevo === clave;
+            <View style={styles.filaDelIcono}>
+              <Text style={[t.body, styles.rotuloDelFormulario, { color: c.textStrong }]}>Elige un ícono</Text>
+              {iconoNuevo ? <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita, flexShrink: 1 }]} numberOfLines={1}>{NOMBRE_DE_LA_ILUSTRACION[iconoNuevo]}</Text> : null}
+            </View>
+            {/* Las ilustraciones de la dimensión primero y luego el resto. Lo que se guarda es la CLAVE de `iconos_habito` más cercana
+                (`CLAVE_QUE_SE_GUARDA`); sin elegir ninguna se guarda `null` y el hábito hereda el emblema de su dimensión. */}
+            <View style={styles.galeria}>
+              {galeria.map(id => {
+                const elegido = iconoNuevo === id;
                 return (
                   <Presionable
-                    key={clave}
+                    key={id}
                     onPress={() => {
                       tacto.seleccion();
-                      setIconoNuevo(elegido ? null : clave);
+                      setIconoNuevo(elegido ? null : id);
                     }}
                     accessibilityRole="button"
                     accessibilityState={{ selected: elegido }}
-                    accessibilityLabel={nombreDelIcono}
-                    style={[
-                      styles.opcionIcono,
-                      {
-                        borderColor: elegido ? c.gold : c.border,
-                        backgroundColor: elegido ? c.goldWash : 'transparent',
-                      },
-                    ]}
+                    accessibilityLabel={NOMBRE_DE_LA_ILUSTRACION[id]}
+                    contenedorStyle={styles.celdaDeLaGaleria}
+                    style={[styles.opcionIcono, { borderColor: elegido ? c.gold : c.border, borderWidth: elegido ? 2 : 1 }]}
                   >
-                    <Icon name={icono} size={TAMANO_ICONO.grande} color={elegido ? c.goldInk : c.textSoft} />
+                    <IlustracionDeHabito id={id} ancho={44} />
+                    {elegido ? (
+                      <View style={[styles.marcaDeElegido, { backgroundColor: c.gold }]}>
+                        <Icon name="check" size={12} color={c.onGold} />
+                      </View>
+                    ) : null}
                   </Presionable>
                 );
               })}
-            </ScrollView>
+            </View>
 
-            <Text style={[rotulo, { marginTop: 12 }]}>¿A qué hora?</Text>
-            <View style={{ paddingTop: 4 }}>
-              <RuedaHoraPicker
-                key={`rueda-nuevo-${semillaRueda}`}
-                horaInicial={hora}
-                minutoInicial={minuto}
-                onCambiar={(h, m) => {
-                  setHora(h);
-                  setMinuto(m);
-                }}
-              />
+            <Text style={[t.body, styles.rotuloDelFormulario, { color: c.textStrong }]}>Así se verá</Text>
+            <View style={[styles.vistaPrevia, { borderColor: c.border, backgroundColor: c.cardBg }]}>
+              <View style={styles.filaDeLaVistaPrevia}>
+                <IlustracionDeHabito id={ilustracionDeLaVistaPrevia} ancho={64} />
+                <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
+                  <Text style={[styles.tituloDeLaFila, { color: tituloNuevo.trim() ? c.textStrong : c.textSoft, fontSize: 18 }]} numberOfLines={2}>
+                    {tituloNuevo.trim() || 'Tu hábito'}
+                  </Text>
+                  <Text style={[t.small, { color: c.textSoft }]}>{nombreDeLaDimensionNueva}</Text>
+                </View>
+              </View>
+              <View style={[styles.cuandoDelNuevo, { borderTopColor: c.divider }]}>
+                <Presionable
+                  onPress={() => setHojaDeHora(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Hora del hábito: ${horaTexto}. Toca para cambiarla`}
+                  contenedorStyle={{ flexShrink: 0 }}
+                  style={styles.opcionDelNuevo}
+                >
+                  <Icon name="clock" size={TAMANO_ICONO.chico} color={c.goldInk} />
+                  <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.seminegrita, fontVariant: ['tabular-nums'] }]}>{horaTexto}</Text>
+                  <Icon name="chevron" size={14} color={c.textSoft} />
+                </Presionable>
+                <View style={[styles.separadorDelNuevo, { backgroundColor: c.divider }]} />
+                <Presionable
+                  onPress={() => setHojaDeRepetir(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Repetir: ${etiquetaDeRepeticion(diasNuevo)}. Toca para cambiarlo`}
+                  contenedorStyle={{ flex: 1 }}
+                  style={styles.opcionDelNuevo}
+                >
+                  <Icon name="rotateCcw" size={TAMANO_ICONO.chico} color={c.goldInk} />
+                  <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.seminegrita, flexShrink: 1 }]} numberOfLines={1}>
+                    {etiquetaDeRepeticion(diasNuevo)}
+                  </Text>
+                  <Icon name="chevron" size={14} color={c.textSoft} />
+                </Presionable>
+              </View>
             </View>
-            {/* Los días en que corre. Volvió el 2026-09-08, cuando el backend pasó a aceptar
-                `activeWeekdays`: antes era un campo que la app mostraba y el servidor tiraba a la
-                basura, y por eso E-137 lo sacó del modal. */}
-            <Text style={[rotulo, { marginTop: 12 }]}>¿Qué días?</Text>
-            <View style={styles.filaDias}>
-              {DIAS_DEL_PLAN.map(dia => {
-                const corre = diasNuevo.has(dia);
-                return (
-                  <Presionable
-                    key={dia}
-                    onPress={() => alternarDiaNuevo(dia)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: corre }}
-                    contenedorStyle={{ flex: 1 }}
-                    style={[
-                      styles.pastillaDia,
-                      {
-                        borderColor: corre ? c.gold : c.border,
-                        backgroundColor: corre ? c.cardBgAlt : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text style={[t.small, styles.textoPastilla, { color: corre ? c.goldInk : c.textSoft }]}>
-                      {dia.charAt(0) + dia.slice(1).toLowerCase()}
-                    </Text>
-                  </Presionable>
-                );
-              })}
-            </View>
-            <Text style={[t.small, { color: c.textSoft, marginTop: 8 }]}>
-              {diasNuevo.size === DIAS_DEL_PLAN.length
-                ? 'Los 7 días. Toca uno para sacarlo.'
-                : `${diasNuevo.size} ${diasNuevo.size === 1 ? 'día' : 'días'} por semana.`}
-              {' '}Un hábito propio no vence.
-            </Text>
-          </View>
+            {errorNuevo?.campo === 'dias' ? (
+              <Text style={[t.small, { color: ERROR_DE_CAMPO }]} accessibilityLiveRegion="polite">{errorNuevo.texto}</Text>
+            ) : null}
+            <Text style={[t.small, { color: c.textSoft }]}>Un hábito propio no vence: puedes pausarlo cuando quieras.</Text>
+          </ScrollView>
         )}
+      </PantallaCompleta>
+
+      {/* La dimensión del hábito nuevo. */}
+      <HojaDesdeAbajo
+        visible={hojaDeDimension}
+        alCerrar={() => setHojaDeDimension(false)}
+        titulo="Dimensión"
+        etiquetaCerrar="Cerrar"
+      >
+        <View style={{ paddingBottom: 4 }}>
+          {dimensionesParaCrear.map(d => (
+            <OpcionDeHoja
+              key={d.key}
+              etiqueta={d.nombre}
+              elegida={d.key === dimensionNueva}
+              alTocar={() => {
+                tacto.seleccion();
+                setDimensionNueva(d.key);
+                setHojaDeDimension(false);
+              }}
+            />
+          ))}
+        </View>
+      </HojaDesdeAbajo>
+
+      {/* La hora del hábito nuevo: la misma rueda de siempre. */}
+      <HojaDesdeAbajo
+        visible={hojaDeHora}
+        alCerrar={() => setHojaDeHora(false)}
+        titulo="Hora del hábito"
+        etiquetaCerrar="Cerrar"
+        pie={<GoldButton label="Listo" onPress={() => setHojaDeHora(false)} textStyle={TEXTO_DE_BOTON} style={{ width: '100%' }} />}
+      >
+        <View style={{ paddingTop: 4, paddingBottom: 8 }}>
+          <RuedaHoraPicker
+            key={`rueda-nuevo-${semillaRueda}`}
+            horaInicial={hora}
+            minutoInicial={minuto}
+            onCambiar={(h, m) => {
+              setHora(h);
+              setMinuto(m);
+            }}
+          />
+        </View>
+      </HojaDesdeAbajo>
+
+      {/* Repetir: tres atajos y los siete días. */}
+      <HojaDesdeAbajo
+        visible={hojaDeRepetir}
+        alCerrar={() => setHojaDeRepetir(false)}
+        titulo="Repetir"
+        etiquetaCerrar="Cerrar"
+      >
+        <View style={{ paddingBottom: 8 }}>
+          {REPETICIONES_RAPIDAS.map(r => (
+            <OpcionDeHoja
+              key={r.etiqueta}
+              etiqueta={r.etiqueta}
+              elegida={etiquetaDeRepeticion(diasNuevo) === r.etiqueta}
+              alTocar={() => {
+                tacto.seleccion();
+                setDiasNuevo(new Set(r.dias));
+                if (errorNuevo?.campo === 'dias') setErrorNuevo(null);
+              }}
+            />
+          ))}
+          <View style={styles.filaDias}>
+            {DIAS_DEL_PLAN.map(dia => {
+              const corre = diasNuevo.has(dia);
+              return (
+                <Presionable
+                  key={dia}
+                  onPress={() => alternarDiaNuevo(dia)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: corre }}
+                  accessibilityLabel={NOMBRE_LARGO_DEL_DIA[dia]}
+                  contenedorStyle={{ flex: 1 }}
+                  style={[
+                    styles.pastillaDia,
+                    {
+                      borderColor: corre ? c.gold : c.border,
+                      backgroundColor: corre ? c.cardBgAlt : 'transparent',
+                    },
+                  ]}
+                >
+                  <Text style={[t.small, styles.textoPastilla, { color: corre ? c.goldInk : c.textSoft }]}>
+                    {nombreCortoDelDia(dia)}
+                  </Text>
+                </Presionable>
+              );
+            })}
+          </View>
+        </View>
       </HojaDesdeAbajo>
 
       {/* «Cambiar nombre» (D-127): la hoja de siempre, encima del editor. Guarda en el servidor y recién después en el
@@ -2458,9 +2712,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   );
 }
 
+
 const styles = StyleSheet.create({
-  // Spec 028: el control «Todas las semanas | Solo esta semana», arriba del bloque de los días.
-  bloqueDelAlcance: { marginBottom: 6 },
   cambiarNombre: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 2 },
   estadoCentrado: {
     textAlign: 'center',
@@ -2468,13 +2721,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   cuerpoLista: {
-    gap: 10,
-    paddingHorizontal: 20,
     paddingTop: 4,
   },
   cuerpo: {
     flex: 1,
-    paddingHorizontal: 20,
   },
   /** Rótulo de un bloque de la hoja: tipo oración a 15 (eran versalitas de 10,5–11). */
   rotulo: {
@@ -2488,10 +2738,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingRight: 10,
-    minHeight: 60,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 76,
   },
   filaHabitoAbrirArea: {
     flex: 1,
@@ -2504,9 +2752,39 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingLeft: 10,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
+  ilustracionDeLaFila: { width: ANCHO_DE_LA_ILUSTRACION_DE_LA_FILA, alignItems: 'center', justifyContent: 'center' },
+  filaDelTitulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tituloDeLaFila: { fontFamily: fuentes.seminegrita, fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
+  horaAlLado: { width: 44, fontFamily: fuentes.media, fontVariant: ['tabular-nums'] },
+  botonDeAgrupar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  encabezadoDeLaLista: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth },
+  rotuloDeAlarmas: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  tituloDelGrupo: { fontFamily: fuentes.seminegrita, paddingTop: 12, paddingBottom: 2 },
+  heroe: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
+  flechaDelHeroe: { width: 48, height: 64, alignItems: 'center', justifyContent: 'center' },
+  nombreDelHabito: { fontFamily: fuentes.seminegrita, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, textAlign: 'center', marginTop: 6 },
+  horaGrande: { minHeight: 72, minWidth: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  digitosDeLaHora: { fontFamily: fuentes.seminegrita, fontSize: 60, lineHeight: 68, letterSpacing: -2, fontVariant: ['tabular-nums'] },
+  bloqueDeAvisos: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 14, paddingTop: 4 },
+  filaDeAvisos: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
+  rotuloDeAvisos: { fontFamily: fuentes.seminegrita },
+  horasDeLosAvisos: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10 },
+  horaDelAviso: { fontVariant: ['tabular-nums'], fontFamily: fuentes.media },
+  sumarAviso: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  cuerpoNuevo: { gap: 10, paddingTop: 4, paddingBottom: 24 },
+  chipDeDimension: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
+  rotuloDelFormulario: { fontFamily: fuentes.seminegrita, marginTop: 8 },
+  filaDelIcono: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  galeria: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  celdaDeLaGaleria: { width: '18%', flexGrow: 1, minWidth: 56, maxWidth: 76 },
+  marcaDeElegido: { position: 'absolute', top: -2, right: -2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  vistaPrevia: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12 },
+  filaDeLaVistaPrevia: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 10 },
+  cuandoDelNuevo: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  opcionDelNuevo: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 52 },
+  separadorDelNuevo: { width: StyleSheet.hairlineWidth, height: 28 },
   iconoHabito: {
     width: 36,
     height: 36,
@@ -2743,8 +3021,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   opcionIcono: {
-    width: 48,
-    height: 48,
+    aspectRatio: 1,
     borderRadius: 13,
     borderWidth: 1.2,
     alignItems: 'center',
