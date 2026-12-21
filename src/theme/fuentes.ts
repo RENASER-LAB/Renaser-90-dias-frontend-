@@ -39,6 +39,11 @@ export const fuentes = {
   serif: 'LiberationSerif',
   /** El número del día, en cursiva («Lunes 14»). */
   serifCursiva: 'LiberationSerif-Italic',
+  /**
+   * El texto de los botones dorados (2026-12-21, mockup `entrenar-nuevo-habito.html` que el dueño pidió «tal cual»): Nunito
+   * ExtraBold, redondeada, como «Crear hábito» del mockup. Solo el botón dorado principal (`GoldButton`); nunca un párrafo.
+   */
+  boton: 'Nunito_800ExtraBold',
 } as const;
 
 export type RolDeFuente = keyof typeof fuentes;
@@ -56,4 +61,6 @@ export const FUENTES_A_CARGAR: Record<string, number> = {
   // que tiene licencia y no viene en Android.
   [fuentes.serif]: require('../../assets/fuentes/LiberationSerif-Regular.ttf'),
   [fuentes.serifCursiva]: require('../../assets/fuentes/LiberationSerif-Italic.ttf'),
+  // Nunito 800 de `@expo-google-fonts/nunito` (licencia OFL-1.1, copia en `assets/fuentes/`): el botón dorado del mockup.
+  [fuentes.boton]: require('../../assets/fuentes/Nunito_800ExtraBold.ttf'),
 };

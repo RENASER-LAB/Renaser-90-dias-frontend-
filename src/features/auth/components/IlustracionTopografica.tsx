@@ -19,7 +19,7 @@ const CURVAS_SECUNDARIAS = [22, 40, 60, 82];
 export function IlustracionTopografica({ ancho, alto }: { ancho: number; alto: number }) {
   const { mode, c, t } = useTheme();
   const oscuro = mode === 'dark';
-  const fondo = oscuro ? '#181714' : '#FFFDF9';
+  const fondo = oscuro ? '#181714' : '#FFFFFF';
   const trazos = oscuro ? ['#EFA930', '#EFA930'] : ['#EFA930', '#FCC151'];
   const escala = Math.max(0.8, ancho / 412);
 

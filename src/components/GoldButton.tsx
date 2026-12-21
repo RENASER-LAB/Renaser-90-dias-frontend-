@@ -171,8 +171,8 @@ const styles = StyleSheet.create({
   primaryText: {
     /* `fontFamily` explicito en vez de `fontWeight`: sobre una familia personalizada Android
        sintetiza la negrita y deforma la fuente en lugar de usar el corte real. */
-    fontFamily: fuentes.negrita,
-    fontSize: 16,
+    fontFamily: fuentes.boton,
+    fontSize: 17,
     letterSpacing: 0,
     flexShrink: 1,
     textAlign: 'center',

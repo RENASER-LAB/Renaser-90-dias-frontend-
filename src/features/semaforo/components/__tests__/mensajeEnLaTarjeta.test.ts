@@ -153,7 +153,7 @@ describe('MensajeDelSemaforo', () => {
   it('el texto es de tamaño de lectura (15, regular) y va en el color de texto del tema', () => {
     const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
     const texto = r.root.findAll(n => (n.type as unknown) === 'Text')[0];
-    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.regular, fontSize: 15, color: '#201D18' });
+    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.regular, fontSize: 15, color: '#242321' });
   });
 
   /* > Corregido 2026-10-19 (E2E en el emulador): el fundido con un valor compartido en un `useEffect` dejaba el

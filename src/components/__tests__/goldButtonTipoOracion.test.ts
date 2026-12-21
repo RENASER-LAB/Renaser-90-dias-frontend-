@@ -64,12 +64,13 @@ describe('GoldButton: el estilo por defecto es tipo oración, 16 px y sin espaci
   }
 
   it.each([
-    ['primary', 'light' as const, fuentes.negrita],
-    ['primary', 'dark' as const, fuentes.negrita],
-    ['outline', 'light' as const, fuentes.media],
-    ['outline', 'dark' as const, fuentes.media],
-    ['secondary', 'light' as const, fuentes.media],
-  ])('variante %s en %s: 16 px, sin espaciado, sin versales y con la fuente de su rol', (variant, modo, fuente) => {
+    // El dorado principal va en Nunito 800 de 17 px como «Crear hábito» del mockup (2026-12-21); los demás, Inter de 16.
+    ['primary', 'light' as const, fuentes.boton, 17],
+    ['primary', 'dark' as const, fuentes.boton, 17],
+    ['outline', 'light' as const, fuentes.media, 16],
+    ['outline', 'dark' as const, fuentes.media, 16],
+    ['secondary', 'light' as const, fuentes.media, 16],
+  ])('variante %s en %s: su tamaño, sin espaciado, sin versales y con la fuente de su rol', (variant, modo, fuente, tamano) => {
     mockModo = modo;
     const raiz = montar(
       React.createElement(GoldButton, {
@@ -79,7 +80,7 @@ describe('GoldButton: el estilo por defecto es tipo oración, 16 px y sin espaci
       }),
     );
     const estilo = estiloDelTexto(raiz, 'Continuar a términos');
-    expect(estilo.fontSize).toBe(16);
+    expect(estilo.fontSize).toBe(tamano);
     expect(estilo.letterSpacing).toBe(0);
     expect(estilo.textTransform).toBeUndefined();
     expect(estilo.fontFamily).toBe(fuente);

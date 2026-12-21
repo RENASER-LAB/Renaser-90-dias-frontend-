@@ -1424,7 +1424,7 @@ export default function YoScreen() {
           */}
 
           {/* Barra de Progreso — el riel pasó de `cardBg` con borde a `divider` sin borde: en modo
-              claro `cardBg` (#FFFEFA) es casi el fondo de la pantalla, así que el único que
+              claro `cardBg` (#FFFFFF) es casi el fondo de la pantalla, así que el único que
               dibujaba la barra era el contorno. Ahora la dibuja el color, como en `metodoProgressTrack`. */}
           <View style={{ gap: 8 }}>
             <View style={[styles.progressBarBg, { backgroundColor: c.divider }]}>
@@ -2079,8 +2079,8 @@ export default function YoScreen() {
  * vivía DENTRO de otro borde se fue — los discos de avatar, los círculos de ícono, la píldora de
  * estado de una evidencia. Ahí la forma la da un fondo lavado, no una línea.
  *
- * **Por qué, cuando se quita un borde, a veces cambia el fondo.** En modo claro `bg` (#FFFDF9) y
- * `cardBg` (#FFFEFA) son prácticamente el mismo color: lo que dibuja una tarjeta es su BORDE, no
+ * **Por qué, cuando se quita un borde, a veces cambia el fondo.** En modo claro `bg` (#FFFFFF) y
+ * `cardBg` (#FFFFFF) son prácticamente el mismo color: lo que dibuja una tarjeta es su BORDE, no
  * su fondo. Así que un disco al que se le quita la línea y se le deja `cardBg` desaparece. Por eso
  * los que perdieron el borde pasaron a `goldWash`/`divider`, que sí se ven en los dos modos — es
  * el mismo movimiento que se hizo en Hoy con `eventIconBox` y `wallAvatar`.

@@ -42,34 +42,37 @@ export type Palette = {
  * Los colores de TODA la app (2026-12-14, pedido del dueño: «el blanco tal cual, tendrás que cambiar la regla general»). Salen del mockup
  * `aprendiz.html`: fondo blanco cálido `#FFFDF9`, texto `#201D18`, dorado vivo `#EFA930` para superficies y `#904E07` para texto e íconos.
  *
+ * > **Corregido 2026-12-21** (mockup `entrenar-nuevo-habito.html`, opción 1 del dueño: blanco puro en toda la app). Claro: fondo
+ * > `#FFFFFF`, texto `#242321`, secundario `#676560`, dorado de texto `#A34408`, líneas `#EAE9E6`. Antes (2026-12-14): `#FFFDF9`,
+ * > `#201D18`, `#695F54`, `#904E07` y `#EAE3D9`. El oscuro no cambia.
  * > **Corregido 2026-12-14.** Antes: fondo `#FCFBF9`, dorado `#B2924F` y texto dorado `#856C35` (claro); `#0C0B09` y `#C6A45C` (oscuro).
  *
  * `goldGrad` va casi plano a propósito (2026-09-14): el botón se lee sólido, con `onGold` a más de 9 : 1 en las tres paradas.
  */
 export const light: Palette = {
   canvas: '#EFE9DF',
-  bg: '#FFFDF9',
-  cardBg: '#FFFEFA',
+  bg: '#FFFFFF',
+  cardBg: '#FFFFFF',
   cardBgAlt: '#FFFFFF',
-  border: '#EAE3D9',
+  border: '#EAE9E6',
   borderStrong: '#E0CDA9',
-  divider: '#EAE3D9',
-  text: '#201D18',
-  textStrong: '#201D18',
-  textSoft: '#695F54',
-  micro: '#904E07',
+  divider: '#EAE9E6',
+  text: '#242321',
+  textStrong: '#242321',
+  textSoft: '#676560',
+  micro: '#A34408',
   gold: '#EFA930',
-  goldInk: '#904E07',
+  goldInk: '#A34408',
   goldGrad: ['#FFCF6B', '#FCC151', '#F9B338'],
   onGold: '#2B1C01',
-  tabInactive: '#695F54',
+  tabInactive: '#676560',
   success: '#25724B',
   successWash: 'rgba(37,114,75,0.10)',
   goldWash: '#FCF3E3',
   ring1: 'rgba(239,169,48,0.10)',
   ring2: 'rgba(239,169,48,0.14)',
   ring3: 'rgba(239,169,48,0.20)',
-  chevron: '#695F54',
+  chevron: '#676560',
   placeholderA: '#FCF3E3',
   placeholderB: '#FFF6E6',
   danger: '#C0392B',

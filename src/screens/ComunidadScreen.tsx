@@ -5183,8 +5183,8 @@ function ComunidadPorFormacion({
  * propio, y la lista de lecciones apilaba tres niveles (tarjeta de sección → fila de lección →
  * cuadrito del ícono).
  *
- * **Por qué a veces cambia el fondo al quitar un borde.** En modo claro `bg` (#FFFDF9) y `cardBg`
- * (#FFFEFA) son casi el mismo color: lo que dibuja una caja es su BORDE, no su fondo. Así que lo
+ * **Por qué a veces cambia el fondo al quitar un borde.** En modo claro `bg` (#FFFFFF) y `cardBg`
+ * (#FFFFFF) son casi el mismo color: lo que dibuja una caja es su BORDE, no su fondo. Así que lo
  * que pierde la línea y tiene que seguir viéndose pasa a `goldWash` o `divider`. Lo que no
  * necesita verse como caja (los recuadros detrás de una foto) se queda sin nada.
  *
