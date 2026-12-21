@@ -62,6 +62,8 @@ const NOMBRE_COMPLETO_DEL_DIA: Record<DiaDelPlan, string> = {
   LUN: 'Lunes', MAR: 'Martes', 'MIÉ': 'Miércoles', JUE: 'Jueves', VIE: 'Viernes', 'SÁB': 'Sábado', DOM: 'Domingo',
 };
 
+const NOMBRE_CORTO: Record<DiaDelPlan, string> = { LUN: 'Lun', MAR: 'Mar', 'MIÉ': 'Mié', JUE: 'Jue', VIE: 'Vie', 'SÁB': 'Sáb', DOM: 'Dom' };
+
 /** Lo que rige un día concreto. `undefined` = ese día usa el horario general. */
 export interface HoraDelDia {
   /** `HH:mm` que rige ese día. */
@@ -123,6 +125,11 @@ interface FilaDeDiasDelPlanProps {
    */
   diasDelMes?: Record<DiaDelPlan, string>;
   onAlternarDia: (dia: DiaDelPlan) => void;
+  /**
+   * El dibujo del mockup de Entrenar (2026-12-21) para «Siempre»: solo los nombres «Lun Mar Mié…», el que corre en texto fuerte, el que
+   * no corre tenue, el que se edita subrayado en dorado; sin cajas ni hora por día. La lógica y lo que oye el lector de pantalla son los mismos.
+   */
+  simple?: boolean;
 }
 
 /**
@@ -143,6 +150,7 @@ export function FilaDeDiasDelPlan({
   marcaDelDia,
   diasDelMes: diasDelMesPropios,
   onAlternarDia,
+  simple = false,
 }: FilaDeDiasDelPlanProps) {
   const { c, t } = useTheme();
   const diasDelMes = diasDelMesPropios ?? diasDelMesDeLaSemana();
@@ -157,6 +165,41 @@ export function FilaDeDiasDelPlan({
   const acotado = conBanda ? ({ maxFontSizeMultiplier: MAXIMO_DE_LETRA_EN_EL_CHIP } as const) : {};
   /** Con la marca de «solo esta semana» la pastilla también se anuncia completa. */
   const conEtiquetaCompleta = conBanda || Boolean(marcaDelDia);
+
+  if (simple) {
+    return (
+      <View style={estilos.filaSimple}>
+        {DIAS_DEL_PLAN.map(dia => {
+          const corriendo = corre[dia];
+          const editando = enEdicion.includes(dia);
+          const sePuede = planificable(dia);
+          const bloqueado = !corriendo || !sePuede;
+          const delDia = horarios?.[dia];
+          const aviso = avisoDelDia && corriendo && sePuede ? avisoDelDia(dia) : null;
+          const alarma = alarmaDelDia && corriendo && sePuede ? alarmaDelDia(dia) : null;
+          const marca = marcaDelDia && corriendo && sePuede ? marcaDelDia(dia) : null;
+          return (
+            <Pressable
+              key={dia}
+              onPress={() => !bloqueado && onAlternarDia(dia)}
+              disabled={bloqueado}
+              accessibilityRole="button"
+              accessibilityLabel={etiquetaDelDia(dia, diasDelMes[dia], delDia, corriendo, sePuede, aviso, alarma, marca)}
+              accessibilityState={{ selected: editando, disabled: bloqueado }}
+              style={[estilos.diaSimple, editando && { borderBottomColor: c.goldInk }]}
+            >
+              <Text
+                style={[t.body, { fontSize: 15, color: corriendo ? c.textStrong : c.textSoft, fontFamily: corriendo ? fuentes.seminegrita : fuentes.regular, opacity: corriendo ? 1 : 0.5 }]}
+                numberOfLines={1}
+              >
+                {NOMBRE_CORTO[dia]}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
 
   return (
     <View style={estilos.fila}>
@@ -309,6 +352,8 @@ function etiquetaDelDia(
  * en pantallas compactas"*.
  */
 const estilos = StyleSheet.create({
+  filaSimple: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  diaSimple: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
   fila: { flexDirection: 'row', gap: 6, marginTop: 6 },
   pastilla: {
     flex: 1,

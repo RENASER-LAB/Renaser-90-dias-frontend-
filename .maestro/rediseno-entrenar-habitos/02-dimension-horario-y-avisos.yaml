@@ -1,5 +1,6 @@
 # Rediseño de Entrenar → hábitos (2026-12-21), pantallas 02 «Espíritu» y 03 «Horario»: la vista de una dimensión (filas con ilustración, «06:00 · Con alarma»,
 # interruptor verde que pausa, reloj que agrupa por hora) y el Horario (dial, ‹ ›, hora grande, «Siempre / Por semana», Avisos con «+», Tono y los cuatro botones).
+# El interruptor verde de cada fila es la ALARMA del hábito (prendido ⇔ «Con alarma»); la pausa vive en el Horario («Pausar este hábito» / «Reactivar este hábito»).
 # ESCRITO Y SIN CORRER. Precondición: aprendiz con «Jugo verde» en Cuerpo con aviso y sin nombre propio.
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -12,6 +13,7 @@ appId: com.renaser.app
     visible: "Tu día|Por hora"
     timeout: 15000
 - assertVisible: "Alarmas"
+- assertVisible: "Alarma de Jugo verde"
 - assertVisible: "Crear un hábito"
 - takeScreenshot: E02a-dimension
 # El reloj agrupa por hora y vuelve.
@@ -39,6 +41,31 @@ appId: com.renaser.app
 # La hora grande abre la rueda.
 - tapOn: "Hora .*Toca para cambiarla"
 - takeScreenshot: E02c-rueda
+# La pausa: «Solo hoy» deja la fila en «Pausa por hoy» con su interruptor apagado y deshabilitado; «Reactivar este hábito» la deshace.
+- scrollUntilVisible:
+    element: "Pausar este hábito"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Pausar este hábito"
+- extendedWaitUntil:
+    visible: "Solo hoy"
+    timeout: 10000
+- tapOn: "Solo hoy"
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    visible: ".*Pausa por hoy.*"
+    timeout: 15000
+- takeScreenshot: E02d-pausa-por-hoy
+- tapOn: "Jugo verde, a las .*"
+- scrollUntilVisible:
+    element: "Reactivar este hábito"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Reactivar este hábito"
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    visible: ".*Con alarma|.*Sin alarma"
+    timeout: 15000
 # ‹ › pasan al otro hábito de la dimensión.
 - tapOn: "Hábito siguiente"
 - assertNotVisible: "Jugo verde"

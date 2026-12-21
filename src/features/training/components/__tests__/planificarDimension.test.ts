@@ -191,25 +191,44 @@ describe('PLN-03: el interruptor de pausa no abre el editor', () => {
     expect(raiz.root.findAll(n => n.props.name === 'lock').length).toBeGreaterThan(0);
   });
 
-  it('tocar el interruptor de un hábito activo pide el plazo de la pausa, y no abre el editor', async () => {
-    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00'), preferencia('h-clase', '14:59')]);
+  it('el interruptor de la fila es la ALARMA: sin aviso queda apagado, y tocarlo no abre el editor ni la pausa (2026-12-21)', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
     raiz = await montar();
     const [interruptor] = raiz.root.findAll(n => n.type === Interruptor);
-    expect(interruptor.props).toEqual(expect.objectContaining({ valor: true, deshabilitado: false, etiqueta: 'Jugo verde' }));
-    const [boton] = interruptor.findAll(n => n.props.accessibilityRole === 'switch' && typeof n.props.onPress === 'function');
-    await act(async () => {
-      boton.props.onPress();
-    });
-    const todo = textos(raiz);
-    expect(todo).toContain('Pausar «Jugo verde»');
-    expect(todo).not.toContain('Ahora: 09:00');
+    expect(interruptor.props).toEqual(expect.objectContaining({ valor: false, deshabilitado: false, etiqueta: 'Alarma de Jugo verde' }));
+    expect(textos(raiz)).toContain('Sin alarma');
+    expect(textos(raiz)).not.toContain('Pausar «Jugo verde»');
+  });
+
+  it('con aviso, el interruptor está prendido y la fila dice «Con alarma»: nunca se contradicen', async () => {
+    mockPreferencias.mockResolvedValue([{ ...preferencia('h-jugo', '09:00'), reminderEnabled: true, reminderMinutesBefore: 10, reminderMinutesList: [10] }]);
+    raiz = await montar();
+    const [interruptor] = raiz.root.findAll(n => n.type === Interruptor);
+    expect(interruptor.props.valor).toBe(true);
+    expect(textos(raiz)).toContain('Con alarma');
+  });
+
+  it('la pausa se hace desde el Horario: «Pausar este hábito» pide el plazo; el obligatorio no la ofrece', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00'), preferencia('h-clase', '14:59')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).toContain('Pausar este hábito');
+    const [enlace] = raiz.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Pausar este hábito').length > 0);
+    await act(async () => { enlace.props.onPress(); });
+    expect(textos(raiz)).toContain('Pausar «Jugo verde»');
+    act(() => raiz?.unmount());
+    raiz = await montar();
+    await abrir(raiz, 'Clase diaria');
+    expect(textos(raiz)).not.toContain('Pausar este hábito');
   });
 
   it('la fila se sigue tocando para abrir el editor', async () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
     raiz = await montar();
     await abrir(raiz, 'Jugo verde');
-    expect(textos(raiz)).toContain('Ahora: 09:00');
+    expect(textos(raiz)).toContain('Horario');
+    // «Ahora:» solo se dice cuando la hora elegida difiere de la que rige.
+    expect(textos(raiz)).not.toContain('Ahora:');
   });
 });
 

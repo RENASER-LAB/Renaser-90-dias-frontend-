@@ -2,7 +2,7 @@ import { fuentes } from '../../../theme/fuentes';
 import { alVolverLaConexion } from '../../sinRed/estadoDeConexion';
 import { useSinConexion } from '../../sinRed/useSinConexion';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import { Alert } from '../../../components/Alerta';
@@ -313,6 +313,9 @@ const ANCHO_DE_LA_ILUSTRACION_DEL_DIAL = 118;
 
 /** El borde y el aviso de un campo con error (regla §5 de `.arnes/AGENTS.md`). */
 const ERROR_DE_CAMPO = '#E06A66';
+
+const COLUMNAS_DE_LA_GALERIA = 6;
+const GAP_DE_LA_GALERIA = 8;
 
 const NOMBRE_LARGO_DEL_DIA: Readonly<Record<DiaDelPlan, string>> = {
   LUN: 'Lunes', MAR: 'Martes', 'MIÉ': 'Miércoles', JUE: 'Jueves', VIE: 'Viernes', 'SÁB': 'Sábado', DOM: 'Domingo',
@@ -1046,6 +1049,64 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     setPausando(h);
   };
 
+  /**
+   * El interruptor de la fila es la ALARMA del hábito (mockup de Entrenar, 2026-12-21): prendido = tiene aviso («Con alarma»; al prenderlo,
+   * «A la hora»), apagado = «Sin aviso». Es lo mismo que «Avisos» del Horario, y la pausa ya no vive acá sino en el Horario («Pausar este hábito»).
+   * Escribe el recordatorio con la misma hora que ya tenía (`cambiarHorario`) y rehace la alarma de este teléfono; si algo falla, se avisa
+   * y el interruptor vuelve a su sitio porque el estado solo cambia al confirmarse. Un hábito sin hora abre su Horario para ponérsela.
+   */
+  const alternarAlarma = async (h: HabitoPlanificable) => {
+    if (enVuelo.has(h.habitoId) || pausados.has(h.habitoId)) return;
+    const hora = horaDe(h.habitoId, h.time);
+    if (aMinutos(hora) === null) {
+      abrirHabito(h);
+      return;
+    }
+    const previa = preferencias.get(h.habitoId);
+    const nuevas = avisosDelServidor(previa).length > 0 ? [] : [0];
+    setEnVuelo(prev => new Set(prev).add(h.habitoId));
+    try {
+      const webPushPreparado = nuevas.length > 0 && recordatorios.HAY_RECORDATORIOS_WEB ? await recordatorios.prepararWebPush() : null;
+      const recordatorio = {
+        activo: nuevas.length > 0,
+        minutosAntes: nuevas.length > 0 ? Math.max(...nuevas) : null,
+        lista: nuevas.length > 0 ? nuevas : null,
+      };
+      await habitsApi.cambiarHorario(h.habitoId, `${hora}:00`, previa?.limitTime ?? null, recordatorio);
+      const ok = recordatorios.HAY_RECORDATORIOS_WEB
+        ? (nuevas.length === 0 || webPushPreparado === true)
+        : await recordatorios.programar(claveUsuario, h.habitoId, h.title, hora, nuevas, {
+          dimension,
+          alarma: combinacionDeLaApi(previa?.alarm) ?? undefined,
+        });
+      setPreferencias(prev => {
+        const siguiente = new Map(prev);
+        const actual = prev.get(h.habitoId);
+        if (actual) {
+          siguiente.set(h.habitoId, {
+            ...actual,
+            reminderEnabled: recordatorio.activo,
+            reminderMinutesBefore: recordatorio.minutosAntes,
+            reminderMinutesList: recordatorio.lista,
+          });
+        }
+        return siguiente;
+      });
+      setHuboEscritura(true);
+      if (nuevas.length > 0 && !ok) {
+        Alert.alert('Alarma guardada', `${recordatorios.HAY_RECORDATORIOS_WEB ? 'Este navegador no tiene el permiso Web Push' : 'Este teléfono no tiene permiso para avisarte'}. Habilita las notificaciones para que suene.`);
+      }
+    } catch (e) {
+      Alert.alert('No pudimos guardar la alarma', mensajeDeError(e, 'Intenta de nuevo en unos segundos.'));
+    } finally {
+      setEnVuelo(prev => {
+        const siguiente = new Set(prev);
+        siguiente.delete(h.habitoId);
+        return siguiente;
+      });
+    }
+  };
+
   const pausarHasta = (h: HabitoPlanificable, soloHoy: boolean) => {
     tacto.seleccion();
     setPausando(null);
@@ -1744,8 +1805,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * Horario; el interruptor queda AL LADO de lo que lo abre, no adentro (PLN-03, e2e web del 2026-09-27: el clic del `Switch` subía hasta el
    * `Pressable` de la fila y abría también el editor).
    *
-   * **El interruptor hace lo de siempre: pausa o reactiva el hábito** («Solo hoy» / «Hasta que yo lo reactive»), no solo la alarma. Un hábito
-   * obligatorio del programa se ve encendido y, al tocarlo, dice que no se puede pausar.
+   * **El interruptor es la alarma del hábito** (prendido ⇔ «Con alarma»); en pausa queda apagado y deshabilitado. La pausa se hace desde el Horario.
    */
   const filaDeHabito = (h: HabitoPlanificable, conHoraAlLado: boolean) => {
     const horaGuardada = guardados[h.habitoId];
@@ -1802,10 +1862,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
 
         {/* `Interruptor` y no el `Switch` con colores a mano (prueba en Android, 2026-10-05): en oscuro el pulgar casi desaparecía. */}
         <Interruptor
-          valor={activo}
-          deshabilitado={enVuelo.has(h.habitoId)}
-          onCambiar={() => alternarActivo(h)}
-          etiqueta={nombreDe(h)}
+          valor={activo && avisosDelServidor(preferencia).length > 0}
+          deshabilitado={enVuelo.has(h.habitoId) || !activo}
+          onCambiar={() => void alternarAlarma(h)}
+          etiqueta={`Alarma de ${nombreDe(h)}`}
           verde
         />
       </View>
@@ -1857,6 +1917,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         : undefined}
       diasDelMes={enSemana ? diasDelMesVista : undefined}
       planificable={enSemana ? planificableEn(lunesDeLaSemana) : undefined}
+      simple={!enSemana}
     />
   ) : null;
 
@@ -1869,10 +1930,20 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
 
   /** Los hábitos de la dimensión en el orden de la lista: las ‹ › del Horario pasan de uno a otro. */
   const indiceEnLaLista = habitoEnEdicion ? ordenDeLaLista.findIndex(h => h.habitoId === habitoEnEdicion.habitoId) : -1;
+  /** Lo que se tocó en el Horario abierto y todavía no se guardó: pasar a otro hábito lo perdería. */
+  const hayCambiosSinGuardar = habitoEnEdicion !== null
+    && (movioLaRueda || avisoDiasTocado !== null || cambioLaAlarma || !mismoAviso(antelaciones, avisoGeneral));
   const irAlVecino = (sentido: 1 | -1) => {
     const vecino = vecinoDe(ordenDeLaLista, indiceEnLaLista, sentido);
     if (!vecino) return;
     tacto.seleccion();
+    if (hayCambiosSinGuardar) {
+      Alert.alert('Tienes cambios sin guardar', 'Si pasas a otro hábito, se pierden.', [
+        { text: 'Seguir aquí', style: 'cancel' },
+        { text: 'Descartar', style: 'destructive', onPress: () => abrirHabito(vecino) },
+      ]);
+      return;
+    }
     abrirHabito(vecino);
   };
 
@@ -1889,6 +1960,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const dimensionesParaCrear = dimensionesDeTraining().filter(d => categoriaDeDimension(d.key) !== null);
   const ilustracionDeLaVistaPrevia: IdDeIlustracion = iconoNuevo ?? emblemaDeLaDimension(dimensionNueva);
   const galeria = ordenDeLaGaleria(dimensionNueva);
+  /** Seis columnas de celdas cuadradas iguales; la última fila queda alineada a la izquierda, sin estirarse. */
+  const { width: anchoDeLaVentana } = useWindowDimensions();
+  const ladoDeLaCelda = Math.floor((Math.min(anchoDeLaVentana, 560) - horizontalPadding * 2 - GAP_DE_LA_GALERIA * (COLUMNAS_DE_LA_GALERIA - 1)) / COLUMNAS_DE_LA_GALERIA);
 
   const pie =
     estado === 'listo' && paso === 'habito' && habitoEnEdicion ? (
@@ -2088,7 +2162,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                   accessibilityLabel="Hábito anterior"
                   style={[styles.flechaDelHeroe, ordenDeLaLista.length < 2 && { opacity: 0.3 }]}
                 >
-                  <Icon name="arrowLeft" size={TAMANO_ICONO.normal} color={c.textSoft} />
+                  <View style={{ transform: [{ rotate: '180deg' }] }}>
+                    <Icon name="chevron" size={TAMANO_ICONO.normal} color={c.textSoft} />
+                  </View>
                 </Presionable>
                 <DialDeLaHora hora={hora} minuto={minuto} lado={ANCHO_DEL_DIAL}>
                   <IlustracionDeHabito habito={datosDeLaIlustracion(habitoEnEdicion)} ancho={ANCHO_DE_LA_ILUSTRACION_DEL_DIAL} />
@@ -2118,9 +2194,11 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               >
                 <Text style={[styles.digitosDeLaHora, { color: c.textStrong }]} maxFontSizeMultiplier={1.1}>{horaTexto}</Text>
               </Presionable>
-              <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
-                Ahora: {horasDelHabitoAbierto?.ahora || 'sin hora'}
-              </Text>
+              {horasDelHabitoAbierto?.ahora && horasDelHabitoAbierto.ahora !== horaTexto ? (
+                <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
+                  Ahora: {horasDelHabitoAbierto.ahora}
+                </Text>
+              ) : null}
               {ruedaAbierta ? (
                 <View style={styles.bloqueDeLaHora}>
                   <RuedaHoraPicker
@@ -2457,6 +2535,21 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               </View>
               </>
               )}
+
+              {/* La pausa vive acá desde el 2026-12-21 (el interruptor de la lista es la alarma). Los obligatorios del programa no se pausan. */}
+              {habitoEnEdicion.isDeactivatable !== false ? (
+                <Presionable
+                  onPress={() => alternarActivo(habitoEnEdicion)}
+                  disabled={enVuelo.has(habitoEnEdicion.habitoId)}
+                  accessibilityRole="button"
+                  contenedorStyle={{ alignSelf: 'center' }}
+                  style={styles.enlaceDePausa}
+                >
+                  <Text style={[t.body, { color: c.textSoft, fontFamily: fuentes.media, textDecorationLine: 'underline' }]}>
+                    {pausados.has(habitoEnEdicion.habitoId) ? 'Reactivar este hábito' : 'Pausar este hábito'}
+                  </Text>
+                </Presionable>
+              ) : null}
             </ScrollView>
           </View>
         )}
@@ -2482,7 +2575,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
             >
               <IlustracionDeHabito id={emblemaDeLaDimension(dimensionNueva)} ancho={34} />
               <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>{nombreDeLaDimensionNueva}</Text>
-              <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
+              <View style={{ transform: [{ rotate: '90deg' }] }}>
+                <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
+              </View>
             </Presionable>
 
             <Text style={[t.body, styles.rotuloDelFormulario, { color: c.textStrong }]}>¿Qué vas a hacer?</Text>
@@ -2522,10 +2617,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                     accessibilityRole="button"
                     accessibilityState={{ selected: elegido }}
                     accessibilityLabel={NOMBRE_DE_LA_ILUSTRACION[id]}
-                    contenedorStyle={styles.celdaDeLaGaleria}
-                    style={[styles.opcionIcono, { borderColor: elegido ? c.gold : c.border, borderWidth: elegido ? 2 : 1 }]}
+                    contenedorStyle={{ width: ladoDeLaCelda }}
+                    style={[styles.opcionIcono, { width: ladoDeLaCelda, height: ladoDeLaCelda, borderColor: elegido ? c.gold : c.border, borderWidth: elegido ? 2 : 1 }]}
                   >
-                    <IlustracionDeHabito id={id} ancho={44} />
+                    <IlustracionDeHabito id={id} ancho={Math.min(44, ladoDeLaCelda - 8)} />
                     {elegido ? (
                       <View style={[styles.marcaDeElegido, { backgroundColor: c.gold }]}>
                         <Icon name="check" size={12} color={c.onGold} />
@@ -2776,12 +2871,12 @@ const styles = StyleSheet.create({
   horasDeLosAvisos: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10 },
   horaDelAviso: { fontVariant: ['tabular-nums'], fontFamily: fuentes.media },
   sumarAviso: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  enlaceDePausa: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, marginTop: 8 },
   cuerpoNuevo: { gap: 10, paddingTop: 4, paddingBottom: 24 },
   chipDeDimension: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   rotuloDelFormulario: { fontFamily: fuentes.seminegrita, marginTop: 8 },
   filaDelIcono: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 8 },
-  galeria: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  celdaDeLaGaleria: { width: '18%', flexGrow: 1, minWidth: 56, maxWidth: 76 },
+  galeria: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP_DE_LA_GALERIA },
   marcaDeElegido: { position: 'absolute', top: -2, right: -2, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   vistaPrevia: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12 },
   filaDeLaVistaPrevia: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 10 },
@@ -3024,7 +3119,6 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   opcionIcono: {
-    aspectRatio: 1,
     borderRadius: 13,
     borderWidth: 1.2,
     alignItems: 'center',
