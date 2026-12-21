@@ -148,12 +148,13 @@ describe('«Tus prácticas»: solo planificar', () => {
     }
   });
 
-  it('«Arma tu semana los domingos» vive acá, con el mismo interruptor de siempre', async () => {
+  it('«Alarma del domingo» (antes «Arma tu semana los domingos») vive acá, con el mismo interruptor de siempre', async () => {
     mockTieneRepaso.mockResolvedValueOnce(false);
     montar(PRACTICAS_ABIERTAS);
     await act(async () => undefined);
-    expect(textos(raiz!)).toContain('Arma tu semana los domingos');
-    const interruptor = raiz!.root.findAll(n => n.props.accessibilityLabel === 'Arma tu semana los domingos' && typeof n.props.onPress === 'function')[0];
+    expect(textos(raiz!)).toContain('Alarma del domingo');
+    expect(textos(raiz!)).toContain('Planificar la semana · 19:00');
+    const interruptor = raiz!.root.findAll(n => n.props.accessibilityLabel === 'Alarma del domingo: planificar la semana a las 19:00' && typeof n.props.onPress === 'function')[0];
     await act(async () => { interruptor.props.onPress(); });
     expect(mockProgramarRepaso).toHaveBeenCalledWith('u1');
   });

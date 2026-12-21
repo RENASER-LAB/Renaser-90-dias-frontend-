@@ -9,16 +9,17 @@ import { Presionable } from '../../../components/Presionable';
 import { useTheme } from '../../../theme/ThemeContext';
 import { space } from '../../../theme/tokens';
 import type { HabitItem } from '../../../screens/TrainingScreen';
-import { CabeceraAdmin } from '../../admin/components/CabeceraAdmin';
+import { CabeceraConSerifa } from '../../../components/CabeceraConSerifa';
+import { IlustracionDeHabito } from '../../habits/components/IlustracionDeHabito';
+import { emblemaDeLaDimension } from '../../habits/utils/ilustracionDeHabito';
 import type { useRenombreLocal } from '../../habits/hooks/useRenombreDeHabito';
 import * as recordatorios from '../../habits/notificaciones/recordatoriosDeHabito';
 import { useCategoriasDeHabito } from '../../habits/categorias/hooks/useCategoriasDeHabito';
-import { dimensionesDeTraining, type DimensionConfig } from '../data/dimensiones';
+import { dimensionesDeTraining, subtituloDeLaDimension, type DimensionConfig } from '../data/dimensiones';
 import { useOfertaDeRepetirSemana } from '../hooks/useOfertaDeRepetirSemana';
 import { dimensionesQueSeDibujan } from '../utils/dimensionesQueSeDibujan';
 import { useRepasoSemanal } from '../hooks/useRepasoSemanal';
 import { reprogramarLasAlarmasConElServidor } from '../utils/reprogramarLasAlarmas';
-import { iconoDeLaDimension } from '../utils/iconoDeLaDimension';
 import { PRACTICAS_ABIERTAS, PRACTICAS_CERRADAS, alRetroceder, type EstadoDePracticas } from '../utils/navegacionDePracticas';
 import { OfertaDeRepetirSemana } from './OfertaDeRepetirSemana';
 import { PlanificarDimensionModal } from './PlanificarDimensionModal';
@@ -119,7 +120,7 @@ export function PracticasDeTraining({
 
   return (
     <View style={{ flex: 1 }}>
-      <CabeceraAdmin titulo="Tus prácticas" onVolver={volver} />
+      <CabeceraConSerifa titulo="Tus prácticas" onVolver={volver} etiquetaVolver="Volver a Entrenar" />
 
       <ScrollView {...scrollProps} contentContainerStyle={estiloDelContenido} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {confirmacion ? (
@@ -129,24 +130,8 @@ export function PracticasDeTraining({
         ) : null}
 
         <View style={{ gap: space.gapLg }}>
-          <Text style={[t.body, { color: c.textSoft }]}>
-            Planifica cada dimensión: la hora, los días, el recordatorio y cómo suena.
-          </Text>
-
           {/* Repetir la semana (spec 028). No dibuja nada mientras no se sabe, ni si no hay oferta. */}
           {!cargando && !error && !sinLista && !deshabilitada ? <OfertaDeRepetirSemana uso={oferta} /> : null}
-
-          {/* Aviso de los domingos. Solo donde puede sonar de verdad. */}
-          {recordatorios.HAY_RECORDATORIOS_LOCALES && repaso.valor !== null && !deshabilitada ? (
-            <View style={[estilos.repaso, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}>
-              <Icon name="calendar" size={TAMANO_ICONO.normal} color={c.goldInk} />
-              <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
-                <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.media }]}>Arma tu semana los domingos</Text>
-                <Text style={[t.small, { color: c.textSoft }]}>Te avisamos a las 19:00 para revisar a qué hora va cada hábito</Text>
-              </View>
-              <Interruptor valor={repaso.valor} onCambiar={valor => void repaso.alternar(valor)} etiqueta="Arma tu semana los domingos" />
-            </View>
-          ) : null}
 
           {cargando ? (
             <Text style={[t.body, { color: c.textSoft }]} accessibilityLiveRegion="polite">
@@ -162,7 +147,8 @@ export function PracticasDeTraining({
             </View>
           ) : null}
 
-          <View style={{ gap: 12 }}>
+          {/* Las dimensiones: filas sin tarjeta, separadas por una línea (mockup `entrenar-nuevo-habito.html`, 2026-12-21). */}
+          <View style={[estilos.lista, { borderTopColor: c.divider }]}>
             {!cargando && !error && !sinLista
               ? dimensiones.map(d => {
                   const deLaDimension = habits.filter(h => h.dimension === d.key);
@@ -174,27 +160,42 @@ export function PracticasDeTraining({
                       onPress={() => onEstado({ ...PRACTICAS_ABIERTAS, dimension: d.key })}
                       accessibilityRole="button"
                       accessibilityLabel={`${d.nombre}: ${cumplidos} de ${deLaDimension.length} cumplidos hoy`}
-                      style={[estilos.dimension, { borderColor: c.border, backgroundColor: c.cardBg }]}
+                      style={[estilos.dimension, { borderBottomColor: c.divider }]}
                     >
-                      <View style={[estilos.medallon, { backgroundColor: c.goldWash }]}>
-                        <Icon name={iconoDeLaDimension(d.key)} size={TAMANO_ICONO.normal} color={c.goldInk} />
+                      <View style={estilos.emblema} accessible={false} importantForAccessibility="no-hide-descendants">
+                        <IlustracionDeHabito id={emblemaDeLaDimension(d.key)} ancho={ANCHO_DEL_EMBLEMA} />
                       </View>
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <View style={estilos.cabeceraDeLaDimension}>
-                          <Text numberOfLines={2} style={[t.cardTitle, estilos.nombre, { color: c.textStrong }]}>
-                            {d.nombre}
-                          </Text>
-                          <Text numberOfLines={1} style={[t.small, estilos.cuenta, { color: c.goldInk }]}>
-                            {cumplidos} de {deLaDimension.length} hoy
-                          </Text>
-                        </View>
-                        {d.sub ? <Text style={[t.small, { color: c.textSoft }]}>{d.sub}</Text> : null}
+                      <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
+                        <Text numberOfLines={2} style={[estilos.nombre, { color: c.textStrong }]}>
+                          {d.nombre}
+                        </Text>
+                        {subtituloDeLaDimension(d) ? <Text style={[t.small, { color: c.textSoft }]}>{subtituloDeLaDimension(d)}</Text> : null}
+                        <Text numberOfLines={1} style={[t.small, estilos.cuenta, { color: c.goldInk }]}>
+                          {cumplidos} de {deLaDimension.length} hoy
+                        </Text>
                       </View>
                       <Icon name="chevron" size={TAMANO_ICONO.normal} color={c.chevron} />
                     </Presionable>
                   );
                 })
               : null}
+
+            {/* Aviso de los domingos (antes la tarjeta «Arma tu semana los domingos»: misma función, mismo estado). Solo donde puede sonar de verdad. */}
+            {!cargando && !error && !sinLista && recordatorios.HAY_RECORDATORIOS_LOCALES && repaso.valor !== null && !deshabilitada ? (
+              <View style={estilos.repaso}>
+                <Icon name="alarmClock" size={TAMANO_ICONO.normal} color={c.goldInk} />
+                <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
+                  <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.seminegrita }]}>Alarma del domingo</Text>
+                  <Text style={[t.small, { color: c.textSoft }]}>Planificar la semana · 19:00</Text>
+                </View>
+                <Interruptor
+                  valor={repaso.valor}
+                  onCambiar={valor => void repaso.alternar(valor)}
+                  etiqueta="Alarma del domingo: planificar la semana a las 19:00"
+                  verde
+                />
+              </View>
+            ) : null}
           </View>
         </View>
       </ScrollView>
@@ -220,30 +221,22 @@ export function PracticasDeTraining({
   );
 }
 
+/** El ancho del emblema de cada dimensión (≈ 64 de alto). */
+const ANCHO_DEL_EMBLEMA = 70;
+
 const estilos = StyleSheet.create({
-  repaso: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderWidth: 1,
-    borderRadius: space.radius,
-    paddingHorizontal: space.cardPad,
-    paddingVertical: 14,
-    minHeight: 56,
-  },
+  lista: { borderTopWidth: StyleSheet.hairlineWidth },
+  repaso: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
   dimension: {
-    minHeight: 80,
-    borderWidth: 1,
-    borderRadius: space.radius,
-    paddingHorizontal: space.cardPad,
-    paddingVertical: 14,
+    minHeight: 88,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
   },
-  medallon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  // `flex-start`: si el nombre llega a dos líneas, el contador se queda arriba alineado con la primera.
-  cabeceraDeLaDimension: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 },
-  nombre: { fontSize: 17, lineHeight: 22, flexShrink: 1 },
-  cuenta: { fontSize: 14, lineHeight: 20, fontFamily: fuentes.media, fontVariant: ['tabular-nums'], flexShrink: 0 },
+  emblema: { width: ANCHO_DEL_EMBLEMA, alignItems: 'center', justifyContent: 'center' },
+  // El nombre de la dimensión es el acento con serifa de la fila (titular corto de 23 px; nunca un párrafo).
+  nombre: { fontFamily: fuentes.serif, fontSize: 23, lineHeight: 28, letterSpacing: -0.3 },
+  cuenta: { fontFamily: fuentes.media, fontVariant: ['tabular-nums'] },
 });

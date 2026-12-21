@@ -73,3 +73,20 @@ export function nombreDeLaDimension(clave: string): string {
   if (clave === DIMENSION_MIS_HABITOS) return MIS_HABITOS.nombre;
   return dimensionPorClave(clave)?.nombre ?? DIMENSIONES_CONFIG.find(d => d.key === clave)?.nombre ?? clave;
 }
+
+/**
+ * La línea corta bajo el nombre de cada dimensión en «Tus prácticas» (mockup `entrenar-nuevo-habito.html`, 2026-12-21). Las que
+ * manda el servidor para otra formación se quedan con su propia línea (`sub`); sin ella, no se dibuja nada.
+ */
+const SUBTITULO_DE_LA_DIMENSION: Readonly<Record<string, string>> = {
+  CUERPO: 'Fuerza, movilidad y energía',
+  MENTE: 'Enfoque y aprendizaje',
+  EMOCIONES: 'Relaciones y propósito',
+  'ESPÍRITU': 'Fe y gratitud',
+  [DIMENSION_VIDA_Y_NEGOCIO]: 'Hábitos y estrategia',
+  [DIMENSION_MIS_HABITOS]: 'Tus propios hábitos',
+};
+
+export function subtituloDeLaDimension(d: Pick<DimensionConfig, 'key' | 'sub'>): string {
+  return SUBTITULO_DE_LA_DIMENSION[d.key] ?? d.sub ?? '';
+}

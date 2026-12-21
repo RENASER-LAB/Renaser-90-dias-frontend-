@@ -52,12 +52,15 @@ export function Interruptor({
   onCambiar,
   etiqueta,
   deshabilitado = false,
+  verde = false,
 }: {
   valor: boolean;
   onCambiar: (nuevo: boolean) => void;
   /** El nombre para el lector de pantalla: lo que se prende o se apaga («Modo oscuro»). */
   etiqueta: string;
   deshabilitado?: boolean;
+  /** El encendido en el verde de «correcto» del tema (`success`) y no en el dorado: los interruptores de alarmas de Entrenar (2026-12-21). */
+  verde?: boolean;
 }) {
   const { c, mode } = useTheme();
   const progreso = useSharedValue(valor ? 1 : 0);
@@ -73,7 +76,7 @@ export function Interruptor({
   }, [valor, progreso]);
 
   const apagado = c.borderStrong;
-  const encendido = c.gold;
+  const encendido = verde ? c.success : c.gold;
   const estiloRiel = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progreso.get(), [0, 1], [apagado, encendido]),
   }));
