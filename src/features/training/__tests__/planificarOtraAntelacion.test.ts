@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Presionable } from '../../../components/Presionable';
-import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
+import { PantallaCompleta } from '../../../components/PantallaCompleta';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { DiaDeLaSemanaApi, PreferenciaHabitoApi } from '../../habits/types/habits.types';
@@ -534,12 +534,12 @@ describe('las reglas de siempre', () => {
 });
 
 describe('el editor ocupa toda la pantalla (spec 011)', () => {
-  it('la hoja de Planificar es `completa` en la lista y en el editor de un hábito', async () => {
+  it('Planificar es una pantalla completa en la lista y en el Horario de un hábito (rediseño del 2026-12-21)', async () => {
     const r = await montar();
-    const hoja = () => r.root.findAll(n => (n.type as unknown) === HojaDesdeAbajo)[0];
-    expect(hoja().props.tamano).toBe('completa');
+    const pantalla = () => r.root.findAll(n => (n.type as unknown) === PantallaCompleta)[0];
+    expect(pantalla().props.titulo).toBe('CUERPO');
     await abrirElHabito(r);
-    expect(hoja().props.tamano).toBe('completa');
+    expect(pantalla().props.titulo).toBe('Horario');
   });
 
   it('al final de lo que se desliza queda aire de sobra para que «Cómo suena» se lea entero sobre el botón fijo', async () => {

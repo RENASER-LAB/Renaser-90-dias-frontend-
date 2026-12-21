@@ -183,18 +183,12 @@ describe('PLN-03: el interruptor de pausa no abre el editor', () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00'), preferencia('h-clase', '14:59')]);
     raiz = await montar();
 
-    // Desde 2026-10-05 es el `Interruptor` de la app, no el `Switch` con colores a mano.
-    expect(raiz.root.findAll(n => n.type === Interruptor)).toHaveLength(1);
+    // Desde 2026-10-05 es el `Interruptor` de la app; desde el 2026-12-21 lo llevan TODAS las filas (el obligatorio también: al tocarlo dice que no se pausa).
+    expect(raiz.root.findAll(n => n.type === Interruptor)).toHaveLength(2);
     // Ningún `onPress` envuelve al interruptor: en la web, su clic llegaría a ese `onPress`.
     expect(tocablesQueContienen(raiz, n => n.type === Interruptor)).toHaveLength(0);
-    // El candado es su propio botón, y nada más lo envuelve. Desde 2026-10-05 ese botón es un
-    // `Presionable` (que lleva adentro su `Pressable`): son dos nodos con `onPress`, los dos sin el
-    // título de la fila. Si el candado viviera dentro de la fila, uno de ellos llevaría el título.
-    const envuelvenAlCandado = tocablesQueContienen(raiz, n => n.props.name === 'lock');
-    expect(envuelvenAlCandado.length).toBeGreaterThan(0);
-    for (const nodo of envuelvenAlCandado) {
-      expect(nodo.findAll(n => (n.type as unknown) === 'Text')).toHaveLength(0);
-    }
+    // El candado del obligatorio es solo un dibujo junto al nombre.
+    expect(raiz.root.findAll(n => n.props.name === 'lock').length).toBeGreaterThan(0);
   });
 
   it('tocar el interruptor de un hábito activo pide el plazo de la pausa, y no abre el editor', async () => {

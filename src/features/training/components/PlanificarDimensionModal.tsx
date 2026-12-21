@@ -2118,6 +2118,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               >
                 <Text style={[styles.digitosDeLaHora, { color: c.textStrong }]} maxFontSizeMultiplier={1.1}>{horaTexto}</Text>
               </Presionable>
+              <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
+                Ahora: {horasDelHabitoAbierto?.ahora || 'sin hora'}
+              </Text>
               {ruedaAbierta ? (
                 <View style={styles.bloqueDeLaHora}>
                   <RuedaHoraPicker

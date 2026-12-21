@@ -97,7 +97,7 @@ jest.mock('../../../habits/api/habitsApi', () => ({
 }));
 
 import { PestanasDeTexto } from '../../../../components/PestanasDeTexto';
-import { HojaDesdeAbajo } from '../../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
+import { PantallaCompleta } from '../../../../components/PantallaCompleta';
 import { PlanificarDimensionModal } from '../PlanificarDimensionModal';
 import { SelectorDeSemana } from '../SelectorDeSemana';
 import { abrirRuedaYAvisos } from '../../__tests__/ayudasDelEditor';
@@ -461,7 +461,7 @@ describe('lo guardado por semana sale marcado (issue #95)', () => {
     raiz = await montar();
     await abrir(raiz);
     expect(control(raiz)[0].props.valor).toBe('semana');
-    const hoja = raiz.root.findAll(n => n.type === HojaDesdeAbajo)[0];
+    const hoja = raiz.root.findAll(n => n.type === PantallaCompleta)[0];
     await act(async () => { hoja.props.alVolver(); });
     mockPreferencias.mockResolvedValue([preferencia()]);
     mockSemana.mockClear();

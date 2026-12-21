@@ -218,11 +218,11 @@ describe('FR-002: con días marcados se elige el aviso', () => {
     await marcar('SÁB', 'DOM');
     const todo = textos(r);
     expect(todo).not.toContain('El recordatorio se elige sin días marcados');
-    expect(todo).toContain('Recordatorio de sáb, dom');
+    expect(todo).toContain('Avisos de sáb, dom');
     expect(boton(r, 'A la hora exacta').length).toBeGreaterThan(0);
     // Los tres bloques, cada uno con su rótulo, en este orden: hora, días y recordatorio.
-    expect(todo.indexOf('Hora')).toBeLessThan(todo.indexOf('Solo sáb, dom'));
-    expect(todo.indexOf('Solo sáb, dom')).toBeLessThan(todo.indexOf('Recordatorio de'));
+    expect(todo.indexOf('07:00')).toBeLessThan(todo.indexOf('Solo sáb, dom'));
+    expect(todo.indexOf('Solo sáb, dom')).toBeLessThan(todo.indexOf('Avisos de'));
     // Y el espacio para los futuros tipos de alarma, vacío, debajo del recordatorio.
     const [espacio] = r.root.findAll(n => n.props.testID === 'espacio-para-tipos-de-alarma');
     expect(espacio).toBeDefined();
@@ -255,8 +255,8 @@ describe('FR-002: con días marcados se elige el aviso', () => {
   it('sin días marcados es el recordatorio general, como siempre', async () => {
     const r = await montar();
     await abrirElHabito(r);
-    expect(textos(r)).toContain('Recordatorio');
-    expect(textos(r)).not.toContain('Recordatorio de');
+    expect(textos(r)).toContain('Avisos');
+    expect(textos(r)).not.toContain('Avisos de');
     expect(elegidas(r)).toEqual(['10 min antes']);
   });
 });
