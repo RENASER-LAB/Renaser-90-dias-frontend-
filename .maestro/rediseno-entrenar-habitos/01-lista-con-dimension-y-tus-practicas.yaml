@@ -1,0 +1,34 @@
+# Rediseño de Entrenar → hábitos (mockup `entrenar-nuevo-habito.html`, 2026-12-21), pantallas 01 y 02: la lista de hoy dice la DIMENSIÓN de cada
+# hábito debajo del nombre y «N de M hábitos cumplidos»; «Tus prácticas» trae los emblemas, «N de M hoy» y la «Alarma del domingo» con su interruptor.
+# ESCRITO Y SIN CORRER. Precondición: aprendiz con el programa en marcha y hábitos de Cuerpo y Espíritu hoy.
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- assertVisible: ".* de .* hábitos? cumplidos?"
+- assertNotVisible: ".* de .* hechos · .* pts"
+- scrollUntilVisible:
+    element: "Cuerpo"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: E01a-lista-con-dimension
+- tapOn: "Abrir tus prácticas"
+- extendedWaitUntil:
+    visible: "Cuerpo: .* de .* cumplidos hoy"
+    timeout: 15000
+- assertVisible: "Tus prácticas"
+- assertVisible: "Mente: .* de .* cumplidos hoy"
+- assertVisible: "Espíritu: .* de .* cumplidos hoy"
+- assertNotVisible: "Planifica cada dimensión.*"
+- scrollUntilVisible:
+    element: "Alarma del domingo.*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: E01b-tus-practicas
+# La barra de pestañas sigue a la vista.
+- assertVisible: "Entrenar"
+- back
+- extendedWaitUntil:
+    visible: ".* de .* hábitos? cumplidos?"
+    timeout: 15000

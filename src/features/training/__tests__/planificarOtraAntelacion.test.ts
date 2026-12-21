@@ -89,6 +89,7 @@ jest.mock('../../habits/api/habitsApi', () => ({
 }));
 
 import { PlanificarDimensionModal } from '../components/PlanificarDimensionModal';
+import { abrirRuedaYAvisos } from './ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -150,6 +151,7 @@ async function abrirElHabito(r: ReactTestRenderer) {
     filas[filas.length - 1].props.onPress();
   });
   await esperar();
+  await abrirRuedaYAvisos(r);
 }
 
 async function marcar(...dias: string[]) {

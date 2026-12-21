@@ -81,6 +81,7 @@ jest.mock('../../../habits/api/habitsApi', () => ({
 
 import { Interruptor } from '../../../../components/Interruptor';
 import { PlanificarDimensionModal } from '../PlanificarDimensionModal';
+import { abrirRuedaYAvisos } from '../../__tests__/ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -156,6 +157,7 @@ async function abrir(raiz: ReactTestRenderer, titulo: string) {
     filas[filas.length - 1].props.onPress();
   });
   await esperar();
+  await abrirRuedaYAvisos(raiz);
 }
 
 let raiz: ReactTestRenderer | null = null;

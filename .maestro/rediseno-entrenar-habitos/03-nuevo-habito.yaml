@@ -1,0 +1,49 @@
+# Rediseño de Entrenar → hábitos (2026-12-21), pantalla 03 «Nuevo hábito»: chip de dimensión, nombre, galería de íconos, «Así se verá» con la hora y «Repetir»,
+# y las dos validaciones («Escribe el nombre de tu hábito.» y «Elige al menos un día.»). Crea «Caminar 30 minutos» en Cuerpo y se confirma en línea.
+# ESCRITO Y SIN CORRER. Precondición: aprendiz con la dimensión Cuerpo y SIN un hábito propio llamado «Caminar 30 minutos» (si el flujo se corrió, quitarlo).
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- tapOn: "Crear un hábito"
+- extendedWaitUntil:
+    visible: "Nuevo hábito"
+    timeout: 15000
+- assertVisible: "¿Qué vas a hacer\\?"
+- assertVisible: "Elige un ícono"
+- assertVisible: "Así se verá"
+# Sin nombre no se crea.
+- tapOn: "Crear hábito"
+- assertVisible: "Escribe el nombre de tu hábito\\."
+- tapOn: "Nombre del hábito"
+- inputText: "Caminar 30 minutos"
+- hideKeyboard
+- tapOn: "Kilómetros diarios"
+- takeScreenshot: E03a-con-icono
+# Sin días tampoco.
+- tapOn: "Repetir: .*"
+- tapOn: "Lunes"
+- tapOn: "Martes"
+- tapOn: "Miércoles"
+- tapOn: "Jueves"
+- tapOn: "Viernes"
+- tapOn: "Sábado"
+- tapOn: "Domingo"
+- tapOn: "Cerrar"
+- tapOn: "Crear hábito"
+- assertVisible: "Elige al menos un día\\."
+- tapOn: "Repetir: .*"
+- tapOn: "De lunes a viernes"
+- tapOn: "Cerrar"
+- takeScreenshot: E03b-lunes-a-viernes
+- tapOn: "Crear hábito"
+- extendedWaitUntil:
+    visible: "Hábito creado.*Caminar 30 minutos.*"
+    timeout: 20000
+- takeScreenshot: E03c-creado

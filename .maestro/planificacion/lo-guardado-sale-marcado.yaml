@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # Lo guardado por semana sale marcado (issue #95, 2026-11-02): quien guarda un cambio «Por semana» y vuelve a abrir el hábito lo ve:
 # el editor abre en «Por semana», en la semana con cambios, con sus días marcados con el punto (su etiqueta dice «cambiado solo esta
 # semana»). Sin cambios guardados abre en «Siempre». Y «Siempre» no muestra el cambio de la semana.
@@ -17,7 +18,7 @@ env:
     timeout: 15000
 - tapOn: "${DIMENSION}: .* de .* cumplidos hoy"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:
@@ -32,6 +33,7 @@ env:
     visible: "Semana del .* al .*"
     timeout: 15000
 - tapOn: "Semana siguiente"
+- tapOn: "Añadir o quitar avisos"
 - tapOn: "A la hora exacta"
 - tapOn: "Guardar aviso · .*semana .*"
 - extendedWaitUntil:
@@ -41,7 +43,7 @@ env:
 # Volver a la lista y abrir el hábito otra vez: abre en «Por semana», en la semana guardada, ya marcada.
 - tapOn: "Volver a la lista"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:
@@ -78,7 +80,7 @@ env:
     timeout: 20000
 - tapOn: "Volver a la lista"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:

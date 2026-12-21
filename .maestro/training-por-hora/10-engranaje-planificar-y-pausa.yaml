@@ -1,4 +1,5 @@
-# T10 — El engranaje es SOLO para planificar (spec 014): «Tus prácticas» trae «Arma tu semana los domingos» y las cinco dimensiones con su
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# T10 — El engranaje es SOLO para planificar (spec 014): «Tus prácticas» trae «Alarma del domingo» y las cinco dimensiones con su
 # avance; tocar una abre DIRECTO «Planificar <dimensión>» (2026-10-31: ya no hay un detalle en el medio) y tocar un hábito abre
 # su editor; NINGUNA fila registra. Al apagar un hábito propio
 # («Meditar 10 minutos») se elige «Solo hoy» o «Hasta que yo lo reactive»; con «Solo hoy» desaparece de la lista de hoy.
@@ -16,7 +17,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Tus prácticas"
     timeout: 15000
-- assertVisible: "Arma tu semana los domingos"
+- assertVisible: "Alarma del domingo"
 - assertVisible: "Cuerpo: .* de .* cumplidos hoy"
 - assertVisible: "Mente: .* de .* cumplidos hoy"
 - assertVisible: "Emociones: .* de .* cumplidos hoy"
@@ -27,9 +28,9 @@ appId: com.renaser.app
 - tapOn: "Mente: .* de .* cumplidos hoy"
 # Directo a la hoja de Planificar, con la lista de hábitos y sus interruptores (sin la pantalla del detalle).
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
-- assertVisible: "Planificar Mente"
+- assertVisible: "Tu día|Por hora"
 - assertNotVisible: "Tus hábitos \\(.*"
 - assertNotVisible: "Subir|Tomar foto|Escuchar|Publicar|Marcar .*"
 - takeScreenshot: T10b-planificar-mente-directo
@@ -42,7 +43,7 @@ appId: com.renaser.app
 # El atrás del sistema vuelve un paso (del editor a la lista de Planificar).
 - back
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 # Apagarlo: «Solo hoy» o «Hasta que yo lo reactive».
 - tapOn: "Meditar 10 minutos"
@@ -53,20 +54,20 @@ appId: com.renaser.app
 - takeScreenshot: T10e-pausar-solo-hoy-o-hasta-reactivar
 - tapOn: "Solo hoy"
 - extendedWaitUntil:
-    visible: ".*Pausado.*"
+    visible: ".*Pausa por hoy.*"
     timeout: 15000
 - takeScreenshot: T10f-pausado
 # Cerrar todo con el atrás del sistema: la hoja de Planificar (vuelve a «Tus prácticas») y «Tus prácticas» (vuelve a Training).
 - back
 - extendedWaitUntil:
-    visible: "Arma tu semana los domingos|Mente: .* de .* cumplidos hoy"
+    visible: "Alarma del domingo|Mente: .* de .* cumplidos hoy"
     timeout: 15000
 - back
 - extendedWaitUntil:
     visible: "Tus prácticas: planificar"
     timeout: 20000
 - extendedWaitUntil:
-    visible: ".* de .* hechos · .* pts"
+    visible: ".* de .* hábitos? cumplidos?"
     timeout: 20000
 - scrollUntilVisible:
     element: ".* registros? completados?"

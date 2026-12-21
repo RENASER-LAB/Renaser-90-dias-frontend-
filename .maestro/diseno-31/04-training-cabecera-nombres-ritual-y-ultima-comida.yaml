@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # Training después de los cambios del 2026-10-31. ESCRITO Y SIN CORRER.
 #  - La cabecera ya no lleva «El Maestro Interno · Día N de 90»: queda el día elegido y «N de M hechos · P pts».
 #  - Los nombres de los hábitos en tipo oración («Agua tibia con limón», «Ritual tierra - agua - fuego (mañana)»).
@@ -12,7 +13,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - runFlow: ../comun/abrir-training.yaml
 - assertNotVisible: ".*· Día .* de 90"
-- assertVisible: ".* de .* hechos · .* pts"
+- assertVisible: ".* de .* hábitos? cumplidos?"
 - takeScreenshot: T04a-cabecera-sin-fase
 # Nombres en tipo oración (sin el modo insensible: lo que se prueba es la caja).
 - scrollUntilVisible:

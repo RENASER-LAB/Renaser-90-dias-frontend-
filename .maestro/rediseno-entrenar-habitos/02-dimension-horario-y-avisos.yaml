@@ -1,0 +1,53 @@
+# Rediseño de Entrenar → hábitos (2026-12-21), pantallas 02 «Espíritu» y 03 «Horario»: la vista de una dimensión (filas con ilustración, «06:00 · Con alarma»,
+# interruptor verde que pausa, reloj que agrupa por hora) y el Horario (dial, ‹ ›, hora grande, «Siempre / Por semana», Avisos con «+», Tono y los cuatro botones).
+# ESCRITO Y SIN CORRER. Precondición: aprendiz con «Jugo verde» en Cuerpo con aviso y sin nombre propio.
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día|Por hora"
+    timeout: 15000
+- assertVisible: "Alarmas"
+- assertVisible: "Crear un hábito"
+- takeScreenshot: E02a-dimension
+# El reloj agrupa por hora y vuelve.
+- tapOn: "Agrupar por hora"
+- extendedWaitUntil:
+    visible: "Mañana"
+    timeout: 10000
+- tapOn: "Ver por hábito"
+# Tocar la fila abre el Horario.
+- tapOn: "Jugo verde, a las .*"
+- extendedWaitUntil:
+    visible: "Horario"
+    timeout: 15000
+- assertVisible: "Hábito anterior"
+- assertVisible: "Hábito siguiente"
+- assertVisible: "Siempre"
+- assertVisible: "Por semana"
+- assertVisible: "Avisos"
+- assertVisible: "Tono"
+- assertVisible: "Sonido"
+- assertVisible: "Vibración"
+- assertVisible: "Voz"
+- assertVisible: "Repetir"
+- takeScreenshot: E02b-horario
+# La hora grande abre la rueda.
+- tapOn: "Hora .*Toca para cambiarla"
+- takeScreenshot: E02c-rueda
+# ‹ › pasan al otro hábito de la dimensión.
+- tapOn: "Hábito siguiente"
+- assertNotVisible: "Jugo verde"
+# La flecha vuelve a la lista (no a Tus prácticas), y otra vez a «Tus prácticas».
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- tapOn: "Volver a Tus prácticas"
+- extendedWaitUntil:
+    visible: "Cuerpo: .* de .* cumplidos hoy"
+    timeout: 15000

@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # Repetir la semana (spec 028, decisiones del dueño 028-1 A y 028-3): con un cambio de la semana en curso («Por semana»), «Tus
 # prácticas» ofrece «Repetir tu semana» (la en curso, en la siguiente) con «Repetir», «Ahora no» y «Ver qué se repite»; repetir la deja
 # igual en un toque y se puede «Deshacer». «Ahora no» no vuelve mientras la semana modelo no cambie.
@@ -23,7 +24,7 @@ env:
 # Se hace un cambio en la semana en curso (un aviso «A la hora» en el hábito).
 - tapOn: "${DIMENSION}: .* de .* cumplidos hoy"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:
@@ -33,6 +34,7 @@ env:
 - extendedWaitUntil:
     visible: "Semana del .* al .*"
     timeout: 15000
+- tapOn: "Añadir o quitar avisos"
 - tapOn: "A la hora exacta"
 - tapOn: "Guardar aviso · .*semana .*"
 # El estado que queda guardado (el aviso de confirmación se va solo y no se espera).
@@ -97,7 +99,7 @@ env:
 # Limpieza: el cambio de la semana en curso vuelve al plan de siempre. El hábito abre solo en «Por semana», en esa semana (issue #95).
 - tapOn: "${DIMENSION}: .* de .* cumplidos hoy"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:

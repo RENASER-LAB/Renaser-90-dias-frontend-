@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # «Por semana» con flechas y deslizando (2026-11-02, pedido del dueño: «debería deslizar hacia la derecha y poder planificar»): arriba de la
 # fila de días va «‹ Semana del … al … ›»; se pasa de semana con las flechas o deslizando la fila de días (el dedo a la izquierda trae la
 # semana siguiente; a la derecha, la anterior), desde la semana en curso hasta la última del programa. Lo que se guarda vale SOLO para la
@@ -19,7 +20,7 @@ env:
     timeout: 15000
 - tapOn: "${DIMENSION}: .* de .* cumplidos hoy"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:
@@ -69,6 +70,7 @@ env:
 - takeScreenshot: W01d-deslizar-a-la-derecha
 # Se guarda en la segunda semana, y solo en ella.
 - tapOn: "Semana siguiente"
+- tapOn: "Añadir o quitar avisos"
 - tapOn: "A la hora exacta"
 - tapOn: "Guardar aviso · .*semana .*"
 - extendedWaitUntil:

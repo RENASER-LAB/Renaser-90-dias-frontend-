@@ -1,15 +1,15 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # Rediseño de Entrenar, Comunidad y Yo (mockup del dueño, 2026-12-14): las tres vistas con su diseño nuevo y TODAS sus entradas funcionando.
 # Precondición: aprendiz con el programa en marcha, algo registrado hoy (la línea `# antes:`) y al menos una publicación con fotos en el Muro.
 # antes: .maestro/comun/estado-de-hoy.sh COMPLETADO WARM_LEMON_WATER
 # cuenta: aprendiz
-# corrido: 2026-12-14
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 # --- Entrenar ---
 - tapOn: "Entrenar"
 - extendedWaitUntil:
-    visible: ".* de .* hechos · .* pts"
+    visible: ".* de .* hábitos? cumplidos?"
     timeout: 30000
 - assertVisible: "Por hora"
 - assertVisible: "Tus prácticas"
@@ -17,7 +17,7 @@ appId: com.renaser.app
 - takeScreenshot: R01a-entrenar
 - tapOn: ".* registros? completados?"
 - extendedWaitUntil:
-    visible: "Registrado"
+    visible: "Hecho"
     timeout: 10000
 - tapOn: ".* registros? completados?"
 # Las tres puertas a «Tus prácticas»: el enlace, el engranaje y el botón del pie.

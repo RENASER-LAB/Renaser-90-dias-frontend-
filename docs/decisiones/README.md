@@ -40,7 +40,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 18 |
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 10 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
-| [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 20 |
+| [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 21 |
 | [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 34 |
 | [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 15 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-21 | Training | Cambio | Rediseño de Entrenar → hábitos tal cual el mockup `entrenar-nuevo-habito.html`: ilustraciones, Tus prácticas, vista de una dimensión, Horario y Nuevo hábito | [training.md](training.md) |  |
 | 2026-12-14 | Training, Comunidad, Yo, Hoy, Plan | Cambio | Rediseño de Entrenar, Comunidad (Muro) y Yo según el mockup `aprendiz.html`; los colores del mockup pasan a ser la regla de toda la app | [transversal.md](transversal.md) |  |
 | 2026-12-01 | Ingreso | Corrección | Login: al volver de segundo plano con la sesión vencida ya no sale en blanco (issue #317) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-01 | Training | Corrección | Al cerrar sesión, cambiar de cuenta o vencerse la sesión, el contador de km y la carrera con GPS ya no siguen contando ni se heredan (issue #241) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |

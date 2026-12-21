@@ -1,3 +1,5 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# La rueda de la hora ya no está a la vista: se abre tocando la hora grande; las coordenadas del deslizamiento hay que recalibrarlas al correrlo.
 # 08 — Planificar Cuerpo: DESPERTAR acepta cualquier hora (22:00) y se guarda.
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -6,7 +8,7 @@ appId: com.renaser.app
 # `abrir-cuerpo` ya deja abierta la hoja «Planificar Cuerpo» (la dimensión la abre directo, 2026-10-31).
 - runFlow: ../comun/abrir-cuerpo.yaml
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 10000
 # La fila se anuncia «DESPERTAR, sin hora» o «DESPERTAR, a las 22:00». Con «DESPERTAR» a secas se tocaba el
 # interruptor, que se llama igual y abre «Pausar».
@@ -14,6 +16,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Guardar .*"
     timeout: 10000
+- tapOn: "Hora .*Toca para cambiarla"
 - repeat:
     while:
       notVisible: "Guardar 22:00.*"

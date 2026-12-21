@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # «Siempre | Por semana» (spec 028, decisión del dueño 028-1 A; 2026-11-02: nombres nuevos y sin párrafos de ayuda): el editor de
 # Planificar ofrece «Siempre» (por defecto, lo de siempre) y «Por semana». En «Por semana» se ve «Semana del … al …», todos los días que
 # faltan vienen marcados, un cambio de aviso vale solo para esos días, el día cambiado lleva el punto (su etiqueta dice «cambiado solo
@@ -20,7 +21,7 @@ env:
     timeout: 15000
 - tapOn: "${DIMENSION}: .* de .* cumplidos hoy"
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 15000
 - tapOn: "${HABITO}, .*"
 - extendedWaitUntil:
@@ -43,6 +44,7 @@ env:
 - assertNotVisible: "Toda esta semana"
 - takeScreenshot: S01b-por-semana
 # Un aviso «A la hora» solo en esta semana.
+- tapOn: "Añadir o quitar avisos"
 - tapOn: "A la hora exacta"
 - assertVisible: "Guardar aviso · .*semana .*"
 - tapOn: "Guardar aviso · .*semana .*"

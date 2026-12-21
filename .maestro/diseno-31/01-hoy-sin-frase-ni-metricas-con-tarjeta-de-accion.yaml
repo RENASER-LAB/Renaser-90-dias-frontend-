@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # Hoy después de los cambios de diseño del 2026-10-31 (corrido el 02/11/2026).
 # Versión final del 31/10: Hoy es «HOY», la frase del día, la tarjeta de acciones, el fénix y «Hábitos de hoy» / Radar. Sin la cabecera de fase,
 # «Día N de 90» y puntos, y sin Coherencia / Racha (están en Yo). La tarjeta de acciones va antes de «Tu acompañante» («Empezar ahora ›»
@@ -47,6 +48,6 @@ appId: com.renaser.app
     timeout: 30000
 - tapOn: "Empezar ahora"
 - extendedWaitUntil:
-    visible: ".* de .* hechos · .* pts|Marcar como hecha|Se te pasó la hora.*"
+    visible: ".* de .* hábitos? cumplidos?|Marcar como hecha|Se te pasó la hora.*"
     timeout: 20000
 - takeScreenshot: D01c-training-con-la-accion

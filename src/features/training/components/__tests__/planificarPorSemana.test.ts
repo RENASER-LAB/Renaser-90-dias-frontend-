@@ -96,10 +96,11 @@ jest.mock('../../../habits/api/habitsApi', () => ({
   cambiarEstadoHabito: async () => undefined,
 }));
 
-import { ControlSegmentado } from '../../../../components/ControlSegmentado';
+import { PestanasDeTexto } from '../../../../components/PestanasDeTexto';
 import { HojaDesdeAbajo } from '../../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
 import { PlanificarDimensionModal } from '../PlanificarDimensionModal';
 import { SelectorDeSemana } from '../SelectorDeSemana';
+import { abrirRuedaYAvisos } from '../../__tests__/ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -154,8 +155,9 @@ async function abrir(r: ReactTestRenderer) {
   const filas = r.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(h => (h.type as unknown) === 'Text' && h.props.children === 'Jugo verde').length > 0);
   await act(async () => { filas[filas.length - 1].props.onPress(); });
   await esperar();
+  await abrirRuedaYAvisos(r);
 }
-const control = (r: ReactTestRenderer) => r.root.findAll(n => n.type === ControlSegmentado);
+const control = (r: ReactTestRenderer) => r.root.findAll(n => n.type === PestanasDeTexto);
 const selector = (r: ReactTestRenderer) => r.root.findAll(n => n.type === SelectorDeSemana)[0];
 const alcance = async (r: ReactTestRenderer, valor: 'siempre' | 'semana') => {
   await act(async () => { control(r)[0].props.onCambiar(valor); });
