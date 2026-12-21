@@ -143,6 +143,8 @@ export interface HabitItem {
    * reconocer un hábito puntual: el título lo puede renombrar el propio aprendiz.
    */
   systemKey?: string | null;
+  /** `icono_clave` del hábito (`SLEEP`, `WATER`…): con la clave de sistema elige su ilustración (`ilustracionDeHabito`). */
+  iconKey?: string | null;
   /**
    * Id real del hábito de catálogo (`habitos.id`), distinto de `id` (que acá es el id del
    * *track* del día). Lo usa el botón "Planificar" para llamar a `habit-preferences` y

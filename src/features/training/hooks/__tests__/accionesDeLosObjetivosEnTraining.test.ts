@@ -107,7 +107,7 @@ describe('las acciones de los objetivos en Training', () => {
     expect(items.filter(x => x.tipo === 'accion' && x.hecho).map(x => x.puntos)).toEqual([10, 6]);
     expect(puntosDeHoy(items)).toBe(8 + 10 + 6);
     const { hechos, total } = contarElDia(items);
-    expect(textoDelResumenDeHoy(hechos, total, puntosDeHoy(items))).toBe('3 de 4 hechos · 24 pts');
+    expect(textoDelResumenDeHoy(hechos, total)).toBe('3 de 4 hábitos cumplidos');
   });
 
   it('issue #115 (6): una acción que el servidor pagó en 0 (fuera de plazo) suma 0, sin inventar puntos', async () => {
@@ -142,6 +142,6 @@ describe('conElCierreConfirmado', () => {
     expect(puntosDeHoy(antes)).toBe(0);
     const despues = itemsDeHoy([conElCierreConfirmado(accion, true, 10)], [], { hoyIso: '2026-11-03', zona: null, titulos: {} });
     expect(puntosDeHoy(despues)).toBe(10);
-    expect(textoDelResumenDeHoy(contarElDia(despues).hechos, contarElDia(despues).total, puntosDeHoy(despues))).toBe('1 de 1 hecho · 10 pts');
+    expect(textoDelResumenDeHoy(contarElDia(despues).hechos, contarElDia(despues).total)).toBe('1 de 1 hábito cumplido');
   });
 });

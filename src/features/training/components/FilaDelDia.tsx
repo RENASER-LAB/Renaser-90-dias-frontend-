@@ -9,6 +9,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { CURVA_SALIDA, DURACION_MS } from '../../../theme/movimiento';
 import { escalaDeLetra } from '../../../theme/topeDeLetra';
 import { tacto } from '../../../utils/tacto';
+import { IlustracionDeHabito } from '../../habits/components/IlustracionDeHabito';
 import { CheckDelHabito } from '../../habits/celebracion/CheckDelHabito';
 import { TituloQueSeTacha } from '../../habits/celebracion/TarjetaQueCelebra';
 import { ESCALA_APRETADO_DEL_CHECK } from '../../habits/celebracion/momentoDelHabito';
@@ -171,8 +172,13 @@ export function FilaDelDia({
     }
   })();
 
-  /* El ícono de la fila (2026-12-14): el del hábito, la diana de una acción (en su disco dorado, para que se distinga) o el calendario. */
-  const icono = (
+  /* La imagen de la fila (rediseño de Entrenar, 2026-12-21): la ilustración del hábito, sin disco de fondo. Una acción o un evento
+     conservan su ícono de línea (la diana en su disco dorado, para que se distinga, o el calendario). */
+  const icono = item.ilustracion && item.tipo === 'habito' ? (
+    <View style={[estilos.ilustracion, (hecha || modo === 'cerrado') && { opacity: 0.55 }]} accessible={false} importantForAccessibility="no-hide-descendants">
+      <IlustracionDeHabito habito={item.ilustracion} ancho={ANCHO_DE_LA_ILUSTRACION} />
+    </View>
+  ) : (
     <View style={[estilos.disco, item.tipo === 'accion' && { backgroundColor: c.goldWash }]} accessible={false} importantForAccessibility="no-hide-descendants">
       <Icon name={item.tipo === 'evento' ? 'calendar' : item.tipo === 'accion' ? 'target' : item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
     </View>
@@ -283,7 +289,7 @@ export function FilaDelDia({
   const conLinea = pasos && esHoy && (pasos.vista.modo !== 'captura' || conCarrera) ? (
     <View>
       {cuerpo}
-      <View style={{ paddingLeft: anchoDeLaHora + 10 + 34 + 10, gap: 4, paddingBottom: conCarrera ? 8 : 0 }}>
+      <View style={{ paddingLeft: anchoDeLaHora + 10 + ANCHO_DE_LA_ILUSTRACION + 10, gap: 4, paddingBottom: conCarrera ? 8 : 0 }}>
         {pasos.vista.modo !== 'captura' ? (
           <LineaDeKilometros vista={pasos.vista} onConectar={pasos.onConectar} onActualizar={pasos.onActualizar} />
         ) : null}
@@ -305,6 +311,9 @@ export function FilaDelDia({
 /** El ancho de la columna de la hora con la letra en su tamaño normal. */
 export const ANCHO_DE_LA_HORA = 46;
 
+/** El ancho de la ilustración de la fila (el alto sale de su proporción: ≈ 44). */
+export const ANCHO_DE_LA_ILUSTRACION = 48;
+
 const estilos = StyleSheet.create({
   fila: {
     flexDirection: 'row',
@@ -323,6 +332,7 @@ const estilos = StyleSheet.create({
   hecho: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   /** Lo de la derecha, siempre en la misma columna: 34 de ancho, centrado (con `hitSlop` donde es un botón aparte). */
   marca: { minWidth: 34, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  ilustracion: { width: ANCHO_DE_LA_ILUSTRACION, alignItems: 'center', justifyContent: 'center' },
   disco: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   checkTenue: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   registrar: { minHeight: 48, minWidth: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

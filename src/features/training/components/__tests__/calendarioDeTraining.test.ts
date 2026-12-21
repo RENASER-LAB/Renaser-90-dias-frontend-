@@ -225,7 +225,7 @@ describe('caso 1 · DOMINGO (hoyIso = dom 1/11)', () => {
     expect(titulo()).toBe('Domingo 1');
     expect(textos.some(x => /de 90\b/.test(x))).toBe(false);
     expect(textos.some(x => /El Maestro Interno|El Espejo|El Ciclo Alquímico|Sistema de Alto Rendimiento/.test(x))).toBe(false);
-    expect(textos.some(x => /hechos? · \d+ pts/.test(x) || /de \d+ hechos/.test(x))).toBe(true);
+    expect(textos.some(x => /hábitos? cumplidos?/.test(x))).toBe(true);
   });
 
   it('DOMINGO: abrir Training el domingo no pide ningún día al servidor', async () => {

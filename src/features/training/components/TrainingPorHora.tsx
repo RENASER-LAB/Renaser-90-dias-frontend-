@@ -26,7 +26,6 @@ import {
   itemsDeHoy,
   itemsDeUnDiaCerrado,
   itemsPlanificados,
-  puntosDeHoy,
   type ItemDelDia,
 } from '../utils/itemsDelDia';
 import { contarElDia, textoDelResumenDeHoy } from '../utils/listaDelDia';
@@ -357,7 +356,7 @@ export function TrainingPorHora({
       ? ''
       : (() => {
         const { hechos, total } = contarElDia(itemsHoy);
-        return textoDelResumenDeHoy(hechos, total, puntosDeHoy(itemsHoy));
+        return textoDelResumenDeHoy(hechos, total);
       })()
     : otroDia?.resumen ?? '';
 

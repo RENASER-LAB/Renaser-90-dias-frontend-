@@ -189,7 +189,7 @@ export function subtituloDeLaFila(
   return { marca: textoDeLaMarca, texto: deQueEsLaFila(item, modo), tonoDeAviso: false };
 }
 
-/** La línea de debajo del nombre (2026-12-14): de qué es la fila, en dos o tres palabras. */
+/** La línea de debajo del nombre: la dimensión del hábito (2026-12-21); antes, de qué era la fila (2026-12-14). */
 export function deQueEsLaFila(item: ItemDelDia, modo: ModoDeLaFila): string {
   if (item.tipo === 'evento') return item.lugar ? `Evento · ${item.lugar}` : 'Evento';
   if (item.tipo === 'accion') {
@@ -197,6 +197,9 @@ export function deQueEsLaFila(item: ItemDelDia, modo: ModoDeLaFila): string {
     const eje = clave ? NOMBRE_DEL_EJE_EN_LA_FILA[clave] : undefined;
     return eje ? `Acción · ${eje}` : 'Acción de tus objetivos';
   }
+  // Rediseño de Entrenar (2026-12-21, mockup `entrenar-nuevo-habito.html`): debajo del nombre va el de la dimensión del hábito
+  // («Cuerpo», «Mente», «Espíritu»…). Sin dimensión conocida (un día cerrado leído del servidor) queda lo de antes.
+  if (item.dimension) return item.dimension;
   if (modo === 'hecho') return 'Registrado';
   switch (item.habit?.systemKey) {
     case 'PASTILLA_RENACER':

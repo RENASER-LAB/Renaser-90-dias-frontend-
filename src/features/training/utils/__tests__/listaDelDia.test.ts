@@ -208,14 +208,15 @@ describe('el resumen de hoy', () => {
     expect(contarElDia(items)).toEqual({ hechos: 2, total: 3 });
   });
 
-  it('«4 de 12 hechos · 46 pts»', () => {
-    expect(textoDelResumenDeHoy(4, 12, 46)).toBe('4 de 12 hechos · 46 pts');
+  it('«4 de 12 hábitos cumplidos», sin puntos (mockup del 2026-12-21)', () => {
+    expect(textoDelResumenDeHoy(4, 12)).toBe('4 de 12 hábitos cumplidos');
+    expect(textoDelResumenDeHoy(0, 18)).toBe('0 de 18 hábitos cumplidos');
   });
   it('con un solo ítem, en singular', () => {
-    expect(textoDelResumenDeHoy(1, 1, 8)).toBe('1 de 1 hecho · 8 pts');
+    expect(textoDelResumenDeHoy(1, 1)).toBe('1 de 1 hábito cumplido');
   });
   it('sin nada planificado no dice «0 de 0»', () => {
-    expect(textoDelResumenDeHoy(0, 0, 0)).toBe('Hoy no tienes nada planificado.');
+    expect(textoDelResumenDeHoy(0, 0)).toBe('Hoy no tienes nada planificado.');
   });
   it('el plegado dice «1 registro completado» / «4 registros completados» (2026-12-14)', () => {
     expect(etiquetaDeLosHechos(1)).toBe('1 registro completado');

@@ -170,10 +170,14 @@ export function contarElDia(items: ItemBase[]): { hechos: number; total: number 
   return { hechos: propios.filter(x => x.hecho).length, total: propios.length };
 }
 
-/** «4 de 12 hechos · 46 pts». Con nada planificado, una frase en vez de «0 de 0». */
-export function textoDelResumenDeHoy(hechos: number, total: number, puntos: number): string {
+/**
+ * «4 de 12 hábitos cumplidos» (mockup `entrenar-nuevo-habito.html`, 2026-12-21). Con nada planificado, una frase en vez de «0 de 0».
+ * Los puntos ya no van en el resumen: el servidor los sigue pagando y cada fila hecha los dice en su hoja («+8 pts»), y el
+ * mockup del dueño muestra solo la cuenta.
+ */
+export function textoDelResumenDeHoy(hechos: number, total: number): string {
   if (total === 0) return 'Hoy no tienes nada planificado.';
-  return `${hechos} de ${total} ${total === 1 ? 'hecho' : 'hechos'} · ${puntos} pts`;
+  return `${hechos} de ${total} ${total === 1 ? 'hábito cumplido' : 'hábitos cumplidos'}`;
 }
 
 /** La etiqueta del plegado de lo hecho: «1 registro completado», «4 registros completados» (2026-12-14; antes «4 hechos hoy», al final). */

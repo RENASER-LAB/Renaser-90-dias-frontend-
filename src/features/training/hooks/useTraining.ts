@@ -147,6 +147,7 @@ export function useTraining(activa = true) {
   const planHabits = useMemo(() => {
     const dimensionPorHabito = new Map(catalogo.map(h => [h.id, dimensionDelHabito(h)]));
     const claveSistemaPorHabito = new Map(catalogo.map(h => [h.id, h.systemKey ?? null]));
+    const claveDeIconoPorHabito = new Map(catalogo.map(h => [h.id, h.iconKey ?? null]));
     const exigenciaPorHabito = new Map(catalogo.map(h => [h.id, h.evidenceRequirement]));
     // El ícono de línea sale del CATÁLOGO (clave del ícono + clave de sistema), no del emoji que arma
     // `mapearPlanHabit` para Plan: Despertar y Dormir comparten `SLEEP` y solo la clave de sistema
@@ -186,6 +187,7 @@ export function useTraining(activa = true) {
           diasCatalogo: habito.days,
           hasEvidence: false,
           systemKey: claveSistemaPorHabito.get(habito.id) ?? null,
+          iconKey: claveDeIconoPorHabito.get(habito.id) ?? null,
           respuestaTexto: null,
           pointsAtStake: null,
           maxPoints: null,
