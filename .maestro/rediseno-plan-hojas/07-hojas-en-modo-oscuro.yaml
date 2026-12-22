@@ -11,7 +11,7 @@ appId: com.renaser.app
     timeout: 30000
 # spec 058 FR-021
 # El modo se elige en Yo («Modo oscuro»); el contraste lo miden las capturas.
-- tapOn: "Yo"
+- tapOn: "YO|Yo"
 - scrollUntilVisible:
     element: "Modo oscuro.*"
     direction: DOWN
@@ -30,7 +30,7 @@ appId: com.renaser.app
 - takeScreenshot: rph07-agenda-oscura
 - back
 # Se deja como estaba.
-- tapOn: "Yo"
+- tapOn: "YO|Yo"
 - scrollUntilVisible:
     element: "Modo oscuro.*"
     direction: UP
