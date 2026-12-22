@@ -119,8 +119,9 @@ describe('Plan: el eje y su objetivo', () => {
     expect(PLAN).toMatch(/achicarTexto/);
   });
 
+  // 2026-12-22 (spec 058 FR-020): la fase volvió a Plan como franja de la ruta; la lee `faseEnCurso`, igual que Yo (`faseIgualEnYoYPlan`).
   it('Fase actual, Prioridades clave, las acciones de hoy por eje y la sub-vista de Objetivos ya no están', () => {
-    for (const viejo of ['Fase actual', 'Prioridades clave', 'TarjetaAccionesDeHoyPorEje', 'NivelesDelPlan', 'faseEnCurso', 'abrirObjetivoDe']) {
+    for (const viejo of ['Fase actual', 'Prioridades clave', 'TarjetaAccionesDeHoyPorEje', 'NivelesDelPlan', 'abrirObjetivoDe']) {
       expect(PLAN).not.toContain(viejo);
     }
   });

@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useTheme } from '../../../theme/ThemeContext';
 import { ErrorDeCarga } from '../../sinRed/components/ErrorDeCarga';
+import { PIEZAS_DE_PLAN } from '../arte/dibujosDePlan';
 import { useEfectosDeLaRuta } from '../hooks/useEfectosDeLaRuta';
 import type { RocaDiariaApi, EjeObjetivo } from '../types/objetivos.types';
 import { fotoDeLaRuta } from '../utils/efectosDeLaRuta';
@@ -11,12 +13,14 @@ import {
   type ItemDeLoQueViene,
   type NivelDeLaRuta,
 } from '../utils/rutaDelPlan';
-import { FranjaDeLaSemana, LoQueViene, RutaDelPlan } from './RutaDelPlan';
-import { TarjetaOchentaVeinte } from './TarjetasDelPlan';
+import { CabeceraDeLaSemana, LoQueViene, RutaDelPlan } from './RutaDelPlan';
+import { EsqueletoDeLasFilas } from './EsqueletoDeLaRuta';
+import { FilaDePlan } from './plan/FilaDePlan';
+import { ListaDeLaSemana } from './plan/ListaDeLaSemana';
 
 /**
- * El cuerpo de Plan como ruta (spec 058): la franja de la semana, los niveles, y debajo «Cierra tu día», «Tu 80/20», «Organizar mi
- * semana» y «Lo que viene» (FR-003 y FR-009). No lee nada ni guarda nada: recibe lo que `PlanDelEje` ya tiene y avisa qué se tocó.
+ * El cuerpo de Plan como ruta (spec 058): la semana (en lista o en camino), y debajo «Cierra tu día», «Tu 80/20» y «Lo que viene»
+ * (FR-003 y FR-009). No lee nada ni guarda nada: recibe lo que `PlanDelEje` ya tiene y avisa qué se tocó.
  */
 export function ContenidoDeLaRuta({
   eje,
@@ -38,6 +42,8 @@ export function ContenidoDeLaRuta({
   alTocarLaFranja,
   alAbrirOchentaVeinte,
   alTocarProximo,
+  vista = 'lista',
+  alCambiarDeVista,
 }: {
   eje: EjeObjetivo;
   acciones: readonly RocaDiariaApi[];
@@ -58,7 +64,10 @@ export function ContenidoDeLaRuta({
   alTocarLaFranja?: () => void;
   alAbrirOchentaVeinte: () => void;
   alTocarProximo: (item: ItemDeLoQueViene) => void;
+  vista?: 'lista' | 'camino';
+  alCambiarDeVista?: () => void;
 }) {
+  const { c } = useTheme();
   const niveles = useMemo(
     () => nivelesDeLaRuta({ acciones, hoyIso, eje, estadoDeLaSemana, tituloDeLaSemana, revisada, puedeAgendar, sinLectura, plazo }),
     [acciones, hoyIso, eje, estadoDeLaSemana, tituloDeLaSemana, revisada, puedeAgendar, sinLectura, plazo],
@@ -70,32 +79,55 @@ export function ContenidoDeLaRuta({
   const sinTitulo =
     estadoDeLaSemana === 'cargando' ? 'Cargando tu semana…' : sinLectura && error ? 'Todavía no se pudo leer' : 'Todavía no la armas';
 
+  const semana =
+    sinLectura && error ? (
+      <ErrorDeCarga mensaje={error} />
+    ) : estadoDeLaSemana === 'cargando' ? (
+      <EsqueletoDeLasFilas />
+    ) : vista === 'camino' ? (
+      <RutaDelPlan niveles={niveles} eje={eje} hoyIso={hoyIso} disparo={disparo} alTocar={alTocarNivel} />
+    ) : (
+      <ListaDeLaSemana niveles={niveles} eje={eje} hoyIso={hoyIso} disparo={disparo} alTocar={alTocarNivel} />
+    );
+
   return (
     <View style={estilos.columna}>
-      {/* Sin las metas no hay semana que mostrar: solo el nivel «Escribe tus metas» (2026-11-28). */}
+      {/* Sin las metas no hay semana que mostrar: solo «Escribe tus metas» (2026-11-28). */}
       {estadoDeLaSemana === 'bloqueada' ? null : (
-      <FranjaDeLaSemana
-        numeroSemana={numeroSemana}
-        rango={rangoDeLaSemana}
-        titulo={estadoDeLaSemana === 'planificada' || estadoDeLaSemana === 'cerrada' ? tituloDeLaSemana : null}
-        avance={avance}
-        alTocar={estadoDeLaSemana === 'cargando' || sinLectura ? undefined : alTocarLaFranja}
-        disparo={disparo}
-        mensajeSinTitulo={sinTitulo}
-      />
+        <CabeceraDeLaSemana
+          numeroSemana={numeroSemana}
+          rango={rangoDeLaSemana}
+          titulo={estadoDeLaSemana === 'planificada' || estadoDeLaSemana === 'cerrada' ? tituloDeLaSemana : null}
+          avance={avance}
+          alTocar={estadoDeLaSemana === 'cargando' || sinLectura ? undefined : alTocarLaFranja}
+          disparo={disparo}
+          mensajeSinTitulo={sinTitulo}
+          vista={vista}
+          alCambiarDeVista={cargada ? alCambiarDeVista : undefined}
+        />
       )}
 
-      {sinLectura && error ? <ErrorDeCarga mensaje={error} /> : <RutaDelPlan niveles={niveles} disparo={disparo} alTocar={alTocarNivel} />}
+      {semana}
 
       {cierre}
 
-      <TarjetaOchentaVeinte alAbrir={alAbrirOchentaVeinte} />
+      <View style={[estilos.bloque, { borderBottomColor: c.divider, borderTopColor: c.divider }, cierre ? null : estilos.conLineaArriba]}>
+        <FilaDePlan
+          dibujo={PIEZAS_DE_PLAN['ochenta-veinte']}
+          titulo="Tu 80/20"
+          detalle="Prioriza lo que más acerca tu meta."
+          etiqueta="Tu 80/20. Prioriza lo que más acerca tu meta."
+          alTocar={alAbrirOchentaVeinte}
+        />
+      </View>
 
-      <LoQueViene items={loQueViene} alTocar={alTocarProximo} />
+      <LoQueViene items={loQueViene} eje={eje} alTocar={alTocarProximo} />
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  columna: { gap: 14 },
+  columna: { gap: 8 },
+  bloque: { borderBottomWidth: 1 },
+  conLineaArriba: { borderTopWidth: 1 },
 });

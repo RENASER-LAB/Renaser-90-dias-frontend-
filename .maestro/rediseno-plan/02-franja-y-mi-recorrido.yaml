@@ -1,0 +1,21 @@
+# RP02 — La franja de la fase abre «Mi recorrido» y el gesto de volver regresa a Plan, sin cerrar la app.
+# Precondición: `plan.ruta` prendida y la cuenta en el día 1 o más de su programa.
+# spec 058 FR-020
+# cuenta: e2e-ap-web@renaser.test
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Fase [1-4] · Día.*Abre tu recorrido"
+    timeout: 30000
+- tapOn: "Fase [1-4] · Día.*Abre tu recorrido"
+- assertVisible: "Mi recorrido"
+- assertVisible: ".*Estás aquí"
+- takeScreenshot: rp02-mi-recorrido
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Planificar.*"
+    timeout: 15000
+- assertNotVisible: "Mi recorrido"

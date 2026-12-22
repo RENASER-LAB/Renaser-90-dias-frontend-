@@ -27,7 +27,10 @@ export function CierresAnterioresDeLaSemana({
   lectura,
   onElegir,
   onReintentar,
+  comoRuta = false,
 }: {
+  /** Las celdas del mockup (2026-12-22): «Lun 21», con hoy en dorado. Mismas reglas de qué se toca. */
+  comoRuta?: boolean;
   dias: readonly DiaDeLaTarjeta[];
   /** `YYYY-MM-DD` del día tocado, o `null`. */
   elegido: string | null;
@@ -42,7 +45,11 @@ export function CierresAnterioresDeLaSemana({
 
   return (
     <View style={estilos.contenedor}>
-      <MicroLabel>{TITULO_DE_LA_SEMANA}</MicroLabel>
+      {comoRuta ? (
+        <Text style={[estilos.tituloDeRuta, { color: c.textSoft }]}>{TITULO_DE_LA_SEMANA}</Text>
+      ) : (
+        <MicroLabel>{TITULO_DE_LA_SEMANA}</MicroLabel>
+      )}
       <View style={estilos.fila} accessibilityRole="radiogroup" accessibilityLabel="Días de la semana">
         {dias.map(dia => {
           const activo = dia.iso === elegido;
@@ -52,6 +59,33 @@ export function CierresAnterioresDeLaSemana({
           // punto debajo. Los días pasados van normales; los que vienen, apagados; y uno anterior al Día 1 (que tampoco se puede ver), también.
           const apagado = !esHoy && !dia.leible;
           const colorDelNumero = activo ? c.onGold : esHoy ? c.textStrong : futuro || apagado ? c.textSoft : c.textStrong;
+          if (comoRuta) {
+            const tinta = esHoy ? c.onGold : !dia.leible ? c.textSoft : c.textStrong;
+            return (
+              <Presionable
+                key={dia.iso}
+                disabled={!dia.leible}
+                onPress={() => {
+                  if (!activo) tacto.seleccion();
+                  onElegir(dia.iso);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: activo, disabled: !dia.leible }}
+                accessibilityLabel={`${dia.nombre} ${dia.numero}${esHoy ? ', hoy' : ''}${dia.leible ? '' : ', no se puede ver'}`}
+                contenedorStyle={estilos.flexible}
+                style={[
+                  estilos.celda,
+                  esHoy && { backgroundColor: c.gold },
+                  activo && { borderColor: c.goldInk, backgroundColor: esHoy ? c.gold : c.goldWash },
+                ]}
+              >
+                <Text style={[estilos.nombreDeCelda, { color: esHoy ? c.onGold : c.textSoft }]} numberOfLines={1}>
+                  {dia.nombre.slice(0, 3)}
+                </Text>
+                <Text style={[estilos.numeroDeCelda, { color: tinta }]}>{dia.numero}</Text>
+              </Presionable>
+            );
+          }
           return (
             <Presionable
               key={dia.iso}
@@ -105,6 +139,11 @@ export function CierresAnterioresDeLaSemana({
 }
 
 const estilos = StyleSheet.create({
+  flexible: { flex: 1 },
+  tituloDeRuta: { fontFamily: fuentes.redondaFuerte, fontSize: 14, lineHeight: 18 },
+  celda: { minHeight: 58, borderRadius: 13, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', gap: 1 },
+  nombreDeCelda: { fontFamily: fuentes.redonda, fontSize: 13, lineHeight: 16 },
+  numeroDeCelda: { fontFamily: fuentes.redondaFuerte, fontSize: 17, lineHeight: 21, fontVariant: ['tabular-nums'] },
   contenedor: { gap: 10 },
   fila: { flexDirection: 'row', gap: 4 },
   pastilla: { minHeight: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 3 },

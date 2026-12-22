@@ -1,0 +1,22 @@
+# RP04 — «Cierra tu día» y «Tus cierres de la semana» en la ruta: un día que ya pasó se consulta y no ofrece cerrarlo.
+# Precondición: `plan.ruta` prendida, la cuenta en el día 3 o más y hoy no es lunes.
+# spec 058 FR-023
+# cuenta: e2e-ap-web@renaser.test
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- scrollUntilVisible:
+    element: "Tus cierres de la semana"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: ".*, hoy, no se puede ver"
+- tapOn:
+    text: "(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado) [0-9]+"
+    index: 0
+- extendedWaitUntil:
+    visible: ".* · (Cerrado.*|Sin cerrar)"
+    timeout: 30000
+- assertNotVisible: "Guardar mi cierre"
+- takeScreenshot: rp04-un-dia-anterior

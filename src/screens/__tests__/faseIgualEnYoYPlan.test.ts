@@ -26,8 +26,9 @@ describe('Yo y Plan leen la fase del mismo lugar', () => {
   });
 
   it('la fase la saca faseEnCurso, y ninguna pantalla hace su propia cuenta', () => {
-    // «Fase actual» salió de Plan el 2026-10-31 (rediseño de Plan; ya está en Yo): hoy solo Yo dice la fase.
-    expect(PLAN).not.toMatch(/faseEnCurso|Fase actual/);
+    // «Fase actual» salió de Plan el 2026-10-31; desde el 2026-12-22 (spec 058 FR-020) la ruta vuelve a decir la fase en su franja, con la misma cuenta.
+    expect(PLAN).not.toContain('Fase actual');
+    expect(PLAN).toMatch(/faseEnCurso\(resumen\?\.fase, resumen\?\.diaPrograma, resumen\?\.duracionDias\)/);
     expect(YO).toMatch(/faseEnCurso\(resumen\?\.fase, resumen\?\.diaPrograma, resumen\?\.duracionDias\)/);
     for (const codigo of [PLAN, YO]) {
       expect(codigo).not.toMatch(/descripcionDeFase\(|diasDeLaFase\(/);

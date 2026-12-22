@@ -17,11 +17,13 @@ const leer = (ruta: string) => fs.readFileSync(path.join(RAIZ, ruta), 'utf8');
  *  - F: «Cierra tu día» pregunta una cosa por vez y la nota va plegada; el servidor sigue exigiendo motivo y mañana.
  */
 describe('C. el engranaje de Plan dice qué hace', () => {
-  it('la cabecera de Plan con ruta lleva el rótulo «Planificar» y el botón mide 48 de alto', () => {
+  it('la cabecera de Plan con ruta lleva el rótulo «Planificar» y el botón se toca en 48 de alto', () => {
     expect(leer('screens/PlanScreen.tsx')).toContain('rotuloRight="Planificar"');
-    const ui = leer('components/ui.tsx');
-    expect(ui).toContain('rotuloRight');
-    expect(ui).toMatch(/headerBtnConRotulo: \{ minHeight: 48/);
+    // Desde el 2026-12-22 la cabecera de la ruta es la del mockup: 40 a la vista más 5 de `hitSlop` por lado.
+    const cabecera = leer('features/objetivos/components/plan/CabeceraDePlan.tsx');
+    expect(cabecera).toContain('rotuloRight');
+    expect(cabecera).toContain('hitSlop={5}');
+    expect(cabecera).toMatch(/boton: \{ minHeight: 40/);
   });
 });
 

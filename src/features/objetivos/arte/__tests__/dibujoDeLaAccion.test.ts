@@ -1,7 +1,10 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { EJES } from '../../types/objetivos.types';
 import { PIEZAS_DE_PLAN } from '../dibujosDePlan';
 import { dibujoDeLaAccion } from '../dibujoDeLaAccion';
 
+// spec 058 FR-026
 describe('el dibujo de una acción', () => {
   it.each([
     ['Desayunar fruta', 'fruta'],
