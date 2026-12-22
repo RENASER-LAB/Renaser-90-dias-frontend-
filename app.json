@@ -14,7 +14,7 @@
         "NSSpeechRecognitionUsageDescription": "Renaser convierte tu voz en texto para que puedas hablarle al acompañante en vez de escribir.",
         "NSMicrophoneUsageDescription": "Renaser usa el micrófono para que puedas dictarle tus mensajes al acompañante.",
         "ITSAppUsesNonExemptEncryption": false,
-        "NSAlarmKitUsageDescription": "Para que tus alarmas suenen a tu hora aunque tengas el iPhone en silencio."
+        "NSAlarmKitUsageDescription": "Renaser usa las alarmas para avisarte a tu hora aunque tengas el iPhone en silencio."
       },
       "privacyManifests": {
         "NSPrivacyAccessedAPITypes": [
