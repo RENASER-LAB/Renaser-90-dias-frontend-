@@ -517,7 +517,13 @@ export function LoQueViene({ items, eje, alTocar }: { items: readonly ItemDeLoQu
         const fila = filaDeLoQueViene(item, eje, item.tipo === 'mes' ? meses++ : meses);
         return (
           <View key={item.clave}>
-            {i > 0 ? <View style={[estilos.puntos, { borderColor: c.borderStrong }]} accessible={false} /> : null}
+            {i > 0 ? (
+              <View style={estilos.puntos} pointerEvents="none" accessible={false}>
+                {[0, 1, 2].map(n => (
+                  <View key={n} style={[estilos.punto, { backgroundColor: c.borderStrong }]} />
+                ))}
+              </View>
+            ) : null}
             <FilaDePlan
               dibujo={PIEZAS_DE_PLAN[fila.dibujo]}
               titulo={fila.titulo}
@@ -561,5 +567,6 @@ const estilos = StyleSheet.create({
   tituloGrande: { fontSize: 18, lineHeight: 21 },
   detalleNivel: { fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 17, fontVariant: ['tabular-nums'] },
   tituloSeccion: { fontFamily: fuentes.redondaFuerte, fontSize: 21, lineHeight: 26, letterSpacing: -0.5, paddingTop: 8, paddingBottom: 4 },
-  puntos: { position: 'absolute', left: 23, top: -10, height: 20, borderLeftWidth: 2, borderStyle: 'dotted', zIndex: 1 },
+  puntos: { position: 'absolute', left: 22, top: -10, gap: 4, zIndex: 1 },
+  punto: { width: 3, height: 3, borderRadius: 2 },
 });

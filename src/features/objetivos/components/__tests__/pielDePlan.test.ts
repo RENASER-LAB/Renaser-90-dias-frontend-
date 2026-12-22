@@ -30,7 +30,9 @@ const NAVIDAD = new Date('2026-12-23T12:00:00-05:00');
 const JULIO = new Date('2026-07-23T12:00:00-05:00');
 
 let raiz: ReactTestRenderer | null = null;
-beforeEach(() => jest.useFakeTimers({ now: NAVIDAD }));
+beforeEach(() => {
+  jest.useFakeTimers({ now: NAVIDAD });
+});
 afterEach(() => {
   act(() => raiz?.unmount());
   raiz = null;
@@ -73,7 +75,8 @@ describe('la franja de la fase y «Mi recorrido»', () => {
     const t = textos();
     expect(t).toContain('Completada');
     expect(t).toContain('Estás aquí');
-    expect(t).toContain('Día 40 de 365');
+    // «de 365» va en su propio `Text`, dentro del día.
+    expect(t).toMatch(/Día 40 +\| de 365/);
     expect(t).not.toContain('Días 8–34');
     expect(t.match(/Desde el día \d+/g)).toHaveLength(2);
   });
