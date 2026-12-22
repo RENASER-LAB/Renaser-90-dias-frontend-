@@ -44,7 +44,7 @@ function montar(extra: Partial<EvidenciaHabitoModalProps> = {}) {
   act(() => {
     raiz = TestRenderer.create(
       React.createElement(EvidenciaHabitoModal, {
-        registroId: 'r1', titulo: 'Preparar la cena', contexto: 'Cuerpo', onCerrar: jest.fn(), onCompletado: jest.fn(), sellarPersonalizado: sellar, ...extra,
+        registroId: 'r1', titulo: 'Preparar la cena', contexto: 'Cuerpo', onCerrar: jest.fn(), onCompletado: jest.fn<(puntos: number) => void>(), sellarPersonalizado: sellar, ...extra,
       }),
     );
   });

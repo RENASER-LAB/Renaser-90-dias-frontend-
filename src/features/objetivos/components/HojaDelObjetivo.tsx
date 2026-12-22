@@ -11,7 +11,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 import type { DefinicionRocaMaestra, EjeObjetivo, RocaMaestraApi } from '../types/objetivos.types';
 import { ETIQUETA_EJE } from '../types/objetivos.types';
 import { lineaObjetivoFijo } from '../utils/objetivoFijo';
-import { diasDelProgramaDe } from '../utils/periodoDelPrograma';
+import { diasDelProgramaDe } from '../utils/mesDelPrograma';
 import { letra } from './hojas/estiloDeHoja';
 import { FilaDeHoja, FranjaDeHoja, RotuloDeSeccion } from './hojas/PiezasDeHoja';
 import {

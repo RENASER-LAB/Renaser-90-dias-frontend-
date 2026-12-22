@@ -49,6 +49,7 @@ export function HojaPlanificaTusObjetivos({
   rocasParaAlarmas?: RocaDiariaApi[];
   hayPlanSemanal: boolean;
 }) {
+  const { user } = useAuth();
   useSystemBackHandler(() => {
     alCerrar();
     return true;

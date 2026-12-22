@@ -1,3 +1,5 @@
+import type { TextStyle } from 'react-native';
+
 import { fuentes } from '../../../../theme/fuentes';
 import { esNavidadEnPlan } from '../../arte/paletaDePlan';
 import type { EjeObjetivo } from '../../types/objetivos.types';
@@ -10,12 +12,12 @@ import type { EjeObjetivo } from '../../types/objetivos.types';
 export const letra = {
   seccion: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
   grande: { fontFamily: fuentes.redondaFuerte, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
-  cifra: { fontFamily: fuentes.redondaFuerte, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, fontVariant: ['tabular-nums' as const] },
+  cifra: { fontFamily: fuentes.redondaFuerte, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
   fila: { fontFamily: fuentes.redondaFuerte, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
   texto: { fontFamily: fuentes.redonda, fontSize: 15, lineHeight: 21, letterSpacing: 0 },
   detalle: { fontFamily: fuentes.redonda, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
   boton: { fontFamily: fuentes.redondaFuerte, fontSize: 16, letterSpacing: 0 },
-} as const;
+} satisfies Record<string, TextStyle>;
 
 /** El punto de cada eje en las tiras de días. Nunca va solo: el lector de pantalla oye el nombre del eje. */
 export const COLOR_DEL_EJE: Record<EjeObjetivo, string> = { CUERPO: '#E8951E', TRABAJO: '#2A8C84', RELACIONES: '#A96A98' };

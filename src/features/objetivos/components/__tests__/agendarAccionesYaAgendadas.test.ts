@@ -133,7 +133,10 @@ describe('«Agendar mis acciones» con lo que el día ya tiene en el servidor (#
     expect(textos()).toContain('Cuerpo  ·  3/3');
     expect(textos().filter(t => t === 'Una ya agendada')).toHaveLength(1);
     expect(textos()).not.toContain('Sugerida por tu diagnóstico');
-    expect(raiz!.root.findAll(x => (x.type as unknown) === 'TextInput' && x.props.placeholder === 'Escribe otra acción tuya')).toHaveLength(1); // solo el de Negocio y dinero
+    const escribibles = () => raiz!.root.findAll(x => (x.type as unknown) === 'TextInput' && x.props.placeholder === 'Escribe otra acción tuya');
+    expect(escribibles()).toHaveLength(0); // Cuerpo está lleno y Negocio y dinero, plegado
+    act(() => raiz!.root.findAll(x => x.props.accessibilityLabel === 'Negocio y dinero, 0 de 3 acciones' && typeof x.props.onPress === 'function')[0].props.onPress());
+    expect(escribibles()).toHaveLength(1); // solo el de Negocio y dinero
   });
 
   it('agendar otra acción manda el día ENTERO: lo que ya tenía (con su hora y sus pasos) y lo nuevo, con las posiciones seguidas', () => {

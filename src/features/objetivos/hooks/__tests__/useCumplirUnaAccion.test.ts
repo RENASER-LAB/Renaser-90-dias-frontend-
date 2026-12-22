@@ -7,6 +7,7 @@ import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
  * comprobado antes, un solo pedido por toque y lo confirmado por el servidor devuelto a quien la usa para que relea.
  */
 
+jest.mock('../../../../theme/ThemeContext', () => ({ useTheme: () => ({ c: {} }) }));
 const mockAlerta = jest.fn();
 jest.mock('../../../../components/Alerta', () => ({ Alert: { alert: (...a: unknown[]) => mockAlerta(...a) } }));
 let mockAviso: () => Promise<{ titulo: string; mensaje: string } | null>;

@@ -13,6 +13,8 @@ jest.mock('../../../../theme/ThemeContext', () => {
 });
 jest.mock('../../../../hooks/useSystemBackHandler', () => ({ useSystemBackHandler: () => undefined }));
 jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
+// La fila de recordatorios tiene su prueba; arrastra módulos nativos.
+jest.mock('../RecordatoriosDeLasAcciones', () => ({ RecordatoriosDeLasAcciones: () => null }));
 jest.mock('../../../ochenta-veinte/components/TarjetaDelFenix', () => ({ TarjetaDelFenix: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 type PropsDeHoja = { visible?: boolean; children?: React.ReactNode; pie?: React.ReactNode };
@@ -78,7 +80,8 @@ const contraste = (a: string, b: string) => {
 };
 
 // spec 058 FR-021
-describe.each([['oscuro', dark], ['noche de Navidad', NOCHE_DE_NAVIDAD], ['claro', light]] as const)('las hojas de Plan en %s', (_nombre, paleta) => {
+const PALETAS: [string, Palette][] = [['oscuro', dark], ['noche de Navidad', NOCHE_DE_NAVIDAD], ['claro', light]];
+describe.each(PALETAS)('las hojas de Plan en %s', (_nombre, paleta) => {
   it.each(Object.keys(HOJAS))('«%s» escribe con los colores del tema y 4,5 : 1 o más sobre la hoja', nombre => {
     mockPaleta = paleta;
     const r = montar(HOJAS[nombre]());
