@@ -27,6 +27,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '../../theme/ThemeContext';
 import { CURVA_SALIDA, DURACION_MS } from '../../theme/movimiento';
 import { Icon } from '../Icon';
+import { fuentes } from '../../theme/fuentes';
 import {
   CURVA_CAJON,
   DURACION_HOJA_MS,
@@ -88,6 +89,8 @@ export interface HojaDesdeAbajoProps {
   titulo: string;
   /** El título más grande (21), como en las hojas de Entrenar (mockup del 2026-12-21). */
   tituloGrande?: boolean;
+  /** La cabecera de las hojas de Plan (mockup del 2026-12-22): título en Nunito de 23 y la ✕ sin círculo. */
+  redondeada?: boolean;
   /** Una línea bajo el título; p. ej. la fecha que se está eligiendo, en vivo. */
   subtitulo?: string;
   /**
@@ -137,6 +140,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
   const {
     titulo,
     tituloGrande = false,
+    redondeada = false,
     subtitulo,
     tamano = 'contenido',
     bajoElTitulo,
@@ -409,7 +413,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
                       ref={titulo$}
                       accessibilityRole="header"
                       numberOfLines={2}
-                      style={[t.cardTitle, styles.titulo, tituloGrande && styles.tituloGrande, { color: c.textStrong }]}
+                      style={[t.cardTitle, styles.titulo, tituloGrande && styles.tituloGrande, redondeada && styles.tituloRedondeado, { color: c.textStrong }]}
                     >
                       {titulo}
                     </Text>
@@ -426,9 +430,13 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
                       accessibilityLabel={etiquetaCerrar}
                       style={({ pressed }) => [styles.cerrar, { opacity: pressed ? 0.6 : 1 }]}
                     >
-                      <View style={[styles.circuloCerrar, { backgroundColor: c.cardBgAlt, borderColor: c.border }]}>
-                        <Icon name="close" size={14} color={c.textSoft} strokeWidth={1.8} />
-                      </View>
+                      {redondeada ? (
+                        <Icon name="close" size={20} color={c.textStrong} strokeWidth={2.4} />
+                      ) : (
+                        <View style={[styles.circuloCerrar, { backgroundColor: c.cardBgAlt, borderColor: c.border }]}>
+                          <Icon name="close" size={14} color={c.textSoft} strokeWidth={1.8} />
+                        </View>
+                      )}
                     </Pressable>
                   )}
                 </View>
@@ -520,6 +528,7 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   tituloGrande: { fontSize: 21, lineHeight: 27, letterSpacing: -0.6 },
+  tituloRedondeado: { fontFamily: fuentes.redondaFuerte, fontSize: 23, lineHeight: 28, letterSpacing: -0.6 },
   volver: {
     width: 44,
     height: 44,

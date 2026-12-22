@@ -1,7 +1,8 @@
-# PR05 — «Define tu objetivo» en tres pasos (spec 058 FR-015): idea, unidad y números con la frase armada; «Anota tu avance» cuando ya quedó fijo.
+# PR05 — «Define tu objetivo» en tres pasos (spec 058 FR-015): idea, unidad y números con la frase armada; «Mi meta» cuando ya quedó fijo.
+# spec 058 FR-025
 # Precondición: `plan.ruta` prendida; `plan-ruta/datos.sh sin-objetivos` (Día 1 y sin objetivos de 90 días).
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr (antes corrió el 2026-11-28 (rama unida 073, en verde); cambiaron los textos con el rediseño de las hojas, 2026-12-22)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -39,14 +40,14 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Bajar de peso.*"
     timeout: 40000
-# Ya fijo: la misma hoja es «Anota tu avance» con un solo número.
+# Ya fijo: la misma hoja es «Mi meta» con un solo número.
 - scrollUntilVisible:
-    element: "Más opciones del objetivo|Anota tu avance|.*Llevas.*"
+    element: "Más opciones del objetivo|Mi meta|.*Llevas.*"
     direction: UP
     optional: true
 - tapOn: "Meta de 90 días.*|.*Bajar de peso.*"
 - extendedWaitUntil:
-    visible: "¿En cuánto vas hoy?"
+    visible: "Mi avance hoy"
     timeout: 20000
 - tapOn: "Cuánto llevas hoy"
 # La hoja trae el número de hoy (82, de donde partió): se borra antes de escribir el nuevo.

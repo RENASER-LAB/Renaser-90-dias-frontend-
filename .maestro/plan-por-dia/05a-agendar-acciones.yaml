@@ -1,7 +1,7 @@
-# PD05a — Agendar acciones con día y hora desde Plan («Agendar mis acciones»): tres para hoy en el primer eje de la hoja (Cuerpo: «Trotar» con una hora de la mañana —ya pasó—, «Vender» con una de la tarde y «Llamar» sin hora). La rueda de hora se mueve con un deslizamiento (cada uno corre ~3 horas desde las 06:00).
+# PD05a — Agendar acciones con día y hora desde Plan («Mi agenda»): tres para hoy en el primer eje de la hoja (Cuerpo: «Trotar» con una hora de la mañana —ya pasó—, «Vender» con una de la tarde y «Llamar» sin hora). La rueda de hora se mueve con un deslizamiento (cada uno corre ~3 horas desde las 06:00).
 # Ojo: en la build de desarrollo, escribir «rr» (dos erres seguidas) recarga el JS (atajo «RR» de React Native): los textos de los flujos no las llevan.
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr (antes corrió el 2026-11-28 (rama unida 073, en verde); cambiaron los textos con el rediseño de las hojas, 2026-12-22)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -81,7 +81,7 @@ appId: com.renaser.app
     text: "Agregar"
     index: 0
 - takeScreenshot: 05f-tres-acciones-de-hoy-elegidas
-- tapOn: "Agendar \\(3\\)"
+- tapOn: "Guardar el día \\(3\\)"
 - extendedWaitUntil:
     visible: "Acciones que mueven la meta"
     timeout: 20000

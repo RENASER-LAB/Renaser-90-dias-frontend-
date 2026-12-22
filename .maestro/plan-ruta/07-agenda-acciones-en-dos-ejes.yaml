@@ -1,8 +1,9 @@
 # PR07 — Agendar acciones de hoy en dos ejes: «Caminar» (Cuerpo, sin hora) y «Vender» (Negocio, con hora de la noche) (spec 058 FR-001).
+# spec 058 FR-025
 # Precondición: `plan.ruta` prendida, objetivos de Cuerpo y Negocio puestos y la semana 1 armada (Plan de la semana) y SIN acciones de hoy.
 # Ojo: en la build de desarrollo, escribir «rr» (dos erres seguidas) recarga el JS: los textos no las llevan.
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr (antes corrió el 2026-11-28 (rama unida 073, en verde); cambiaron los textos con el rediseño de las hojas, 2026-12-22)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -22,6 +23,12 @@ appId: com.renaser.app
 - tapOn:
     text: "Agregar"
     index: 0
+# El segundo eje llega plegado: se abre y queda el único campo a la vista además del de Cuerpo.
+- scrollUntilVisible:
+    element: "Negocio y dinero, .*"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Negocio y dinero, .*"
 - tapOn:
     text: "Escribe otra acción tuya"
     index: 1

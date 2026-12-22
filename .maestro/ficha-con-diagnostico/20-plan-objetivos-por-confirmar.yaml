@@ -70,10 +70,10 @@ appId: com.renaser.app
           timeout: 30000
       - tapOn: "Organizar mi semana"
       - extendedWaitUntil:
-          visible: "Agendar mis acciones"
+          visible: "Mi agenda"
           timeout: 20000
       - assertVisible: "El lunes revisaré mis ventas"
       - assertVisible: "Sugerida por tu diagnóstico"
       # No viene marcada: el botón no cuenta ninguna.
-      - assertNotVisible: "Agendar \\(.*\\)"
+      - assertNotVisible: "Guardar el día \\(.*\\)"
       - takeScreenshot: P20d-primera-accion-sugerida

@@ -2,7 +2,7 @@
 # (sin «Listo» ni «Cancelar»); al tocar otra vez «Agendar mis acciones» la hoja abre en la lista de acciones, sin «Elegir hora» y sin la acción descartada elegida.
 # Precondición: la de `05a-agendar-acciones` (semana armada y sin acciones: `plan-ruta/datos.sh semana-armada`). No agenda nada: la semana queda como estaba.
 # Ojo: en la build de desarrollo, escribir «rr» (dos erres seguidas) recarga el JS (atajo «RR» de React Native): los textos de los flujos no las llevan.
-# corrido: 2026-12-01
+# sin correr (antes corrió el 2026-12-01; cambiaron los textos con el rediseño de las hojas, 2026-12-22)
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
@@ -52,5 +52,5 @@ appId: com.renaser.app
 - assertNotVisible: "Elegir hora"
 - assertNotVisible: "Dejarla sin hora"
 - assertNotVisible: "Hora · .*"
-- assertNotVisible: "Agendar \\(1\\)"
+- assertNotVisible: "Guardar el día \\(1\\)"
 - takeScreenshot: 05b-reabre-en-la-lista

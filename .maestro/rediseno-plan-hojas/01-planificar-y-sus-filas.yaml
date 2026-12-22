@@ -1,0 +1,29 @@
+# RPH01 — «Planificar» y sus filas: la semana, «Mi semana», «Editar mi semana», «Mi agenda», «Plan del mes» y «Recordatorios».
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
+# sin correr
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-025
+- tapOn: "Planificar"
+- extendedWaitUntil:
+    visible: "Mi semana.*"
+    timeout: 15000
+- assertVisible: "Editar mi semana"
+- assertVisible: "Mi agenda"
+- assertVisible: "Plan del mes.*"
+- takeScreenshot: rph01-planificar
+- tapOn: "Editar mi semana"
+- extendedWaitUntil:
+    visible: "Plan de la semana.*"
+    timeout: 15000
+- takeScreenshot: rph01-editar-mi-semana
+- back
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 15000

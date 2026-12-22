@@ -1,4 +1,3 @@
-import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -14,6 +13,9 @@ import { Presionable } from '../../../components/Presionable';
 import { tacto } from '../../../utils/tacto';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
+import { dibujoDeLaAccion } from '../arte/dibujoDeLaAccion';
+import { letra } from './hojas/estiloDeHoja';
+import { Pieza } from './hojas/PiezasDeHoja';
 
 /**
  * Armar el plan de la semana: **un eje por pantalla**.
@@ -114,7 +116,7 @@ export function PlanSemanalModal({
   onGuardar,
   onCerrar,
 }: PlanSemanalModalProps) {
-  const { c, t } = useTheme();
+  const { c } = useTheme();
   const plazo = usePlazoDelObjetivo();
   const [paso, setPaso] = useState(0);
   const [abiertos, setAbiertos] = useState<Record<EjeObjetivo, OpcionalesAbiertos>>(() => ({
@@ -271,9 +273,9 @@ export function PlanSemanalModal({
     opciones: { ayuda?: string; largo?: boolean; testID?: string } = {}
   ) => (
     <View style={{ gap: 6 }} key={etiqueta}>
-      <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>{etiqueta}</Text>
+      <Text style={[letra.fila, { color: c.textStrong }]}>{etiqueta}</Text>
       {!!opciones.ayuda && (
-        <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>{opciones.ayuda}</Text>
+        <Text style={[letra.detalle, { color: c.textSoft }]}>{opciones.ayuda}</Text>
       )}
       <TextInput
         value={valor}
@@ -308,13 +310,13 @@ export function PlanSemanalModal({
       accessibilityRole="button"
       accessibilityState={{ expanded: abierta }}
       accessibilityLabel={resumen && !abierta ? `${rotulo}: ${resumen}` : rotulo}
-      style={[estilos.entradaPlegable, { borderColor: resumen ? c.gold : c.border, backgroundColor: c.cardBgAlt }]}
+      style={[estilos.entradaPlegable, { borderBottomColor: c.divider }]}
     >
       <Icon name={icono} size={TAMANO_ICONO.chico} color={resumen ? c.goldInk : c.textSoft} />
       <View style={{ flex: 1, flexShrink: 1 }}>
-        <Text style={[t.body, estilos.textoDeEntrada, { color: resumen ? c.goldInk : c.textSoft }]}>{rotulo}</Text>
+        <Text style={[letra.fila, { color: resumen ? c.goldInk : c.textStrong }]}>{rotulo}</Text>
         {!abierta && !!resumen && (
-          <Text numberOfLines={1} style={[t.small, { color: c.textSoft, fontSize: 13.5 }]}>
+          <Text numberOfLines={1} style={[letra.detalle, { color: c.textSoft }]}>
             {resumen}
           </Text>
         )}
@@ -337,7 +339,8 @@ export function PlanSemanalModal({
       alCerrar={onCerrar}
       titulo={`Plan de la semana ${numeroSemana}`}
       subtitulo={esResumen ? 'Revisa antes de guardar' : rotuloDelPaso}
-      tamano="grande"
+      tamano="completa"
+      redondeada
       bajoElTitulo={
         /* Un punto por paso: dónde está y cuánto falta, sin animación ni barra que se mueva. */
         <View style={estilos.puntos}>
@@ -356,7 +359,7 @@ export function PlanSemanalModal({
         <View style={estilos.pie}>
           {paso > 0 && (
             <Presionable onPress={() => setPaso(p => p - 1)} accessibilityRole="button" style={estilos.botonAtras}>
-              <Text style={[t.body, { color: c.textSoft, fontFamily: fuentes.media, fontSize: 15 }]}>Atrás</Text>
+              <Text style={[letra.fila, { color: c.textSoft }]}>Atrás</Text>
             </Presionable>
           )}
           <View style={{ flex: 1, gap: 4 }}>
@@ -373,15 +376,16 @@ export function PlanSemanalModal({
                 label={guardando ? 'Guardando…' : 'Guardar mi semana'}
                 onPress={intentarGuardar}
                 disabled={guardando}
-                textStyle={TEXTO_DE_BOTON}
+                icon="check"
+                textStyle={letra.boton}
               />
             ) : (
               /* Nunca apagado: se avanza con el eje vacío y se vuelve después. */
-              <GoldButton label="Siguiente" onPress={() => setPaso(p => p + 1)} textStyle={TEXTO_DE_BOTON} />
+              <GoldButton label="Siguiente" onPress={() => setPaso(p => p + 1)} textStyle={letra.boton} />
             )}
             {!esResumen && puedeGuardarYa && (
               <Presionable onPress={() => setPaso(p => p + 1)} accessibilityRole="button" style={estilos.enlaceOpcional}>
-                <Text style={[t.small, { color: c.textSoft, fontFamily: fuentes.media, fontSize: 14 }]}>
+                <Text style={[letra.detalle, { color: c.textSoft }]}>
                   {paso + 1 < ejesOrdenados.length ? 'Agregar otro eje (opcional)' : 'Ver el resumen'}
                 </Text>
               </Presionable>
@@ -396,9 +400,12 @@ export function PlanSemanalModal({
             {ejesOrdenados.map(eje => {
               const b = borradores[eje];
               return (
-                <View key={eje} style={[estilos.bloqueResumen, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}>
-                  <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>{ETIQUETA_EJE[eje]}</Text>
-                  <Text style={[t.body, { color: c.textStrong, fontSize: 16, marginTop: 4 }]}>
+                <View key={eje} style={[estilos.bloqueResumen, { borderBottomColor: c.divider }]}>
+                  <View style={estilos.cabeceraDelEje}>
+                    <Pieza pieza={dibujoDeLaAccion(b.titulo, eje)} />
+                    <Text style={[letra.fila, { color: c.goldInk, flex: 1 }]}>{ETIQUETA_EJE[eje]}</Text>
+                  </View>
+                  <Text style={[letra.texto, { color: c.textStrong, marginTop: 4 }]}>
                     {b.titulo.trim() || 'Sin título'}
                   </Text>
                   {!completo(b) && (
@@ -407,7 +414,7 @@ export function PlanSemanalModal({
                       accessibilityRole="button"
                       style={estilos.enlaceCompletar}
                     >
-                      <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.negrita, fontSize: 15 }]}>
+                      <Text style={[letra.fila, { color: c.goldInk }]}>
                         Le {loQueFalta(b)} · toca para volver
                       </Text>
                     </Presionable>
@@ -415,17 +422,17 @@ export function PlanSemanalModal({
                 </View>
               );
             })}
-            <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>
+            <Text style={[letra.detalle, { color: c.textSoft }]}>
               {textoVentanaSemanal()}
             </Text>
           </>
         ) : (
           <>
             {objetivoDelEje ? (
-              <View style={[estilos.recordatorio, { borderColor: c.border }]}>
-                <Text numberOfLines={2} style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>
+              <View style={[estilos.recordatorio, { borderColor: c.gold }]}>
+                <Text numberOfLines={2} style={[letra.detalle, { color: c.textSoft }]}>
                   {`Tu objetivo de ${plazo}: `}
-                  <Text style={{ color: c.textStrong, fontFamily: fuentes.media }}>{objetivoDelEje}</Text>
+                  <Text style={{ color: c.textStrong }}>{objetivoDelEje}</Text>
                 </Text>
               </View>
             ) : null}
@@ -474,15 +481,10 @@ export function PlanSemanalModal({
                           accessibilityLabel={`${valor}`}
                           style={[
                             estilos.puntoEscala,
-                            { borderColor: elegido ? c.gold : c.border, backgroundColor: elegido ? c.gold : c.cardBgAlt },
+                            { backgroundColor: elegido ? c.gold : c.cardBgAlt },
                           ]}
                         >
-                          <Text
-                            style={[
-                              t.body,
-                              { color: elegido ? c.onGold : c.textSoft, fontFamily: fuentes.negrita, fontSize: 15 },
-                            ]}
-                          >
+                          <Text style={[letra.fila, { color: elegido ? c.onGold : c.textStrong }]}>
                             {valor}
                           </Text>
                         </Presionable>
@@ -499,25 +501,21 @@ export function PlanSemanalModal({
   );
 }
 
-/** Botones en tipo oración y a tamaño de lectura (`GoldButton` va en versales espaciadas por defecto). */
-const TEXTO_DE_BOTON = { fontSize: 15, letterSpacing: 0 } as const;
-
 const estilos = StyleSheet.create({
-  cuerpo: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 18 },
-  etiqueta: { fontFamily: fuentes.media, fontSize: 14, letterSpacing: 0 },
+  cuerpo: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16, gap: 18 },
+  cabeceraDelEje: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   puntos: { flexDirection: 'row', gap: 6 },
   punto: { flex: 1, height: 4, borderRadius: 2 },
-  entrada: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, minHeight: 52 },
+  entrada: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, fontFamily: letra.texto.fontFamily, minHeight: 52 },
   // Una línea compacta, sin caja: el protagonista es el campo.
   recordatorio: { borderLeftWidth: 2, paddingLeft: 12 },
-  entradaPlegable: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 6 },
-  textoDeEntrada: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
-  bloqueResumen: { borderWidth: 1, borderRadius: 12, padding: 14 },
+  entradaPlegable: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, paddingVertical: 8 },
+  bloqueResumen: { borderBottomWidth: 1, paddingBottom: 12 },
   enlaceCompletar: { marginTop: 8, minHeight: 48, justifyContent: 'center' },
   escala: { gap: 8 },
   filaDeEscala: { flexDirection: 'row', gap: 8 },
   // flex: 1 reparte el ancho parejo (5 por fila); en 360 px cada uno pasa de 52, y 48 de alto es el piso de toque.
-  puntoEscala: { flex: 1, minWidth: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  puntoEscala: { flex: 1, minWidth: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   pie: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   // 48 de alto: el piso de área táctil del proyecto, y con 50-60 años no es un detalle.
   botonAtras: { minWidth: 88, minHeight: 52, alignItems: 'center', justifyContent: 'center' },

@@ -1,0 +1,28 @@
+# RPH02 — «Mi meta»: la franja, el avance de hoy y «Guardar mi avance».
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`. El objetivo de Cuerpo con número (kg).
+# sin correr
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-025
+- tapOn: "Cuerpo"
+- tapOn: "Meta de .*"
+- extendedWaitUntil:
+    visible: "Mi avance hoy"
+    timeout: 20000
+- assertVisible: "Mi meta"
+- takeScreenshot: rph02-mi-meta
+- tapOn: "Cuánto llevas hoy"
+- eraseText: 10
+- inputText: "81"
+- hideKeyboard
+- tapOn: "Guardar mi avance"
+- extendedWaitUntil:
+    notVisible: "Mi avance hoy"
+    timeout: 40000
+- takeScreenshot: rph02-avance-guardado

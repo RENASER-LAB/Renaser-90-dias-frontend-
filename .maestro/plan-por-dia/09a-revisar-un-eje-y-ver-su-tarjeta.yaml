@@ -4,7 +4,7 @@
 # La semana armada en los tres ejes y sin revisar: `plan-ruta/datos.sh semana-armada` (arma Cuerpo) y después, para los otros dos ejes:
 #   plan-ruta/datos.sh sql "INSERT INTO renaser.rocas_semanales (roca_maestra_id, numero_semana, titulo) SELECT id, 1, 'Semana 1' FROM renaser.rocas_maestras WHERE participante_id=(SELECT id FROM renaser.usuarios WHERE email='e2e-ap-web@renaser.test') AND eje<>'CUERPO'"
 # Maestro tarda ~10 s por letra al escribir (ver el README de `.maestro/`): los textos son cortos y no llevan «rr».
-# corrido: 2026-12-01
+# sin correr (antes corrió el 2026-12-01; cambiaron los textos con el rediseño de las hojas, 2026-12-22)
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
@@ -16,18 +16,24 @@ appId: com.renaser.app
 - takeScreenshot: 09a-tarjeta-sin-revisar
 - tapOn: "Cerrar este objetivo con mi revisión"
 - extendedWaitUntil:
-    visible: "Cerrar la semana · Cuerpo"
+    visible: "Cierre de semana"
     timeout: 15000
 - tapOn: "8"
 - tapOn:
-    below: "¿Qué te frenó más?"
+    text: "Escribir otra respuesta"
+    index: 0
 - inputText: "Cama"
 - hideKeyboard
 - tapOn:
-    below: "¿Qué vas a hacer distinto?"
+    text: "Escribir otra respuesta|Cama"
+    index: 1
 - inputText: "Dormir"
 - hideKeyboard
-- tapOn: "Guardar mi revisión"
+- scrollUntilVisible:
+    element: "Cerrar mi semana"
+    direction: DOWN
+    optional: true
+- tapOn: "Cerrar mi semana"
 # La tarjeta de Cuerpo lo dice apenas se guarda (no espera a los otros dos ejes) y no ofrece cerrarlo otra vez.
 - extendedWaitUntil:
     visible: "Revisada · te pusiste 8 de 10"
