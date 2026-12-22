@@ -341,8 +341,16 @@ export async function asegurarCanal(canal: CanalDeAlarma = CANAL_ANDROID): Promi
   });
 }
 
+/** El tono PROPIO de ese hábito en este teléfono (Horario → Tono, o Despertar desde Yo → Alarmas), o `null` si sigue al general. */
+export async function sonidoPropioDe(userId: string, habitoId: string): Promise<SonidoDeAlarma | null> {
+  return sinRomper(async () => {
+    const crudo = await AsyncStorage.getItem(`${CLAVE_SONIDO}${userId}.${habitoId}`);
+    return esSonido(crudo) ? crudo : null;
+  }, null);
+}
+
 /**
- * El sonido de ese hábito en este teléfono: el que se le fijó (hoy solo Despertar) y, si no, el
+ * El sonido de ese hábito en este teléfono: el suyo (Horario → Tono desde el 2026-12-21; antes, solo Despertar) y, si no, el
  * elegido en Yo → Alarmas → Sonido.
  *
  * > **Cambiado 2026-09-26 (voz).** Sin sonido fijado devolvía siempre el del teléfono: el sonido de
@@ -351,11 +359,10 @@ export async function asegurarCanal(canal: CanalDeAlarma = CANAL_ANDROID): Promi
  * > que ahora rige para todos los hábitos. Quien nunca tocó Alarmas sigue en «El del teléfono».
  */
 export async function sonidoDe(userId: string, habitoId: string): Promise<SonidoDeAlarma> {
-  return sinRomper(async () => {
-    const crudo = await AsyncStorage.getItem(`${CLAVE_SONIDO}${userId}.${habitoId}`);
-    if (esSonido(crudo)) return crudo;
-    return (await preferenciasDeAlarmas(userId)).sonido;
-  }, SONIDO_POR_DEFECTO);
+  return sinRomper(
+    async () => (await sonidoPropioDe(userId, habitoId)) ?? (await preferenciasDeAlarmas(userId)).sonido,
+    SONIDO_POR_DEFECTO,
+  );
 }
 
 /**
@@ -399,10 +406,12 @@ export function habitoDelAviso(tituloAviso: string): string {
 /**
  * Guarda el sonido de un hábito. NO reprograma: quien lo llama decide (Yo → Alarmas reprograma
  * Despertar en el acto). Lo guardado lo respeta cualquier `programar` posterior —desde Plan, desde
- * Training o desde Yo—, así que cambiarle la hora no le devuelve el sonido de siempre.
+ * Training o desde Yo—, así que cambiarle la hora no le devuelve el sonido de siempre. Con `null` deja de tener uno propio y vuelve a
+ * seguir al de Yo → Alarmas.
  */
-export async function fijarSonido(userId: string, habitoId: string, sonido: SonidoDeAlarma): Promise<void> {
-  await sinRomper(() => AsyncStorage.setItem(`${CLAVE_SONIDO}${userId}.${habitoId}`, sonido), undefined);
+export async function fijarSonido(userId: string, habitoId: string, sonido: SonidoDeAlarma | null): Promise<void> {
+  const clave = `${CLAVE_SONIDO}${userId}.${habitoId}`;
+  await sinRomper(() => (sonido === null ? AsyncStorage.removeItem(clave) : AsyncStorage.setItem(clave, sonido)), undefined);
 }
 
 function claveDe(userId: string, habitoId: string): string {

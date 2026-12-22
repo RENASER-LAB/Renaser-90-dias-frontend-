@@ -58,6 +58,7 @@ import * as Notificaciones from 'expo-notifications';
 
 import {
   cambiarSonidoDeLosHabitos,
+  cambiarSonidoDeUnHabito,
   esCanalAnteriorDeHabitos,
   ponerLasAlarmasDeHabitosEnSuCanal,
 } from '../../../alarmas/cambioDeSonido';
@@ -457,5 +458,48 @@ describe('E-641: las alarmas ya programadas pasan al canal que vibra (misma hora
     await agruparAvisosQueCoinciden(USUARIO);
     const canales = ['habito-h-gym-inicio', 'habito-h-otro-inicio'].map(canalDe).sort();
     expect(canales).toEqual(['avisos-juntos-sin-sonido', 'recordatorios-habitos-vib']);
+  });
+});
+
+/** Horario → «Tono ‹ Amanecer ›» (rediseño de Entrenar, 2026-12-21): el tono de un hábito es suyo y no toca a los demás. */
+describe('el tono propio de un hábito', () => {
+  const horaDe = (id: string) => {
+    const t = mockLista.get(id)!.trigger as { hour?: number; minute?: number };
+    return [t.hour, t.minute];
+  };
+  it('pasa en el acto las alarmas de ESE hábito, con la misma hora, y lo recuerda; los demás siguen con el general', async () => {
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10, 0]);
+    await recordatorios.programar(USUARIO, DESPERTAR, 'DESPERTAR', '06:00', [0]);
+    const horas = Object.fromEntries([...mockLista.keys()].map(id => [id, horaDe(id)]));
+    expect(await cambiarSonidoDeUnHabito(USUARIO, GYM, 'alertar-amanecer')).toBe(2);
+    expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-alertar-amanecer-vib');
+    expect(canalDe(`habito-${DESPERTAR}-inicio`)).toBe('recordatorios-habitos-vib');
+    expect(Object.fromEntries([...mockLista.keys()].map(id => [id, horaDe(id)]))).toEqual(horas);
+    expect(await recordatorios.sonidoDe(USUARIO, GYM)).toBe('alertar-amanecer');
+    expect(await recordatorios.sonidoDe(USUARIO, DESPERTAR)).toBe('sistema');
+  });
+
+  it('cambiar el sonido en Yo → Alarmas no le quita el suyo', async () => {
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
+    await recordatorios.programar(USUARIO, DESPERTAR, 'DESPERTAR', '06:00', [0]);
+    await cambiarSonidoDeUnHabito(USUARIO, GYM, 'relajar-cuenco');
+    await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'campana' });
+    await cambiarSonidoDeLosHabitos(USUARIO, 'campana');
+    expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-relajar-cuenco-vib');
+    expect(canalDe(`habito-${DESPERTAR}-inicio`)).toBe('recordatorios-habitos-campana-vib');
+  });
+
+  it('elegir el mismo que el general deja de ser propio: vuelve a seguir a Yo → Alarmas', async () => {
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
+    await cambiarSonidoDeUnHabito(USUARIO, GYM, 'alertar-kalimba');
+    await cambiarSonidoDeUnHabito(USUARIO, GYM, 'sistema');
+    expect(await recordatorios.sonidoPropioDe(USUARIO, GYM)).toBeNull();
+    expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-vib');
+  });
+
+  it('sin alarmas puestas solo lo recuerda: la próxima ya sale con ese tono', async () => {
+    expect(await cambiarSonidoDeUnHabito(USUARIO, GYM, 'alertar-marimba')).toBe(0);
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
+    expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-alertar-marimba-vib');
   });
 });

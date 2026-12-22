@@ -5,6 +5,7 @@ import {
   habitoDelAviso,
   recordatoriosPorHabito,
   sonidoDe,
+  sonidoPropioDe,
 } from '../habits/notificaciones/recordatoriosDeHabito';
 import { idsDeRecordatoriosDeAcciones } from '../objetivos/notificaciones/recordatoriosDeAcciones';
 import { idsDeRepeticionesDeAcciones } from '../objetivos/notificaciones/repeticionesDeAcciones';
@@ -239,30 +240,73 @@ export async function ponerLasAlarmasDeAccionesEnSuCanal(userId: string, ahoraMs
   }
 }
 
-/** Los recordatorios de todos los hábitos de la persona: cada uno a su canal del sonido nuevo. */
-export async function cambiarSonidoDeLosHabitos(
-  userId: string,
-  sonido: SonidoDeAlarma,
-  ahoraMs: number = Date.now(),
-): Promise<number> {
+/** Las alarmas de hábitos ya programadas en este teléfono: id de la alarma → hábito. Con `soloDe`, las de ese hábito. */
+async function alarmasDeLosHabitos(userId: string, soloDe?: string): Promise<Map<string, string>> {
   const habitoDeLaAlarma = new Map<string, string>();
+  const sumar = (id: string, habitoId: string) => {
+    if (soloDe === undefined || habitoId === soloDe) habitoDeLaAlarma.set(id, habitoId);
+  };
   for (const [habitoId, ids] of await recordatoriosPorHabito(userId)) {
-    for (const id of ids) habitoDeLaAlarma.set(id, habitoId);
+    for (const id of ids) sumar(id, habitoId);
   }
   // Spec 009: las repeticiones («Repetir si no la atiendo») no están entre los ids guardados del hábito, pero también
   // suenan con el tono elegido. Se cargan acá adentro: ese módulo importa al de hábitos, igual que este.
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { repeticionesProgramadas } = require('../habits/notificaciones/repeticiones') as typeof import('../habits/notificaciones/repeticiones');
-    for (const [id, habitoId] of await repeticionesProgramadas()) habitoDeLaAlarma.set(id, habitoId);
+    for (const [id, habitoId] of await repeticionesProgramadas()) sumar(id, habitoId);
   } catch {
     // Sin repeticiones que pasar, el resto del cambio de sonido sigue igual.
   }
+  return habitoDeLaAlarma;
+}
+
+/**
+ * Los recordatorios de todos los hábitos de la persona: cada uno a su canal del sonido nuevo.
+ *
+ * > **Cambiado 2026-12-21.** Un hábito con tono PROPIO (Horario → Tono) lo conserva: el sonido de Yo → Alarmas es el de los que no eligieron
+ * > uno. Antes el único con tono propio era Despertar, y a ese `pasarAlarmasAlSonido` se lo fija de nuevo antes de llegar acá.
+ */
+export async function cambiarSonidoDeLosHabitos(
+  userId: string,
+  sonido: SonidoDeAlarma,
+  ahoraMs: number = Date.now(),
+): Promise<number> {
+  const habitoDeLaAlarma = await alarmasDeLosHabitos(userId);
+  const propios = new Map<string, SonidoDeAlarma>();
+  for (const habitoId of new Set(habitoDeLaAlarma.values())) {
+    const propio = await sonidoPropioDe(userId, habitoId);
+    if (propio) propios.set(habitoId, propio);
+  }
   return cambiarSonidoDeLasProgramadas(
+    [...habitoDeLaAlarma.keys()],
+    canalDelHabitoProgramado(habitoDeLaAlarma, habitoId => (habitoId && propios.get(habitoId)) || sonido),
+    ahoraMs,
+  );
+}
+
+/**
+ * Horario → «Tono ‹ Amanecer ›» (rediseño de Entrenar, 2026-12-21): el tono de UN hábito, sin tocar los demás. Lo recuerda el teléfono —como el de
+ * Yo → Alarmas— y pasa en el acto las alarmas que ese hábito ya tiene programadas, con la misma hora y el mismo texto. Elegir el mismo tono
+ * que el general le quita el propio: vuelve a seguir a Yo → Alarmas. No llama al servidor.
+ */
+export async function cambiarSonidoDeUnHabito(
+  userId: string,
+  habitoId: string,
+  sonido: SonidoDeAlarma,
+  ahoraMs: number = Date.now(),
+): Promise<number> {
+  const general = (await preferenciasDeAlarmas(userId)).sonido;
+  await fijarSonido(userId, habitoId, sonido === general ? null : sonido);
+  const habitoDeLaAlarma = await alarmasDeLosHabitos(userId, habitoId);
+  if (habitoDeLaAlarma.size === 0) return 0;
+  const cambiadas = await cambiarSonidoDeLasProgramadas(
     [...habitoDeLaAlarma.keys()],
     canalDelHabitoProgramado(habitoDeLaAlarma, sonido),
     ahoraMs,
   );
+  await agruparAvisosQueCoinciden(userId, ahoraMs);
+  return cambiadas;
 }
 
 /** El hábito de Despertar tal como lo muestra Yo → Alarmas. */

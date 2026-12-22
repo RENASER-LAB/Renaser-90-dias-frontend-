@@ -1,4 +1,4 @@
-import type { SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
+import { SONIDOS, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { FRASE_GENERICA_DE_HABITOS, vozDelHabito, type HabitoConVoz } from '../../alarmas/vozDeLosHabitos';
 import {
   reglaIncumplida,
@@ -62,7 +62,10 @@ export const FILAS_DE_COMO_SUENA: ReadonlyArray<FilaDeComoSuena> = [
  */
 export function filasDeComoSuena(habito: HabitoConVoz | undefined): ReadonlyArray<FilaDeComoSuena> {
   const descripcionDeLaVoz = vozDelHabito(habito) ? DESCRIPCION_VOZ_PROPIA : DESCRIPCION_VOZ_GENERAL;
-  return FILAS_DE_COMO_SUENA.map(fila => (fila.clave === 'voz' ? { ...fila, descripcion: descripcionDeLaVoz } : fila));
+  // Desde el 2026-12-21 cada hábito puede tener su tono (Horario → «Tono ‹ ›»): ya no es siempre el de Yo → Alarmas.
+  return FILAS_DE_COMO_SUENA.map(fila => (fila.clave === 'voz'
+    ? { ...fila, descripcion: descripcionDeLaVoz }
+    : fila.clave === 'sonido' && habito ? { ...fila, descripcion: 'Suena el tono de este hábito' } : fila));
 }
 
 export const MENSAJE_SONIDO_O_VIBRACION =
@@ -212,4 +215,17 @@ export function resumenDeLaCombinacion(c: CombinacionDeAlarma): string {
   const partes = [c.sonido ? (c.voz ? 'con voz' : 'con sonido') : 'sin sonido', c.vibracion ? 'vibra' : 'no vibra'];
   if (c.repetir) partes.push('se repite');
   return partes.join(', ');
+}
+
+/**
+ * Los tonos que recorren las flechas ‹ › del Horario («Tono ‹ Amanecer ›», 2026-12-21): los de melodía. «Voz» y «Solo vibrar» no están: en esa
+ * pantalla son los botones «Voz», «Sonido» y «Vibración» de al lado.
+ */
+export const TONOS_DEL_HORARIO: readonly SonidoDeAlarma[] = SONIDOS.map(s => s.clave).filter(clave => clave !== 'voz' && clave !== 'vibrar');
+
+/** El tono siguiente (o el anterior), dando la vuelta. Desde uno que no está en la lista se entra por el primero (o por el último). */
+export function tonoVecino(actual: SonidoDeAlarma, sentido: 1 | -1): SonidoDeAlarma {
+  const indice = TONOS_DEL_HORARIO.indexOf(actual);
+  if (indice < 0) return TONOS_DEL_HORARIO[sentido === 1 ? 0 : TONOS_DEL_HORARIO.length - 1];
+  return TONOS_DEL_HORARIO[(indice + sentido + TONOS_DEL_HORARIO.length) % TONOS_DEL_HORARIO.length];
 }
