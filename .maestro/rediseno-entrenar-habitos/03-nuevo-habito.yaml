@@ -1,8 +1,8 @@
 # Rediseño de Entrenar → hábitos (2026-12-21), «Nuevo hábito» del mockup: el chip de dimensión, el nombre, la galería de dibujos, «Así se verá», la hora y
 # «Repetir» (las dos hojas son un borrador: valen con «Aplicar»), la validación del nombre, y después de crear la fila «Hábito creado · Ver en Entrenar», que
 # lleva a su primer día con el hábito a la vista.
-# SIN CORRER.
 # Precondición: aprendiz con la dimensión Cuerpo y sin un hábito propio «Nadar» (lo borra la línea `# antes:`; el flujo lo crea).
+# corrido: 2026-12-22
 # antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Nadar"
 # cuenta: aprendiz
 appId: com.renaser.app

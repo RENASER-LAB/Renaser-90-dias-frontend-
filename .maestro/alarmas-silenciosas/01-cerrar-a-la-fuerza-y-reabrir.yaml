@@ -4,6 +4,7 @@
 # `correr.sh` entra por primera vez antes de este flujo (esa primera revisión nunca avisaba); la hoja de antes salía en la
 # SEGUNDA apertura, que es la que hace este flujo: por eso falla con la versión anterior y pasa con esta.
 # Que las alarmas sigan puestas se mira con `dumpsys alarm` (Maestro no corre comandos): ver README.md, paso 2.
+# corrido: 2026-12-22
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

@@ -1,8 +1,8 @@
 # Rediseño de Entrenar → hábitos (2026-12-21), pantallas 02 «Cuerpo» y 03 «Horario» del mockup `entrenar-nuevo-habito.html`: la vista de una dimensión
 # (ilustración, «09:00 · Sin alarma», el interruptor verde que es la ALARMA, el reloj que agrupa por hora) y el Horario (dial, ‹ ›, hora grande, «Siempre /
 # Por semana», los días, Avisos con su «+», Tono y los cuatro botones). La pausa vive al pie del Horario.
-# SIN CORRER.
 # Precondición: aprendiz con «Jugo verde» en Cuerpo, a la hora del catálogo y sin avisos (lo deja la línea `# antes:`), y sin nombre propio.
+# corrido: 2026-12-22
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO GREEN_JUICE
 # cuenta: aprendiz
 appId: com.renaser.app

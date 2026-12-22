@@ -3,6 +3,7 @@
 # Sin «Tu teléfono cerró Renaser», sin «no cierres Renaser a la fuerza» y sin culpar al teléfono.
 # Precondición: un teléfono Android (el emulador es de marca «Google»: ve la línea genérica). En un Honor, Xiaomi, Samsung,
 # Oppo o Vivo la línea es la de su marca y el assert de «En Batería…» se cambia por esa (data/guiasPorMarca.ts).
+# corrido: 2026-12-22
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

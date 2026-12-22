@@ -2,6 +2,7 @@
 # (no hay hoja de registro: un evento no se «hace»). El evento de la mañana, que ya terminó, no está.
 # Precondición: el evento «Sesión de grupo E2E (tarde)» sembrado, con «Voy» y link de Zoom. Su hora cambia con cada corrida: la línea `# antes:` lo pone a 45 min
 # desde ahora (un evento que ya terminó no sale de la lista de hoy).
+# corrido: 2026-12-22
 # antes: .maestro/comun/evento-de-prueba.sh "Sesión de grupo E2E (tarde)" 45
 # cuenta: aprendiz
 appId: com.renaser.app

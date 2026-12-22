@@ -1,8 +1,8 @@
 # Un hábito propio que NO toca hoy (rediseño del 2026-12-21): se crea solo para el día de mañana; hoy no aparece en la lista, y «Ver en Entrenar» lleva a su día.
-# SIN CORRER.
-# Precondición: aprendiz sin un hábito propio «Dibujo» (lo borra la línea `# antes:`; el flujo lo crea). Con la semana terminando hoy (domingo) su día no está
+# Precondición: aprendiz sin un hábito propio «Dibujo» (lo borra la línea `# antes:`; el flujo lo crea) y Agua tibia PENDIENTE (la referencia de las 06:00). Con la semana terminando hoy (domingo) su día no está
 # en la tira y «Ver en Entrenar» deja en hoy: esa parte no se mira.
-# antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Dibujo"
+# corrido: 2026-12-22
+# antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Dibujo"; .maestro/comun/estado-de-hoy.sh PENDIENTE WARM_LEMON_WATER
 # cuenta: aprendiz
 appId: com.renaser.app
 ---
@@ -56,10 +56,14 @@ appId: com.renaser.app
           direction: UP
           timeout: 20000
       - tapOn: "${output.hoy}"
-      # La lista de hoy, con lo de las 06:00 a la vista: ahí estaría. El resumen del día queda más arriba.
       - extendedWaitUntil:
-          visible: ".*Agua tibia con limón.*|.*Ritual tierra - agua - fuego \\(mañana\\).*"
+          notVisible: ".*Dibujo.*"
           timeout: 15000
+      # Se busca bajando: según la hora, lo de las 06:00 abre la lista o está al final, en «Se te pasó la hora». Ahí al lado estaría.
+      - scrollUntilVisible:
+          element: ".*Agua tibia con limón.*"
+          direction: DOWN
+          timeout: 40000
       - assertNotVisible: ".*Dibujo.*"
       - scrollUntilVisible:
           element: "Planificar mis prácticas"

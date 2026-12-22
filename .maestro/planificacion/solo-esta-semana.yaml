@@ -1,12 +1,13 @@
-# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # «Siempre | Por semana» (spec 028, decisión del dueño 028-1 A; 2026-11-02: nombres nuevos y sin párrafos de ayuda): el editor de
 # Planificar ofrece «Siempre» (por defecto, lo de siempre) y «Por semana». En «Por semana» se ve «Semana del … al …», todos los días que
 # faltan vienen marcados, un cambio de aviso vale solo para esos días, el día cambiado lleva el punto (su etiqueta dice «cambiado solo
 # esta semana») y «Volver al plan de siempre» lo devuelve. El plan de siempre no se toca.
-# ESCRITO Y SIN CORRER. Precondición: backend con la spec 028 (V130 y V131); aprendiz con el Día 1 elegido; un hábito de la dimensión
+# Precondición: backend con la spec 028 (V130 y V131); aprendiz con el Día 1 elegido; un hábito de la dimensión
 # `DIMENSION` SIN cambios por semana (por defecto «Escritura libre nocturna» de «Mente», que existe en la base de prueba de Ana;
 # otro: `-e HABITO="Jugo verde" -e DIMENSION=Cuerpo`). Los avisos que se van solos a los 3 s («Queda con aviso nuevo…») NO se esperan: se
 # comprueba el estado que queda guardado (el punto del día y «Volver al plan de siempre»).
+# corrido: 2026-12-22
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA"
 # cuenta: aprendiz
 appId: com.renaser.app

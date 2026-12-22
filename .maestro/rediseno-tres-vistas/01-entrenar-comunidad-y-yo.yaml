@@ -1,6 +1,7 @@
-# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # Rediseño de Entrenar, Comunidad y Yo (mockup del dueño, 2026-12-14): las tres vistas con su diseño nuevo y TODAS sus entradas funcionando.
 # Precondición: aprendiz con el programa en marcha, algo registrado hoy (la línea `# antes:`) y al menos una publicación con fotos en el Muro.
+# corrido: 2026-12-22
 # antes: .maestro/comun/estado-de-hoy.sh COMPLETADO WARM_LEMON_WATER
 # cuenta: aprendiz
 appId: com.renaser.app

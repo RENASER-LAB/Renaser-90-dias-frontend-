@@ -1,9 +1,10 @@
-# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # T12 — «Tus prácticas»: tocar una dimensión abre DIRECTO «Planificar <dimensión>» (sin la pantalla de detalle que repetía la
 # lista), «Cambiar nombre» vive en el editor de Jugo verde (D-127) y el atrás del sistema sube un nivel por vez:
 # editor → lista de la hoja → «Tus prácticas» → Training. Cambio del dueño del 2026-10-31 (solo visual y de navegación).
 # Precondición: un aprendiz con «Jugo verde» en Cuerpo y SIN nombre propio (el flujo lo cambia y lo deja como estaba; si se
 # corta a la mitad, «Volver al nombre original» en el editor lo repone). Textos cortos a propósito (ver ../README.md).
+# corrido: 2026-12-22
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

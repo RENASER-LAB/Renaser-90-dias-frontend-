@@ -1,8 +1,8 @@
 # La alarma de cada hábito desde la lista de su dimensión (rediseño del 2026-12-21). Prender una alarma NO es reacomodar el horario: no gasta el cupo de 3
 # hábitos por semana (la primera versión fallaba en la cuarta) y no toca la hora. Se prenden CINCO, se cierra y se vuelve a entrar: siguen prendidas, y el
 # Horario dice lo mismo que la fila. Después, con la hora ya cambiada en otro hábito, se comprueba que ese cupo sigue intacto.
-# SIN CORRER.
 # Precondición: aprendiz con los cinco hábitos de Espíritu sin avisos y sin cambios de horario esta semana (los deja la línea `# antes:`) y permiso de avisos.
+# corrido: 2026-12-22
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO TODO
 # cuenta: aprendiz
 appId: com.renaser.app

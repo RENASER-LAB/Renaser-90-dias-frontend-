@@ -6,7 +6,7 @@
 # archivo el reproductor queda en «cargando…» y no suena: el flujo lo dirá en su primer assert.
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE PASTILLA_RENACER
 # cuenta: aprendiz
-# corrido: 2026-11-24
+# corrido: 2026-12-22
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -41,7 +41,8 @@ appId: com.renaser.app
 - tapOn: "(?i)play|reproducir|reanudar"
 - takeScreenshot: T13d-reanudado-desde-la-notificacion
 # Volver a la app desde la notificación (el modal sigue abierto y sonando) y cerrar: se pausa y los controles desaparecen.
-- tapOn: "problema benditos"
+# Por el autor y no por el título: el audio cambia cada día.
+- tapOn: "Escuela Renaser"
 - extendedWaitUntil:
     visible: "Pregunta 1 de 2"
     timeout: 15000
@@ -55,7 +56,7 @@ appId: com.renaser.app
     end: "50%,70%"
     duration: 600
 - extendedWaitUntil:
-    visible: "Clear all|Borrar todo|Silent|Silenciosas"
+    visible: "Clear all|Borrar todo|Silent|Silenciosas|Silenciadas"
     timeout: 10000
-- assertNotVisible: "problema benditos"
+- assertNotVisible: "Escuela Renaser"
 - takeScreenshot: T13f-sin-controles-tras-cerrar

@@ -1,6 +1,7 @@
-# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # La rueda de la hora ya no está a la vista: se abre tocando la hora grande, y sus números se tocan.
 # 08 — Planificar Cuerpo: DESPERTAR acepta cualquier hora (22:00) y se guarda.
+# corrido: 2026-12-22
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO WAKE_UP
 # cuenta: aprendiz
 appId: com.renaser.app

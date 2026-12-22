@@ -1,12 +1,13 @@
-# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # Repetir la semana (spec 028, decisiones del dueño 028-1 A y 028-3): con un cambio de la semana en curso («Por semana»), «Tus
 # prácticas» ofrece «Repetir tu semana» (la en curso, en la siguiente) con «Repetir», «Ahora no» y «Ver qué se repite»; repetir la deja
 # igual en un toque y se puede «Deshacer». «Ahora no» no vuelve mientras la semana modelo no cambie.
-# ESCRITO Y SIN CORRER (2026-11-02: adaptado a «Siempre | Por semana»). Precondición: backend con la spec 028; aprendiz con el Día 1
+# (2026-11-02: adaptado a «Siempre | Por semana»). Precondición: backend con la spec 028; aprendiz con el Día 1
 # elegido y un hábito de la dimensión `DIMENSION` SIN cambios por semana (por defecto «Escritura libre nocturna» de «Mente», que existe
 # en la base de prueba de Ana; otro: `-e HABITO="Jugo verde" -e DIMENSION=Cuerpo`), la semana siguiente sin cambios propios, y que hoy no
 # sea sábado ni domingo (con un cambio solo en la semana en curso hace falta al menos un día por delante). Los avisos que se van solos a
 # los 3 s («Queda con aviso nuevo…», «volvió al plan de siempre») NO se esperan: se comprueba lo que queda en pantalla.
+# corrido: 2026-12-22
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA"
 # cuenta: aprendiz
 appId: com.renaser.app
