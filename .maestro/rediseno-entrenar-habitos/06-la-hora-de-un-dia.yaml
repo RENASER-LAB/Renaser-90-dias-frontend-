@@ -32,15 +32,15 @@ appId: com.renaser.app
 - assertVisible: "Guardar desde mañana: .* · todos los días"
 - tapOn: "${output.mananaNombre} [0-9]+, 07:00.*"
 - tapOn: "Hora 07:00. Toca para cambiarla"
-- repeat:
-    while:
-      notVisible: "Guardar desde mañana: 09:00 · ${output.mananaCorto}"
-    times: 12
-    commands:
-      - swipe:
-          start: "26%,57%"
-          end: "26%,52%"
-          duration: 400
+# Tocar un número de la rueda lo elige.
+- tapOn: "Hora 08"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 08:00 · ${output.mananaCorto}"
+    timeout: 10000
+- tapOn: "Hora 09"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 09:00 · ${output.mananaCorto}"
+    timeout: 10000
 - tapOn: "Guardar desde mañana: 09:00 · ${output.mananaCorto}"
 - extendedWaitUntil:
     visible: "${output.mananaNombre} [0-9]+, 09:00.*"

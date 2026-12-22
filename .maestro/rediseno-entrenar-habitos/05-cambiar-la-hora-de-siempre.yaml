@@ -22,16 +22,14 @@ appId: com.renaser.app
     visible: "Hora 09:00. Toca para cambiarla"
     timeout: 15000
 - tapOn: "Hora 09:00. Toca para cambiarla"
-- repeat:
-    while:
-      notVisible: "Guardar desde mañana: 11:00.*"
-    times: 12
-    commands:
-      - swipe:
-          start: "26%,57%"
-          end: "26%,52%"
-          duration: 400
-- assertVisible: "Guardar desde mañana: 11:00 · todos los días"
+- tapOn: "Hora 10"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 10:00 · todos los días"
+    timeout: 10000
+- tapOn: "Hora 11"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 11:00 · todos los días"
+    timeout: 10000
 - assertVisible: "Ahora: 09:00"
 - takeScreenshot: E05a-hora-nueva
 - tapOn: "Guardar desde mañana: 11:00.*"

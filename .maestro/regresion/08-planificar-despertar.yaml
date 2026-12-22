@@ -1,5 +1,5 @@
 # Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
-# La rueda de la hora ya no está a la vista: se abre tocando la hora grande; las coordenadas del deslizamiento hay que recalibrarlas al correrlo.
+# La rueda de la hora ya no está a la vista: se abre tocando la hora grande, y sus números se tocan.
 # 08 — Planificar Cuerpo: DESPERTAR acepta cualquier hora (22:00) y se guarda.
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO WAKE_UP
 # cuenta: aprendiz
@@ -18,16 +18,19 @@ appId: com.renaser.app
     visible: "Guardar .*"
     timeout: 10000
 - tapOn: "Hora .*Toca para cambiarla"
+# De la hora que propone el Horario a las 22, tocando siempre el número de abajo.
+- copyTextFrom: "Hora .*Toca para cambiarla"
+- evalScript: ${output.hora = Number(maestro.copiedText.match(/[0-9]+/)[0])}
 - repeat:
     while:
-      notVisible: "Guardar desde mañana: 22:00.*"
+      true: ${output.hora < 22}
     times: 24
     commands:
-      # Una fila de la columna de la hora (debajo de la hora grande, ~26 % del ancho y 55 % del alto): hacia arriba suma una hora.
-      - swipe:
-          start: "26%,57%"
-          end: "26%,52%"
-          duration: 400
+      - evalScript: ${output.hora = output.hora + 1}
+      - tapOn: "Hora ${String(output.hora).padStart(2, '0')}"
+      - extendedWaitUntil:
+          visible: "Guardar desde mañana: ${String(output.hora).padStart(2, '0')}:00.*"
+          timeout: 10000
 - assertVisible: "Guardar desde mañana: 22:00.*"
 - takeScreenshot: 08a-despertar-22
 - tapOn: "Guardar desde mañana: 22:00.*"

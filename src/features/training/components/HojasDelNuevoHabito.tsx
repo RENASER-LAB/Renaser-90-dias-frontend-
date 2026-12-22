@@ -126,7 +126,9 @@ export function HojaDeLaHora({
         {visible ? (
           <RuedaHoraPicker horaInicial={hora} minutoInicial={minuto} onCambiar={(h, m) => setBorrador({ hora: h, minuto: m })} filas={5} variante="franja" conRotulos />
         ) : null}
-        <Text style={[estilos.ayudaDeLaRueda, { color: c.textSoft }]}>Desliza hasta la hora que quieras.</Text>
+        <Text style={[estilos.ayudaDeLaRueda, { color: c.textSoft }]}>
+          {borrador.hora === 23 ? 'La última hora disponible es 23:40.' : 'Desliza o toca un número para elegirlo.'}
+        </Text>
       </View>
     </HojaDesdeAbajo>
   );

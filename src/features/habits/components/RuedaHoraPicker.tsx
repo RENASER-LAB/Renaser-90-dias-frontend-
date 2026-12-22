@@ -61,6 +61,7 @@ export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar, filas =
         filas={filas}
         variante={variante}
         etiqueta="Hora (formato de 24 horas)"
+        nombreDelValor="Hora"
         valores={HORAS}
         valorInicial={horaInicial}
         onCambiar={h => {
@@ -80,6 +81,7 @@ export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar, filas =
         filas={filas}
         variante={variante}
         etiqueta="Minutos"
+        nombreDelValor="Minuto"
         key={`minutos-${minutosDisponibles.length}`}
         valores={minutosDisponibles}
         valorInicial={minutoRef.current}

@@ -61,18 +61,16 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Aplicar 06:00"
     timeout: 10000
-- swipe:
-    start: "26%,80%"
-    end: "26%,75%"
-    duration: 400
+# Deslizando ya se probó arriba; tocar un número también lo elige.
+- assertVisible: "Desliza o toca un número para elegirlo\\."
+- tapOn: "Hora 07"
 - extendedWaitUntil:
-    notVisible: "Aplicar 06:00"
+    visible: "Aplicar 07:00"
     timeout: 10000
-- tapOn: "Aplicar .*"
+- tapOn: "Aplicar 07:00"
 - extendedWaitUntil:
-    visible: "Hora del hábito: .*"
+    visible: "Hora del hábito: 07:00.*"
     timeout: 10000
-- assertNotVisible: "Hora del hábito: 06:00.*"
 # Repetir: sin ningún día no se puede aplicar.
 - tapOn: "Repetir: Todos los días.*"
 - extendedWaitUntil:
