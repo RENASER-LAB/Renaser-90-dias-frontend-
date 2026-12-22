@@ -1039,6 +1039,7 @@ general». Autoriza el diseño de **Entrenar, Comunidad y Yo** y los **colores d
 
 * **Colores de toda la app** (`theme/tokens.ts`): fondo blanco `#FFFDF9`, dorado `#EFA930` en superficies y `#904E07` en texto; su versión oscura. Hoy y Plan
   toman los colores, no un diseño nuevo.
+  > **Corregido 2026-12-21.** El claro pasó a blanco puro `#FFFFFF`, dorado `#FFA90D` y texto dorado `#A34408` (ver la entrada de esa fecha).
 * **Letra con serifa, solo de acento** (`fuentes.serif`): Liberation Serif (OFL-1.1, en `assets/fuentes/`), la letra con la que el dueño vio el mockup. Solo en el
   día de Entrenar («Lunes *14*») y en el nombre de la fase de Yo. El resto sigue en Inter.
 * **Barra de pestañas** (es una sola para las cinco): nombres en tipo oración, Entrenar como las demás —sin el círculo dorado— y una marca dorada arriba de la abierta.
@@ -1056,3 +1057,17 @@ general». Autoriza el diseño de **Entrenar, Comunidad y Yo** y los **colores d
 **Lo que el mockup muestra y no se puso, porque la app no tiene el dato:** la etiqueta del hábito sobre la foto («Kilómetros diarios») y «Evidencia» al pie de cada publicación: el
 Muro no recibe de qué hábito viene. **No cambian**: ninguna función, permiso, estado sin programa, aviso de mantenimiento ni el servidor. Las filas de cada rol (Mi grupo, Mis mentores,
 Administración, Soporte TI) siguen en Yo, debajo de las del programa. Las demás secciones de Comunidad toman los colores, sin diseño nuevo.
+
+## Cambio por pedido del dueño — 2026-12-21 — Blanco puro en toda la app y botón dorado plano con Nunito
+
+El dueño preguntó «¿respetaste el color de fondo, verdad? porque en el html se veía distinto, y el tipo de letra también». El mockup `entrenar-nuevo-habito.html` es blanco puro y la app tenía un blanco
+cálido. Eligió la **opción 1: blanco puro en toda la app**. Lo que cambia y nada más:
+* **Colores del modo claro** (`theme/tokens.ts`): fondo `#FFFFFF` (antes `#FFFDF9`), texto `#242321`, secundario `#676560`, líneas `#EAE9E6`, dorado de superficie `#FFA90D` (antes `#EFA930`), dorado de texto e
+  íconos `#A34408` (antes `#904E07`) y verde `#168468`.
+* **El botón dorado es plano** (`GoldButton`): `#FFBE50` sin degradado ni sombra, esquinas de 16 y el texto `#311E01` en Nunito de 17 px. Vale en claro y en oscuro.
+* **El modo oscuro no cambia**, salvo ese botón.
+* **Letra: Inter sigue siendo la de la app.** Se suma **Nunito** (OFL-1.1, en `assets/fuentes/`), con dos roles: `fuentes.redonda` y `fuentes.redondaFuerte`. Solo en el Horario de un hábito, «Nuevo hábito» y el texto de
+  los botones dorados, que es donde la usa el mockup.
+* **Interruptores** (`Interruptor`): riel verde al prenderlos, gris neutro apagados, y tres tamaños (normal, mediano y chico).
+
+**No cambian**: textos, funciones ni medidas de las demás pantallas; solo toman los colores. **Pruebas:** `fuenteUnica`, `goldButtonTipoOracion`, `interruptoresDeLaApp`. Hace falta un APK nuevo (dos fuentes).

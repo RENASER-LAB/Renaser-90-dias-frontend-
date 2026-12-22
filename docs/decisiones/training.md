@@ -635,32 +635,38 @@ Lo que cambia y nada más:
 
 ## Cambio por pedido del dueño — 2026-12-21 — Rediseño de Entrenar → hábitos tal cual el mockup `entrenar-nuevo-habito.html`
 
-El dueño autorizó aplicar «tal cual» el mockup `docs/mockups/entrenar-nuevo-habito.html` a Entrenar, «Tus prácticas», la vista de una dimensión, el Horario de
-un hábito y «Nuevo hábito», conservando **toda** la funcionalidad. Lo que cambia y nada más:
-* **Ilustraciones.** Las 23 prácticas y los 6 emblemas de dimensión del mockup (`assets/practicas/`, PNG de 220 px con fondo transparente) reemplazan al ícono
-  de línea en las filas de hábitos, en «Tus prácticas», en el dial del Horario y en la galería de «Nuevo hábito». Las acciones de los objetivos y los eventos
-  conservan su ícono de línea. La elige `ilustracionDeHabito`: clave de sistema → ícono (con desempate por título en `SLEEP`, `PODCAST`, `WATER` y `RITUAL_MORNING`,
-  que comparten varios hábitos) → título → emblema de la dimensión.
-* **Lista de Entrenar.** Debajo del nombre va la **dimensión** del hábito («Cuerpo», «Mente», «Espíritu»…), no «Hábito» / «Escrito» / «Con evidencia»; el resumen
-  dice «0 de 18 hábitos cumplidos» (**sin los puntos**: «hechos · N pts» salía de la decisión del 2026-10-29 de mostrar el avance; el servidor sigue pagándolos y cada
-  fila cumplida los dice en su hoja). Lo de siempre se queda: cámara, check, chevron, candado y la línea de pasos.
-* **Tus prácticas.** Título con serifa y flecha; sin el párrafo de ayuda; filas sin tarjeta con el emblema grande, el nombre con serifa, su línea y «N de M hoy». La
-  tarjeta «Arma tu semana los domingos» pasa a la fila «Alarma del domingo · Planificar la semana · 19:00» con interruptor verde: **mismo estado y misma función**
-  (`useRepasoSemanal`). «Repetir la semana» no cambia. La barra de pestañas sigue visible.
-* **Vista de una dimensión** (antes la hoja «Planificar <dimensión>»): pantalla completa con flecha y nombre con serifa; el reloj de arriba agrupa por hora
-  (Sin hora, Mañana, Tarde, Noche, En pausa). Cada fila: ilustración, nombre (con candado si es obligatorio), «06:00 · Con alarma» (también «Sin alarma», «Según
-  el día», «En pausa», «Pausa por hoy», «Elegir hora») y un interruptor verde. **El interruptor sigue pausando o reactivando el hábito** («Solo hoy» / «Hasta que yo lo
-  reactive»), no solo la alarma; un obligatorio se ve encendido y al tocarlo dice que no se puede pausar. «Crear un hábito» es el botón dorado del pie.
-* **Horario** (antes el editor de la hoja): flecha y «Horario» con serifa; la ilustración dentro del dial de rayas con ‹ › para pasar al hábito anterior o siguiente;
-  el nombre y la hora grande (tocarla abre la rueda de siempre); «Siempre / Por semana» como texto subrayado; la fila de días de siempre; «Avisos» con interruptor verde
-  (apagado = «Sin aviso»), las horas a las que suena cada aviso y «+», que abre las opciones de siempre (30 min, 10 min, A la hora, Otra); el tono vigente con ▶ para
-  escucharlo y los botones Sonido / Vibración / Voz / Repetir de «Cómo suena». El botón de guardar conserva su texto y la regla de desde cuándo vale (`textoDelBoton`).
-  **El tono se cambia en Yo → Alarmas**: es uno solo para toda la app (no hay tono por hábito), así que acá se ve y se escucha, no se cambia.
-* **Nuevo hábito**: chip de dimensión (hoja para elegirla), «¿Qué vas a hacer?», galería «Elige un ícono», «Así se verá» con la hora («Hora del hábito», la rueda) y
-  «Repetir» (Todos los días / De lunes a viernes / Fin de semana y los siete días); «Crear hábito». Validación en línea: «Escribe el nombre de tu hábito.» y «Elige al menos un día.».
-  Mismo endpoint y mismo cuerpo que antes (`crearHabitoPersonal`). **La clave del ícono** que se guarda es una de `iconos_habito` (la FK del servidor): las ilustraciones sin clave
-  propia (Despertar, Descanso profundo, Audioterapia, Ritual de mañana del domingo y Agua e hidratación del domingo) comparten la más cercana y, al releerse, se ven como el
-  dibujo principal de esa clave. Para que cada una vuelva igual hace falta sumarles clave en `iconos_habito` (cambio de backend, no hecho acá).
-* **No cambian**: los cinco tabs, el gesto de volver, la pausa, «Cambiar nombre», los permisos de notificación, «Hábito creado … Ver en Entrenar», las alarmas por día, «Por semana», el
-  cierre de lo hecho ni nada del servidor. **Pruebas:** `ilustracionDeHabito`, `redisenoDeEntrenarHabitos` (estado de la fila, agrupar por hora, dial, avisos, repetición, validaciones) y las del editor
-  ajustadas a los controles nuevos. **Hace falta un APK nuevo** (solo JavaScript más imágenes, pero la app no se actualiza por aire en este cambio); sin backend.
+El dueño pasó el mockup `docs/mockups/entrenar-nuevo-habito.html`. Textual: «aplica correctamente el rediseño tal cual como está el html que te brindé» y «tal
+cual como está en el html, replica todos los aspectos». Autoriza el diseño de Entrenar, «Tus prácticas», la vista de una dimensión, el Horario de un hábito y «Nuevo
+hábito», conservando **toda** la funcionalidad. Lo que cambia y nada más:
+
+* **Ilustraciones.** Las 23 prácticas y los 6 emblemas de dimensión del mockup (`assets/practicas/`, PNG de 220 px con fondo transparente) reemplazan al ícono de línea en las filas de
+  hábitos, «Tus prácticas», el dial y la galería de «Nuevo hábito». Las acciones de los objetivos y los eventos conservan su ícono de línea. La elige `ilustracionDeHabito`: clave de
+  sistema → ícono (con desempate por título en `SLEEP`, `PODCAST`, `WATER` y `RITUAL_MORNING`, que comparten varios hábitos del catálogo) → título → emblema de la dimensión.
+* **Lista de Entrenar.** Debajo del nombre va la **dimensión** («Cuerpo», «Mente»…), no «Hábito» / «Escrito» / «Con evidencia»; lo ya hecho dice «Registrado». El resumen dice «0 de 18 hábitos
+  cumplidos», **sin los puntos** (salían de la decisión del 2026-10-29; el servidor los sigue pagando y cada fila cumplida los dice en su hoja). Se quitó el resplandor crema de arriba. Se quedan la cámara,
+  el check, el chevron, el candado y la línea de pasos.
+* **Tus prácticas.** Título con serifa y flecha; filas sin tarjeta con el emblema grande, el nombre, su línea y «N de M hoy». «Arma tu semana los domingos» pasa a la fila «Alarma del domingo ·
+  Planificar la semana · 19:00» con interruptor: **mismo estado y misma función** (`useRepasoSemanal`). Ahí el fénix flotante no se dibuja (tapaba ese interruptor); a SER se llega desde la cabecera de Entrenar.
+* **Vista de una dimensión** (antes la hoja «Planificar <dimensión>»): pantalla completa; el reloj de arriba agrupa por hora (Sin hora, Mañana, Tarde, Noche, En pausa). Cada fila: ilustración, nombre
+  (con candado si es obligatorio) y «06:00 · Con alarma» (también «Sin alarma», «Según el día», «En pausa», «Pausa por hoy», «Elegir hora»).
+  **El interruptor de la fila prende o apaga la alarma del hábito**, como dice el mockup («Alarmas»); antes pausaba. Escribe el aviso de cada día en que corre (`alarmaDeLaFila`, spec 008), así que
+  vale en el acto, no toca la hora ni el cambio de hora programado y **no gasta uno de los 3 cambios de horario por semana**. La pausa se mudó al pie del Horario.
+* **Horario** (antes el editor de la hoja): la ilustración dentro de un dial de **24 horas** con una raya cada 15 minutos. La hora se cambia arrastrando el punto (de 5 en 5, hasta las 23:40, D-122) o
+  tocando la cifra grande (la rueda). ‹ › o deslizar sobre el dibujo pasan al hábito vecino, con el aviso de cambios sin guardar. «Siempre / Por semana» como texto subrayado; **días**: tocar uno con todos marcados
+  deja solo ese, y quitar el último vuelve a todos. «Avisos» con interruptor, las horas a las que suena cada aviso y «+» (30 min, 10 min, A la hora, Otra). El **tono** se cambia con ‹ › y es **de ese hábito**
+  (ver [alarmas.md](alarmas.md), misma fecha). El botón es corto —«Guardar desde mañana», «Guardar esta semana», «Guardar semana» y sus fechas— y el lector de pantalla oye además la hora y los días. Al pie, como
+  enlaces: no hacerlo un día, volver al plan de siempre, volver a todos los días y Pausar / Reactivar este hábito («Solo hoy» / «Hasta que yo lo reactive»; un obligatorio no se pausa).
+* **Nuevo hábito**: dimensión, «¿Qué vas a hacer?», galería «Elige un ícono» y «Así se verá» con la hora y «Repetir». Las tres hojas (Dimensión, Hora y Repetir) son un borrador: valen con «Aplicar», que
+  se apaga sin ningún día. Validación en línea («Escribe el nombre de tu hábito.», «Elige al menos un día.»). Al crear, se abre su dimensión con «Hábito creado · Ver en Entrenar», que lleva a su **primer día** con el hábito
+  resaltado y a la vista. Mismo endpoint y mismo cuerpo (`crearHabitoPersonal`).
+* **La clave del ícono: lo que se elige es lo que se ve.** Cinco dibujos no tenían clave en el servidor; las suma el backend (`V203`, D-372). Contra un servidor sin ella, el alta se reintenta con la clave parecida y
+  el hábito se crea igual, con el otro dibujo. **El backend va antes que la app.**
+
+> **Ajusta la spec 028** solo en lo que se ve: «Por semana» usa un dial más chico y las flechas de la semana dicen el rango («22 – 28 dic»); las reglas (qué rige, desde cuándo, qué sale marcado) no cambian.
+
+**No cambian**: el gesto de volver, «Cambiar nombre», los permisos de notificación, las alarmas por día, el cierre de lo hecho, desde cuándo vale un cambio de hora (D-91) ni los obligatorios.
+
+**Límite que ya existía y sigue:** cambiar la hora o los «Avisos» en «Siempre» pasa por el horario general del servidor, que admite 3 hábitos por semana; el interruptor de la lista y los avisos de un día no.
+
+**Pruebas:** `ilustracionDeHabito`, `alarmaDeLaFila`, `redisenoDeEntrenarHabitos`, `itemsDelDia`, `useOcultarBarraAlDesplazar` y las del editor ajustadas a los controles nuevos. Maestro: `.maestro/rediseno-entrenar-habitos/`
+(8 flujos). **Hace falta un APK nuevo** (JavaScript, imágenes y dos fuentes; nada nativo).

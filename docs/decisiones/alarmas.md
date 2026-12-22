@@ -493,3 +493,15 @@ Spec 007 (2026-10-19) corregida; solo la app. Lo que cambia y nada más:
   `alarmasDeLaCuentaAlSalir` y las de Planificar (`planificarDimension` y tres más) se ajustaron. Maestro, escritos y sin correr:
   `.maestro/alarmas-silenciosas/` (cerrar a la fuerza y reabrir sin hoja; Yo → Alarmas con el texto nuevo).
 * **Hace falta un APK nuevo** (solo JavaScript: no hay código nativo nuevo, pero la app no se actualiza por aire). Sin backend nuevo.
+
+## Cambio por pedido del dueño — 2026-12-21 — tab `Training` → Horario: cada hábito tiene su tono
+
+Sale del mockup `entrenar-nuevo-habito.html` («tal cual como está en el html»): en el Horario de un hábito, «Tono» se cambia con ‹ › y se escucha con ▶. Lo que cambia y nada más:
+* **El tono es de ese hábito.** Se guarda en el teléfono (`fijarSonido`, la misma clave que ya usaba Despertar) y rehace en el acto solo sus alarmas (`cambiarSonidoDeUnHabito`), sin «Guardar».
+  ‹ › pasa por los tonos; «Voz» y «Solo vibrar» no están ahí: son los botones Voz y Vibración de «Cómo suena».
+* **Yo → Alarmas sigue siendo el tono de todos los demás.** Cambiarlo ahí ya no pisa a un hábito con tono propio.
+* **Qué suena:** el tono propio del hábito y, si no tiene, el de Yo → Alarmas. «Cómo suena» (sonido, vibración, voz, repetir) no cambia.
+> Corrige lo dicho en la entrada del 2026-09-26 («rige para todos los hábitos») solo para los que tengan tono propio.
+
+**Es por teléfono**, igual que el tono general: al entrar en otro teléfono, el hábito vuelve a sonar con el de Yo → Alarmas. Sin backend. **Pruebas:** `comoSuenaEnElTelefono`, `comoSuena`; Maestro
+`rediseno-entrenar-habitos/08`. Hace falta un APK nuevo (solo JavaScript).
