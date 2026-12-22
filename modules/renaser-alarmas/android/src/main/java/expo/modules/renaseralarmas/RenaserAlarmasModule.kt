@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import expo.modules.renaseralarmas.pantalla.Estados
+import expo.modules.renaseralarmas.pantalla.PantallaDeAlarma
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.Locale
@@ -94,6 +96,38 @@ class RenaserAlarmasModule : Module() {
      */
     Function("proximaAlarmaPropia") {
       leerProximaAlarmaPropia()
+    }
+
+    // --- Spec 062: la alarma en pantalla completa ---
+
+    /** `false` solo si Android 14+ no concedió la pantalla completa. */
+    Function("puedeUsarPantallaCompleta") {
+      val contexto = appContext.reactContext ?: return@Function null
+      PantallaDeAlarma.permitida(contexto)
+    }
+
+    Function("abrirAjusteDePantallaCompleta") {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return@Function false
+      val contexto = appContext.currentActivity ?: appContext.reactContext ?: return@Function false
+      val intento = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + contexto.packageName))
+      if (appContext.currentActivity == null) intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      intentarAbrir(contexto, intento, false)
+    }
+
+    /** `true` una sola vez si ese aviso se apagó deslizando. */
+    Function("seApagoDeslizando") { identificador: String ->
+      val contexto = appContext.reactContext ?: return@Function false
+      Estados.consumirApagada(contexto, identificador)
+    }
+
+    Function("quitarPantalla") { clave: String ->
+      appContext.reactContext?.let { PantallaDeAlarma.quitarClave(it, clave) }
+      Unit
+    }
+
+    Function("quitarTodasLasPantallas") {
+      appContext.reactContext?.let { PantallaDeAlarma.quitarTodas(it) }
+      Unit
     }
   }
 

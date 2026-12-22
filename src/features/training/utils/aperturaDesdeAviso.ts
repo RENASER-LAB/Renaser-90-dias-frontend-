@@ -1,4 +1,6 @@
+import { seRegistraConTexto } from '../../habits/utils/registroConFoto';
 import type { DimensionDeTraining } from './dimensionDelHabito';
+import { esSoloHora } from './filaDelDia';
 
 /**
  * Qué dimensión abre Training cuando llega desde el aviso de un hábito (D-218, 2026-09-28).
@@ -36,4 +38,18 @@ export function habitoAAbrir<H extends { id: string; habitoId?: string | null; t
   const habito = habitos.find(h => h.habitoId === pedido.habitoId && h.tieneTrackHoy);
   if (habito) return habito;
   return cargando ? 'esperar' : null;
+}
+
+/** Los que se cierran con un flujo propio (audio, clase, publicación): al apagar la alarma se abre ese flujo. */
+const CON_FLUJO_PROPIO: ReadonlySet<string> = new Set(['PASTILLA_RENACER', 'DAILY_CLASS', 'AUDIO_THERAPY_WEEKLY', 'COMMUNITY_POST']);
+
+/**
+ * Spec 062 (FR-008): qué se abre al apagar deslizando la alarma de un hábito pendiente de hoy. `registro` = lo suyo
+ * (la cámara, el texto, el audio, la clase); `hoja` = su hoja lista para «Marcar como hecho».
+ */
+export function destinoAlApagar(habito: { systemKey?: string | null; evidenceRequirement?: string | null }): 'registro' | 'hoja' {
+  const clave = habito.systemKey ?? '';
+  if (CON_FLUJO_PROPIO.has(clave) || seRegistraConTexto(habito.systemKey ?? undefined)) return 'registro';
+  if (esSoloHora(clave)) return 'hoja';
+  return habito.evidenceRequirement === 'REQUIRED' ? 'registro' : 'hoja';
 }

@@ -344,24 +344,24 @@ export default function PlanScreen() {
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void }).setParams({ abrirOchentaVeinte: undefined });
   }, [route.params, navigation]);
   useEffect(() => {
-    const params = route.params as { abrirObjetivosFecha?: string; abrirObjetivosEje?: EjeObjetivo | null; abrirObjetivosCompletar?: boolean } | undefined;
+    const params = route.params as { abrirObjetivosFecha?: string; abrirObjetivosEje?: EjeObjetivo | null; abrirObjetivosCompletar?: boolean; abrirObjetivosAccion?: string } | undefined;
     if (!params?.abrirObjetivosFecha) return;
     if (params.abrirObjetivosEje) setEjeElegido(params.abrirObjetivosEje);
     // Spec 059 FR-015: el toque de una fila del widget quiere COMPLETAR; se espera una lectura de las acciones de hoy posterior al toque.
     if (params.abrirObjetivosCompletar && params.abrirObjetivosEje) {
-      setCompletarPedido({ eje: params.abrirObjetivosEje, fecha: params.abrirObjetivosFecha, desde: Date.now() });
+      setCompletarPedido({ eje: params.abrirObjetivosEje, fecha: params.abrirObjetivosFecha, accionId: params.abrirObjetivosAccion, desde: Date.now() });
       // Con Plan ya enfocado el foco no vuelve a llegar y nadie relee: sin este pedido, el segundo toque del widget esperaba para siempre (#280).
       void recargarLasAccionesDeHoy();
     }
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void })
-      .setParams({ abrirObjetivosFecha: undefined, abrirObjetivosEje: undefined, abrirObjetivosCompletar: undefined });
+      .setParams({ abrirObjetivosFecha: undefined, abrirObjetivosEje: undefined, abrirObjetivosCompletar: undefined, abrirObjetivosAccion: undefined });
   }, [route.params, navigation, recargarLasAccionesDeHoy]);
   /* Spec 059 FR-015: con la lectura fresca se abre la hoja «Marcar como hecha» de la primera acción pendiente de hoy en ese eje, por el
      mismo camino que tocarla en «Acciones que mueven la meta» (la hoja de evidencia sobre Plan, #270). Se consume una vez; sin pendiente, o con la
      lectura caída, Plan queda en el eje. */
   /* La acción cuya hoja de evidencia se abre sobre Plan (la atiende `PlanDelEje`); `n` distingue dos pedidos de la misma acción. */
   const [accionACumplir, setAccionACumplir] = useState<{ accion: RocaDiariaApi; n: number } | null>(null);
-  const [completarPedido, setCompletarPedido] = useState<{ eje: EjeObjetivo; fecha: string; desde: number } | null>(null);
+  const [completarPedido, setCompletarPedido] = useState<{ eje: EjeObjetivo; fecha: string; accionId?: string; desde: number } | null>(null);
   useEffect(() => {
     if (!completarPedido) return;
     if (falloLasAccionesDeHoy) {
@@ -370,7 +370,7 @@ export default function PlanScreen() {
     }
     if (accionesLeidasEn < completarPedido.desde) return;
     setCompletarPedido(null);
-    const accion = accionQueAbreElToque(rocasDeHoy, completarPedido.eje, completarPedido.fecha);
+    const accion = accionQueAbreElToque(rocasDeHoy, completarPedido.eje, completarPedido.fecha, completarPedido.accionId);
     // 2026-11-28 (#270): la hoja de evidencia se abre ENCIMA de Plan (la pide `PlanDelEje`), ya no se navega a Entrenar.
     if (accion) setAccionACumplir({ accion, n: Date.now() });
   }, [completarPedido, accionesLeidasEn, falloLasAccionesDeHoy, rocasDeHoy]);

@@ -9,6 +9,7 @@ import {
   type CanalDeAlarma,
   type SonidoDeAlarma,
 } from '../../alarmas/sonidoDeAlarma';
+import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
 import { categoriaDeDimension } from '../../training/utils/dimensionDelHabito';
 import type { PreferenciaHabitoApi } from '../types/habits.types';
@@ -510,9 +511,11 @@ async function sincronizarLasRepeticiones(
 }
 
 /** Cancela TODAS las alarmas de ese hábito. Idempotente. */
-export async function cancelar(userId: string, habitoId: string): Promise<void> {
+export async function cancelar(userId: string, habitoId: string, opciones: { seVuelveAProgramar?: boolean } = {}): Promise<void> {
   const N = notificaciones();
   if (!N) return;
+  // Spec 062 FR-011: quitar la alarma (o pausar el hábito) cancela también su pantalla y su pospuesta. Cambiarla, no.
+  if (!opciones.seVuelveAProgramar) pantallaCompleta.quitar(`habito:${habitoId}`);
   await sinRomper(async () => {
     const clave = claveDe(userId, habitoId);
     const guardado = await AsyncStorage.getItem(clave);
@@ -882,7 +885,7 @@ export async function programar(
 
   // Cancela TODAS las anteriores antes de programar: sin esto, cambiar de "10 min" a "30 min"
   // dejaría las dos sonando, y cada guardado sumaría una más.
-  await cancelar(userId, habitoId);
+  await cancelar(userId, habitoId, { seVuelveAProgramar: !sinAvisos });
   const claveSet = CLAVE_ANTELACIONES + `${userId}.${habitoId}`;
   if (sinAvisos) {
     // Por día y sin ninguna alarma (todos apagados, o sin aviso): el aviso general se recuerda igual.
@@ -1176,7 +1179,7 @@ export async function programarConCambioDiferido(
   if (HAY_RECORDATORIOS_WEB) return sinAvisos ? true : registrarSuscripcionWebPush();
   const N = notificaciones();
   if (!N || !esHoraHHmm(cambio.horaDeHoy) || !esHoraHHmm(cambio.horaNueva)) return false;
-  await cancelar(userId, habitoId);
+  await cancelar(userId, habitoId, { seVuelveAProgramar: true });
   const claveSet = CLAVE_ANTELACIONES + `${userId}.${habitoId}`;
   if (sinAvisos) {
     if (antelaciones.length === 0) await sinRomper(() => AsyncStorage.removeItem(claveSet), undefined);

@@ -28,7 +28,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Archivo | Qué guarda | Entradas |
 |---|---|---|
-| [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 13 |
+| [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 14 |
 | [codigo-renaser-y-mi-radar.md](codigo-renaser-y-mi-radar.md) | Código Renaser (días 1–7) y Mi Radar (desde el día 8) | 7 |
 | [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 29 |
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-22 | Training, Plan, Yo | Cambio | La alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062) | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Corrección | Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340) | [alarmas.md](alarmas.md) |  |
 | 2026-12-21 | Training, Yo | Corrección | tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335) | [alarmas.md](alarmas.md) |  |

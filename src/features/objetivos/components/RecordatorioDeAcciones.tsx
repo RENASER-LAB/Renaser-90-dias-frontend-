@@ -1,4 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
+import { ofrecerPantallaCompleta } from '../../alarmas/pantalla/permisoDePantalla';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -211,6 +212,8 @@ export function RecordatorioDeAcciones({
             Alert.alert('Falta el permiso', SIN_PERMISO);
           }
           if (cambioLosAvisos) await rehacerLosAvisos(nuevas);
+          // Spec 062 FR-014: solo el aviso de cada acción llega a pantalla completa.
+          if (cambioLosAvisos && hayAvisoEnAlgunDia(nuevas)) void ofrecerPantallaCompleta();
           return true;
         } catch {
           return false;

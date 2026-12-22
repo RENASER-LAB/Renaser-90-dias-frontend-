@@ -1,4 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
+import { ofrecerPantallaCompleta } from '../../alarmas/pantalla/permisoDePantalla';
 import { alVolverLaConexion } from '../../sinRed/estadoDeConexion';
 import { useSinConexion } from '../../sinRed/useSinConexion';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -1443,6 +1444,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     // que hay que leer.
     // Solo «cómo suena»: el aviso que suena es el que ya estaba (la sección se atenúa sin aviso).
     const hayAviso = aviso ? aviso.length > 0 : que === 'ninguno';
+    // Spec 062 FR-014: se guardó una alarma; si falta la pantalla completa, se ofrece.
+    if (hayAviso && alarmaPuesta !== false) void ofrecerPantallaCompleta();
     const conAviso = hayAviso && alarmaPuesta === true;
     if (hayAviso && alarmaPuesta === false) {
       Alert.alert('Aviso guardado', `${corto}\n\nEl aviso quedó guardado, pero este teléfono no tiene permiso para avisarte. Habilita las notificaciones para recibirlo.`);
@@ -1668,6 +1671,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       semana: rangoCortoDeLaSemana(lunesDeLaSemana),
     }));
     if (ok && guardaHora && sigueAbierto(h)) setArranqueDeLaRueda(hora * 60 + minuto);
+    if (ok && (avisoMostrado?.length ?? 0) > 0) void ofrecerPantallaCompleta();
   };
 
   /** «No hacerlo los sáb, dom» solo en la semana que se ve. */
@@ -1727,6 +1731,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         ? !conAviso || webPushPreparado === true
         : nueva === null || callado(h) || await rehacerLasAlarmasDeLaFila(h, nueva);
       if (sigueAbierto(h)) volverALaLista();
+      if (conAviso && puedeAvisar) void ofrecerPantallaCompleta();
       await decirQueQuedo(conAviso ? `«${nombreDe(h)}» te avisa ${avisoEnFrase(antelaciones)}.` : `«${nombreDe(h)}» queda sin aviso.`, {
         titulo: 'Aviso guardado', conAviso, puedeAvisar,
       });
@@ -1817,6 +1822,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       const cuando = resultado.deferredEffectiveDate
         ? `el ${formatearFechaLarga(resultado.deferredEffectiveDate)}`
         : 'mañana';
+      if (conAviso && puedeAvisar) void ofrecerPantallaCompleta();
       await decirQueQuedo(`«${nombreDe(h)}» queda a las ${horaTexto}` + (resultado.deferred ? ` desde ${cuando}.` : '.'), {
         titulo: 'Hora guardada', conAviso, puedeAvisar,
       });
@@ -1851,6 +1857,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       if (sigueAbierto(h)) volverALaLista();
       const resumen = resumenDeLaCombinacion(nueva);
       const corto = `«${nombreDe(h)}» suena así: ${resumen}.`;
+      if (alarmaPuesta !== false && antelaciones.length > 0) void ofrecerPantallaCompleta();
       if (alarmaPuesta === false) {
         Alert.alert('Guardado', `${corto}\n\nEl teléfono no tiene permiso para avisarte. Habilita las notificaciones para que suene.`);
       } else {

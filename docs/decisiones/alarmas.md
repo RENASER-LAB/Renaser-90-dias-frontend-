@@ -557,3 +557,31 @@ guarda solo en el teléfono: el servidor no conoce los tonos, y una clave que la
 
 **Exige una versión nativa nueva** (los archivos van dentro de la app; el `fingerprint` impide que llegue por aire a una versión anterior). **Pruebas:**
 `temporadas`, `selectorDeSonido`, `sonidosElegibles`, `sonidosDeIos`, `redisenoDeEntrenarHabitos`. Sin probar en un teléfono.
+
+## Decisión del dueño — 2026-12-22 — tabs `Training`, `Plan` y `Yo`: la alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062)
+
+El dueño aprobó el mockup `docs/mockups/alarma-pantalla-completa.html` («tal cual»): cuando suena una alarma, el celular se
+enciende con la fecha, la hora, un dial con el dibujo del hábito, el nombre, «Posponer 5 minutos» y «Desliza para apagar», y
+sigue sonando hasta que la persona la atiende. Vale para todos los hábitos con alarma y para las acciones de los objetivos.
+**No hay ningún botón «Apagar».**
+
+Lo que cambia y nada más:
+
+- Android: el último aviso del día de cada hábito o acción es pantalla completa; al deslizar abre su registro (en Entrenar o
+  en Plan). Posponer vuelve a sonar a los 5 minutos aunque la app esté cerrada.
+- Al guardar o prender una alarma, si falta el permiso de pantalla completa, la hoja «Que tu alarma aparezca en la
+  pantalla», como mucho una vez al día. Sin interruptores nuevos.
+- iPhone no cambia (queda la interfaz para AlarmKit). Eventos, Código Renaser, repaso del domingo, recordatorio diario de
+  acciones, «Repetir» y avisos del servidor no cambian.
+
+Cómo: un solo programador (`expo-notifications`); `scripts/arreglar-pantalla-de-alarma.js` le pasa cada aviso con
+`data.pantalla` a `modules/renaser-alarmas`. Los canales de siempre no se tocan: se crea uno gemelo `<canal>-alarma` con uso
+de alarma.
+
+**Play Console**: antes de publicar hay que declarar `USE_FULL_SCREEN_INTENT` (la app usa la pantalla completa para
+alarmas que la persona programa). No se agrega `SYSTEM_ALERT_WINDOW`.
+
+> **Corrige la spec 007** (alarmas confiables), que dejaba fuera la pantalla completa porque Play la restringe a apps de
+> reloj y llamadas.
+
+Pruebas: Jest con marca `spec 062`, flujos `.maestro/alarma-pantalla/` (sin correr). **Pide APK nuevo**; sin backend.
