@@ -1,0 +1,39 @@
+# RP01 — La hoja «Cierra tu día» con el diseño nuevo: cabecera con «N de M cumplidas», un motivo por pendiente, la nota y «Resumen del día».
+# spec 058 FR-023 — sin las dos respuestas no se guarda; la nota sigue siendo opcional y el cierre no da puntos.
+# sin correr. Precondición: el día SIN cerrar y UNA sola acción de hoy sin cumplir cuya hora ya pasó (o sin hora).
+# Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/01-cerrar-con-motivo-y-nota.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Acciones que mueven la meta"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Cierra tu día|Día cerrado"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Cierra tu día|Día cerrado"
+- extendedWaitUntil:
+    visible: "Guardar mi cierre|Guardar cambios"
+    timeout: 30000
+- assertVisible: ".*[0-9]+ de [0-9]+ cumplidas?"
+- assertVisible: "¿Qué pasó?"
+- assertVisible: "Elige qué pasó y qué harás mañana.*"
+- takeScreenshot: RP01a-hoja
+- tapOn: "No me alcanzó el tiempo"
+- tapOn: "Hacerla a otra hora"
+- assertVisible: "Opcional · Sin puntos"
+- tapOn: "Agregar una nota.*"
+- tapOn: "Nota sobre .*"
+- inputText: "Se alargó la reunión"
+- hideKeyboard
+- tapOn: "Resumen del día"
+- takeScreenshot: RP01b-respondido
+- tapOn: "Guardar mi cierre"
+- extendedWaitUntil:
+    visible: "Cierre guardado"
+    timeout: 30000
+- assertVisible: "Para mañana"
+- takeScreenshot: RP01c-dia-cerrado
