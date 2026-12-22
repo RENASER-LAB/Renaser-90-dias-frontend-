@@ -19,7 +19,8 @@
  */
 process.env.TZ = 'America/Lima';
 
-// parse5 8 (el HTML de jsdom) y su `entities` se publican solo como ESM y Jest no los lee sin transformar (issue #336).
+// parse5 8 (lo usa jsdom), su `entities` y plist 5 (lo usan los plugins de iOS) se publican solo como ESM y Jest no
+// los lee sin transformar (issue #336).
 // Se suman a las excepciones de `jest-expo`, sin copiar su lista.
 const [paquetesDelPreset, ...otrosDelPreset] = require('jest-expo/jest-preset').transformIgnorePatterns;
 
@@ -35,7 +36,7 @@ module.exports = {
   // cada corrida con un aviso que no dice nada útil.
   modulePathIgnorePatterns: ['<rootDir>/.claude/'],
   transformIgnorePatterns: [
-    paquetesDelPreset.replace('(?!(', '(?!((?:[^/]+/node_modules/)?(?:parse5|entities)/|'),
+    paquetesDelPreset.replace('(?!(', '(?!((?:[^/]+/node_modules/)?(?:parse5|entities|plist)/|'),
     ...otrosDelPreset,
   ],
   clearMocks: true,
