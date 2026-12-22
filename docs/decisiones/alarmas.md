@@ -518,3 +518,17 @@ Sale del mockup `entrenar-nuevo-habito.html` («tal cual como está en el html»
 
 **No cambian** los canales, las voces, las repeticiones ni el aviso agrupado. Necesita el backend D-373. **Pruebas:** `alarmaDeDespertar`, `alarmasDeLaPausa`, `avisosALaMismaHora`, `planificarSinRed`; Maestro
 `rediseno-entrenar-habitos/04`, `08` y `09`. Hace falta un APK nuevo (solo JavaScript).
+
+## Corrección — 2026-12-22 — Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340)
+
+iOS solo acepta WAV, AIFF o CAF de menos de 30 s en un aviso ([`UNNotificationSound`](https://developer.apple.com/documentation/usernotifications/unnotificationsound)); con los MP3, los tonos «Para alertar», «Para relajar» y las voces sonaban
+con el sonido del sistema. El plugin de `expo-notifications` sí copiaba los MP3 al proyecto de iOS: el problema era el formato.
+
+* **Cada MP3 de un aviso tiene su CAF** (IMA4 mono, 22 050 Hz) en `assets/sonidos-ios/`, hecho por `scripts/sonidos/convertir-para-ios.sh`. 30 archivos, 1,44 MB (los MP3 pesan 1,59 MB). La campana y el aviso de mensaje ya eran WAV y no cambian.
+* **Carpeta y plugin propios** (`plugins/withSonidosIos.js`), no `sounds` de `expo-notifications`: ese copia a las dos plataformas, y en Android `res/raw` no distingue `x.caf` de `x.mp3`. **El APK no pesa más** y Android no cambia: mismos archivos,
+  canales e ids. El de iPhone sí: suma los CAF, y sigue llevando los MP3 que copia `expo-notifications`, que allí no sirven para nada.
+* **Qué archivo nombra el aviso** lo decide solo `archivoDelAviso` (`sonidoDeAlarma.ts`).
+* **Para sumar un tono:** el MP3, su línea en `sounds` y correr el script. `sonidosDeIos.test.ts` falla si falta el CAF, si quedó viejo o si pasa de 30 s.
+* **El push del servidor** manda `sound: "default"`: no nombra ningún MP3. En iPhone un mensaje de chat suena con el del sistema, como antes.
+
+**Exige una versión nativa nueva.** Sin probar en un iPhone. Las alarmas que un iPhone ya tenga programadas siguen nombrando el MP3 hasta que se vuelvan a programar: el cambio de tono no las reescribe en iOS (issue aparte).

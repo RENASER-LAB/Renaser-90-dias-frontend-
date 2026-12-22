@@ -31,7 +31,9 @@
 #     correr `voces` y sumar `./assets/sonidos/voz_habito_<clave>.mp3` a `sounds` en `app.json`.
 #     Si falta, `src/features/alarmas/__tests__/sonidosElegibles.test.ts` lo avisa. Mientras no
 #     tenga voz, ese hábito dice la frase genérica.
-#   - Un sonido de alarma: su función en `sintetizar_alarmas.py`.
+#   - Un sonido de alarma: su función en `sintetizar_alarmas.py`, su línea en `ARCHIVO_DEL_SONIDO` y en `sounds` de
+#     `app.json`. La versión de iPhone sale sola (`convertir-para-ios.sh`, que este script llama al final).
+#   - Un MP3 que no salió de este script (una grabación): correr `convertir-para-ios.sh`.
 #
 # ENTORNO (no va en el repo: 1,8 GB de Python y 805 MB de modelos)
 #   Python 3.11 con los paquetes de `requisitos.txt` (ahí están los dos comandos de instalación) y
@@ -74,9 +76,12 @@ case "$QUE" in
     "$PY" sintetizar_mensaje.py "$TRABAJO/mensaje" "$DESTINO" ;;
   voces) "$PY" generar_voces.py "$TRABAJO/voces" "$DESTINO" "$@" ;;
   alarmas) "$PY" sintetizar_alarmas.py "$TRABAJO/alarmas" "$DESTINO" ;;
-  mensaje) "$PY" sintetizar_mensaje.py "$TRABAJO/mensaje" "$DESTINO"; exit 0 ;;
+  mensaje) "$PY" sintetizar_mensaje.py "$TRABAJO/mensaje" "$DESTINO"; exit 0 ;;  # WAV: ya vale en iPhone
   *) echo "Uso: $0 [todo | voces [voz_....mp3 ...] | alarmas | mensaje]" >&2; exit 2 ;;
 esac
+
+# La versión de iPhone (CAF) de lo recién generado.
+./convertir-para-ios.sh
 
 if [ -n "${SIN_ASR:-}" ]; then
   "$PY" verificar.py "$DESTINO"

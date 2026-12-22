@@ -10,7 +10,8 @@
  * en el APK, Android crea el canal con el sonido del sistema y ese canal queda así para siempre), que
  * el nombre sirva para `res/raw`, y que no se cuele peso de más.
  */
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { Platform } from 'react-native';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -34,6 +35,11 @@ import {
 } from '../sonidoDeAlarma';
 import { CANAL_DE_MENSAJES } from '../../chat/avisos/canalDeMensajes';
 import { leerMp3 } from './leerMp3';
+
+/* Issue #340: estas pruebas son de un teléfono Android (canales y MP3); Jest arranca como iPhone, donde el aviso nombra el CAF. */
+beforeEach(() => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+});
 
 const RAIZ = path.resolve(__dirname, '../../../..');
 const CARPETA = path.join(RAIZ, 'assets/sonidos');

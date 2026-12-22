@@ -187,6 +187,7 @@
           "color": "#B2924F"
         }
       ],
+      "./plugins/withSonidosIos",
       "expo-sharing",
       [
         "expo-splash-screen",

@@ -5,6 +5,7 @@
  * teléfono», así que elegir «Voz» en Yo → Alarmas no cambiaba ningún hábito salvo Despertar.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -31,6 +32,11 @@ jest.mock('expo-notifications', () => ({
 
 import * as recordatorios from '../recordatoriosDeHabito';
 import { guardarPreferenciasDeAlarmas } from '../../../alarmas/preferenciasDeAlarmas';
+
+/* Issue #340: estas pruebas son de un teléfono Android (canales y MP3); Jest arranca como iPhone, donde el aviso nombra el CAF. */
+beforeEach(() => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+});
 
 const USUARIO = 'u-1';
 /** `JUGO VERDE` del catálogo (V4 del backend), uno de los dos que se pueden renombrar. */

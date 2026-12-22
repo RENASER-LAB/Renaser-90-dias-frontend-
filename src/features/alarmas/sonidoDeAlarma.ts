@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { ARCHIVO_VOZ_GENERICA, VOCES_DE_HABITOS, vozDelHabito, type HabitoConVoz } from './vozDeLosHabitos';
 
 /**
@@ -70,9 +72,14 @@ import { ARCHIVO_VOZ_GENERICA, VOCES_DE_HABITOS, vozDelHabito, type HabitoConVoz
  *
  * ## iOS
  *
- * iOS solo acepta WAV, AIFF o CAF en un aviso: con un MP3 suena el sonido del sistema. Hoy la app
- * es solo Android (Play Store). Si algún día sale para iOS, hay que generar una versión CAF de cada
- * sonido y nombrarla en `sonidoDelAviso` en esa plataforma; la campana (WAV) ya sirve.
+ * iOS solo acepta WAV, AIFF o CAF, de menos de 30 s, en un aviso (`UNNotificationSound`): con un MP3 suena el sonido
+ * del sistema. Cada MP3 tiene su versión CAF en `assets/sonidos-ios/` (mismo nombre; la hace
+ * `scripts/sonidos/convertir-para-ios.sh` y la mete en el build `plugins/withSonidosIos.js`). Cuál se nombra lo
+ * decide SOLO `archivoDelAviso`, abajo. Los WAV (campana y mensaje) sirven en las dos. Android no cambia: mismos
+ * archivos, canales e ids, y `sonidoDelCanal` sigue siendo el MP3.
+ *
+ * > **Cambiado 2026-12-22 (issue #340).** Decía que la app era solo Android y que los CAF habría que generarlos si
+ * > algún día salía para iOS. Ya salió (1.8.0) y en iPhone ningún tono ni voz sonaba.
  */
 
 export type SonidoPropio =
@@ -207,8 +214,13 @@ export function conVibracion(canal: CanalDeAlarma): CanalDeAlarma {
   return { ...canal, id: `${canal.id}${SUFIJO_CON_VIBRACION}`, nombre: `${canal.nombre} (con vibración)`, vibra: true };
 }
 
+/** El nombre con que un aviso pide ese sonido en este teléfono: en iPhone, el CAF en lugar del MP3 (ver «iOS»). */
+export function archivoDelAviso(archivo: string): string {
+  return Platform.OS === 'ios' ? archivo.replace(/\.mp3$/, '.caf') : archivo;
+}
+
 function conArchivo(id: string, nombre: string, archivo: string): CanalDeAlarma {
-  return { id, nombre, sonidoDelCanal: archivo, sonidoDelAviso: archivo };
+  return { id, nombre, sonidoDelCanal: archivo, sonidoDelAviso: archivoDelAviso(archivo) };
 }
 
 function idDelCanalDeVoz(clave: string): string {
