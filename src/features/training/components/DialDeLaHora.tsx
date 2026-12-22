@@ -71,6 +71,11 @@ export function DialDeLaHora({
   const vivo = useRef({ minutos: 0, lado, alCambiar, alSoltar, alPasar });
   vivo.current = { minutos: hora * 60 + minuto, lado, alCambiar, alSoltar, alPasar };
   const arrastrandoElPunto = useRef(false);
+  /**
+   * Dónde está el dial en la pantalla, tomado al apoyar el dedo. Al arrastrar se mide desde ahí con `pageX/Y`: en Android, `locationX/Y` pasa a ser
+   * respecto de la vista que quede debajo del dedo, y al salirse del dial (el punto está a 12 px del borde) la hora saltaba.
+   */
+  const origen = useRef({ x: 0, y: 0 });
 
   const gestos = useMemo(() => {
     const mover = (x: number, y: number) => {
@@ -83,7 +88,8 @@ export function DialDeLaHora({
     return PanResponder.create({
       // Regla §3 de `.arnes/AGENTS.md`: una vez agarrado el punto, el desplazamiento de la pantalla no se lo roba.
       onStartShouldSetPanResponderCapture: e => {
-        const { locationX, locationY } = e.nativeEvent;
+        const { locationX, locationY, pageX, pageY } = e.nativeEvent;
+        origen.current = { x: pageX - locationX, y: pageY - locationY };
         arrastrandoElPunto.current = Boolean(vivo.current.alCambiar) && tocaElPunto(locationX, locationY, vivo.current.minutos, vivo.current.lado);
         return arrastrandoElPunto.current;
       },
@@ -96,7 +102,7 @@ export function DialDeLaHora({
         if (arrastrandoElPunto.current) tacto.seleccion();
       },
       onPanResponderMove: e => {
-        if (arrastrandoElPunto.current) mover(e.nativeEvent.locationX, e.nativeEvent.locationY);
+        if (arrastrandoElPunto.current) mover(e.nativeEvent.pageX - origen.current.x, e.nativeEvent.pageY - origen.current.y);
       },
       onPanResponderRelease: (_e, g) => {
         if (arrastrandoElPunto.current) {
@@ -131,7 +137,7 @@ export function DialDeLaHora({
         </Svg>
       </View>
       <View pointerEvents="none">{children}</View>
-      {/* Encima de todo y sin hijos: así `locationX/Y` son siempre las del dial entero. */}
+      {/* Encima de todo y sin hijos: así, al apoyar el dedo, `locationX/Y` son las del dial entero. */}
       <View style={StyleSheet.absoluteFill} {...gestos.panHandlers} />
     </View>
   );
