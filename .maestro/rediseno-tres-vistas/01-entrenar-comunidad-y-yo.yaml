@@ -17,7 +17,7 @@ appId: com.renaser.app
 - takeScreenshot: R01a-entrenar
 - tapOn: ".* registros? completados?"
 - extendedWaitUntil:
-    visible: "Hecho"
+    visible: "Registrado"
     timeout: 10000
 - tapOn: ".* registros? completados?"
 # Las tres puertas a «Tus prácticas»: el enlace, el engranaje y el botón del pie.

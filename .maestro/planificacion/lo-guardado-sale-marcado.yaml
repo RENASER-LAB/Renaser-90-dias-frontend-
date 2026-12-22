@@ -4,6 +4,7 @@
 # semana»). Sin cambios guardados abre en «Siempre». Y «Siempre» no muestra el cambio de la semana.
 # ESCRITO Y SIN CORRER. Precondición: backend con la spec 028; aprendiz con el Día 1 elegido y un hábito de la dimensión `DIMENSION` SIN
 # cambios por semana (por defecto «Escritura libre nocturna» de «Mente»; otro: `-e HABITO="Jugo verde" -e DIMENSION=Cuerpo`).
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA"
 # cuenta: aprendiz
 appId: com.renaser.app
 env:
@@ -25,7 +26,7 @@ env:
     visible: "Guardar .*"
     timeout: 15000
 # Sin nada guardado por semana, abre en «Siempre».
-- assertVisible: "Todos los días"
+- assertVisible: "Guardar desde mañana.*"
 - assertNotVisible: "Semana del .* al .*"
 # Se guarda un aviso «A la hora» en la semana siguiente.
 - tapOn: "El cambio vale solo para la semana que elijas"
@@ -33,12 +34,15 @@ env:
     visible: "Semana del .* al .*"
     timeout: 15000
 - tapOn: "Semana siguiente"
-- tapOn: "Añadir o quitar avisos"
-- tapOn: "A la hora exacta"
-- tapOn: "Guardar aviso · .*semana .*"
+- tapOn: "Avisos"
+- tapOn: "Guardar semana .*: aviso"
 - extendedWaitUntil:
-    visible: "Volver al plan de siempre los .*"
+    visible: ".*cambiado solo esta semana.*"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Volver al plan de siempre los .*"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: ".*cambiado solo esta semana.*"
 # Volver a la lista y abrir el hábito otra vez: abre en «Por semana», en la semana guardada, ya marcada.
 - tapOn: "Volver a la lista"
@@ -52,7 +56,10 @@ env:
 - extendedWaitUntil:
     visible: ".*cambiado solo esta semana.*"
     timeout: 20000
-- assertVisible: "Volver al plan de siempre los .*"
+- scrollUntilVisible:
+    element: "Volver al plan de siempre los .*"
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     text: "Semana anterior"
     enabled: true
@@ -60,7 +67,7 @@ env:
 # «Siempre» no lleva ese cambio.
 - tapOn: "El cambio vale siempre, para todas las semanas"
 - extendedWaitUntil:
-    visible: "Todos los días"
+    visible: "Guardar desde mañana.*"
     timeout: 15000
 - assertNotVisible: ".*cambiado solo esta semana.*"
 # Limpieza: la semana vuelve al plan de siempre y el hábito vuelve a abrir en «Siempre».
@@ -68,8 +75,12 @@ env:
 # «Volver al plan de siempre…» se ve sin tocar las flechas.
 - tapOn: "El cambio vale solo para la semana que elijas"
 - extendedWaitUntil:
-    visible: "Volver al plan de siempre los .*"
+    visible: ".*cambiado solo esta semana.*"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Volver al plan de siempre los .*"
+    direction: DOWN
+    timeout: 15000
 - assertVisible:
     text: "Semana anterior"
     enabled: true
@@ -86,7 +97,7 @@ env:
 - extendedWaitUntil:
     visible: "Guardar .*"
     timeout: 15000
-- assertVisible: "Todos los días"
+- assertVisible: "Guardar desde mañana.*"
 - assertNotVisible: "Semana del .* al .*"
 - takeScreenshot: M95b-sin-cambios-abre-en-siempre
 - back

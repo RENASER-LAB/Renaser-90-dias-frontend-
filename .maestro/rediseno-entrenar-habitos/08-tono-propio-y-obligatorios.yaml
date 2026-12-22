@@ -1,0 +1,86 @@
+# El tono de cada hábito y los obligatorios (rediseño del 2026-12-21). «Tono ‹ › » cambia solo el de ESE hábito, sin «Guardar», y se recuerda; los demás siguen con
+# el de Yo → Alarmas. Un obligatorio (la Pastilla) no se puede pausar ni sacar, pero sí ponerle alarma y cambiarle la hora.
+# SIN CORRER.
+# Precondición: aprendiz con «Gimnasio», «Jugo verde» y la Pastilla sin avisos (lo deja la línea `# antes:`) y los dos primeros sin tono propio en este teléfono.
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM GREEN_JUICE PASTILLA_RENACER
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Gimnasio, a las .*"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Gimnasio, a las .*"
+- extendedWaitUntil:
+    visible: "Avisos"
+    timeout: 15000
+- tapOn: "Avisos"
+- extendedWaitUntil:
+    visible: "Escuchar el tono El del teléfono"
+    timeout: 10000
+- tapOn: "Tono siguiente"
+- extendedWaitUntil:
+    visible: "Escuchar el tono Campana Renaser"
+    timeout: 10000
+- takeScreenshot: E08a-otro-tono
+# Se guardó sin tocar «Guardar»: al volver sigue ahí, y otro hábito no cambió.
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- tapOn: "Jugo verde, a las .*"
+- extendedWaitUntil:
+    visible: "Avisos"
+    timeout: 15000
+- tapOn: "Avisos"
+- extendedWaitUntil:
+    visible: "Escuchar el tono El del teléfono"
+    timeout: 10000
+- tapOn: "Volver a la lista"
+- tapOn: "Gimnasio, a las .*"
+- extendedWaitUntil:
+    visible: "Avisos"
+    timeout: 15000
+- tapOn: "Avisos"
+- extendedWaitUntil:
+    visible: "Escuchar el tono Campana Renaser"
+    timeout: 10000
+# Se repone.
+- tapOn: "Tono anterior"
+- extendedWaitUntil:
+    visible: "Escuchar el tono El del teléfono"
+    timeout: 10000
+- back
+- back
+- extendedWaitUntil:
+    visible: "Espíritu: .* de .* cumplidos hoy"
+    timeout: 15000
+# El obligatorio: con candado, con alarma, sin pausa ni «No hacerlo».
+- tapOn: "Espíritu: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Obligatorio del programa"
+    timeout: 15000
+- tapOn: "Alarma de Pastilla Renacer"
+- extendedWaitUntil:
+    visible: ".*Con alarma"
+    timeout: 15000
+- tapOn: "Pastilla Renacer, a las .*"
+- extendedWaitUntil:
+    visible: "Aviso a las .*"
+    timeout: 15000
+- runScript: ../comun/dias-de-la-semana.js
+- tapOn: "${output.mananaNombre} [0-9]+, .*"
+- scrollUntilVisible:
+    element: "Obligatorio del programa: puedes cambiarle la hora, no sacarlo"
+    direction: DOWN
+    timeout: 15000
+- assertNotVisible: "No hacerlo los .*"
+- assertNotVisible: "Pausar este hábito"
+- takeScreenshot: E08b-obligatorio

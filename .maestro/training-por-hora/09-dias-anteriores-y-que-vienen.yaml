@@ -90,5 +90,5 @@ appId: com.renaser.app
 
 # --- De vuelta a hoy ---
 - tapOn: "${output.hoy}"
-- assertVisible: ".* de .* hech(o|os) · .* pts"
+- assertVisible: ".* de .* hábitos? cumplidos?"
 - takeScreenshot: T09f-hoy

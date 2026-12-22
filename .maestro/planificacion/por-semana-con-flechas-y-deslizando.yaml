@@ -6,6 +6,7 @@
 # ESCRITO Y SIN CORRER. Precondición: backend con la spec 028 y su ampliación a cualquier semana del programa; aprendiz con el Día 1 elegido
 # y un hábito de la dimensión `DIMENSION` SIN cambios por semana (por defecto «Escritura libre nocturna» de «Mente»; otro:
 # `-e HABITO="Jugo verde" -e DIMENSION=Cuerpo`). Los avisos que se van solos a los 3 s no se esperan: se comprueba el estado que queda.
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA"
 # cuenta: aprendiz
 appId: com.renaser.app
 env:
@@ -43,7 +44,7 @@ env:
 - assertVisible:
     text: "Semana anterior"
     enabled: true
-- assertVisible: "Guardar .* · semana .*"
+- assertVisible: "Guardar semana .*"
 - assertVisible: "Lunes .*"
 - takeScreenshot: W01b-semana-siguiente
 # Deslizando la fila de días: a la izquierda, otra semana más adelante.
@@ -70,16 +71,19 @@ env:
 - takeScreenshot: W01d-deslizar-a-la-derecha
 # Se guarda en la segunda semana, y solo en ella.
 - tapOn: "Semana siguiente"
-- tapOn: "Añadir o quitar avisos"
-- tapOn: "A la hora exacta"
-- tapOn: "Guardar aviso · .*semana .*"
+- tapOn: "Avisos"
+- tapOn: "Guardar semana .*: aviso"
 - extendedWaitUntil:
     visible: "Queda .* de la semana .*"
     timeout: 20000
     optional: true
 - extendedWaitUntil:
-    visible: "Volver al plan de siempre los .*"
+    visible: ".*cambiado solo esta semana.*"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Volver al plan de siempre los .*"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: ".*cambiado solo esta semana.*"
 - takeScreenshot: W01e-guardado-en-la-segunda-semana
 # La primera semana no cambió; al volver a la segunda, sigue marcada (sin pedir nada de nuevo).

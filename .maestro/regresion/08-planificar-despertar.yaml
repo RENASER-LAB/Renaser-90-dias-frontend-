@@ -1,6 +1,7 @@
 # Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # La rueda de la hora ya no está a la vista: se abre tocando la hora grande; las coordenadas del deslizamiento hay que recalibrarlas al correrlo.
 # 08 — Planificar Cuerpo: DESPERTAR acepta cualquier hora (22:00) y se guarda.
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO WAKE_UP
 # cuenta: aprendiz
 appId: com.renaser.app
 ---
@@ -11,7 +12,7 @@ appId: com.renaser.app
     visible: "Tu día|Por hora"
     timeout: 10000
 # La fila se anuncia «DESPERTAR, sin hora» o «DESPERTAR, a las 22:00». Con «DESPERTAR» a secas se tocaba el
-# interruptor, que se llama igual y abre «Pausar».
+# interruptor de su alarma.
 - tapOn: "(?i)DESPERTAR, (sin hora|a las .*)"
 - extendedWaitUntil:
     visible: "Guardar .*"
@@ -19,18 +20,18 @@ appId: com.renaser.app
 - tapOn: "Hora .*Toca para cambiarla"
 - repeat:
     while:
-      notVisible: "Guardar 22:00.*"
+      notVisible: "Guardar desde mañana: 22:00.*"
     times: 24
     commands:
-      # Una fila de la columna de la hora (arriba de la hoja, ~26 % del ancho y del alto): hacia arriba suma una hora.
+      # Una fila de la columna de la hora (debajo de la hora grande, ~26 % del ancho y 55 % del alto): hacia arriba suma una hora.
       - swipe:
-          start: "26%,28%"
-          end: "26%,23%"
+          start: "26%,57%"
+          end: "26%,52%"
           duration: 400
-- assertVisible: "Guardar 22:00.*"
+- assertVisible: "Guardar desde mañana: 22:00.*"
 - takeScreenshot: 08a-despertar-22
-- tapOn: "Guardar 22:00.*"
+- tapOn: "Guardar desde mañana: 22:00.*"
 - extendedWaitUntil:
-    notVisible: "Guardar 22:00.*"
+    notVisible: "Guardar desde mañana: 22:00.*"
     timeout: 15000
 - takeScreenshot: 08b-despertar-guardado

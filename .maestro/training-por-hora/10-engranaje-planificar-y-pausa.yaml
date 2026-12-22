@@ -4,6 +4,7 @@
 # su editor; NINGUNA fila registra. Al apagar un hábito propio
 # («Meditar 10 minutos») se elige «Solo hoy» o «Hasta que yo lo reactive»; con «Solo hoy» desaparece de la lista de hoy.
 # Precondición: `reset-hoy.sql` (el hábito propio «Meditar 10 minutos», 20:15, sin pausa).
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO "Meditar 10 minutos"; .maestro/comun/estado-de-hoy.sh PENDIENTE "Meditar 10 minutos"
 # cuenta: aprendiz
 appId: com.renaser.app
 ---
@@ -40,19 +41,20 @@ appId: com.renaser.app
     visible: "Guardar .*"
     timeout: 15000
 - takeScreenshot: T10d-editor-del-habito
-# El atrás del sistema vuelve un paso (del editor a la lista de Planificar).
-- back
-- extendedWaitUntil:
-    visible: "Tu día|Por hora"
+# Pausarlo (rediseño 2026-12-21): la pausa vive al pie del Horario, «Pausar este hábito» → «Solo hoy» o «Hasta que yo lo reactive».
+- scrollUntilVisible:
+    element: "Pausar este hábito"
+    direction: DOWN
     timeout: 15000
-# Apagarlo: «Solo hoy» o «Hasta que yo lo reactive».
-- tapOn: "Meditar 10 minutos"
+- tapOn: "Pausar este hábito"
 - extendedWaitUntil:
     visible: "Hasta que yo lo reactive"
     timeout: 15000
 - assertVisible: "Solo hoy"
 - takeScreenshot: T10e-pausar-solo-hoy-o-hasta-reactivar
 - tapOn: "Solo hoy"
+# El atrás del sistema vuelve un paso (del Horario a la lista de la dimensión), que ya dice «Pausa por hoy».
+- back
 - extendedWaitUntil:
     visible: ".*Pausa por hoy.*"
     timeout: 15000

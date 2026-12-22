@@ -7,6 +7,7 @@
 # `DIMENSION` SIN cambios por semana (por defecto «Escritura libre nocturna» de «Mente», que existe en la base de prueba de Ana;
 # otro: `-e HABITO="Jugo verde" -e DIMENSION=Cuerpo`). Los avisos que se van solos a los 3 s («Queda con aviso nuevo…») NO se esperan: se
 # comprueba el estado que queda guardado (el punto del día y «Volver al plan de siempre»).
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA"
 # cuenta: aprendiz
 appId: com.renaser.app
 env:
@@ -30,7 +31,7 @@ env:
 # Por defecto, «Siempre»: la hoja de siempre, sin párrafos de ayuda.
 - assertVisible: "Siempre"
 - assertVisible: "Por semana"
-- assertVisible: "Todos los días"
+- assertVisible: "Guardar desde mañana.*"
 - assertNotVisible: "Toca un día para darle.*"
 - assertNotVisible: "Todas las semanas"
 - takeScreenshot: S01a-siempre-por-defecto
@@ -39,36 +40,42 @@ env:
 - extendedWaitUntil:
     visible: "Semana del .* al .*"
     timeout: 15000
-- assertVisible: "Guardar .* · semana .*"
+- assertVisible: "Guardar esta semana: .* · semana .*"
 - assertNotVisible: "Tu plan de siempre no cambia.*"
 - assertNotVisible: "Toda esta semana"
 - takeScreenshot: S01b-por-semana
 # Un aviso «A la hora» solo en esta semana.
-- tapOn: "Añadir o quitar avisos"
-- tapOn: "A la hora exacta"
-- assertVisible: "Guardar aviso · .*semana .*"
-- tapOn: "Guardar aviso · .*semana .*"
+- tapOn: "Avisos"
+- tapOn: "Guardar esta semana: aviso.*"
 # El mensaje de «Queda con aviso nuevo…» dura ~3 s y Maestro puede llegar tarde: no se espera. Lo que importa es lo que queda guardado.
 - extendedWaitUntil:
     visible: "Queda .* de la semana .*"
     timeout: 20000
     optional: true
 - extendedWaitUntil:
-    visible: "Volver al plan de siempre los .*"
+    visible: ".*cambiado solo esta semana.*"
     timeout: 20000
+- scrollUntilVisible:
+    element: "Volver al plan de siempre los .*"
+    direction: DOWN
+    timeout: 15000
 - assertVisible: ".*cambiado solo esta semana.*"
 - takeScreenshot: S01c-cambiado-por-semana
 # El plan de siempre sigue intacto: «Siempre» no tiene el cambio.
 - tapOn: "El cambio vale siempre, para todas las semanas"
 - extendedWaitUntil:
-    visible: "Todos los días"
+    visible: "Guardar desde mañana.*"
     timeout: 15000
 - assertNotVisible: ".*cambiado solo esta semana.*"
 - takeScreenshot: S01d-siempre-sin-cambio
 # Volver al plan de siempre.
 - tapOn: "El cambio vale solo para la semana que elijas"
 - extendedWaitUntil:
-    visible: "Volver al plan de siempre los .*"
+    visible: ".*cambiado solo esta semana.*"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Volver al plan de siempre los .*"
+    direction: DOWN
     timeout: 15000
 - tapOn: "Volver al plan de siempre los .*"
 - extendedWaitUntil:
