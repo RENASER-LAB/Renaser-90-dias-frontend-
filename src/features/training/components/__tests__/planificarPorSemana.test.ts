@@ -85,7 +85,12 @@ jest.mock('../../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../../habits/notificaciones/alarmasDeLaPausa', () => ({
+  callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined, sinLosQueEstanEnPausa: async (preferencias: unknown) => preferencias,
+}));
 jest.mock('../../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: async () => [],
@@ -179,6 +184,7 @@ const guardar = async (r: ReactTestRenderer) => { await act(async () => { botonG
 
 let raiz: ReactTestRenderer | null = null;
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockGuardarSemana, mockFijarHorarioDelDia, mockFilaDias, mockAjustarAlarmas, mockTacto]
     .forEach(m => m.mockReset());
   mockPreferencias.mockResolvedValue([preferencia()]);
@@ -349,7 +355,7 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     expect(mockGuardarSemana.mock.calls[0][2].map(d => d.date)).toEqual(['2026-11-14', '2026-11-15']);
   });
 
-  it('tras guardar se vuelve a leer ESA semana (y las demás siguen guardadas), y el botón vuelve a apagarse', async () => {
+  it('tras guardar se vuelve a leer ESA semana (y las demás siguen guardadas), y el botón dice «Horario guardado»', async () => {
     raiz = await montar();
     await abrir(raiz);
     await alcance(raiz, 'semana');
@@ -364,12 +370,13 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     // El día guardado sale marcado con el punto.
     expect(filaDeDias().marcaDelDia!('SÁB')).toEqual({ largo: 'Cambiado solo esta semana' });
     expect(filaDeDias().marcaDelDia!('VIE')).toBeNull();
-    expect(botonGuardar(raiz).props.disabled).toBe(true);
-    // Volver a la semana de antes y regresar no repite el pedido.
+    expect(raiz.root.findAll(n => n.props.label === 'Horario guardado')).not.toHaveLength(0);
+    // Volver a la semana de antes y regresar no repite el pedido; ahí ya no es «lo recién guardado» y, sin cambios, está apagado.
     mockSemana.mockClear();
     await irA(raiz, 'anterior');
     await irA(raiz, 'siguiente');
     expect(mockSemana.mock.calls.map(c => c[1])).toEqual([]);
+    expect(botonGuardar(raiz).props.disabled).toBe(true);
   });
 
   it('lo tocado en una semana no se lleva a la otra: la rueda vuelve a donde estaba y no hay nada que guardar', async () => {

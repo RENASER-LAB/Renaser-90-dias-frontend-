@@ -84,7 +84,10 @@ jest.mock('../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../habits/notificaciones/alarmasDeLaPausa', () => ({ callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined }));
 jest.mock('../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: () => mockSemana(),
@@ -210,6 +213,7 @@ async function pulsarGuardar(r: ReactTestRenderer) {
 const elegirSinAviso = (r: ReactTestRenderer) => quitarLosAvisos(r);
 
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   for (const m of [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockFijarHora, mockFijarAviso, mockFijarAlarmaGeneral, mockFijarAlarmaDia,
     mockQuitarDia, mockCambiarHorario, mockProgramar, mockProgramarDiferido, mockFilaDias]) {
     m.mockClear();
@@ -428,7 +432,8 @@ describe('sin días marcados: «Cómo suena» del hábito entero', () => {
     expect(r.root.findAll(n => n.props.testID === 'como-suena')).toHaveLength(0);
     expect(guardar(r).props).toMatchObject({ label: 'Guardar desde mañana', accessibilityLabel: 'Guardar desde mañana: 07:00 · todos los días' });
     await pulsarGuardar(r);
-    expect(mockCambiarHorario).toHaveBeenCalledTimes(1);
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [], true]]);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
     expect(mockFijarAlarmaGeneral).not.toHaveBeenCalled();
   });
 });

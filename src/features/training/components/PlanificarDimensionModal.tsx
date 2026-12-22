@@ -59,6 +59,7 @@ import {
   etiquetaDeRepeticion,
   ordenDeLaGaleria,
   primerDiaDelHabito,
+  seVeEnEntrenar,
   type HabitoCreado,
 } from '../utils/nuevoHabito';
 import { DialDeLaHora } from './DialDeLaHora';
@@ -75,6 +76,7 @@ import {
   MOSTRAR_SEMANA_SIGUIENTE,
   NOMBRE_ISO_DEL_DIA,
   esPlanificable,
+  sePuedeCambiarSiempre,
   fechasIsoDeLaSemana,
   type DiaDelPlan,
 } from '../../habits/utils/semanaDelPlan';
@@ -134,14 +136,16 @@ import {
   type Tocados,
 } from '../utils/comoSuena';
 import {
+  avisoAlTocar,
+  avisoDeTodosLosDias,
   avisosGenerales,
   avisosVigentes,
-  cambioDeAlarma,
-  conAvisoEnLosDias,
-  conElGeneralNuevo,
-  diasQueSiguenAlHabito,
+  correAlgunDia,
+  diasConOtroAviso,
   tieneAlarma,
 } from '../utils/alarmaDeLaFila';
+import { conElAvisoDelHabito } from '../../habits/utils/avisoDelHabito';
+import { callarPorLaPausa, soltarLaPausa } from '../../habits/notificaciones/alarmasDeLaPausa';
 import {
   OPCIONES_DE_ALCANCE,
   alternarDiaDeLaSemana,
@@ -290,8 +294,13 @@ interface Props {
 /** Los botones de la hoja, en tipo oración y a tamaño de lectura (no las versalitas de 11 del botón). */
 const TEXTO_DE_BOTON = { fontSize: 17.5, letterSpacing: -0.3 } as const;
 
-/** La fila de «Otra» entra con un fundido corto (spec 011); con «reducir movimiento» del sistema, al instante. */
-const ENTRADA_DE_OTRA = FadeIn.duration(160).easing(CURVA_SALIDA).reduceMotion(ReduceMotion.System);
+/** Lo guardado no va a sonar en este aparato: qué falta y cómo se arregla. */
+const SIN_PERMISO_PARA_AVISAR = `${recordatorios.HAY_RECORDATORIOS_WEB
+  ? 'Este navegador no tiene el permiso Web Push'
+  : 'Este teléfono no tiene permiso para avisarte'}. Habilita las notificaciones para que suene.`;
+
+/** La rueda de la hora y la fila que cambia un aviso entran con un fundido corto (spec 011); con «reducir movimiento» del sistema, al instante. */
+const ENTRADA_CORTA = FadeIn.duration(160).easing(CURVA_SALIDA).reduceMotion(ReduceMotion.System);
 
 /** Un hábito de catálogo: los únicos que se pueden planificar. */
 type HabitoPlanificable = HabitItem & { habitoId: string };
@@ -369,19 +378,18 @@ function todosLosDias(): Record<DiaDelPlan, boolean> {
 }
 
 /** Una opción del «+» de Avisos: texto y, elegida, dorada con su ✓. 48 de toque. */
-function OpcionDeAviso({ texto, etiqueta, elegida = false, desplegada, onPress }: { texto: string; etiqueta: string; elegida?: boolean; desplegada?: boolean; onPress: () => void }) {
+function OpcionDeAviso({ texto, etiqueta, elegida = false, onPress }: { texto: string; etiqueta: string; elegida?: boolean; onPress: () => void }) {
   const { c } = useTheme();
-  const activa = elegida || desplegada === true;
   return (
     <Presionable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={desplegada === undefined ? { selected: elegida } : { expanded: desplegada }}
+      accessibilityState={{ selected: elegida }}
       accessibilityLabel={`${etiqueta}${elegida ? ', activado' : ''}`}
       style={styles.opcionDeAviso}
     >
       {elegida ? <Icon name="check" size={15} color={c.goldInk} strokeWidth={2.4} /> : null}
-      <Text style={[styles.textoDeLaOpcionDeAviso, { color: activa ? c.goldInk : c.textSoft }]}>{texto}</Text>
+      <Text style={[styles.textoDeLaOpcionDeAviso, { color: elegida ? c.goldInk : c.textSoft }]}>{texto}</Text>
     </Presionable>
   );
 }
@@ -512,6 +520,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * `antelaciones`, que es lo que se está editando sin días marcados y puede no estar guardado todavía.
    */
   const [avisoGeneral, setAvisoGeneral] = useState<number[]>([]);
+  /** Lo que mostraba «Avisos» al abrir el hábito: contra esto se sabe si la persona lo cambió. Casi siempre es el general. */
+  const [avisoAlAbrir, setAvisoAlAbrir] = useState<number[]>([]);
+  /** Se acaba de guardar y no se tocó nada más: el botón dice «Horario guardado ✓» (mockup del 2026-12-21). */
+  const [recienGuardado, setRecienGuardado] = useState(false);
   /**
    * Con días marcados: el aviso que la persona eligió para ellos, o `null` si no tocó nada (se muestra el que
    * tienen en común). Solo si lo tocó se guarda el aviso: «solo lo que se tocó».
@@ -541,15 +553,12 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const abiertoRef = useRef<string | null>(null);
   const avisosTocadosRef = useRef(false);
   /**
-   * Si la fila de "Otra" («−  15 min antes  +») está abierta. Va DENTRO de lo que se desliza, justo debajo de las
-   * opciones (spec 011): antes era una rueda fuera del desplazamiento que se montaba encima del contenido.
+   * El aviso que se está cambiando: el que se tocó por su hora («06:50») o el que acaba de sumar «Otro»; `null` = ninguno. Mientras tanto, donde
+   * van las opciones está su fila «🗑  −  10 min antes  +» (mockup del 2026-12-21).
+   *
+   * > Hasta el 2026-12-21 la fila era solo del aviso que sumaba «Otra» (spec 011) y salía debajo de las opciones; los demás no se podían ajustar.
    */
-  const [filaOtraAbierta, setFilaOtraAbierta] = useState(false);
-  /**
-   * El aviso que SUMÓ "Otra" en este hábito o estos días (`null` = todavía no sumó ninguno). Es el único que mueven «−» y
-   * «+». Mientras siga marcado, volver a tocar "Otra" solo abre o cierra la fila: no suma otro.
-   */
-  const [minutosOtra, setMinutosOtra] = useState<number | null>(null);
+  const [avisoEnEdicion, setAvisoEnEdicion] = useState<number | null>(null);
   /** Cuánto se desplazó lo que se desliza y cuánto alto se ve: para llevar a la vista la fila cuando se abre. */
   const desplazamientoY = useRef(0);
   const alturaVisible = useRef(0);
@@ -620,6 +629,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     setConfirmacion(null);
     setPausando(null);
     setRenombrando(null);
+    setHojaDeDimension(false);
+    setHojaDeHora(false);
+    setHojaDeRepetir(false);
     (async () => {
       try {
         const [prefs, desbloqueos] = await Promise.all([
@@ -670,8 +682,20 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
 
   const cerrar = () => (huboEscritura ? onGuardado() : onCerrar());
 
-  /** Volver de un hábito a la lista sin guardar nada. */
-  const volverALaLista = () => setHabitoEnEdicion(null);
+  /** Volver de un hábito a la lista sin guardar nada. Lo que todavía esté viajando termina, pero ya no toca el editor (`sigueAbierto`). */
+  const volverALaLista = () => {
+    abiertoRef.current = null;
+    setHabitoEnEdicion(null);
+  };
+
+  /**
+   * Los días en que corre ESTE hábito. Sin contar la pausa (`diasSinPausa`): la lista trae los días de la semana ya apagados por ella y no se vuelve a pedir
+   * al reactivarlo acá mismo, así que sus días seguían sin poder tocarse y su alarma no se veía.
+   */
+  const diasDe = (h: HabitoPlanificable) => h.diasSinPausa ?? h.diasCatalogo ?? todosLosDias();
+
+  /** ¿El Horario que se ve sigue siendo el de este hábito? Un guardado que termina después de salir, o con otro hábito abierto, no puede tocarlo. */
+  const sigueAbierto = (h: HabitoPlanificable) => abiertoRef.current === h.habitoId;
 
   /**
    * Pide los siete días del hábito y los deja en pantalla: la hora de cada uno, si está apagado y, desde la
@@ -730,28 +754,30 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     setHorarioDeLaSemana({});
     setAvisoDiasTocado(null);
     setAlarmaTocada({});
-    // La fila de "Otra" y su aviso son del hábito que se estaba mirando: abrir otro con ella abierta
+    // El aviso que se estaba cambiando es del hábito que se miraba: abrir otro con su fila puesta
     // mostraría los minutos del anterior sobre un recordatorio que todavía no terminó de cargar.
-    setFilaOtraAbierta(false);
-    setMinutosOtra(null);
+    setAvisoEnEdicion(null);
     const previa = preferencias.get(h.habitoId);
     // E-408: lo que muestra el recordatorio sale YA de lo que dice el servidor, no de lo que quedó del
     // hábito abierto antes. Después, si el teléfono tiene sus avisos guardados, se usan esos, pero solo
     // si sigue abierto este mismo hábito y la persona todavía no tocó nada: una lectura que llega tarde
     // no puede pisar lo que se eligió (se veía «A la hora» y se guardaba sin recordatorio).
-    // Rediseño 2026-12-21: es el que comparten sus días, así el Horario dice lo mismo que la fila («Con alarma») aunque lo haya puesto el
-    // interruptor, que escribe por día.
-    const delServidor = avisosVigentes(previa, h.diasCatalogo);
-    const elGeneralManda = mismoAviso(delServidor, avisosGenerales(previa));
-    setAntelaciones(delServidor);
-    setAvisoGeneral(delServidor);
+    // Rediseño 2026-12-21: se MUESTRA el que comparten sus días, así el Horario dice lo mismo que la fila («Con alarma»). Aparte, el general del
+    // servidor es del que heredan los días sin uno propio: confundirlos dejaba la alarma del teléfono al revés al cambiar un solo día.
+    const general = avisosGenerales(previa);
+    const vigentes = avisosVigentes(previa, diasDe(h));
+    const elGeneralManda = mismoAviso(vigentes, general);
+    setAntelaciones(vigentes);
+    setAvisoAlAbrir(vigentes);
+    setAvisoGeneral(general);
+    setRecienGuardado(false);
     // Spec 009: «cómo suena» de siempre del hábito, tal como lo dice el servidor (`null` si no lo informa).
     setAlarmaGeneral(combinacionDeLaApi(previa?.alarm));
     abiertoRef.current = h.habitoId;
     avisosTocadosRef.current = false;
     // Se pide DESPUÉS de abrir, no antes: el toque tiene que responder ya. Mientras llega, las
     // pastillas muestran el día sin hora, que es lo honesto.
-    void cargarSemana(h.habitoId, delServidor);
+    void cargarSemana(h.habitoId, general);
     // Lo que ya se guardó por semana sale marcado (2026-11-02): si una semana por venir tiene cambios propios de este hábito, el editor abre
     // en «Por semana», en esa semana, con sus días marcados. Sin cambios propios abre en «Siempre», como siempre.
     const conCambios = primeraSemanaConCambiosPropios(previa?.dateOverrides, semanasDelEditor, hoyDelEditor);
@@ -759,7 +785,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       setAlcance('semana');
       setSemanaVista(conCambios);
       semanaPedidaRef.current = conCambios;
-      void cargarLaSemanaDelHabito(h, conCambios, { marcar: true, alFallar: 'volver-a-siempre', avisar: false, avisoDeSiempre: delServidor });
+      void cargarLaSemanaDelHabito(h, conCambios, { marcar: true, alFallar: 'volver-a-siempre', avisar: false, avisoDeSiempre: general });
     }
     // El tono de Yo → Alarmas, para no ofrecer lo que no suena. Si no se puede leer, el de siempre.
     void Promise.resolve()
@@ -772,6 +798,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       if (abiertoRef.current !== h.habitoId || avisosTocadosRef.current) return;
       if (locales.length > 0 && previa?.reminderEnabled !== false && elGeneralManda) {
         setAntelaciones(locales);
+        setAvisoAlAbrir(locales);
         setAvisoGeneral(locales);
       }
     });
@@ -802,7 +829,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * primera semana tiene hoy y días pasados; las que vienen después son todas futuras.
    */
   const marcablesEn = (h: HabitoPlanificable, lunes: string, leidos: Readonly<Record<string, DiaDelEditor>>): DiaDelPlan[] =>
-    diasQueSePuedenMarcar(h.diasCatalogo ?? todosLosDias(), planificableEn(lunes), leidos);
+    diasQueSePuedenMarcar(diasDe(h), planificableEn(lunes), leidos);
 
   /**
    * Lee la semana del hábito que empieza ese lunes (el plan de siempre con lo de esa semana encima) y la deja en pantalla si es la que se
@@ -872,12 +899,12 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     }
   };
 
-  /** Lo tocado en una semana no se lleva a otra: aviso, «Cómo suena», la fila de «Otra» y la rueda vuelven a donde arrancaron. */
+  /** Lo tocado en una semana no se lleva a otra: aviso, «Cómo suena», el aviso que se cambiaba y la rueda vuelven a donde arrancaron. */
   const soltarLoTocado = () => {
+    setRecienGuardado(false);
     setAvisoDiasTocado(null);
     setAlarmaTocada({});
-    setFilaOtraAbierta(false);
-    setMinutosOtra(null);
+    setAvisoEnEdicion(null);
     if (arranqueDeLaRueda !== null && hora * 60 + minuto !== arranqueDeLaRueda) {
       setHora(Math.floor(arranqueDeLaRueda / 60));
       setMinuto(arranqueDeLaRueda % 60);
@@ -976,31 +1003,43 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     avisosTocadosRef.current = true;
     setAntelaciones(siguiente);
   };
-  /**
-   * La fila de «Otra» se ve mientras está abierta Y el aviso que mueve sigue marcado: si se desmarca ese aviso, se
-   * pasa a «Sin aviso» o se cambian los días marcados, ya no hay nada que mover y la fila no queda colgada.
-   */
-  const filaOtraVisible = filaOtraAbierta && minutosOtra !== null && avisoMostrado.includes(minutosOtra);
+  /** La fila se ve mientras el aviso que cambia siga puesto: si se apagan los avisos o se cambian los días marcados, no queda colgada. */
+  const editandoUnAviso = avisoEnEdicion !== null && avisoMostrado.includes(avisoEnEdicion);
+  /** Hay algo abierto debajo de «Avisos» (las opciones o la fila de un aviso): el botón de la derecha es «✓» y lo cierra. */
+  const avisosAbiertos = panelDeAvisos || editandoUnAviso;
+  const conOtroAviso = habitoEnEdicion && !enSemana ? diasConOtroAviso(preferencias.get(habitoEnEdicion.habitoId), diasDe(habitoEnEdicion)) : [];
   /**
    * Al pasar de «todos los días» a días marcados (y de vuelta) el alcance del recordatorio cambia: lo que se
-   * había elegido para unos días no se lleva al general, ni la fila de «Otra» abierta de uno al otro.
+   * había elegido para unos días no se lleva al general, ni el aviso que se cambiaba, de uno al otro.
    */
   useEffect(() => {
     setAvisoDiasTocado(null);
     setAlarmaTocada({});
   }, [enModoDias]);
-  /**
-   * El aviso de «Otra» es de los días que se están editando: al cambiar cuáles están marcados (o pasar a todos los días y
-   * volver) el recordatorio que se ve es otro, y el aviso que sumó «Otra» ya no es "el suyo". Cierra la fila y suelta el
-   * aviso; el siguiente toque en «Otra» suma uno nuevo.
-   */
+  /** El aviso que se cambia es de los días que se están editando: al cambiar cuáles están marcados, el recordatorio que se ve es otro y se suelta. */
   const clavePorLosDias = diasEnEdicion.join(',');
   useEffect(() => {
-    setFilaOtraAbierta(false);
-    setMinutosOtra(null);
+    setAvisoEnEdicion(null);
   }, [clavePorLosDias]);
   /** La hora de la rueda cambió respecto de donde arrancó: lo que hace que se guarde la hora de los días. */
   const movioLaRueda = arranqueDeLaRueda !== null && hora * 60 + minuto !== arranqueDeLaRueda;
+  /**
+   * La hora que ya tiene lo que se está editando: la del primer día elegido (como el mockup) o, sin días, la del hábito. El dial la muestra mientras la
+   * persona no lo mueva; antes seguía en la general y decía 07:00 con el martes, que va a las 09:00, elegido.
+   */
+  const minutosDeLoElegido = habitoEnEdicion === null
+    ? null
+    : aMinutos((enModoDias ? horariosEnEdicion[diasEnEdicion[0]]?.hora : null)
+      ?? horaDelEditor(preferencias.get(habitoEnEdicion.habitoId), habitoEnEdicion.time).arranqueDeLaRueda);
+  useEffect(() => {
+    if (minutosDeLoElegido === null || arranqueDeLaRueda === null || movioLaRueda || minutosDeLoElegido === arranqueDeLaRueda) return;
+    setHora(Math.floor(minutosDeLoElegido / 60));
+    setMinuto(minutosDeLoElegido % 60);
+    setArranqueDeLaRueda(minutosDeLoElegido);
+    setSemillaRueda(n => n + 1);
+    // Solo cuando cambia lo elegido (o llega su hora): si la persona ya movió la rueda, manda ella.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minutosDeLoElegido]);
 
   /* ------------------------------------------------------------------------------------------------
    * Cómo suena (spec 009)
@@ -1048,7 +1087,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     ? queGuardarConAlarma({ movioLaRueda, cambioElAviso: avisoDiasTocado !== null, cambioLaAlarma })
     : 'hora';
   /** Sin días marcados: ¿solo se tocó «Cómo suena»? Entonces no se toca la hora ni el aviso general (ni su cupo). */
-  const soloLaAlarmaGeneral = !enModoDias && cambioLaAlarma && !movioLaRueda && mismoAviso(antelaciones, avisoGeneral);
+  const soloLaAlarmaGeneral = !enModoDias && cambioLaAlarma && !movioLaRueda && mismoAviso(antelaciones, avisoAlAbrir);
   /** Un toque en un interruptor de «Cómo suena». */
   const tocarComoSuena = (clave: Parameters<typeof alTocarUnaFila>[2]) => {
     tacto.seleccion();
@@ -1078,6 +1117,15 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       await habitsApi.agregarHabitoAlPlan(habitoId);
       await habitsApi.cambiarEstadoHabito(habitoId, activo, pausadoHasta);
       setHuboEscritura(true);
+      // Issue #335: sus alarmas también se pausan, y al reactivarlo vuelven con la hora y el aviso que tenía.
+      if (!activo) {
+        await callarPorLaPausa(claveUsuario, habitoId, pausadoHasta === hoyIso);
+      } else {
+        await soltarLaPausa(claveUsuario, habitoId);
+        const h = planificables.find(x => x.habitoId === habitoId);
+        const p = preferencias.get(habitoId);
+        if (h && p && tieneAlarma(p, diasDe(h))) await rehacerLasAlarmasDeLaFila(h, p);
+      }
     } catch (e) {
       setPausados(prev => {
         const siguiente = new Set(prev);
@@ -1114,60 +1162,37 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * El interruptor de la fila es la ALARMA del hábito (mockup de Entrenar, 2026-12-21): prendido = «Con alarma», apagado = «Sin alarma». Es lo mismo
    * que «Avisos» del Horario; la pausa vive allá («Pausar este hábito»).
    *
-   * Escribe el aviso de cada día en que corre (`alarmaDeLaFila`): no gasta el cupo de cambios de hora, vale en el acto y no toca la hora ni el
-   * cambio que estuviera programado. Se ve al momento; si algo falla, queda lo que de verdad se guardó y se dice por qué. Un hábito sin hora, o con
-   * todos sus días apagados, abre su Horario para arreglarlo. Contra un servidor anterior, sin avisos por día, guarda el aviso general.
+   * Escribe el aviso del hábito entero (`alarmaDeLaFila`): no gasta el cupo de cambios de hora, vale en el acto y no toca la hora ni el cambio que
+   * estuviera programado. Se ve al momento; si falla, vuelve a lo que estaba y se dice por qué. Un hábito sin hora, o con todos sus días apagados,
+   * abre su Horario para arreglarlo.
    */
   const alternarAlarma = async (h: HabitoPlanificable) => {
     if (enVuelo.has(h.habitoId) || pausados.has(h.habitoId)) return;
     const previa = preferencias.get(h.habitoId);
-    const cambio = cambioDeAlarma(previa, h.diasCatalogo);
-    if (!previa || minutosDe(h.habitoId, h.time) === null || cambio?.dias.length === 0) {
+    if (!previa || minutosDe(h.habitoId, h.time) === null || !correAlgunDia(previa, diasDe(h))) {
       abrirHabito(h);
       return;
     }
-    const encendida = tieneAlarma(previa, h.diasCatalogo);
-    const nuevas = cambio?.avisos ?? (encendida ? [] : [0]);
+    const avisos = avisoAlTocar(previa, diasDe(h));
+    const nueva = conElAvisoDelHabito(previa, avisos, true);
     const poner = (siguiente: PreferenciaHabitoApi) => setPreferencias(prev => new Map(prev).set(h.habitoId, siguiente));
     setEnVuelo(prev => new Set(prev).add(h.habitoId));
-    let guardada = previa;
+    poner(nueva);
     try {
-      const webPushPreparado = nuevas.length > 0 && recordatorios.HAY_RECORDATORIOS_WEB ? await recordatorios.prepararWebPush() : null;
-      const horas = horaDelEditor(previa, h.time);
-      if (cambio) {
-        poner(conAvisoEnLosDias(previa, cambio.dias, nuevas));
-        // En serie: son escrituras sobre las mismas filas, y así se sabe hasta qué día llegó si una falla.
-        for (const dia of cambio.dias) {
-          await habitsApi.fijarAvisoDelDia(h.habitoId, dia, nuevas.length > 0, nuevas);
-          guardada = conAvisoEnLosDias(guardada, [dia], nuevas);
-        }
-      } else {
-        const recordatorio = { activo: nuevas.length > 0, minutosAntes: nuevas.length > 0 ? Math.max(...nuevas) : null, lista: nuevas.length > 0 ? nuevas : null };
-        // Con un cambio de hora programado se reenvía ESA hora: mandar la de hoy lo desharía (PLN-02).
-        await habitsApi.cambiarHorario(h.habitoId, `${horas.programado?.hora ?? horas.ahora}:00`, previa.limitTime ?? null, recordatorio);
-        guardada = { ...previa, reminderEnabled: recordatorio.activo, reminderMinutesBefore: recordatorio.minutosAntes, reminderMinutesList: recordatorio.lista };
-        poner(guardada);
-      }
+      const webPushPreparado = avisos.length > 0 && recordatorios.HAY_RECORDATORIOS_WEB ? await recordatorios.prepararWebPush() : null;
+      await habitsApi.fijarAvisoDelHabito(h.habitoId, avisos, true);
       setHuboEscritura(true);
       const ok = recordatorios.HAY_RECORDATORIOS_WEB
-        ? (nuevas.length === 0 || webPushPreparado === true)
-        : await rehacerLasAlarmasDeLaFila(h, guardada);
-      if (nuevas.length > 0 && !ok) {
-        Alert.alert('Alarma guardada', `${recordatorios.HAY_RECORDATORIOS_WEB ? 'Este navegador no tiene el permiso Web Push' : 'Este teléfono no tiene permiso para avisarte'}. Habilita las notificaciones para que suene.`);
-      } else if (nuevas.length > 0 && (await hayQuePedirAlarmaExactaAlGuardar(claveUsuario))) {
+        ? (avisos.length === 0 || webPushPreparado === true)
+        : await rehacerLasAlarmasDeLaFila(h, nueva);
+      if (avisos.length > 0 && !ok) {
+        Alert.alert('Alarma guardada', SIN_PERMISO_PARA_AVISAR);
+      } else if (avisos.length > 0 && (await hayQuePedirAlarmaExactaAlGuardar(claveUsuario))) {
         // D-217: con la primera alarma, si Android no deja alarmas exactas se pide acá mismo, una sola vez, como al guardar el Horario.
-        await anotarQueSePidioAlarmaExacta(claveUsuario);
-        Alert.alert('Alarma guardada', TEXTO_PEDIDO_ALARMA_EXACTA, [
-          { text: 'Ahora no', style: 'cancel' },
-          { text: 'Permitir', onPress: () => void abrirPermisoDeAlarmasExactas() },
-        ]);
+        await pedirAlarmasExactas('Alarma guardada', TEXTO_PEDIDO_ALARMA_EXACTA);
       }
     } catch (e) {
-      poner(guardada);
-      if (guardada !== previa) {
-        setHuboEscritura(true);
-        if (!recordatorios.HAY_RECORDATORIOS_WEB) await rehacerLasAlarmasDeLaFila(h, guardada);
-      }
+      poner(previa);
       Alert.alert('No pudimos guardar la alarma', mensajeDeError(e, 'Intenta de nuevo en unos segundos.'));
     } finally {
       setEnVuelo(prev => {
@@ -1175,6 +1200,32 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         siguiente.delete(h.habitoId);
         return siguiente;
       });
+    }
+  };
+
+  /** D-217: «Alarmas y recordatorios» de Android, una sola vez por cuenta. */
+  const pedirAlarmasExactas = async (titulo: string, mensaje: string) => {
+    await anotarQueSePidioAlarmaExacta(claveUsuario);
+    Alert.alert(titulo, mensaje, [
+      { text: 'Ahora no', style: 'cancel' },
+      { text: 'Permitir', onPress: () => void abrirPermisoDeAlarmasExactas() },
+    ]);
+  };
+
+  /**
+   * Lo que se dice al guardar la hora o los avisos del hábito entero. Sin permiso el aviso no va a sonar: eso hay que leerlo, así que va en diálogo. Con el
+   * primer aviso, si Android no deja alarmas exactas, se pide acá mismo —una sola vez— en vez de dejar que suene hasta 40 min tarde sin que nadie
+   * lo sepa; después, si sigue negado, solo una línea corta (dueño, 28/09).
+   */
+  const decirQueQuedo = async (corto: string, { titulo, conAviso, puedeAvisar }: { titulo: string; conAviso: boolean; puedeAvisar: boolean }) => {
+    if (conAviso && !puedeAvisar) {
+      Alert.alert(titulo, `${corto}\n\n${SIN_PERMISO_PARA_AVISAR}`);
+    } else if (conAviso && (await hayQuePedirAlarmaExactaAlGuardar(claveUsuario))) {
+      await pedirAlarmasExactas('Listo', `${corto}\n\n${TEXTO_PEDIDO_ALARMA_EXACTA}`);
+    } else if (conAviso && (await hayQueRecordarAlarmaExacta(claveUsuario))) {
+      confirmar(`${corto} ${LINEA_ALARMA_EXACTA_PENDIENTE}`);
+    } else {
+      confirmar(corto);
     }
   };
 
@@ -1187,6 +1238,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     elegirSinAviso();
     setPanelDeAvisos(false);
   };
+
+  /** En pausa hasta que lo reactive: cambiarle la hora o los avisos se guarda, pero no vuelve a sonar hasta reactivarlo (issue #335). «Solo hoy» sí se arma. */
+  const callado = (h: HabitoPlanificable) => pausados.has(h.habitoId) && !pausadosSoloHoy.has(h.habitoId);
 
   /** Las alarmas de este teléfono según lo que quedó guardado: con lo propio de cada día y respetando un cambio de hora con fecha (D-217). */
   const rehacerLasAlarmasDeLaFila = async (h: HabitoPlanificable, p: PreferenciaHabitoApi): Promise<boolean> => {
@@ -1235,7 +1289,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     /** Spec 009: la combinación general que acaba de quedar (si no se pasa, la que tiene la pantalla). */
     alarmaDelHabito: CombinacionDeAlarma | null = alarmaGeneral,
   ): Promise<boolean | null> => {
-    if (!recordatorios.HAY_RECORDATORIOS_LOCALES || !semana || !servidorInformaAvisosPorDia(semana)) return null;
+    if (!recordatorios.HAY_RECORDATORIOS_LOCALES || !semana || !servidorInformaAvisosPorDia(semana) || callado(h)) return null;
     try {
       const horas = horaDelEditor(preferencias.get(h.habitoId), h.time);
       const dias = diasPropiosDelEditor(semana);
@@ -1334,11 +1388,15 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     }
     setGuardando(false);
     // Quedan marcados SOLO los que fallaron: reintentar es volver a tocar el botón. El aviso elegido se
-    // conserva para ese reintento; si todo salió bien, vuelve a mostrarse el que tienen los días.
-    setDiasEnEdicion(fallidos);
-    if (fallidos.length === 0) {
-      setAvisoDiasTocado(null);
-      setAlarmaTocada({});
+    // conserva para ese reintento; si todo salió bien, vuelve a mostrarse el que tienen los días y el dial vuelve a la hora de siempre
+    // (`minutosDeLoElegido`): con la del sábado puesta y ningún día marcado, otro toque en el botón la ponía toda la semana.
+    if (sigueAbierto(h)) {
+      setDiasEnEdicion(fallidos);
+      if (fallidos.length === 0) {
+        setAvisoDiasTocado(null);
+        setAlarmaTocada({});
+        setRecienGuardado(true);
+      }
     }
 
     // Confirmar SIEMPRE, no solo cuando algo sale mal.
@@ -1413,7 +1471,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       }));
       setHuboEscritura(true);
       semanasLeidas.current.clear();
-      volverATodos();
+      if (sigueAbierto(h)) {
+        volverATodos();
+        setRecienGuardado(true);
+      }
       void releerYReprogramar(h);
     } catch (e) {
       Alert.alert('No pudimos quitarlo', mensajeDeError(e, 'Intenta de nuevo en unos segundos.'));
@@ -1440,7 +1501,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       }));
       setHuboEscritura(true);
       semanasLeidas.current.clear();
-      setDiasEnEdicion([]);
+      if (sigueAbierto(h)) {
+        setDiasEnEdicion([]);
+        setRecienGuardado(true);
+      }
       confirmar(`No va los ${diasEnFrase(dias)}. El resto de la semana sigue igual.`);
       // Un día apagado no suena: las alarmas del teléfono se rehacen sin él.
       void releerYReprogramar(h);
@@ -1460,53 +1524,65 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    */
   const alternarAntelacion = (minutos: number) => {
     tacto.seleccion();
-    // Desmarcar el aviso que mueve la fila de «Otra» la cierra: el aviso ya no está y no hay nada que mover.
-    if (filaOtraVisible && minutos === minutosOtra && avisoMostrado.includes(minutos)) setFilaOtraAbierta(false);
     cambiarAviso(prev =>
       prev.includes(minutos) ? prev.filter(x => x !== minutos) : [...prev, minutos].sort((a, b) => b - a),
     );
   };
 
-  /** «Sin aviso» es exclusivo: vacía el conjunto y, con él, la fila de «Otra». */
+  /** Apagar «Avisos» vacía el conjunto. */
   const elegirSinAviso = () => {
     tacto.seleccion();
-    setFilaOtraAbierta(false);
+    setAvisoEnEdicion(null);
     cambiarAviso(() => []);
   };
 
-  /**
-   * Toca «Otra» (spec 011). SUMA un aviso nuevo y lo deja marcado —los que había quedan—, y abre debajo la fila
-   * «−  15 min antes  +» para ajustarlo. Arranca en 15, o en el siguiente valor libre si 15 ya está; sin ningún valor
-   * libre no suma nada. Si el aviso de «Otra» ya está en este hábito o estos días y sigue marcado, solo abre o cierra la
-   * fila (el aviso queda); para quitarlo se toca su pastilla, como cualquier otro.
-   */
-  const alternarOtra = () => {
+  /** Tocar la hora de un aviso («06:50») abre su fila para cambiarlo o quitarlo; tocarla otra vez la cierra. */
+  const editarAviso = (minutos: number) => {
     tacto.seleccion();
-    if (minutosOtra !== null && avisoMostrado.includes(minutosOtra)) {
-      setFilaOtraAbierta(!filaOtraAbierta);
-      return;
-    }
-    const nueva = abrirOtra(avisoMostrado);
-    if (nueva === null) return;
-    cambiarAviso(() => nueva.avisos);
-    setMinutosOtra(nueva.minutos);
-    setFilaOtraAbierta(true);
+    setPanelDeAvisos(false);
+    setAvisoEnEdicion(prev => (prev === minutos ? null : minutos));
+  };
+
+  /** El botón de la derecha: «+» abre las opciones; con algo abierto es «✓» y lo cierra. */
+  const alternarPanelDeAvisos = () => {
+    setPanelDeAvisos(!avisosAbiertos);
+    setAvisoEnEdicion(null);
+  };
+
+  /** 🗑 de la fila: quita el aviso que se está cambiando. Si era el último, «Avisos» queda apagado. */
+  const quitarElAvisoEnEdicion = () => {
+    tacto.seleccion();
+    cambiarAviso(prev => prev.filter(x => x !== avisoEnEdicion));
+    setAvisoEnEdicion(null);
   };
 
   /**
-   * «−» o «+»: cambia SOLO el aviso de «Otra», por múltiplos de 5 entre 5 y 60 y saltando los avisos que ya existen, en su pastilla y
-   * en la lista. Los demás avisos no se tocan.
+   * Toca «Otro» (spec 011). SUMA un aviso nuevo —los que había quedan— y lo deja abierto en su fila para ajustarlo, en lugar de las opciones
+   * (mockup del 2026-12-21). Arranca en 15, o en el siguiente valor libre si 15 ya está; sin ningún valor libre no suma nada.
    */
-  const moverOtra = (sentido: SentidoDeOtra) => {
-    if (minutosOtra === null || !sePuedeMover(minutosOtra, sentido, avisoMostrado)) return;
+  const sumarOtro = () => {
     tacto.seleccion();
-    const desde = minutosOtra;
-    setMinutosOtra(moverAvisoDeOtra(avisoMostrado, desde, sentido).minutos);
+    const nueva = abrirOtra(avisoMostrado);
+    if (nueva === null) return;
+    cambiarAviso(() => nueva.avisos);
+    setPanelDeAvisos(false);
+    setAvisoEnEdicion(nueva.minutos);
+  };
+
+  /**
+   * «−» o «+»: cambia SOLO el aviso de la fila, por múltiplos de 5 entre 5 y 60 (decisión de la spec 011; el mockup iba de a uno) y saltando los
+   * avisos que ya existen. Los demás avisos no se tocan.
+   */
+  const moverElAviso = (sentido: SentidoDeOtra) => {
+    if (avisoEnEdicion === null || !sePuedeMover(avisoEnEdicion, sentido, avisoMostrado)) return;
+    tacto.seleccion();
+    const desde = avisoEnEdicion;
+    setAvisoEnEdicion(moverAvisoDeOtra(avisoMostrado, desde, sentido).minutos);
     cambiarAviso(prev => moverAvisoDeOtra(prev, desde, sentido).avisos);
   };
 
   /** Al abrirse, lleva la fila a la vista si nació debajo de lo que se ve (un teléfono bajo). */
-  const alAbrirseLaFilaOtra = (evento: LayoutChangeEvent) => {
+  const alAbrirseLaFila = (evento: LayoutChangeEvent) => {
     const { y, height } = evento.nativeEvent.layout;
     const destino = desplazamientoParaVerLaFila(y, height, desplazamientoY.current, alturaVisible.current);
     if (destino !== null) desplazableRef.current?.scrollTo({ y: destino, animated: true });
@@ -1532,8 +1608,11 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     try {
       await habitsApi.guardarSemanaDelHabito(h.habitoId, lunesDeLaSemana, cambios);
       setHuboEscritura(true);
-      setAvisoDiasTocado(null);
-      setAlarmaTocada({});
+      if (sigueAbierto(h)) {
+        setAvisoDiasTocado(null);
+        setAlarmaTocada({});
+        setRecienGuardado(true);
+      }
       await refrescarTrasCambiarLaSemana(h);
       confirmar(textoOk);
       return true;
@@ -1571,7 +1650,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       alarma: cambioLaAlarma,
       semana: rangoCortoDeLaSemana(lunesDeLaSemana),
     }));
-    if (ok && guardaHora) setArranqueDeLaRueda(hora * 60 + minuto);
+    if (ok && guardaHora && sigueAbierto(h)) setArranqueDeLaRueda(hora * 60 + minuto);
   };
 
   /** «No hacerlo los sáb, dom» solo en la semana que se ve. */
@@ -1606,49 +1685,85 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     }
   };
 
-  /** Guarda la hora GENERAL del hábito —todos los días— y vuelve a la lista. */
+  /**
+   * Guarda SOLO los avisos del hábito entero (D-373 del backend). No manda la hora: con el `PATCH`, cambiar un aviso gastaba uno de los 3 cambios de la
+   * semana y repetía el cambio de hora programado. Si todos sus días tienen el mismo, cambia para todos; un día con otro aviso a propósito se respeta
+   * (el Horario dice cuáles son).
+   */
+  const guardarAvisoDelHabito = async (h: HabitoPlanificable) => {
+    setGuardando(true);
+    const previa = preferencias.get(h.habitoId);
+    const paraTodos = avisoDeTodosLosDias(previa, diasDe(h)) !== null;
+    const alarmaNueva = cambioLaAlarma ? combinacionResultante(generalDeComoSuena, alarmaTocada) : null;
+    const conAviso = antelaciones.length > 0;
+    try {
+      // Spec 009: si además se tocó «Cómo suena», se guarda primero (si falla, no se toca nada más).
+      if (alarmaNueva) await habitsApi.fijarAlarmaGeneral(h.habitoId, alarmaNueva);
+      const webPushPreparado = conAviso && recordatorios.HAY_RECORDATORIOS_WEB ? await recordatorios.prepararWebPush() : null;
+      await habitsApi.fijarAvisoDelHabito(h.habitoId, antelaciones, paraTodos);
+      setHuboEscritura(true);
+      const nueva = previa
+        ? { ...conElAvisoDelHabito(previa, antelaciones, paraTodos), ...(alarmaNueva ? { alarm: combinacionALaApi(alarmaNueva) } : {}) }
+        : null;
+      if (nueva) setPreferencias(prev => new Map(prev).set(h.habitoId, nueva));
+      const puedeAvisar = recordatorios.HAY_RECORDATORIOS_WEB
+        ? !conAviso || webPushPreparado === true
+        : nueva === null || callado(h) || await rehacerLasAlarmasDeLaFila(h, nueva);
+      if (sigueAbierto(h)) volverALaLista();
+      await decirQueQuedo(conAviso ? `«${nombreDe(h)}» te avisa ${avisoEnFrase(antelaciones)}.` : `«${nombreDe(h)}» queda sin aviso.`, {
+        titulo: 'Aviso guardado', conAviso, puedeAvisar,
+      });
+    } catch (e) {
+      Alert.alert('No pudimos guardar los avisos', mensajeDeError(e, 'Intenta de nuevo en unos segundos.'));
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  /** Guarda la hora GENERAL del hábito —todos los días—, con los avisos que se ven, y vuelve a la lista. */
   const guardarHora = async (h: HabitoPlanificable) => {
     setGuardando(true);
-    // Spec 008: las alarmas del hábito respetan lo propio de cada día (un día con hora o aviso propio no sigue
-    // el cambio general). Solo si el servidor ya informa los días; si no, diarias como siempre.
-    const previaDelAviso = preferencias.get(h.habitoId);
-    // Los días que el interruptor de la fila dejó con el mismo aviso siguen al hábito: si no se escriben también, el aviso nuevo no tendría efecto.
-    const siguenAlHabito = mismoAviso(antelaciones, avisosVigentes(previaDelAviso, h.diasCatalogo)) ? [] : diasQueSiguenAlHabito(previaDelAviso, h.diasCatalogo);
+    const previa = preferencias.get(h.habitoId);
+    // Spec 008: las alarmas del hábito respetan lo propio de cada día (un día con hora o aviso propio no sigue el cambio general). Pero si todos sus días
+    // tienen el mismo aviso y se cambió, cambia para todos: uno propio manda sobre el general y, si no, el nuevo no tendría efecto.
+    const sueltaLosAvisosDeCadaDia = !mismoAviso(antelaciones, avisoAlAbrir)
+      && avisoDeTodosLosDias(previa, diasDe(h)) !== null
+      && (previa?.weekdays ?? []).some(d => d.customReminder === true);
+    // Solo si el servidor ya informa los días; si no, diarias como siempre.
     const diasParaLasAlarmas = servidorInformaAvisosPorDia(horarioSemanal)
-      ? diasPropiosDelEditor(horarioSemanal).map(d => (siguenAlHabito.includes(NOMBRE_ISO_POR_NUMERO[d.iso]) ? { ...d, avisos: null } : d))
+      ? diasPropiosDelEditor(horarioSemanal).map(d => (sueltaLosAvisosDeCadaDia ? { ...d, avisos: null } : d))
       : undefined;
     // Spec 009: si además se tocó «Cómo suena», se guarda primero (no gasta cupo y, si falla, no se toca nada más).
     const alarmaNueva = hayComoSuena && cambioLaAlarma ? combinacionResultante(generalDeComoSuena, alarmaTocada) : null;
+    const conAviso = antelaciones.length > 0;
     try {
       if (alarmaNueva) await habitsApi.fijarAlarmaGeneral(h.habitoId, alarmaNueva);
       // El navegador solo permite abrir el permiso Web Push dentro de una accion del usuario.
       // Se hace antes del PATCH para conservar ese gesto; el backend se actualiza igual aunque
       // la persona rechace el permiso y la alerta final lo deja claro.
-      const webPushPreparado = antelaciones.length > 0 && recordatorios.HAY_RECORDATORIOS_WEB
-        ? await recordatorios.prepararWebPush()
-        : null;
-      // El `limitTime` que ya tenía: el PATCH reemplaza los dos campos a la vez y mandar `null`
-      // le borraría la hora límite a hábitos que sí vencen dentro del día.
-      const previa = preferencias.get(h.habitoId);
+      const webPushPreparado = conAviso && recordatorios.HAY_RECORDATORIOS_WEB ? await recordatorios.prepararWebPush() : null;
       // Al servidor va la antelación MÁS TEMPRANA: es lo que ese campo puede representar, y la
       // que mejor describe "cuándo hay que empezar a avisar" si algún día el push sale de ahí.
       const recordatorio = {
-        activo: antelaciones.length > 0,
-        minutosAntes: antelaciones.length > 0 ? Math.max(...antelaciones) : null,
+        activo: conAviso,
+        minutosAntes: conAviso ? Math.max(...antelaciones) : null,
         // D-217: y todos, para que otro teléfono (o este reinstalado) los reconstruya.
-        lista: antelaciones.length > 0 ? antelaciones : null,
+        lista: conAviso ? antelaciones : null,
       };
       const resultado = await habitsApi.cambiarHorario(
         h.habitoId,
         `${horaTexto}:00`,
+        // El `limitTime` que ya tenía: el PATCH reemplaza los dos campos a la vez y mandar `null`
+        // le borraría la hora límite a hábitos que sí vencen dentro del día.
         previa?.limitTime ?? null,
         recordatorio,
       );
-      for (const dia of siguenAlHabito) await habitsApi.fijarAvisoDelDia(h.habitoId, dia, antelaciones.length > 0, antelaciones);
+      if (sueltaLosAvisosDeCadaDia) await habitsApi.fijarAvisoDelHabito(h.habitoId, antelaciones, true);
       // Android programa la alarma en el dispositivo. Web registra la suscripción del navegador
       // y los dos avisos los envía el scheduler del backend para esta misma persona.
-      const ok = recordatorios.HAY_RECORDATORIOS_WEB
-        ? (antelaciones.length === 0 || webPushPreparado === true)
+      const puedeAvisar = recordatorios.HAY_RECORDATORIOS_WEB
+        ? !conAviso || webPushPreparado === true
+        : callado(h) ? true
         : resultado.deferred && resultado.deferredEffectiveDate
           // D-217: el cambio rige desde su fecha (D-91), y la alarma también: hoy suena a la hora de
           // hoy y la nueva empieza ese día. Antes la diaria se movía en el acto y hoy sonaba a la nueva.
@@ -1664,12 +1779,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
             dias: diasParaLasAlarmas?.map(d => (d.hora === null ? { ...d, horaResuelta: horaTexto } : d)),
             alarma: (alarmaNueva ?? alarmaGeneral) ?? undefined,
           });
-      const avisoImposible = antelaciones.length > 0 && !ok;
       // El horario local se actualiza acá y no recargando todo: recargar con la hoja abierta
       // reordenaría la lista debajo del dedo. Diferido (D-91), la hora de hoy no cambia y el cambio
       // queda pendiente, como lo devolverá el servidor al reabrir la hoja (PLN-02).
       setPreferencias(prev => {
-        const siguiente = new Map(prev);
         const guardada = preferenciaTrasGuardar(prev.get(h.habitoId), {
           habitoId: h.habitoId,
           titulo: h.title,
@@ -1678,49 +1791,18 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
           recordatorio,
           resultado,
         });
-        const conSusDias = conElGeneralNuevo({ ...guardada, reminderMinutesList: recordatorio.lista }, siguenAlHabito, antelaciones);
-        siguiente.set(h.habitoId, alarmaNueva ? { ...conSusDias, alarm: combinacionALaApi(alarmaNueva) } : conSusDias);
-        return siguiente;
+        const conSuAviso = conElAvisoDelHabito(guardada, antelaciones, sueltaLosAvisosDeCadaDia);
+        return new Map(prev).set(h.habitoId, alarmaNueva ? { ...conSuAviso, alarm: combinacionALaApi(alarmaNueva) } : conSuAviso);
       });
-      if (alarmaNueva) {
-        // Los días que no tienen la suya la siguen: lo que muestra el editor al reabrir sale de acá y de la semana.
-        setAlarmaGeneral(alarmaNueva);
-        setAlarmaTocada({});
-      }
       setGuardados(prev => ({ ...prev, [h.habitoId]: horaTexto }));
-      // El aviso general ya guardado es el nuevo; los días sin aviso propio lo siguen.
-      setAvisoGeneral([...antelaciones]);
-      setHorarioSemanal(prev => Object.fromEntries(Object.entries(prev).map(([dia, d]) => [
-        dia, d.aviso !== null && !d.avisoPropio ? { ...d, aviso: [...antelaciones] } : d,
-      ])));
       setHuboEscritura(true);
-      setHabitoEnEdicion(null);
+      if (sigueAbierto(h)) volverALaLista();
       const cuando = resultado.deferredEffectiveDate
         ? `el ${formatearFechaLarga(resultado.deferredEffectiveDate)}`
         : 'mañana';
-      const corto = `«${nombreDe(h)}» queda a las ${horaTexto}` + (resultado.deferred ? ` desde ${cuando}.` : '.');
-      const mensaje = corto +
-        (avisoImposible
-          ? `\n\nEl recordatorio quedó guardado, pero ${recordatorios.HAY_RECORDATORIOS_WEB ? 'este navegador no tiene el permiso Web Push' : 'este teléfono no tiene permiso para avisarte'}. Habilita las notificaciones para recibir las dos alertas.`
-          : '');
-      // D-217: con el primer recordatorio, si Android no deja alarmas exactas, se pide acá mismo —una
-      // sola vez— en vez de dejar que suene hasta 40 min tarde sin que nadie lo sepa.
-      // Después, si sigue negado, solo una línea corta; el diálogo no vuelve a abrirse (dueño, 28/09).
-      const conAviso = antelaciones.length > 0 && ok;
-      if (conAviso && (await hayQuePedirAlarmaExactaAlGuardar(claveUsuario))) {
-        await anotarQueSePidioAlarmaExacta(claveUsuario);
-        Alert.alert('Listo', `${mensaje}\n\n${TEXTO_PEDIDO_ALARMA_EXACTA}`, [
-          { text: 'Ahora no', style: 'cancel' },
-          { text: 'Permitir', onPress: () => void abrirPermisoDeAlarmasExactas() },
-        ]);
-      } else if (avisoImposible) {
-        // Sin permiso el aviso no va a sonar: eso hay que leerlo, así que va en diálogo.
-        Alert.alert('Hora guardada', mensaje);
-      } else if (conAviso && (await hayQueRecordarAlarmaExacta(claveUsuario))) {
-        confirmar(`${corto} ${LINEA_ALARMA_EXACTA_PENDIENTE}`);
-      } else {
-        confirmar(corto);
-      }
+      await decirQueQuedo(`«${nombreDe(h)}» queda a las ${horaTexto}` + (resultado.deferred ? ` desde ${cuando}.` : '.'), {
+        titulo: 'Hora guardada', conAviso, puedeAvisar,
+      });
     } catch (e) {
       Alert.alert('No pudimos guardar la hora', mensajeDeError(e, 'Intenta de nuevo en unos segundos.'));
     } finally {
@@ -1738,8 +1820,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     try {
       const nueva = combinacionResultante(generalDeComoSuena, alarmaTocada);
       await habitsApi.fijarAlarmaGeneral(h.habitoId, nueva);
-      setAlarmaGeneral(nueva);
-      setAlarmaTocada({});
+      if (sigueAbierto(h)) {
+        setAlarmaGeneral(nueva);
+        setAlarmaTocada({});
+      }
       setPreferencias(prev => {
         const previa = prev.get(h.habitoId);
         return previa ? new Map(prev).set(h.habitoId, { ...previa, alarm: combinacionALaApi(nueva) }) : prev;
@@ -1747,7 +1831,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       setHuboEscritura(true);
       // Los días sin «cómo suena» propio siguen a la general: se relee la semana y se rehacen las alarmas.
       const alarmaPuesta = await releerYReprogramar(h, nueva);
-      setHabitoEnEdicion(null);
+      if (sigueAbierto(h)) volverALaLista();
       const resumen = resumenDeLaCombinacion(nueva);
       const corto = `«${nombreDe(h)}» suena así: ${resumen}.`;
       if (alarmaPuesta === false) {
@@ -1779,10 +1863,12 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       desplazableRef.current?.scrollToEnd({ animated: true });
       return;
     }
+    if (mostrarGuardado || !hayAlgoPorGuardar) {
+      volverALaLista();
+      return;
+    }
     if (enSemana) {
-      if (hayAlgoQueGuardarEnLaSemana({ movioLaRueda, cambioElAviso: avisoDiasTocado !== null, cambioLaAlarma })) {
-        void guardarSemana(h);
-      }
+      void guardarSemana(h);
       return;
     }
     if (diasEnEdicion.length > 0) {
@@ -1793,11 +1879,13 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       void guardarAlarmaGeneral(h);
       return;
     }
+    if (!movioLaRueda && !sinHoraTodavia) {
+      void guardarAvisoDelHabito(h);
+      return;
+    }
     void guardarHora(h);
   };
 
-  /** Los días en que corre ESTE hábito — informativo: es el alcance del cambio. */
-  const diasDe = (h: HabitoPlanificable) => h.diasCatalogo ?? todosLosDias();
 
   /**
    * La lista en orden de reloj, con los que todavía no tienen hora arriba de todo (lo único que hay que hacer con ellos es ponerles hora, y
@@ -1892,13 +1980,15 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       // atrás, así que la única forma de verlo es que Training vuelva a pedir su lista. Desde el 2026-12-21 la pantalla se queda
       // abierta en la dimensión del hábito, con «Hábito creado · Ver en Entrenar» arriba (`onHabitoCreado`).
       if (onHabitoCreado) {
+        const primerDia = primerDiaDelHabito(diasNuevo, new Date(), diaPrograma === 0);
         tacto.logro();
         onHabitoCreado({
           habitoId: creadoEnElServidor.id,
           titulo,
           hora: horaTexto,
           dimension: dimensionNueva,
-          fecha: primerDiaDelHabito(diasNuevo, new Date()),
+          fecha: primerDia,
+          seVeEnEntrenar: seVeEnEntrenar(primerDia, new Date()),
           repeticion: etiquetaDeRepeticion(diasNuevo),
         });
         // Su hora y su alarma llegan con las preferencias. Si quedó en otra dimensión, esa se carga entera al abrirse.
@@ -1948,13 +2038,16 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       pausado: !activo,
       pausaSoloHoy: pausadosSoloHoy.has(h.habitoId),
       tieneHora,
-      avisos: tieneAlarma(preferencia, h.diasCatalogo) ? 1 : 0,
+      avisos: tieneAlarma(preferencia, diasDe(h)) ? 1 : 0,
       horasDistintasPorDia: horasDistintasPorDia(preferencia),
     });
     return (
       <View key={h.habitoId} style={[styles.filaHabito, { borderBottomColor: c.divider, opacity: activo ? 1 : 0.6 }, esElNuevo && [styles.filaNueva, { backgroundColor: c.goldWash }]]}>
         <Presionable
-          onPress={() => abrirHabito(h)}
+          // Mientras viaja su alarma no se abre: la semana se leería a medio guardar y pisaría lo elegido.
+          onPress={() => {
+            if (!enVuelo.has(h.habitoId)) abrirHabito(h);
+          }}
           accessibilityRole="button"
           accessibilityLabel={`${nombreDe(h)}, ${tieneHora ? `a las ${horaActual}` : 'sin hora'}${activo ? '' : ', pausado'}`}
           contenedorStyle={styles.filaHabitoAbrirArea}
@@ -1993,7 +2086,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
 
         {/* `Interruptor` y no el `Switch` con colores a mano (prueba en Android, 2026-10-05): en oscuro el pulgar casi desaparecía. */}
         <Interruptor
-          valor={activo && tieneAlarma(preferencia, h.diasCatalogo)}
+          valor={activo && tieneAlarma(preferencia, diasDe(h))}
           deshabilitado={enVuelo.has(h.habitoId) || !activo}
           onCambiar={() => void alternarAlarma(h)}
           etiqueta={`Alarma de ${nombreDe(h)}`}
@@ -2040,7 +2133,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         ? (dia => (horarioDeLaSemana[dia]?.propioDeLaFecha ? { largo: 'Cambiado solo esta semana' } : null))
         : undefined}
       diasDelMes={enSemana ? diasDelMesVista : undefined}
-      planificable={enSemana ? planificableEn(lunesDeLaSemana) : undefined}
+      planificable={enSemana ? planificableEn(lunesDeLaSemana) : sePuedeCambiarSiempre}
       simple
       conFecha={enSemana}
       // En «Por semana» abre con todos marcados y ninguno resaltado; se resalta al elegir algunos.
@@ -2059,10 +2152,18 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const indiceEnLaLista = habitoEnEdicion ? ordenDeLaLista.findIndex(h => h.habitoId === habitoEnEdicion.habitoId) : -1;
   /** Lo que se tocó en el Horario abierto y todavía no se guardó: pasar a otro hábito lo perdería. */
   const hayCambiosSinGuardar = habitoEnEdicion !== null
-    && (movioLaRueda || avisoDiasTocado !== null || cambioLaAlarma || !mismoAviso(antelaciones, avisoGeneral));
+    && (movioLaRueda || avisoDiasTocado !== null || cambioLaAlarma || !mismoAviso(antelaciones, avisoAlAbrir));
+  /**
+   * ¿Hay algo que guardar? Sin nada, el botón vuelve a la lista: repetir el pedido gastaba uno de los 3 cambios de la semana, y un segundo toque tras
+   * guardar el sábado ponía esa hora en todos los días. Ponerle hora a lo que no tiene es guardar, aunque sea la que se propone.
+   */
+  const sinHoraTodavia = habitoEnEdicion !== null
+    && (enModoDias ? diasEnEdicion.some(d => !horariosEnEdicion[d]?.hora) : minutosDe(habitoEnEdicion.habitoId, habitoEnEdicion.time) === null);
+  const hayAlgoPorGuardar = hayCambiosSinGuardar || sinHoraTodavia;
   const irAlVecino = (sentido: 1 | -1) => {
     const vecino = vecinoDe(ordenDeLaLista, indiceEnLaLista, sentido);
-    if (!vecino) return;
+    // Mientras se guarda no se cambia de hábito: lo que vuelve es de este.
+    if (!vecino || guardando) return;
     tacto.seleccion();
     if (hayCambiosSinGuardar) {
       Alert.alert('Tienes cambios sin guardar', 'Si pasas a otro hábito, se pierden.', [
@@ -2095,7 +2196,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   /** ¿La persona eligió días? En «Por semana» abre con todos los que faltan marcados: eso todavía no es elegir (salvo que quede uno solo). */
   const eligioDias = enModoDias && (!enSemana || marcablesDeLaSemana.length === 1 || !estanTodos(diasEnEdicion, marcablesDeLaSemana));
   const deQueSemana = enSemana ? ` · semana ${rangoCortoDeLaSemana(lunesDeLaSemana)}` : '';
-  const dial = enSemana || panelDeAvisos || ruedaAbierta ? DIAL.chico : DIAL.grande;
+  const dial = enSemana || avisosAbiertos || ruedaAbierta ? DIAL.chico : DIAL.grande;
 
   const textoDelGuardado = enSemana
     ? textoDelBotonDeLaSemana({
@@ -2116,7 +2217,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     });
   /** Lo que se lee en el botón (mockup del 2026-12-21). «Cómo suena» sola vale en el acto: ahí se dice qué se guarda, no «desde mañana». */
   const soloCambiaComoSuena = soloLaAlarmaGeneral || (enModoDias && queSeGuarda === 'ninguno');
-  const textoCorto = guardando || soloCambiaComoSuena
+  const mostrarGuardado = recienGuardado && !guardando && !hayCambiosSinGuardar;
+  const textoCorto = mostrarGuardado
+    ? 'Horario guardado'
+    : guardando || soloCambiaComoSuena
     ? null
     : !enSemana ? 'Guardar desde mañana' : indiceDeLaSemana === 0 ? 'Guardar esta semana' : `Guardar semana ${rangoCortoDeLaSemana(lunesDeLaSemana)}`;
 
@@ -2130,9 +2234,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
         // Lo de siempre rige desde mañana (D-91) y lo de la semana, en ella: eso dice el botón. El detalle (qué hora, qué días) lo oye el lector.
         label={textoCorto ?? textoDelGuardado}
         // Siempre una etiqueta, nunca `undefined`: en Android, quitarla deja puesta la anterior y el lector seguía diciendo la de «Siempre».
-        accessibilityLabel={textoCorto ? `${textoCorto}: ${detalleDelGuardado}` : textoDelGuardado}
+        accessibilityLabel={mostrarGuardado ? 'Horario guardado' : textoCorto ? `${textoCorto}: ${detalleDelGuardado}` : textoDelGuardado}
+        icon={mostrarGuardado ? 'check' : undefined}
         onPress={() => intentarGuardar(habitoEnEdicion)}
-        disabled={guardando || (enSemana && (!semanaLista || diasEnEdicion.length === 0
+        disabled={guardando || (enSemana && !mostrarGuardado && (!semanaLista || diasEnEdicion.length === 0
           || !hayAlgoQueGuardarEnLaSemana({ movioLaRueda, cambioElAviso: avisoDiasTocado !== null, cambioLaAlarma })))}
         textStyle={TEXTO_DE_BOTON}
         style={{ width: '100%' }}
@@ -2180,7 +2285,6 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     : [{ clave: 'todos', titulo: null, habitos: ordenDeLaLista }];
 
   return (
-    <>
       <PantallaCompleta
         visible={visible}
         alCerrar={cerrar}
@@ -2270,7 +2374,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               // La barra queda visible mientras hay algo más abajo (el recordatorio): quien no desliza no se
               // entera de que sigue, y las personas mayores no suelen probar si la hoja se mueve.
               persistentScrollbar
-              // Cuánto se ve y cuánto se desplazó, solo para llevar a la vista la fila de «Otra» al abrirla (refs, no estado).
+              // Cuánto se ve y cuánto se desplazó, solo para llevar a la vista la fila de un aviso al abrirla (refs, no estado).
               onLayout={(e: LayoutChangeEvent) => { alturaVisible.current = e.nativeEvent.layout.height; }}
               onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => { desplazamientoY.current = e.nativeEvent.contentOffset.y; }}
               scrollEventThrottle={32}
@@ -2328,7 +2432,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                   alSoltar={() => setSemillaRueda(n => n + 1)}
                   alPasar={ordenDeLaLista.length > 1 ? irAlVecino : undefined}
                 >
-                  <Animated.View key={habitoEnEdicion.habitoId} entering={ENTRADA_DE_OTRA}>
+                  <Animated.View key={habitoEnEdicion.habitoId} entering={ENTRADA_CORTA}>
                     <IlustracionDeHabito habito={datosDeLaIlustracion(habitoEnEdicion)} ancho={dial.ilustracion} />
                   </Animated.View>
                 </DialDeLaHora>
@@ -2450,25 +2554,37 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                       tamano="chico"
                     />
                     {avisoMostrado.length > 0 || avisosDistintos || panelDeAvisos ? (
-                      <View style={styles.horasDeLosAvisos}>
-                        {[...avisoMostrado].sort((a, b) => b - a).map((min, i) => (
-                          <Text
-                            key={min}
-                            style={[styles.horaDelAviso, { color: c.textStrong }]}
-                            accessibilityLabel={`Aviso a las ${horaDelAviso(hora * 60 + minuto, min)}`}
-                          >
-                            {i > 0 ? '·  ' : ''}{horaDelAviso(hora * 60 + minuto, min)}
-                          </Text>
-                        ))}
+                      <View style={[styles.horasDeLosAvisos, avisoMostrado.length > 2 && { gap: 8 }]}>
+                        {/* Cada hora se toca para cambiar ese aviso o quitarlo. El punto separa solo cuando son dos, como en el mockup. */}
+                        {[...avisoMostrado].sort((a, b) => b - a).map((min, i) => {
+                          const enEdicion = editandoUnAviso && min === avisoEnEdicion;
+                          return (
+                            <Presionable
+                              key={min}
+                              onPress={() => editarAviso(min)}
+                              hitSlop={{ left: 5, right: 5 }}
+                              accessibilityRole="button"
+                              accessibilityState={{ expanded: enEdicion }}
+                              accessibilityLabel={`Aviso a las ${horaDelAviso(hora * 60 + minuto, min)}, ${etiquetaDeAntelacion(min).toLowerCase()}`}
+                              accessibilityHint="Toca para cambiarlo o quitarlo"
+                              style={styles.horaTocable}
+                            >
+                              {i > 0 && avisoMostrado.length === 2 ? <Text style={[styles.horaDelAviso, { color: c.textSoft }]}>·</Text> : null}
+                              <Text style={[styles.horaDelAviso, avisoMostrado.length > 2 && { fontSize: 15 }, { color: enEdicion ? c.goldInk : c.textStrong }]}>
+                                {horaDelAviso(hora * 60 + minuto, min)}
+                              </Text>
+                            </Presionable>
+                          );
+                        })}
                         <Presionable
-                          onPress={() => setPanelDeAvisos(v => !v)}
+                          onPress={alternarPanelDeAvisos}
                           hitSlop={4}
                           accessibilityRole="button"
-                          accessibilityState={{ expanded: panelDeAvisos }}
-                          accessibilityLabel="Añadir o quitar avisos"
+                          accessibilityState={{ expanded: avisosAbiertos }}
+                          accessibilityLabel={avisosAbiertos ? 'Listo' : 'Añadir o quitar avisos'}
                           style={styles.sumarAviso}
                         >
-                          <Icon name={panelDeAvisos ? 'check' : 'plus'} size={TAMANO_ICONO.grande} color={c.goldInk} />
+                          <Icon name={avisosAbiertos ? 'check' : 'plus'} size={TAMANO_ICONO.grande} color={c.goldInk} />
                         </Presionable>
                       </View>
                     ) : null}
@@ -2478,8 +2594,44 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                       Estos días tienen avisos distintos
                     </Text>
                   )}
-                  {panelDeAvisos || filaOtraVisible ? (
-                    <>
+                  {/* Sin días elegidos se ve el aviso de los demás: hay que decir cuáles tienen otro, porque desde acá no cambian. */}
+                  {!enModoDias && conOtroAviso.length > 0 && (
+                    <Text style={[t.small, styles.lineaDeAvisosDistintos, { color: c.textSoft }]}>
+                      {conOtroAviso.length === 1 ? 'El' : 'Los'} {diasEnFrase(conOtroAviso)} {conOtroAviso.length === 1 ? 'tiene' : 'tienen'} otro aviso
+                    </Text>
+                  )}
+                  {/* La fila de un aviso, dentro de lo que se desliza y en el lugar de las opciones: nada queda encima de nada. Entra con un fundido
+                      corto (con «reducir movimiento», al instante). */}
+                  {editandoUnAviso ? (
+                    <Animated.View entering={ENTRADA_CORTA} onLayout={alAbrirseLaFila} testID="fila-de-un-aviso" style={styles.filaDeUnAviso}>
+                      <Presionable onPress={quitarElAvisoEnEdicion} accessibilityRole="button" accessibilityLabel="Quitar este aviso" style={styles.botonDeUnAviso}>
+                        <Icon name="trash" size={TAMANO_ICONO.chico} color={c.textSoft} />
+                      </Presionable>
+                      <Presionable
+                        onPress={() => moverElAviso(-1)}
+                        disabled={!sePuedeMover(avisoEnEdicion, -1, avisoMostrado)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Cinco minutos menos"
+                        accessibilityState={{ disabled: !sePuedeMover(avisoEnEdicion, -1, avisoMostrado) }}
+                        style={[styles.botonDeUnAviso, { opacity: sePuedeMover(avisoEnEdicion, -1, avisoMostrado) ? 1 : 0.35 }]}
+                      >
+                        <Icon name="minus" size={TAMANO_ICONO.chico} color={c.textSoft} />
+                      </Presionable>
+                      <Text accessibilityLiveRegion="polite" style={[styles.minutosDeUnAviso, { color: c.textStrong }]}>
+                        {etiquetaDeAntelacion(avisoEnEdicion)}
+                      </Text>
+                      <Presionable
+                        onPress={() => moverElAviso(1)}
+                        disabled={!sePuedeMover(avisoEnEdicion, 1, avisoMostrado)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Cinco minutos más"
+                        accessibilityState={{ disabled: !sePuedeMover(avisoEnEdicion, 1, avisoMostrado) }}
+                        style={[styles.botonDeUnAviso, { opacity: sePuedeMover(avisoEnEdicion, 1, avisoMostrado) ? 1 : 0.35 }]}
+                      >
+                        <Icon name="plus" size={TAMANO_ICONO.chico} color={c.textSoft} />
+                      </Presionable>
+                    </Animated.View>
+                  ) : panelDeAvisos ? (
                   <View style={styles.filaAntelaciones}>
                     {/* Las sugeridas MÁS las que la persona haya sumado, en orden de tiempo: primero el aviso que llega antes. «A la hora» va
                         después, porque no es una antelación sino el momento exacto. Quitarlos todos es apagar «Avisos». */}
@@ -2493,50 +2645,11 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                       />
                     ))}
                     <OpcionDeAviso texto="A la hora" etiqueta="A la hora exacta" elegida={avisoMostrado.includes(0)} onPress={() => alternarAntelacion(0)} />
-                    {/* «Otro» SUMA un aviso nuevo (15, o el siguiente libre), lo marca y abre debajo la fila «−  15 min antes  +» (spec 011).
+                    {/* «Otro» SUMA un aviso nuevo (15, o el siguiente libre) y lo deja en su fila «🗑  −  15 min antes  +» (spec 011).
                         Antes abría una rueda fuera de lo que se desliza (2026-09-21 reemplazó un campo con teclado, que
                         tapaba el propio campo); la rueda se montaba encima del contenido. */}
-                    <OpcionDeAviso texto="Otro" etiqueta="Otra antelación, elegir los minutos con más o menos" desplegada={filaOtraVisible} onPress={alternarOtra} />
+                    <OpcionDeAviso texto="Otro" etiqueta="Otra antelación, elegir los minutos con más o menos" onPress={sumarOtro} />
                   </View>
-                  {/* La fila de «Otra», dentro de lo que se desliza y debajo de las opciones: nada queda encima de
-                      nada. Entra con un fundido corto (con «reducir movimiento», al instante). */}
-                  {filaOtraVisible && minutosOtra !== null && (
-                    <Animated.View
-                      entering={ENTRADA_DE_OTRA}
-                      onLayout={alAbrirseLaFilaOtra}
-                      testID="fila-otra-antelacion"
-                      style={styles.filaOtra}
-                    >
-                      <Presionable
-                        onPress={() => moverOtra(-1)}
-                        disabled={!sePuedeMover(minutosOtra, -1, avisoMostrado)}
-                        accessibilityRole="button"
-                        accessibilityLabel="Cinco minutos menos"
-                        accessibilityState={{ disabled: !sePuedeMover(minutosOtra, -1, avisoMostrado) }}
-                        style={[styles.botonDeOtra, { borderColor: c.gold, opacity: sePuedeMover(minutosOtra, -1, avisoMostrado) ? 1 : 0.35 }]}
-                      >
-                        <Text maxFontSizeMultiplier={1.2} style={[styles.signoDeOtra, { color: c.goldInk }]}>−</Text>
-                      </Presionable>
-                      <Text
-                        accessibilityLiveRegion="polite"
-                        maxFontSizeMultiplier={1.3}
-                        style={[styles.minutosDeOtra, { color: c.textStrong }]}
-                      >
-                        {etiquetaDeAntelacion(minutosOtra)}
-                      </Text>
-                      <Presionable
-                        onPress={() => moverOtra(1)}
-                        disabled={!sePuedeMover(minutosOtra, 1, avisoMostrado)}
-                        accessibilityRole="button"
-                        accessibilityLabel="Cinco minutos más"
-                        accessibilityState={{ disabled: !sePuedeMover(minutosOtra, 1, avisoMostrado) }}
-                        style={[styles.botonDeOtra, { borderColor: c.gold, opacity: sePuedeMover(minutosOtra, 1, avisoMostrado) ? 1 : 0.35 }]}
-                      >
-                        <Text maxFontSizeMultiplier={1.2} style={[styles.signoDeOtra, { color: c.goldInk }]}>+</Text>
-                      </Presionable>
-                    </Animated.View>
-                  )}
-                    </>
                   ) : null}
                 </View>
               )}
@@ -2756,72 +2869,72 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
             ) : null}
           </ScrollView>
         )}
-      </PantallaCompleta>
-
-      {/* Las tres hojas del «Nuevo hábito»: la dimensión, la hora y qué días se repite. */}
-      <HojaDeLaDimension
-        visible={hojaDeDimension}
-        dimensiones={dimensionesParaCrear}
-        elegida={dimensionNueva}
-        alElegir={setDimensionNueva}
-        alCerrar={() => setHojaDeDimension(false)}
-      />
-      <HojaDeLaHora
-        visible={hojaDeHora}
-        hora={hora}
-        minuto={minuto}
-        alAplicar={(h, m) => {
-          setHora(h);
-          setMinuto(m);
-        }}
-        alCerrar={() => setHojaDeHora(false)}
-      />
-      <HojaDeRepetir
-        visible={hojaDeRepetir}
-        dias={diasNuevo}
-        alAplicar={dias => {
-          setDiasNuevo(dias);
-          if (errorNuevo?.campo === 'dias') setErrorNuevo(null);
-        }}
-        alCerrar={() => setHojaDeRepetir(false)}
-      />
-
-      {/* «Cambiar nombre» (D-127): la hoja de siempre, encima del editor. Guarda en el servidor y recién después en el
-          teléfono (`renombre.renombrar`); el nombre nuevo se ve en el título del editor y en la lista sin recargar. */}
-      {renombre && renombrando ? (
-        <RenombrarHabitoModal
-          visible
-          tituloCatalogo={tituloEnTipoOracion(renombrando.title)}
-          tituloActual={renombre.titulos[renombrando.habitoId] ?? null}
-          onGuardar={(titulo, motivo) => renombre.renombrar(renombrando.habitoId, titulo, motivo)}
-          onQuitar={
-            renombre.titulos[renombrando.habitoId]
-              ? () => renombre.quitarRenombre(renombrando.habitoId)
-              : undefined
-          }
-          onCerrar={() => setRenombrando(null)}
+        {/* Todas las hojas van DENTRO de la pantalla: en iPhone un `Modal` hermano no se presenta encima de otro que ya está abierto, y ni la hora ni los
+            días del hábito nuevo se podían elegir (lo mismo que en `RegistroConFotoModal`). */}
+        {/* Las tres hojas del «Nuevo hábito»: la dimensión, la hora y qué días se repite. */}
+        <HojaDeLaDimension
+          visible={hojaDeDimension}
+          dimensiones={dimensionesParaCrear}
+          elegida={dimensionNueva}
+          alElegir={setDimensionNueva}
+          alCerrar={() => setHojaDeDimension(false)}
         />
-      ) : null}
+        <HojaDeLaHora
+          visible={hojaDeHora}
+          hora={hora}
+          minuto={minuto}
+          alAplicar={(h, m) => {
+            setHora(h);
+            setMinuto(m);
+          }}
+          alCerrar={() => setHojaDeHora(false)}
+        />
+        <HojaDeRepetir
+          visible={hojaDeRepetir}
+          dias={diasNuevo}
+          alAplicar={dias => {
+            setDiasNuevo(dias);
+            if (errorNuevo?.campo === 'dias') setErrorNuevo(null);
+          }}
+          alCerrar={() => setHojaDeRepetir(false)}
+        />
 
-      {/* «¿Hasta cuándo lo pausamos?» (2026-10-05): una hoja con las dos opciones que el backend sabe
-          cumplir, encima de la de Planificar. Era un diálogo de tres botones; cancelar es cerrarla. */}
-      <HojaDesdeAbajo
-        visible={pausando !== null}
-        alCerrar={() => setPausando(null)}
-        titulo={pausando ? `Pausar «${nombreDe(pausando)}»` : 'Pausar'}
-        subtitulo="¿Hasta cuándo?"
-        etiquetaCerrar="No pausar"
-      >
-        <View style={{ paddingBottom: 4 }}>
-          {pausando && (
-            <>
-              <OpcionDeHoja etiqueta="Solo hoy" detalle="Vuelve mañana" elegida={false} alTocar={() => pausarHasta(pausando, true)} />
-              <OpcionDeHoja etiqueta="Hasta que yo lo reactive" elegida={false} alTocar={() => pausarHasta(pausando, false)} />
-            </>
-          )}
-        </View>
-      </HojaDesdeAbajo>
-    </>
+        {/* «Cambiar nombre» (D-127): la hoja de siempre, encima del editor. Guarda en el servidor y recién después en el
+            teléfono (`renombre.renombrar`); el nombre nuevo se ve en el título del editor y en la lista sin recargar. */}
+        {renombre && renombrando ? (
+          <RenombrarHabitoModal
+            visible
+            tituloCatalogo={tituloEnTipoOracion(renombrando.title)}
+            tituloActual={renombre.titulos[renombrando.habitoId] ?? null}
+            onGuardar={(titulo, motivo) => renombre.renombrar(renombrando.habitoId, titulo, motivo)}
+            onQuitar={
+              renombre.titulos[renombrando.habitoId]
+                ? () => renombre.quitarRenombre(renombrando.habitoId)
+                : undefined
+            }
+            onCerrar={() => setRenombrando(null)}
+          />
+        ) : null}
+
+        {/* «¿Hasta cuándo lo pausamos?» (2026-10-05): una hoja con las dos opciones que el backend sabe
+            cumplir, encima de la de Planificar. Era un diálogo de tres botones; cancelar es cerrarla. */}
+        <HojaDesdeAbajo
+          visible={pausando !== null}
+          alCerrar={() => setPausando(null)}
+          titulo={pausando ? `Pausar «${nombreDe(pausando)}»` : 'Pausar'}
+          subtitulo="¿Hasta cuándo?"
+          etiquetaCerrar="No pausar"
+        >
+          <View style={{ paddingBottom: 4 }}>
+            {pausando && (
+              <>
+                <OpcionDeHoja etiqueta="Solo hoy" detalle="Vuelve mañana" elegida={false} alTocar={() => pausarHasta(pausando, true)} />
+                <OpcionDeHoja etiqueta="Hasta que yo lo reactive" elegida={false} alTocar={() => pausarHasta(pausando, false)} />
+              </>
+            )}
+          </View>
+        </HojaDesdeAbajo>
+      </PantallaCompleta>
   );
 }
 
@@ -2887,6 +3000,7 @@ const styles = StyleSheet.create({
   rotuloDeAvisos: { fontFamily: fuentes.redondaFuerte, fontSize: 17.5, lineHeight: 23, letterSpacing: -0.5, flexShrink: 1 },
   horasDeLosAvisos: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10 },
   horaDelAviso: { fontVariant: ['tabular-nums'], fontFamily: fuentes.redonda, fontSize: 17, lineHeight: 22, letterSpacing: -0.5 },
+  horaTocable: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   sumarAviso: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -10, marginLeft: -6 },
   enlacesDelPie: { alignItems: 'center', marginTop: 6 },
   enlaceDePausa: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
@@ -2956,37 +3070,11 @@ const styles = StyleSheet.create({
     height: 0,
   },
   filaAntelaciones: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-around', paddingBottom: 6 },
-  /* La fila de "Otra" (spec 011): «−  15 min antes  +» centrada, debajo de las opciones y dentro de lo que se
-     desliza. Botones redondos de 48 (regla §4 de .arnes/AGENTS.md) con borde dorado; los minutos, a 18 en negrita. */
-  filaOtra: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-    marginTop: 12,
-  },
-  botonDeOtra: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  signoDeOtra: {
-    fontFamily: fuentes.negrita,
-    fontSize: 26,
-    lineHeight: 30,
-    includeFontPadding: false,
-  },
-  minutosDeOtra: {
-    flexShrink: 1,
-    minWidth: 128,
-    textAlign: 'center',
-    fontFamily: fuentes.negrita,
-    fontSize: 18,
-    lineHeight: 24,
-    fontVariant: ['tabular-nums'],
+  /* La fila que cambia un aviso («🗑  −  10 min antes  +»): plana y repartida, como en el mockup; cada botón, 48 de toque. */
+  filaDeUnAviso: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', minHeight: 52, paddingBottom: 6 },
+  botonDeUnAviso: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  minutosDeUnAviso: {
+    flexShrink: 1, minWidth: 107, textAlign: 'center', fontFamily: fuentes.redonda, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, fontVariant: ['tabular-nums'],
   },
   campoTitulo: {
     borderWidth: 1,

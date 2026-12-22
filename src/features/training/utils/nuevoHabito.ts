@@ -80,17 +80,29 @@ export interface HabitoCreado {
   dimension: string;
   /** El primer día en que toca, desde hoy (`YYYY-MM-DD`). */
   fecha: string;
+  /** Ese día cae en la semana que muestra Entrenar: si no, no hay a dónde llevar a la persona y solo se dice cuándo empieza. */
+  seVeEnEntrenar: boolean;
   /** «De lunes a viernes»: lo que dice su fila mientras es el recién creado. */
   repeticion: string;
 }
 
-/** El primer día en que toca un hábito nuevo. Hoy cuenta: si es uno de sus días, el servidor lo suma a la lista de hoy al crearlo (issue #76 del backend). */
-export function primerDiaDelHabito(dias: ReadonlySet<DiaDelPlan>, hoy: Date): string {
-  for (let i = 0; i < 7; i++) {
+/**
+ * El primer día en que toca un hábito nuevo. Hoy cuenta: si es uno de sus días, el servidor lo suma a la lista de hoy al crearlo (issue #76 del backend).
+ * En el Día 0 no: el programa todavía no empezó y el servidor recién lo crea para el Día 1, así que se busca desde mañana.
+ */
+export function primerDiaDelHabito(dias: ReadonlySet<DiaDelPlan>, hoy: Date, esElDiaCero = false): string {
+  const desde = esElDiaCero ? 1 : 0;
+  for (let i = desde; i < desde + 7; i++) {
     const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
     if (dias.has(DIAS_DEL_PLAN[(fecha.getDay() + 6) % 7])) return aFechaIso(fecha);
   }
   return aFechaIso(hoy);
+}
+
+/** ¿Entrenar muestra ese día? Dibuja la semana en curso, de lunes a domingo: un hábito «De lunes a viernes» creado un sábado empieza en la siguiente. */
+export function seVeEnEntrenar(fecha: string, hoy: Date): boolean {
+  const domingo = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + (6 - ((hoy.getDay() + 6) % 7)));
+  return fecha <= aFechaIso(domingo);
 }
 
 const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];

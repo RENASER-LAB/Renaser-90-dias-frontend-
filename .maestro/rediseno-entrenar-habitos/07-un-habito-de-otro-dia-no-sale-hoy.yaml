@@ -56,9 +56,11 @@ appId: com.renaser.app
           direction: UP
           timeout: 20000
       - tapOn: "${output.hoy}"
+      # La lista de hoy, con lo de las 06:00 a la vista: ahí estaría. El resumen del día queda más arriba.
       - extendedWaitUntil:
-          visible: ".* de .* hábitos? cumplidos?"
+          visible: ".*Agua tibia con limón.*|.*Ritual tierra - agua - fuego \\(mañana\\).*"
           timeout: 15000
+      - assertNotVisible: ".*Dibujo.*"
       - scrollUntilVisible:
           element: "Planificar mis prácticas"
           direction: DOWN

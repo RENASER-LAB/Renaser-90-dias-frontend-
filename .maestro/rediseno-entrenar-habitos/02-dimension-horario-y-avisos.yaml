@@ -62,7 +62,23 @@ appId: com.renaser.app
 - assertVisible: "10 min antes, activado"
 - assertVisible: "A la hora exacta, activado"
 - takeScreenshot: E02d-dos-avisos
-- tapOn: "Añadir o quitar avisos"
+- tapOn: "Listo"
+# La hora de un aviso se toca para cambiarlo o quitarlo; mientras tanto no se ven las opciones.
+- tapOn: "Aviso a las .*, 10 min antes"
+- extendedWaitUntil:
+    visible: "Quitar este aviso"
+    timeout: 10000
+- assertNotVisible: "30 min antes"
+- tapOn: "Cinco minutos más"
+- extendedWaitUntil:
+    visible: "Aviso a las .*, 15 min antes"
+    timeout: 10000
+- takeScreenshot: E02d2-cambiar-un-aviso
+- tapOn: "Quitar este aviso"
+- extendedWaitUntil:
+    notVisible: "Aviso a las .*, 15 min antes"
+    timeout: 10000
+- assertVisible: "Aviso a las .*, a la hora"
 # Pasar a otro hábito con cambios sin guardar pregunta antes; «Seguir aquí» los conserva.
 - tapOn: "Hábito siguiente"
 - extendedWaitUntil:

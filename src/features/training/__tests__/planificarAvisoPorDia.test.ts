@@ -76,7 +76,10 @@ jest.mock('../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../habits/notificaciones/alarmasDeLaPausa', () => ({ callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined }));
 jest.mock('../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: () => mockSemana(),
@@ -198,6 +201,7 @@ function elegidas(r: ReactTestRenderer): string[] {
 }
 
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   for (const m of [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockFijarHora, mockFijarAviso, mockQuitarDia, mockCambiarHorario, mockProgramar, mockProgramarDiferido, mockFilaDias]) {
     m.mockClear();
   }
@@ -369,16 +373,101 @@ describe('FR-009 / E-640: tras guardar, las alarmas del teléfono se rehacen con
     mockCambiarHorario.mockResolvedValue({ deferred: true, deferredEffectiveDate: '2026-10-21' });
     const r = await montar();
     await abrirElHabito(r);
+    await act(async () => { mockRueda.mock.lastCall![0].onCambiar(8, 15); });
     await tocar(r, 'A la hora exacta');
     await pulsarGuardar(r);
     // El cambio general rige desde mañana (D-91): la alarma lo respeta, y no se pierden los días.
-    expect(mockCambiarHorario).toHaveBeenCalledWith('h-jugo', '07:00:00', null, expect.objectContaining({ activo: true, lista: [10, 0] }));
+    expect(mockCambiarHorario).toHaveBeenCalledWith('h-jugo', '08:15:00', null, expect.objectContaining({ activo: true, lista: [10, 0] }));
+    expect(mockFijarAvisoDelHabito).not.toHaveBeenCalled();
     expect(mockProgramarDiferido).toHaveBeenCalledTimes(1);
     const [, , , cambio, avisos, opciones] = mockProgramarDiferido.mock.calls[0] as [string, string, string, { horaNueva: string; desde: string }, number[], { dias: Array<{ iso: number; avisos: number[] | null; hora: string | null }> }];
-    expect(cambio).toMatchObject({ horaNueva: '07:00', desde: '2026-10-21' });
+    expect(cambio).toMatchObject({ horaNueva: '08:15', desde: '2026-10-21' });
     expect(avisos).toEqual([10, 0]);
     expect(opciones.dias.find(d => d.iso === 6)).toMatchObject({ avisos: [30] });
     expect(opciones.dias.find(d => d.iso === 4)).toMatchObject({ hora: '09:00' });
+  });
+
+  it('guardar solo los avisos no manda la hora, y el sábado conserva el suyo', async () => {
+    mockSemana.mockResolvedValue(semana({ SATURDAY: conAviso([30]) }));
+    const r = await montar();
+    await abrirElHabito(r);
+    await tocar(r, 'A la hora exacta');
+    await pulsarGuardar(r);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [10, 0], false]]);
+    const [, , , hora, avisos, opciones] = mockProgramar.mock.calls[0] as [string, string, string, string, number[], { dias: Array<{ iso: number; avisos: number[] | null }> }];
+    expect([hora, avisos]).toEqual(['07:00', [10, 0]]);
+    expect(opciones.dias.find(d => d.iso === 6)).toMatchObject({ avisos: [30] });
+    expect(opciones.dias.find(d => d.iso === 1)).toMatchObject({ avisos: null });
+  });
+});
+
+/**
+ * Lo encontró la revisión del 2026-12-21: con los siete días en el mismo aviso propio, el Horario tomaba ese aviso como si fuera el general del
+ * servidor. Al callar solo el sábado, el teléfono lo daba por heredado y sonaba justo ese día.
+ */
+describe('el aviso que se muestra no es siempre el general del servidor', () => {
+  const todosConElSuyo = (aviso: number[], sabado = aviso) =>
+    semana(Object.fromEntries(NOMBRES.map(d => [d, conAviso(d === 'SATURDAY' ? sabado : aviso)])));
+
+  it('callar el sábado no lo deja sonando: el teléfono recibe el general de verdad y el sábado sin aviso', async () => {
+    mockPreferencias.mockResolvedValue([preferencia({ reminderEnabled: false, reminderMinutesBefore: null, reminderMinutesList: null, weekdays: todosConElSuyo([0]) })]);
+    mockSemana.mockResolvedValue(todosConElSuyo([0]));
+    const r = await montar();
+    await abrirElHabito(r);
+    expect(boton(r, 'Aviso a las 07:00')).not.toHaveLength(0);
+    await marcar('SÁB');
+    const [avisos] = r.root.findAll(n => n.props.etiqueta === 'Avisos de sáb' && typeof n.props.onCambiar === 'function');
+    await act(async () => { avisos.props.onCambiar(false); });
+    mockSemana.mockResolvedValue(todosConElSuyo([0], []));
+    await pulsarGuardar(r);
+    expect(mockFijarAviso.mock.calls).toEqual([['h-jugo', 'SATURDAY', false, []]]);
+    const [, , , , generales, opciones] = mockProgramar.mock.calls[0] as [string, string, string, string, number[], { dias: Array<{ iso: number; avisos: number[] | null }> }];
+    expect(generales).toEqual([]);
+    expect(opciones.dias.find(d => d.iso === 6)!.avisos).toEqual([]);
+    expect(opciones.dias.find(d => d.iso === 1)!.avisos).toEqual([0]);
+  });
+});
+
+describe('después de guardar un día', () => {
+  const boton1 = (r: ReactTestRenderer) => r.root.findAll(n => typeof n.props.label === 'string' && /^(Guardar|Horario guardado)/.test(n.props.label))[0];
+
+  it('dice «Horario guardado», el dial vuelve a la hora de siempre y otro toque no pone la del sábado en toda la semana', async () => {
+    const r = await montar();
+    await abrirElHabito(r);
+    await marcar('SÁB');
+    await act(async () => { mockRueda.mock.lastCall![0].onCambiar(9, 0); });
+    mockSemana.mockResolvedValue(semana({ SATURDAY: { custom: true, triggerTime: '09:00:00' } }));
+    await pulsarGuardar(r);
+    expect(mockFijarHora.mock.calls).toEqual([['h-jugo', 'SATURDAY', '09:00:00', null]]);
+    expect(boton1(r).props).toMatchObject({ label: 'Horario guardado', accessibilityLabel: 'Horario guardado' });
+    expect(boton(r, 'Hora 07:00. Toca para cambiarla')).not.toHaveLength(0);
+    await act(async () => { boton1(r).props.onPress(); });
+    await esperar();
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
+    expect(mockFijarHora).toHaveBeenCalledTimes(1);
+  });
+
+  it('elegir un día que ya tiene su hora la muestra en el dial; soltarlo vuelve a la de siempre', async () => {
+    mockSemana.mockResolvedValue(semana({ SATURDAY: { custom: true, triggerTime: '09:00:00' } }));
+    const r = await montar();
+    await abrirElHabito(r);
+    expect(boton(r, 'Hora 07:00. Toca para cambiarla')).not.toHaveLength(0);
+    await marcar('SÁB');
+    expect(boton(r, 'Hora 09:00. Toca para cambiarla')).not.toHaveLength(0);
+    await marcar('SÁB');
+    expect(boton(r, 'Hora 07:00. Toca para cambiarla')).not.toHaveLength(0);
+  });
+
+  it('si la persona ya movió la rueda, elegir días no se la cambia: esa hora es para ellos', async () => {
+    mockSemana.mockResolvedValue(semana({ SATURDAY: { custom: true, triggerTime: '09:00:00' } }));
+    const r = await montar();
+    await abrirElHabito(r);
+    await act(async () => { mockRueda.mock.lastCall![0].onCambiar(6, 30); });
+    await marcar('SÁB');
+    expect(boton(r, 'Hora 06:30. Toca para cambiarla')).not.toHaveLength(0);
+    await pulsarGuardar(r);
+    expect(mockFijarHora.mock.calls).toEqual([['h-jugo', 'SATURDAY', '06:30:00', null]]);
   });
 });
 
@@ -419,8 +508,9 @@ describe('FR-014: un backend anterior (sin avisos por día)', () => {
     const r = await montar();
     await abrirElHabito(r);
     await marcar('VIE');
+    await act(async () => { mockRueda.mock.lastCall![0].onCambiar(8, 0); });
     await pulsarGuardar(r);
-    expect(mockFijarHora).toHaveBeenCalledWith('h-jugo', 'FRIDAY', '07:00:00', null);
+    expect(mockFijarHora).toHaveBeenCalledWith('h-jugo', 'FRIDAY', '08:00:00', null);
     expect(mockFijarAviso).not.toHaveBeenCalled();
     // Las alarmas del teléfono siguen siendo diarias: no se reprograma con días.
     expect(mockProgramar).not.toHaveBeenCalled();

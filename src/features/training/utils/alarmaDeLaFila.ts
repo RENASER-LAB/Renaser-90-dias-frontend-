@@ -5,26 +5,29 @@ import { avisoOrdenado, mismoAviso } from './avisoDeLosDias';
 /**
  * El interruptor de alarma de cada fila en la vista de una dimensión («Espíritu», «Cuerpo»…; rediseño de Entrenar, 2026-12-21).
  *
- * **Por qué escribe por DÍA y no con el horario general.** `PATCH /habit-preferences/{id}` (la hora y el aviso generales) reacomoda el horario:
- * gasta uno de los 3 hábitos por semana (`CuotaEdicionHorario`), rige desde mañana y reemplaza el cambio de hora que estuviera programado
- * (PLN-02). Prender una alarma no es nada de eso. El aviso de un día (`PUT …/weekdays/{día}/reminder`, spec 008) no gasta cupo, vale en el acto
- * y no toca la hora, así que el interruptor escribe el mismo aviso en los días en que corre el hábito. Si coincide con el general, el
- * servidor deja el día heredándolo.
+ * **Escribe el aviso del hábito entero** (`PUT /habit-preferences/{id}/reminder`, D-373 del backend), para todos los días: no gasta uno de los 3
+ * hábitos por semana, vale en el acto y no toca la hora ni el cambio de hora programado. Es el mismo dato que leen y escriben el Horario y Yo → Alarmas.
+ *
+ * > Las dos primeras versiones no servían: el horario general (`PATCH`) gastaba cupo y deshacía el cambio programado, y escribir los siete días uno por
+ * > uno dejaba el aviso general sin enterarse, así que Yo → Alarmas decía una cosa y el teléfono hacía otra.
  *
  * Lógica pura: no llama a nadie.
  */
 
 type Corre = Readonly<Record<DiaDelPlan, boolean>> | null | undefined;
 
+const DIA_DEL_PLAN_POR_ISO = Object.fromEntries(Object.entries(NOMBRE_ISO_DEL_DIA).map(([dia, iso]) => [iso, dia])) as Record<string, DiaDelPlan>;
+
 /** El aviso GENERAL que tiene el servidor (E-408): todos si los conoce (V81), si no el único número de siempre, y nada si está apagado. */
 export function avisosGenerales(p: PreferenciaHabitoApi | undefined): number[] {
   if (!p?.reminderEnabled) return [];
   if (p.reminderMinutesList && p.reminderMinutesList.length > 0) return [...p.reminderMinutesList];
-  return [p.reminderMinutesBefore ?? 0];
+  // Encendido sin minutos es que nunca se eligió cuándo (así nace una preferencia en el servidor): no suena nada, no es «a la hora».
+  return p.reminderMinutesBefore == null ? [] : [p.reminderMinutesBefore];
 }
 
 /** ¿El servidor manda el aviso de cada uno de los siete días? Uno anterior a la spec 008 no, y ahí solo existe el general. */
-export function informaAvisosPorDia(p: PreferenciaHabitoApi | undefined): boolean {
+function informaAvisosPorDia(p: PreferenciaHabitoApi | undefined): boolean {
   const dias = p?.weekdays ?? [];
   return dias.length === 7 && dias.every(d => typeof d.customReminder === 'boolean');
 }
@@ -44,7 +47,7 @@ function avisoDelDia(d: DiaDelHabitoApi, general: readonly number[]): number[] {
 }
 
 /** El aviso que comparten todos los días en que corre, o `null` si no todos tienen el mismo (o el servidor no los informa). */
-function avisoEnComun(p: PreferenciaHabitoApi | undefined, corre: Corre): number[] | null {
+export function avisoDeTodosLosDias(p: PreferenciaHabitoApi | undefined, corre?: Corre): number[] | null {
   if (!informaAvisosPorDia(p)) return null;
   const general = avisosGenerales(p);
   const [primero, ...resto] = diasQueCorren(p, corre).map(d => avisoDelDia(d, general));
@@ -52,11 +55,24 @@ function avisoEnComun(p: PreferenciaHabitoApi | undefined, corre: Corre): number
 }
 
 /**
- * El aviso que rige hoy el hábito entero, que es lo que muestra «Avisos» en el Horario sin días marcados: el que comparten todos sus días o,
- * si no coinciden, el general. Así la fila («Con alarma») y el Horario dicen siempre lo mismo.
+ * El aviso que rige hoy el hábito entero, que es lo que muestra «Avisos» en el Horario sin días marcados: el que comparten todos sus días o, si no
+ * coinciden, el general (y ahí el Horario dice qué días tienen otro: `diasConOtroAviso`).
  */
 export function avisosVigentes(p: PreferenciaHabitoApi | undefined, corre?: Corre): number[] {
-  return avisoEnComun(p, corre) ?? avisosGenerales(p);
+  return avisoDeTodosLosDias(p, corre) ?? avisosGenerales(p);
+}
+
+/** Los días en que corre con un aviso distinto del que muestra el Horario para todos: hay que decirlo, porque desde ahí no se cambian. */
+export function diasConOtroAviso(p: PreferenciaHabitoApi | undefined, corre?: Corre): DiaDelPlan[] {
+  if (!informaAvisosPorDia(p)) return [];
+  const general = avisosGenerales(p);
+  const vigentes = avisosVigentes(p, corre);
+  return diasQueCorren(p, corre).filter(d => !mismoAviso(avisoDelDia(d, general), vigentes)).map(d => DIA_DEL_PLAN_POR_ISO[d.weekday]);
+}
+
+/** ¿Corre algún día? Sin ninguno (los apagó todos) no hay dónde poner una alarma. */
+export function correAlgunDia(p: PreferenciaHabitoApi | undefined, corre?: Corre): boolean {
+  return !informaAvisosPorDia(p) || diasQueCorren(p, corre).length > 0;
 }
 
 /** «Con alarma»: algún día en que corre suena. */
@@ -66,54 +82,9 @@ export function tieneAlarma(p: PreferenciaHabitoApi | undefined, corre?: Corre):
   return diasQueCorren(p, corre).some(d => avisoDelDia(d, general).length > 0);
 }
 
-export interface CambioDeAlarma {
-  /** El aviso que queda en esos días: vacío = sin alarma. */
-  avisos: number[];
-  /** Los días que hay que escribir (`MONDAY`…): solo los que cambian. */
-  dias: string[];
-}
-
-/**
- * Lo que escribe un toque en el interruptor. Apagar calla todos los días; prender vuelve al aviso general del hábito o, si no tiene, a «A la
- * hora». `null` si el servidor no sabe de avisos por día.
- */
-export function cambioDeAlarma(p: PreferenciaHabitoApi | undefined, corre?: Corre): CambioDeAlarma | null {
-  if (!informaAvisosPorDia(p)) return null;
+/** El aviso que deja un toque en el interruptor, para todos los días: ninguno si sonaba; si no, el general del hábito o, sin él, «A la hora». */
+export function avisoAlTocar(p: PreferenciaHabitoApi | undefined, corre?: Corre): number[] {
+  if (tieneAlarma(p, corre)) return [];
   const general = avisosGenerales(p);
-  const avisos = tieneAlarma(p, corre) ? [] : general.length > 0 ? avisoOrdenado(general) : [0];
-  return {
-    avisos,
-    dias: diasQueCorren(p, corre).filter(d => !mismoAviso(avisoDelDia(d, general), avisos)).map(d => d.weekday),
-  };
-}
-
-/** La preferencia con ese aviso ya puesto en esos días, como la va a devolver el servidor. */
-export function conAvisoEnLosDias(p: PreferenciaHabitoApi, dias: readonly string[], avisos: readonly number[]): PreferenciaHabitoApi {
-  const general = avisosGenerales(p);
-  return {
-    ...p,
-    weekdays: p.weekdays?.map(d => (dias.includes(d.weekday)
-      ? { ...d, reminderEnabled: avisos.length > 0, reminderMinutesList: [...avisos], customReminder: !mismoAviso(avisos, general) }
-      : d)),
-  };
-}
-
-/**
- * Los días con aviso propio que en realidad van todos iguales (los dejó así el interruptor de la fila): al guardar otro aviso para TODOS los
- * días hay que escribirlos también, porque un aviso propio manda sobre el general y el cambio no tendría efecto. Con días distintos a
- * propósito, ninguno: esos se respetan.
- */
-export function diasQueSiguenAlHabito(p: PreferenciaHabitoApi | undefined, corre?: Corre): string[] {
-  if (avisoEnComun(p, corre) === null) return [];
-  return diasQueCorren(p, corre).filter(d => d.customReminder === true).map(d => d.weekday);
-}
-
-/** Tras guardar el aviso general: los días que lo siguen (los heredados y los de `diasQueSiguenAlHabito`) muestran el nuevo. */
-export function conElGeneralNuevo(p: PreferenciaHabitoApi, siguen: readonly string[], avisos: readonly number[]): PreferenciaHabitoApi {
-  return {
-    ...p,
-    weekdays: p.weekdays?.map(d => (d.customReminder !== true || siguen.includes(d.weekday)
-      ? { ...d, reminderEnabled: avisos.length > 0, reminderMinutesList: [...avisos], ...(d.customReminder === undefined ? {} : { customReminder: false }) }
-      : d)),
-  };
+  return general.length > 0 ? avisoOrdenado(general) : [0];
 }

@@ -83,7 +83,12 @@ jest.mock('../../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../../habits/notificaciones/alarmasDeLaPausa', () => ({
+  callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined, sinLosQueEstanEnPausa: async (preferencias: unknown) => preferencias,
+}));
 jest.mock('../../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: async () => [],
@@ -165,6 +170,7 @@ const botonPorTexto = (r: ReactTestRenderer, texto: string) => {
 
 let raiz: ReactTestRenderer | null = null;
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockGuardarSemana, mockVolver, mockCambiarHorario, mockFijarHorarioDelDia, mockFilaDias, mockAjustarAlarmas]
     .forEach(m => m.mockReset());
   mockPreferencias.mockResolvedValue([preferencia('h-jugo'), preferencia('h-clase')]);

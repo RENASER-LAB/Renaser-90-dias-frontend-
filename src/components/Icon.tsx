@@ -5,7 +5,7 @@ export type IconName =
   | 'bell' | 'sun' | 'moon' | 'doc' | 'diamond' | 'users' | 'user' | 'dots' | 'info' | 'bulb'
   | 'body' | 'brain' | 'heart' | 'spark' | 'briefcase' | 'chevron' | 'arrow' | 'arrowLeft' | 'clock' | 'stack'
   | 'mail' | 'lock' | 'eye' | 'eyeOff' | 'check' | 'logout' | 'google' | 'apple' | 'key' | 'trophy' | 'zap'
-  | 'fire' | 'play' | 'pause' | 'plus' | 'chat' | 'send' | 'calendar' | 'award' | 'share' | 'filter'
+  | 'fire' | 'play' | 'pause' | 'plus' | 'minus' | 'chat' | 'send' | 'calendar' | 'award' | 'share' | 'filter'
   | 'dumbbell' | 'volume' | 'star' | 'checkCircle' | 'camera' | 'image'
   | 'close' | 'target' | 'thumbsUp' | 'mic' | 'search'
   | 'forward' | 'imagePlus'
@@ -91,6 +91,13 @@ export function Icon({ name, size = 20, color, strokeWidth }: Props) {
         <Svg width={size} height={size} viewBox="0 0 20 20">
           <Rect x={5} y={4} width={3.5} height={12} fill={color} rx={1} />
           <Rect x={11.5} y={4} width={3.5} height={12} fill={color} rx={1} />
+        </Svg>
+      );
+    /* La pareja de `plus`: el `minus` de Lucide, con el mismo trazo de más (1,3) para que «−» y «+» pesen igual en la misma fila (2026-12-21). */
+    case 'minus':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} strokeWidth={s24.strokeWidth * 1.3} d="M5 12h14" />
         </Svg>
       );
     case 'plus':

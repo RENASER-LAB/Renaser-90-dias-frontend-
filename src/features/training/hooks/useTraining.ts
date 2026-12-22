@@ -185,6 +185,7 @@ export function useTraining(activa = true) {
           icon: iconoPorHabito.get(habito.id),
           evidenceRequirement: exigenciaPorHabito.get(habito.id),
           diasCatalogo: habito.days,
+          diasSinPausa: habito.diasSinPausa,
           hasEvidence: false,
           systemKey: claveSistemaPorHabito.get(habito.id) ?? null,
           iconKey: claveDeIconoPorHabito.get(habito.id) ?? null,

@@ -85,6 +85,8 @@ export interface PlanHabit {
   moment: DayMoment;
   desc: string;
   days: Record<DayOfWeek, boolean>;
+  /** Los días del hábito según el catálogo, sin apagar los de la pausa. Lo usa el Horario de Entrenar. */
+  diasSinPausa?: Record<DayOfWeek, boolean>;
   /** `HH:mm:ss` crudo del backend. `null` = el hábito no vence dentro del día. */
   limitTime: string | null;
   /**

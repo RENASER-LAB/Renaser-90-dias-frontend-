@@ -91,6 +91,17 @@ export function esPlanificable(dia: DiaDelPlan): boolean {
 }
 
 /**
+ * ¿Se le puede cambiar el horario de TODAS las semanas a ese día? A cualquiera menos hoy: el día en curso no se toca (D-91) y los que ya pasaron
+ * esta semana vuelven la próxima.
+ *
+ * > Hasta el 2026-12-21 «Siempre» usaba `esPlanificable`, la regla de una fecha: un sábado solo dejaba tocar el domingo. Con los días escritos «Lun Mar
+ * > Mié…», sin fecha, los demás parecían no responder (el mockup de Entrenar deja tocar los siete).
+ */
+export function sePuedeCambiarSiempre(dia: DiaDelPlan): boolean {
+  return MOSTRAR_SEMANA_SIGUIENTE || DIAS_DEL_PLAN.indexOf(dia) !== INDICE_DE_HOY;
+}
+
+/**
  * `Date` -> `yyyy-MM-dd` en hora LOCAL.
  *
  * `toISOString()` NO sirve acá: convierte a UTC y, para cualquier zona al oeste de Greenwich

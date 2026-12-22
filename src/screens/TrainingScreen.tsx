@@ -178,6 +178,8 @@ export interface HabitItem {
    * recalcular nada acá.
    */
   diasCatalogo?: Record<DayOfWeek, boolean>;
+  /** Los mismos días sin contar la pausa: el Horario deja reactivar el hábito ahí mismo y no se vuelve a pedir la lista. */
+  diasSinPausa?: Record<DayOfWeek, boolean>;
   /** Lo que la persona escribió al completar el registro (`RegistroHabito.respuestaTexto`). */
   respuestaTexto?: string | null;
   /** Instante ISO en que el servidor lo dio por cumplido (`completadoEn` del registro). */

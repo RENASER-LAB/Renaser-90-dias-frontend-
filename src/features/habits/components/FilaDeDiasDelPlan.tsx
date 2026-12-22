@@ -195,7 +195,8 @@ export function FilaDeDiasDelPlan({
               onPress={() => !bloqueado && onAlternarDia(dia)}
               disabled={bloqueado}
               accessibilityRole="button"
-              accessibilityLabel={etiquetaDelDia(dia, diasDelMes[dia], delDia, corriendo, sePuede, aviso, alarma, marca)}
+              // En «Siempre» lo único que se bloquea es hoy (D-91): se dice eso, no que el día ya pasó.
+              accessibilityLabel={etiquetaDelDia(dia, diasDelMes[dia], delDia, corriendo, sePuede, aviso, alarma, marca, conFecha ? undefined : 'hoy no se puede cambiar')}
               accessibilityState={{ selected: elegido, disabled: bloqueado }}
               style={[estilos.diaSimple, editando && { backgroundColor: c.goldGrad[0] }]}
             >
@@ -206,7 +207,7 @@ export function FilaDeDiasDelPlan({
               >
                 {conFecha ? `${dia === 'MIÉ' ? 'X' : dia.charAt(0)} ${Number(diasDelMes[dia])}` : NOMBRE_CORTO[dia]}
               </Text>
-              {conFecha && corriendo && !sePuede ? <Icon name="lock" size={13} color={c.tabInactive} /> : null}
+              {conHoras && corriendo && !sePuede ? <Icon name="lock" size={13} color={c.tabInactive} /> : null}
               {marca || aviso || alarma ? (
                 // Un cambio solo de esa semana, o un aviso o un tono distintos: la marca chica de siempre; cuál es lo dice la etiqueta.
                 <View style={estilos.marcasDelDia} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -215,7 +216,7 @@ export function FilaDeDiasDelPlan({
                   {alarma ? <Icon name="alarmClock" size={11} color={editando ? c.onGold : c.goldInk} /> : null}
                 </View>
               ) : null}
-              {conHoras && corriendo && (sePuede || !conFecha) ? (
+              {conHoras && corriendo && sePuede ? (
                 <Text
                   {...acotado}
                   style={[estilos.horaSimple, { color: editando ? c.onGold : delDia?.activo === false ? c.danger : delDia?.propio ? c.goldInk : c.textSoft }]}
@@ -362,10 +363,11 @@ function etiquetaDelDia(
   aviso: AvisoDeUnDiaEnLaFila | null,
   alarma: AlarmaDeUnDiaEnLaFila | null = null,
   marca: MarcaDeUnDiaEnLaFila | null = null,
+  porQueNo = 'ya no se puede cambiar',
 ): string {
   const partes = [`${NOMBRE_COMPLETO_DEL_DIA[dia]} ${diaDelMes}`];
   if (!corriendo) partes.push('el hábito no corre ese día');
-  else if (!sePuede) partes.push('ya no se puede cambiar');
+  else if (!sePuede) partes.push(porQueNo);
   else if (delDia?.activo === false) partes.push('no va');
   else if (delDia?.hora) partes.push(delDia.hora);
   if (aviso) partes.push(aviso.largo.charAt(0).toLowerCase() + aviso.largo.slice(1));

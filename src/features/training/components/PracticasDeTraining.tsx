@@ -120,7 +120,9 @@ export function PracticasDeTraining({
     dimensionAbierta.current = estado.dimension;
   }, [estado.dimension, recargarOferta]);
 
-  const dimension: DimensionConfig | null = dimensiones.find(d => d.key === estado.dimension) ?? null;
+  /* Una dimensión sin hábitos no se lista, pero si ahí se acaba de crear el primero la pantalla no puede cerrarse mientras la lista se vuelve a pedir. */
+  const dimension: DimensionConfig | null = dimensiones.find(d => d.key === estado.dimension)
+    ?? (recienCreado !== null && recienCreado.dimension === estado.dimension ? dimensionesDeTraining().find(d => d.key === estado.dimension) ?? null : null);
   const volver = () => onEstado(alRetroceder(estado) ?? PRACTICAS_CERRADAS);
   const delaDimension = dimension ? planHabits.filter(h => h.dimension === dimension.key) : [];
 
