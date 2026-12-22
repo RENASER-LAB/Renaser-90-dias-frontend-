@@ -85,7 +85,40 @@ const ESCENAS_DE_NAVIDAD: Record<keyof typeof ESCENAS, ImageSourcePropType> = {
   'recorrido-4-noche': require('../../../../assets/plan/navidad/recorrido-4-noche.webp'),
 };
 
+/** Las mismas escenas SIN el animal, para dibujar encima el que configuró Administración (spec 058 FR-020). La franja usa un fondo en las 4 fases. */
+const FONDOS = {
+  franja: require('../../../../assets/plan/franja-fase-fondo.webp'),
+  'franja-noche': require('../../../../assets/plan/franja-fase-fondo-noche.webp'),
+  'recorrido-1': require('../../../../assets/plan/recorrido-1-fondo.webp'),
+  'recorrido-1-noche': require('../../../../assets/plan/recorrido-1-fondo-noche.webp'),
+  'recorrido-2': require('../../../../assets/plan/recorrido-2-fondo.webp'),
+  'recorrido-2-noche': require('../../../../assets/plan/recorrido-2-fondo-noche.webp'),
+  'recorrido-3': require('../../../../assets/plan/recorrido-3-fondo.webp'),
+  'recorrido-3-noche': require('../../../../assets/plan/recorrido-3-fondo-noche.webp'),
+  'recorrido-4': require('../../../../assets/plan/recorrido-4-fondo.webp'),
+  'recorrido-4-noche': require('../../../../assets/plan/recorrido-4-fondo-noche.webp'),
+} as const satisfies Record<string, ImageSourcePropType>;
+
+const FONDOS_DE_NAVIDAD: Record<keyof typeof FONDOS, ImageSourcePropType> = {
+  franja: require('../../../../assets/plan/navidad/franja-fase-fondo.webp'),
+  'franja-noche': require('../../../../assets/plan/navidad/franja-fase-fondo-noche.webp'),
+  'recorrido-1': require('../../../../assets/plan/navidad/recorrido-1-fondo.webp'),
+  'recorrido-1-noche': require('../../../../assets/plan/navidad/recorrido-1-fondo-noche.webp'),
+  'recorrido-2': require('../../../../assets/plan/navidad/recorrido-2-fondo.webp'),
+  'recorrido-2-noche': require('../../../../assets/plan/navidad/recorrido-2-fondo-noche.webp'),
+  'recorrido-3': require('../../../../assets/plan/navidad/recorrido-3-fondo.webp'),
+  'recorrido-3-noche': require('../../../../assets/plan/navidad/recorrido-3-fondo-noche.webp'),
+  'recorrido-4': require('../../../../assets/plan/navidad/recorrido-4-fondo.webp'),
+  'recorrido-4-noche': require('../../../../assets/plan/navidad/recorrido-4-fondo-noche.webp'),
+};
+
 export type FaseConDibujo = 1 | 2 | 3 | 4;
+
+export function fondoDeLaFase(tipo: 'franja-fase' | 'recorrido', fase: FaseConDibujo, { navidad, oscuro }: { navidad: boolean; oscuro: boolean }): ImageSourcePropType {
+  const base = tipo === 'franja-fase' ? 'franja' : `recorrido-${fase}`;
+  const clave = (oscuro ? `${base}-noche` : base) as keyof typeof FONDOS;
+  return (navidad ? FONDOS_DE_NAVIDAD : FONDOS)[clave];
+}
 export type EscenaDePlan = 'cierre' | 'meta' | 'mes' | 'semana-que-viene';
 
 /** El fondo de una hoja de Plan (sus colores son propios: se ve igual en claro y en oscuro). */

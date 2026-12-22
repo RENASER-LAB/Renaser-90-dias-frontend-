@@ -1,5 +1,5 @@
-import React from 'react';
-import { Image, ImageBackground, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, ImageBackground, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { Icon, TAMANO_ICONO } from '../../../../components/Icon';
 import { Presionable } from '../../../../components/Presionable';
@@ -9,9 +9,12 @@ import { useTheme } from '../../../../theme/ThemeContext';
 import { fasesEnOrden } from '../../../home/utils/faseEnCurso';
 import { ESPACIO_PARA_LANZADOR } from '../../../renasia/components/RenasiaLauncher';
 import { estadoDeLasFases } from '../../../yo/utils/estadoDeLasFases';
-import { dibujoDeLaFase, PIEZAS_DE_NAVIDAD, type FaseConDibujo } from '../../arte/dibujosDePlan';
+import { PIEZAS_DE_NAVIDAD, type FaseConDibujo } from '../../arte/dibujosDePlan';
 import { coloresPropiosDePlan, esNavidadEnPlan } from '../../arte/paletaDePlan';
 import { TINTAS_DE_FASE } from '../../arte/tintasDeFase';
+import { useAnimalDeLaFase } from '../../hooks/useAnimalDeLaFase';
+import { medidasDeLaTarjetaDeRecorrido } from '../../utils/medidasDeLaTarjetaDeRecorrido';
+import { AnimalDeAdministracion } from './AnimalDeAdministracion';
 
 /**
  * «Mi recorrido» (2026-12-22): el avance por fases y las cuatro tarjetas. Se abre desde la franja de Plan. Cuál es la fase lo dice el
@@ -83,41 +86,86 @@ export function MiRecorrido({
             );
           })}
         </View>
-        {fases.map(f => {
-          const numero = f.numero as FaseConDibujo;
-          const tinta = TINTAS_DE_FASE[numero][oscuro ? 'noche' : 'dia'];
-          const rotulo = `Fase 0${f.numero} · Días ${f.primerDia}–${f.ultimoDia}`;
-          const estado = f.estado === 'actual' ? 'Estás aquí' : f.estado === 'lograda' ? 'Completada' : `Desde el día ${f.primerDia}`;
-          return (
-            <View key={f.clave} accessible accessibilityLabel={`${rotulo}, ${f.nombre}, ${estado}`}>
-              <ImageBackground
-                source={dibujoDeLaFase('recorrido', numero, { navidad, oscuro })}
-                style={[estilos.tarjeta, f.estado === 'actual' && { borderColor: oscuro ? '#87C6EC' : '#2B7FAE' }]}
-                imageStyle={estilos.imagenDeTarjeta}
-                resizeMode="cover"
-              >
-                <View style={estilos.textosDeTarjeta}>
-                  <Text style={[estilos.rotuloDeTarjeta, { color: tinta.rotulo }]}>{rotulo}</Text>
-                  <Text style={[estilos.nombreDeTarjeta, { color: tinta.titulo }]} numberOfLines={3}>
-                    {f.nombre}
-                  </Text>
-                  {f.estado === 'actual' ? (
-                    <View style={estilos.aqui}>
-                      <Text style={estilos.textoAqui}>{estado}</Text>
-                      <Icon name="arrow" size={TAMANO_ICONO.chico} color="#FFFFFF" />
-                    </View>
-                  ) : (
-                    <View style={estilos.estado}>
-                      <Icon name={f.estado === 'lograda' ? 'checkCircle' : 'lock'} size={TAMANO_ICONO.chico} color={tinta.titulo} />
-                      <Text style={[estilos.textoDeEstado, { color: tinta.titulo }]}>{estado}</Text>
-                    </View>
-                  )}
-                </View>
-              </ImageBackground>
-            </View>
-          );
-        })}
+        {fases.map(f => (
+          <TarjetaDelRecorrido
+            key={f.clave}
+            numero={f.numero as FaseConDibujo}
+            nombre={f.nombre}
+            estado={f.estado}
+            primerDia={f.primerDia}
+            ultimoDia={f.ultimoDia}
+            navidad={navidad}
+            oscuro={oscuro}
+          />
+        ))}
       </ScrollView>
+    </View>
+  );
+}
+
+/** Donde va el animal dentro de la tarjeta (medido en el mockup). */
+const LUGAR_DEL_ANIMAL = { right: '1%', top: '8.3%', width: '34%', height: '91.7%' } as const;
+
+function TarjetaDelRecorrido({
+  numero,
+  nombre,
+  estado,
+  primerDia,
+  ultimoDia,
+  navidad,
+  oscuro,
+}: {
+  numero: FaseConDibujo;
+  nombre: string;
+  estado: 'lograda' | 'actual' | 'futura';
+  primerDia: number;
+  ultimoDia: number;
+  navidad: boolean;
+  oscuro: boolean;
+}) {
+  const { horizontalPadding, contentMaxWidth } = useResponsive();
+  const ventana = useWindowDimensions();
+  /* Hasta el primer `onLayout` se estima con la ventana; después manda el ancho real. */
+  const [anchoMedido, setAnchoMedido] = useState<number | null>(null);
+  const ancho = anchoMedido ?? Math.min(ventana.width, contentMaxWidth ?? ventana.width) - horizontalPadding * 2;
+  const medidas = medidasDeLaTarjetaDeRecorrido(ancho, ventana.fontScale, nombre);
+  const animal = useAnimalDeLaFase('recorrido', numero, { navidad, oscuro });
+  const tinta = TINTAS_DE_FASE[numero][oscuro ? 'noche' : 'dia'];
+  const rotulo = `Fase 0${numero} · Días ${primerDia}–${ultimoDia}`;
+  const dicho = estado === 'actual' ? 'Estás aquí' : estado === 'lograda' ? 'Completada' : `Desde el día ${primerDia}`;
+  return (
+    <View accessible accessibilityLabel={`${rotulo}, ${nombre}, ${dicho}`} onLayout={(e: LayoutChangeEvent) => setAnchoMedido(e.nativeEvent.layout.width)}>
+      <ImageBackground
+        source={animal.dibujo}
+        style={[estilos.tarjeta, estado === 'actual' && { borderColor: oscuro ? '#87C6EC' : '#2B7FAE' }]}
+        imageStyle={{ borderRadius: Math.max(20, Math.round(ancho * 0.06)) }}
+        resizeMode="cover"
+      >
+        {animal.configurado ? <AnimalDeAdministracion imagen={animal.configurado} alFallar={animal.alFallar} lugar={LUGAR_DEL_ANIMAL} /> : null}
+        <View style={[estilos.textosDeTarjeta, { width: medidas.anchoDelTexto }]}>
+          <Text style={[estilos.rotuloDeTarjeta, { color: tinta.rotulo }]} numberOfLines={1} adjustsFontSizeToFit>
+            {rotulo}
+          </Text>
+          <Text
+            style={[estilos.nombreDeTarjeta, { color: tinta.titulo, fontSize: medidas.tamanoDelNombre, lineHeight: medidas.interlinea }]}
+            numberOfLines={medidas.lineas}
+            adjustsFontSizeToFit
+          >
+            {nombre}
+          </Text>
+          {estado === 'actual' ? (
+            <View style={estilos.aqui}>
+              <Text style={estilos.textoAqui}>{dicho}</Text>
+              <Icon name="arrow" size={TAMANO_ICONO.chico} color="#FFFFFF" />
+            </View>
+          ) : (
+            <View style={estilos.estado}>
+              <Icon name={estado === 'lograda' ? 'checkCircle' : 'lock'} size={TAMANO_ICONO.chico} color={tinta.titulo} />
+              <Text style={[estilos.textoDeEstado, { color: tinta.titulo }]}>{dicho}</Text>
+            </View>
+          )}
+        </View>
+      </ImageBackground>
     </View>
   );
 }
@@ -137,12 +185,11 @@ const estilos = StyleSheet.create({
   barras: { flexDirection: 'row', gap: 4, marginBottom: 6 },
   riel: { height: 7, borderRadius: 5, overflow: 'hidden' },
   tarjeta: { width: '100%', aspectRatio: 975 / 357, justifyContent: 'center', borderRadius: 20, borderWidth: 2, borderColor: 'transparent' },
-  imagenDeTarjeta: { borderRadius: 18 },
-  textosDeTarjeta: { width: '60%', paddingLeft: 16, gap: 5 },
+  textosDeTarjeta: { marginLeft: 14, gap: 4 },
   rotuloDeTarjeta: { fontFamily: fuentes.redondaFuerte, fontSize: 11.5, lineHeight: 15 },
-  nombreDeTarjeta: { fontFamily: fuentes.redondaFuerte, fontSize: 20, lineHeight: 22, letterSpacing: -0.6 },
-  estado: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  textoDeEstado: { fontFamily: fuentes.redondaFuerte, fontSize: 13 },
-  aqui: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#154A67', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 5, marginTop: 2 },
-  textoAqui: { fontFamily: fuentes.redondaFuerte, fontSize: 13, color: '#FFFFFF' },
+  nombreDeTarjeta: { fontFamily: fuentes.redondaFuerte, letterSpacing: -0.5 },
+  estado: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 22 },
+  textoDeEstado: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 16 },
+  aqui: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#154A67', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 3 },
+  textoAqui: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 16, color: '#FFFFFF' },
 });

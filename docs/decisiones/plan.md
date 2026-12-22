@@ -622,3 +622,5 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
   mockup abren un detalle de fase que la app no tiene); los textos de negocio son los de la app («2 minutos · opcional, no da puntos»,
   «Prioriza lo que más acerca tu meta.») y se conserva la ayuda «Un día que terminó no se puede cerrar».
 * **La franja de la semana ya no tiene barra de avance** (el mockup solo muestra «2/5»); la cifra sigue haciendo su salto al cumplir (FR-014).
+* **El animal lo manda Administración (FR-020):** si configuró una imagen para la fase, la franja y «Mi recorrido» la muestran (como Yo); sin
+  configurar, o si no carga, sale el dibujo del mockup, con gorro en Navidad.

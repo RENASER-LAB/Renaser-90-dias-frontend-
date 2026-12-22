@@ -5,9 +5,11 @@ import { Icon, TAMANO_ICONO } from '../../../../components/Icon';
 import { Presionable } from '../../../../components/Presionable';
 import { fuentes } from '../../../../theme/fuentes';
 import { useTheme } from '../../../../theme/ThemeContext';
-import { dibujoDeLaFase, type FaseConDibujo } from '../../arte/dibujosDePlan';
+import type { FaseConDibujo } from '../../arte/dibujosDePlan';
 import { esNavidadEnPlan } from '../../arte/paletaDePlan';
 import { TINTAS_DE_FASE } from '../../arte/tintasDeFase';
+import { useAnimalDeLaFase } from '../../hooks/useAnimalDeLaFase';
+import { AnimalDeAdministracion } from './AnimalDeAdministracion';
 
 /**
  * La franja de la fase (2026-12-22): el animal, «Fase N · Día X de <su plazo>» y el nombre; al tocarla abre «Mi recorrido». La fase, el
@@ -30,16 +32,18 @@ export function FranjaDeLaFase({
   const oscuro = mode === 'dark';
   const tinta = TINTAS_DE_FASE[numero][oscuro ? 'noche' : 'dia'];
   const [ancho, setAncho] = useState(0);
+  const animal = useAnimalDeLaFase('franja-fase', numero, { navidad: esNavidadEnPlan(), oscuro });
   const linea = `Fase ${numero} · Día ${dia} de ${duracionDias}`;
   return (
     <Presionable onPress={alTocar} accessibilityRole="button" accessibilityLabel={`${linea}, ${nombre}. Abre tu recorrido`}>
       <ImageBackground
-        source={dibujoDeLaFase('franja-fase', numero, { navidad: esNavidadEnPlan(), oscuro })}
+        source={animal.dibujo}
         onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}
         style={estilos.franja}
-        imageStyle={estilos.imagen}
+        imageStyle={{ borderRadius: Math.max(16, Math.round(ancho * 0.047)) }}
         resizeMode="cover"
       >
+        {animal.configurado ? <AnimalDeAdministracion imagen={animal.configurado} alFallar={animal.alFallar} lugar={LUGAR_DEL_ANIMAL} /> : null}
         {/* El animal ocupa el primer cuarto del dibujo: el texto empieza después, sea cual sea el ancho. */}
         <View style={[estilos.textos, { marginLeft: Math.round(ancho * 0.235) }]}>
           <Text style={[estilos.linea, { color: tinta.rotulo }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -57,6 +61,9 @@ export function FranjaDeLaFase({
   );
 }
 
+/** Donde va el animal dentro de la franja (medido en el mockup). */
+const LUGAR_DEL_ANIMAL = { left: '2%', top: '9.6%', width: '19.2%', height: '90.4%' } as const;
+
 /** El mismo lugar, mientras `/home` no contesta: así la franja no empuja lo de abajo al llegar. */
 export function HuecoDeLaFranja() {
   const { c } = useTheme();
@@ -65,7 +72,6 @@ export function HuecoDeLaFranja() {
 
 const estilos = StyleSheet.create({
   franja: { width: '100%', aspectRatio: 975 / 204, flexDirection: 'row', alignItems: 'center', paddingRight: 12, gap: 8 },
-  imagen: { borderRadius: 16 },
   textos: { flex: 1, minWidth: 0 },
   linea: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 18 },
   nombre: { fontFamily: fuentes.redondaFuerte, fontSize: 18.5, lineHeight: 22, letterSpacing: -0.5 },

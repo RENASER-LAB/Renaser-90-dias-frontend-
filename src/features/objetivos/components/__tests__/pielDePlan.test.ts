@@ -10,6 +10,8 @@ import path from 'node:path';
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+const mockAnimales = jest.fn<() => Promise<unknown[]>>();
+jest.mock('../../../yo/api/animalesDeFaseApi', () => ({ leerAnimalesDeFase: () => mockAnimales() }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, useFocusEffect: () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }), SafeAreaView: 'SafeAreaView' }));
 
@@ -21,6 +23,9 @@ import { diasDeLaTarjeta } from '../../../cierre/utils/semanaDelCierre';
 import { coloresPropiosDePlan, NOCHE_DE_NAVIDAD } from '../../arte/paletaDePlan';
 import { fondoDelCamino } from '../../arte/fondoDelCamino';
 import { CabeceraDePlan } from '../plan/CabeceraDePlan';
+import { olvidarAnimalesDeFase } from '../../../yo/hooks/useAnimalesDeFase';
+import { dibujoDeLaFase, fondoDeLaFase } from '../../arte/dibujosDePlan';
+import { medidasDeLaTarjetaDeRecorrido } from '../../utils/medidasDeLaTarjetaDeRecorrido';
 import { FranjaDeLaFase } from '../plan/FranjaDeLaFase';
 import { MiRecorrido } from '../plan/MiRecorrido';
 
@@ -32,6 +37,9 @@ const JULIO = new Date('2026-07-23T12:00:00-05:00');
 let raiz: ReactTestRenderer | null = null;
 beforeEach(() => {
   jest.useFakeTimers({ now: NAVIDAD });
+  olvidarAnimalesDeFase();
+  mockAnimales.mockReset();
+  mockAnimales.mockResolvedValue([]);
 });
 afterEach(() => {
   act(() => raiz?.unmount());
@@ -79,6 +87,53 @@ describe('la franja de la fase y «Mi recorrido»', () => {
     expect(t).toMatch(/Día 40 +\| de 365/);
     expect(t).not.toContain('Días 8–34');
     expect(t.match(/Desde el día \d+/g)).toHaveLength(2);
+  });
+});
+
+describe('el animal lo manda Administración', () => {
+  const OPCIONES = { navidad: true, oscuro: false };
+  const configurado = { fase: 2, nombre: 'Delfín', imagenUrl: 'https://imagenes.test/delfin.png', imagenRuta: 'fases/2/delfin', personalizada: true };
+  const fuentesDibujadas = () => raiz!.root.findAll(x => x.props.source !== undefined).map(x => x.props.source as unknown);
+  const animalRemoto = () => raiz!.root.findAll(x => (x.props.source as { uri?: string } | undefined)?.uri === configurado.imagenUrl);
+  const franja = () => React.createElement(FranjaDeLaFase, { numero: 2 as const, nombre: 'El Ciclo Alquímico', dia: 16, duracionDias: 90, alTocar: jest.fn() });
+  const recorrido = () => React.createElement(MiRecorrido, { fase: 'PHASE_2_DEVELOPMENT', dia: 16, duracionDias: 90, numeroSemana: 3, alVolver: jest.fn() });
+
+  // spec 058 FR-020
+  it.each([
+    ['franja', franja, 'franja-fase'],
+    ['Mi recorrido', recorrido, 'recorrido'],
+  ] as const)('en %s: con imagen configurada sale esa sobre el fondo; si no carga, el dibujo del mockup', async (_donde, dibujar, tipo) => {
+    mockAnimales.mockResolvedValue([configurado]);
+    montar(dibujar());
+    await act(async () => undefined);
+    expect(animalRemoto().length).toBeGreaterThan(0);
+    expect(fuentesDibujadas()).toContain(fondoDeLaFase(tipo, 2, OPCIONES));
+    expect(fuentesDibujadas()).not.toContain(dibujoDeLaFase(tipo, 2, OPCIONES));
+    act(() => animalRemoto().find(x => typeof x.props.onError === 'function')!.props.onError({ error: 'sin red' }));
+    expect(animalRemoto()).toHaveLength(0);
+    expect(fuentesDibujadas()).toContain(dibujoDeLaFase(tipo, 2, OPCIONES));
+  });
+
+  // spec 058 FR-020
+  it('sin nada configurado sale el dibujo del mockup, y lo ya leído no se vuelve a pedir', async () => {
+    montar(franja());
+    await act(async () => undefined);
+    expect(fuentesDibujadas()).toContain(dibujoDeLaFase('franja-fase', 2, OPCIONES));
+    act(() => raiz!.unmount());
+    montar(recorrido());
+    await act(async () => undefined);
+    expect(mockAnimales).toHaveBeenCalledTimes(1);
+  });
+
+  // spec 058 FR-020
+  it('a 320 dp con letra 1,2 el nombre largo no llega al animal ni se sale de la tarjeta', () => {
+    for (const [ancho, letra] of [[292, 1.2], [292, 2], [354, 1.2], [354, 1]] as const) {
+      const m = medidasDeLaTarjetaDeRecorrido(ancho, letra, 'Sistema de Alto Rendimiento');
+      // El animal empieza en el 64 % de la tarjeta; el texto, a 16 del borde (margen 14 + borde 2).
+      expect(16 + m.anchoDelTexto).toBeLessThanOrEqual(ancho * 0.64);
+      expect(m.altoNecesario).toBeLessThanOrEqual(m.altoDeLaTarjeta);
+    }
+    expect(medidasDeLaTarjetaDeRecorrido(354, 1, 'El Espejo').tamanoDelNombre).toBe(20);
   });
 });
 
