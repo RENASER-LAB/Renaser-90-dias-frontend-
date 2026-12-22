@@ -38,6 +38,12 @@ function pantallas(programadas: AlarmaProgramada[], miembros: Array<[string, Mie
 
 describe('solo el último aviso del día es pantalla completa', () => {
   // spec 062 FR-006
+  // spec 062 FR-002
+  it('el nombre se lee como en la app, aunque el catálogo lo mande en mayúsculas', () => {
+    const p = pantallas([alarma('a', 'GIMNASIO', 7, 0), alarma('b', 'KILÓMETROS DIARIOS', 9, 0)], [['a', miembro('1')], ['b', miembro('2')]]);
+    expect([p.get('a')?.nombre, p.get('b')?.nombre]).toEqual(['Gimnasio', 'Kilómetros diarios']);
+  });
+
   it('con «en 30», «en 10» y a la hora, solo el de la hora', () => {
     const lista = [
       alarma('a30', 'En 30 min: Gimnasio', 6, 30),

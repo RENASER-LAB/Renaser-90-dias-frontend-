@@ -5,6 +5,8 @@
  * publicarlo. Un aviso sin ese dato sale y se abre como siempre.
  */
 
+import { tituloEnTipoOracion } from '../../habits/utils/tituloEnTipoOracion';
+
 export interface DatosDePantalla {
   nombre: string;
   /** Id de `assets/practicas` (`despertar`, `jugo-verde`…). */
@@ -75,7 +77,8 @@ export function pantallaDelGrupo(grupo: readonly AvisoCandidato[], ultimos: Read
     .sort((a, b) => Number(b.dueno.dibujo === 'despertar') - Number(a.dueno.dibujo === 'despertar'));
   if (finales.length === 0) return null;
   const [primero] = finales;
-  const nombre = primero.titulo.replace(ANTES, '');
+  // El catálogo manda «GIMNASIO»; en la app se lee «Gimnasio» (visto en el emulador, 2026-12-22).
+  const nombre = tituloEnTipoOracion(primero.titulo.replace(ANTES, ''));
   return {
     nombre: finales.length === 1 ? nombre : `${nombre} y ${finales.length - 1} más`,
     dibujo: primero.dueno.dibujo,
