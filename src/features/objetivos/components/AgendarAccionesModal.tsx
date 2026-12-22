@@ -126,7 +126,7 @@ export function AgendarAccionesModal({
   recordatorios = null,
 }: AgendarAccionesModalProps) {
   const { c } = useTheme();
-  /* Los ejes que la persona desplegó o plegó en esta apertura; los demás siguen lo de por defecto. */
+  /* Los ejes que la persona desplegó (`true`) o plegó (`false`) en esta apertura; los demás siguen lo de por defecto. */
   const [plegados, setPlegados] = useState<Partial<Record<EjeObjetivo, boolean>>>({});
   const [elegidas, setElegidas] = useState<AccionElegida[]>([]);
   const [eligiendoHoraDe, setEligiendoHoraDe] = useState<string | null>(null);
@@ -383,7 +383,7 @@ export function AgendarAccionesModal({
       visible={visible}
       alCerrar={onCerrar}
       titulo={eligiendoHoraDe ? 'Elegir hora' : 'Mi agenda'}
-      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : undefined}
+      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : 'Elige el día y las acciones.'}
       tamano="completa"
       redondeada
       pie={
@@ -403,6 +403,11 @@ export function AgendarAccionesModal({
               icon="check"
               textStyle={letra.boton}
             />
+            {/* Se muestra la fecha exacta que se va a mandar, en vez de decir "hoy": el
+                dispositivo puede estar en otro día que el participante. */}
+            <Text style={[letra.detalle, { color: c.textSoft, textAlign: 'center' }]}>
+              Se agenda para el {diaYNumero(fechaAGuardar)}
+            </Text>
             {sinNingunaAccion && (
               <Text style={[letra.detalle, { color: c.textSoft, textAlign: 'center' }]}>
                 Un día tiene que quedar con al menos una acción: agrega otra o deshaz el cambio.
@@ -457,12 +462,14 @@ export function AgendarAccionesModal({
           )}
 
           {disponibles.map(({ eje, roca, acciones }) => {
-            const abierto = !(plegados[eje] ?? eje !== abiertoAlEntrar);
+            /* Lo que el día ya tiene (#183, #185) se ve sin tener que abrir nada. */
+            const porDefecto = eje === abiertoAlEntrar || enEsperaDe(eje).length + delServidorDe(eje).length > 0;
+            const abierto = plegados[eje] ?? porDefecto;
             const cuantas = cuantasDe(eje);
             return (
             <View key={eje} style={[estilos.seccion, { borderBottomColor: c.divider }]}>
               <Presionable
-                onPress={() => setPlegados(previos => ({ ...previos, [eje]: abierto }))}
+                onPress={() => setPlegados(previos => ({ ...previos, [eje]: !abierto }))}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: abierto }}
                 accessibilityLabel={`${ETIQUETA_EJE[eje]}, ${cuantas} de ${MAXIMO_POR_EJE} acciones`}
@@ -470,7 +477,7 @@ export function AgendarAccionesModal({
               >
                 <Icon name={iconoDelEje(eje)} size={TAMANO_ICONO.normal} color={abierto ? c.goldInk : c.textSoft} />
                 <Text style={[letra.fila, { flex: 1, color: abierto ? c.goldInk : c.textStrong }]}>
-                  {`${ETIQUETA_EJE[eje]} · ${cuantas}/${MAXIMO_POR_EJE}`}
+                  {ETIQUETA_EJE[eje]}  ·  {cuantas}/{MAXIMO_POR_EJE}
                 </Text>
                 <View style={{ transform: [{ rotate: abierto ? '-90deg' : '90deg' }] }}>
                   <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.textSoft} />

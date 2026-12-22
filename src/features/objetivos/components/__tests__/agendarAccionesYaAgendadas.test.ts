@@ -96,7 +96,7 @@ const filaCon = (texto: string): ReactTestInstance | undefined =>
 const porEtiqueta = (etiqueta: string): ReactTestInstance | undefined =>
   raiz!.root.findAll(x => x.props.accessibilityLabel === etiqueta && typeof x.props.onPress === 'function')[0];
 const botonAgendar = () =>
-  raiz!.root.findAll(x => typeof x.props.label === 'string' && /^(Agendar|Guardar cambios)/.test(x.props.label) && typeof x.props.onPress === 'function')[0];
+  raiz!.root.findAll(x => typeof x.props.label === 'string' && /^(Guardar el día|Guardar cambios)/.test(x.props.label) && typeof x.props.onPress === 'function')[0];
 type Item = { eje: string; posicion: number; titulo: string; horaInicio?: string; acciones?: string[] };
 const loQueSeGuardo = () => onGuardar.mock.calls[0] as [Item[], string];
 
