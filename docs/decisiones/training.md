@@ -654,11 +654,14 @@ hábito», conservando **toda** la funcionalidad. Lo que cambia y nada más:
   La pausa se mudó al pie del Horario.
 * **Horario** (antes el editor de la hoja): la ilustración dentro de un dial de **24 horas** con una raya cada 15 minutos. La hora se cambia arrastrando el punto (de 5 en 5, hasta las 23:40, D-122) o
   tocando la cifra grande (la rueda, que se desliza o **se toca en un número**). Muestra la hora del día elegido, no siempre la general. ‹ › o deslizar sobre el dibujo pasan al hábito vecino, con el aviso de cambios sin guardar. «Siempre / Por semana» como texto subrayado; **días**: tocar uno con todos marcados
-  deja solo ese, y quitar el último vuelve a todos; en «Siempre» se puede tocar **cualquier día menos hoy** (D-91; antes, solo los que faltaban de la semana). «Avisos» con interruptor, las horas a las que
+  deja solo ese, y quitar el último vuelve a todos; en «Siempre» se puede tocar **cualquier día menos hoy** (D-91; antes, solo los que faltaban de la semana). El que no
+  se puede cambiar va tenue y con candado, y **tocarlo dice por qué** («Hoy ya no se mueve: los lunes se cambian desde mañana.»): el dueño tocó «Lun» un lunes y parecía roto. Vale también un domingo: antes
+  «Siempre» lo dejaba tocar ese día y movía la hora de hoy. «Avisos» con interruptor, las horas a las que
   suena cada aviso —**tocar una abre 🗑 − «10 min antes» +**, de 5 en 5 como decidió la spec 011 (el mockup iba de a uno)— y «+» (30 min, 10 min, A la hora, Otro). Si un día tiene otro aviso, lo dice. El **tono** se cambia con ‹ › y es **de ese hábito**
   (ver [alarmas.md](alarmas.md), misma fecha). El botón es corto —«Guardar desde mañana», «Guardar esta semana», «Guardar semana» y sus fechas— y el lector de pantalla oye además la hora y los días. Tras guardar un
   día o una semana dice «Horario guardado ✓»; sin nada que guardar vuelve a la lista sin repetir el pedido. Al pie, como
-  enlaces: no hacerlo un día, volver al plan de siempre, volver a todos los días y Pausar / Reactivar este hábito («Solo hoy» / «Hasta que yo lo reactive»; un obligatorio no se pausa).
+  enlaces: no hacerlo un día, volver al plan de siempre, volver a todos los días y Pausar / Reactivar este hábito («Solo hoy» / «Hasta que yo lo reactive»; un obligatorio no se pausa). En
+  pausa lo dice encima del enlace: sin eso, el Horario se veía igual que el de un hábito activo. La pausa es del hábito entero; para un solo día está «No hacerlo los mié».
 * **Nuevo hábito**: dimensión, «¿Qué vas a hacer?», galería «Elige un ícono» y «Así se verá» con la hora y «Repetir». Las tres hojas (Dimensión, Hora y Repetir) son un borrador: valen con «Aplicar», que
   se apaga sin ningún día. Validación en línea («Escribe el nombre de tu hábito.», «Elige al menos un día.»). Al crear, se abre su dimensión con «Hábito creado · Ver en Entrenar», que lleva a su **primer día** con el hábito
   resaltado y a la vista. Si empieza la semana siguiente, que Entrenar todavía no muestra, dice «Empieza el lunes 28 dic» y no lleva a ningún lado. Mismo endpoint y mismo cuerpo (`crearHabitoPersonal`).

@@ -135,6 +135,8 @@ interface FilaDeDiasDelPlanProps {
   conFecha?: boolean;
   /** Con `simple`: están todos elegidos, que es como no haber elegido ninguno. No se resalta nada (el lector de pantalla los sigue oyendo elegidos). */
   sinResaltar?: boolean;
+  /** Con `simple`: qué hacer al tocar un día que no se puede cambiar (decir por qué). Sin esto no responde. */
+  alTocarBloqueado?: (dia: DiaDelPlan) => void;
 }
 
 /**
@@ -158,6 +160,7 @@ export function FilaDeDiasDelPlan({
   simple = false,
   conFecha = false,
   sinResaltar = false,
+  alTocarBloqueado,
 }: FilaDeDiasDelPlanProps) {
   const { c, t } = useTheme();
   const diasDelMes = diasDelMesPropios ?? diasDelMesDeLaSemana();
@@ -185,6 +188,11 @@ export function FilaDeDiasDelPlan({
           const editando = elegido && !sinResaltar;
           const sePuede = planificable(dia);
           const bloqueado = !corriendo || !sePuede;
+          /**
+           * El que explica por qué no se puede NO va deshabilitado: Android no le entrega el toque a una vista deshabilitada, solo a sus hijos, y
+           * respondía en la letra y en el candado pero no entre los dos. El lector de pantalla lo sabe por la etiqueta.
+           */
+          const sinRespuesta = bloqueado && !alTocarBloqueado;
           const delDia = horarios?.[dia];
           const aviso = avisoDelDia && corriendo && sePuede ? avisoDelDia(dia) : null;
           const alarma = alarmaDelDia && corriendo && sePuede ? alarmaDelDia(dia) : null;
@@ -192,22 +200,27 @@ export function FilaDeDiasDelPlan({
           return (
             <Pressable
               key={dia}
-              onPress={() => !bloqueado && onAlternarDia(dia)}
-              disabled={bloqueado}
+              onPress={() => (bloqueado ? alTocarBloqueado?.(dia) : onAlternarDia(dia))}
+              disabled={sinRespuesta}
               accessibilityRole="button"
               // En «Siempre» lo único que se bloquea es hoy (D-91): se dice eso, no que el día ya pasó.
               accessibilityLabel={etiquetaDelDia(dia, diasDelMes[dia], delDia, corriendo, sePuede, aviso, alarma, marca, conFecha ? undefined : 'hoy no se puede cambiar')}
-              accessibilityState={{ selected: elegido, disabled: bloqueado }}
+              accessibilityState={{ selected: elegido, disabled: sinRespuesta }}
               style={[estilos.diaSimple, editando && { backgroundColor: c.goldGrad[0] }]}
             >
               <Text
                 {...acotado}
-                style={[t.body, estilos.nombreSimple, conFecha && estilos.nombreConFecha, { color: editando ? c.onGold : corriendo ? c.textStrong : c.textSoft, opacity: corriendo && (sePuede || !conFecha) ? 1 : 0.45 }]}
+                style={[t.body, estilos.nombreSimple, conFecha && estilos.nombreConFecha, { color: editando ? c.onGold : corriendo ? c.textStrong : c.textSoft, opacity: bloqueado ? 0.45 : 1 }]}
                 numberOfLines={1}
               >
                 {conFecha ? `${dia === 'MIÉ' ? 'X' : dia.charAt(0)} ${Number(diasDelMes[dia])}` : NOMBRE_CORTO[dia]}
               </Text>
-              {conHoras && corriendo && !sePuede ? <Icon name="lock" size={13} color={c.tabInactive} /> : null}
+              {/* El candado va siempre: sin él, el día de hoy se veía igual que los demás y parecía no responder. Sin horas cuelga debajo, para no mover el nombre. */}
+              {corriendo && !sePuede ? (
+                <View style={conHoras ? estilos.candadoEnLaFila : estilos.candadoSuelto}>
+                  <Icon name="lock" size={13} color={c.tabInactive} />
+                </View>
+              ) : null}
               {marca || aviso || alarma ? (
                 // Un cambio solo de esa semana, o un aviso o un tono distintos: la marca chica de siempre; cuál es lo dice la etiqueta.
                 <View style={estilos.marcasDelDia} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -390,6 +403,9 @@ const estilos = StyleSheet.create({
   nombreConFecha: { fontFamily: fuentes.redondaFuerte, fontSize: 14.5, lineHeight: 18 },
   marcasDelDia: { position: 'absolute', top: 3, right: 4, flexDirection: 'row', alignItems: 'center', gap: 2 },
   puntoDelDia: { width: 6, height: 6, borderRadius: 3 },
+  // Mide lo que la hora de los demás días: los siete nombres quedan a la misma altura.
+  candadoEnLaFila: { height: 17, justifyContent: 'center' },
+  candadoSuelto: { position: 'absolute', left: 0, right: 0, bottom: 2, alignItems: 'center' },
   horaSimple: { fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 17, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
   fila: { flexDirection: 'row', gap: 6, marginTop: 6 },
   pastilla: {

@@ -96,6 +96,7 @@ jest.mock('../../../habits/api/habitsApi', () => ({
 
 import { Interruptor } from '../../../../components/Interruptor';
 import { ApiError } from '../../../../services/http/apiClient';
+import { DIAS_DEL_PLAN, INDICE_DE_HOY } from '../../../habits/utils/semanaDelPlan';
 import { PlanificarDimensionModal } from '../PlanificarDimensionModal';
 import { abrirRuedaYAvisos, prenderAvisos } from '../../__tests__/ayudasDelEditor';
 
@@ -243,6 +244,43 @@ describe('PLN-03: el interruptor de pausa no abre el editor', () => {
     raiz = await montar();
     await abrir(raiz, 'Clase diaria');
     expect(textos(raiz)).not.toContain('Pausar este hábito');
+  });
+
+  it('en pausa, el Horario lo dice encima de «Reactivar este hábito»: «Solo hoy» y «Hasta que yo lo reactive»', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).not.toContain('En pausa');
+    const tocarElTexto = async (texto: string) => {
+      const [boton] = raiz!.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === texto).length > 0).slice(-1);
+      await act(async () => { boton.props.onPress(); });
+      await esperar();
+    };
+    const elegirPlazo = async (etiqueta: string) => {
+      const [opcion] = raiz!.root.findAll(n => n.props.etiqueta === etiqueta && typeof n.props.alTocar === 'function');
+      await act(async () => { opcion.props.alTocar(); });
+      await esperar();
+    };
+    await tocarElTexto('Pausar este hábito');
+    await elegirPlazo('Solo hoy');
+    expect(textos(raiz)).toMatch(/En pausa por hoy, vuelve mañana \| Reactivar este hábito/);
+    await tocarElTexto('Reactivar este hábito');
+    expect(textos(raiz)).not.toContain('En pausa');
+    await tocarElTexto('Pausar este hábito');
+    await elegirPlazo('Hasta que yo lo reactive');
+    expect(textos(raiz)).toMatch(/En pausa hasta que lo reactives \| Reactivar este hábito/);
+  });
+
+  it('tocar un día que no se puede cambiar dice por qué debajo de la fila, y elegir otro lo quita', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    const fila = () => mockFilaDias.mock.lastCall![0] as { onAlternarDia: (d: string) => void; alTocarBloqueado: (d: string) => void };
+    const hoy = DIAS_DEL_PLAN[INDICE_DE_HOY];
+    await act(async () => { fila().alTocarBloqueado(hoy); });
+    expect(textos(raiz)).toMatch(/Hoy ya no se mueve: los (lunes|martes|miércoles|jueves|viernes|sábados|domingos) se cambian desde mañana\./);
+    await act(async () => { fila().onAlternarDia(DIAS_DEL_PLAN[(INDICE_DE_HOY + 1) % 7]); });
+    expect(textos(raiz)).not.toContain('Hoy ya no se mueve');
   });
 
   it('la fila se sigue tocando para abrir el editor', async () => {

@@ -96,9 +96,12 @@ export function esPlanificable(dia: DiaDelPlan): boolean {
  *
  * > Hasta el 2026-12-21 «Siempre» usaba `esPlanificable`, la regla de una fecha: un sábado solo dejaba tocar el domingo. Con los días escritos «Lun Mar
  * > Mié…», sin fecha, los demás parecían no responder (el mockup de Entrenar deja tocar los siete).
+ *
+ * El domingo también: la fila de «Por semana» muestra entonces la semana siguiente, pero «los domingos» incluyen el de hoy. El servidor guarda la regla
+ * en el acto y movería la hora de hoy (visto en local un lunes: el Gimnasio de las 07:00 pasó a las 22:15).
  */
 export function sePuedeCambiarSiempre(dia: DiaDelPlan): boolean {
-  return MOSTRAR_SEMANA_SIGUIENTE || DIAS_DEL_PLAN.indexOf(dia) !== INDICE_DE_HOY;
+  return DIAS_DEL_PLAN.indexOf(dia) !== INDICE_DE_HOY;
 }
 
 /**

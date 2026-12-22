@@ -164,6 +164,7 @@ import {
   textoDelBotonDeLaSemana,
   type AlcanceDelCambio,
 } from '../utils/alcanceDeLaSemana';
+import { porQueNoSePuede } from '../utils/diaBloqueado';
 import {
   diasDelMesDeLaSemana,
   fechasDeLaSemana as fechasDeUnaSemana,
@@ -576,6 +577,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   /** `habitoId` -> hora que YA se guardó en esta sesión de la hoja. Es la marca de "listo". */
   const [guardados, setGuardados] = useState<Record<string, string>>({});
   const [preferencias, setPreferencias] = useState<Map<string, PreferenciaHabitoApi>>(new Map());
+  /** El día que se tocó y no se puede cambiar: debajo de la fila se dice por qué (`porQueNoSePuede`). */
+  const [diaBloqueado, setDiaBloqueado] = useState<DiaDelPlan | null>(null);
   const [pausados, setPausados] = useState<Set<string>>(new Set());
   /** De los pausados, los que vuelven mañana («Pausa por hoy»). */
   const [pausadosSoloHoy, setPausadosSoloHoy] = useState<Set<string>>(new Set());
@@ -746,6 +749,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     setRuedaAbierta(false);
     setPanelDeAvisos(false);
     setArranqueDeLaRueda(inicial);
+    setDiaBloqueado(null);
     setDiasEnEdicion([]);
     setHorarioSemanal({});
     setAlcance('siempre');
@@ -811,6 +815,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
 
   const alternarDia = (dia: DiaDelPlan) => {
     tacto.seleccion();
+    setDiaBloqueado(null);
     if (enSemana) {
       // «Solo esta semana» nunca queda sin días: sin marcados no significaría «general», significaría nada.
       setDiasEnEdicion(prev => alternarDiaDeLaSemana(prev, dia, marcablesDeLaSemana));
@@ -903,6 +908,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   /** Lo tocado en una semana no se lleva a otra: aviso, «Cómo suena», el aviso que se cambiaba y la rueda vuelven a donde arrancaron. */
   const soltarLoTocado = () => {
     setRecienGuardado(false);
+    setDiaBloqueado(null);
     setAvisoDiasTocado(null);
     setAlarmaTocada({});
     setAvisoEnEdicion(null);
@@ -2110,9 +2116,12 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * cambios propios. Con el aviso por día (spec 008) suma la campana de los días con aviso propio; un día que el plan de siempre apaga se ve
    * como un día en que el hábito no corre.
    */
-  const filaDeDias = habitoEnEdicion ? (
+  const diasQueCorren = habitoEnEdicion
+    ? (enSemana ? diasQueCorrenEstaSemana(diasDe(habitoEnEdicion), horarioDeLaSemana) : diasDe(habitoEnEdicion))
+    : null;
+  const filaDeDias = habitoEnEdicion && diasQueCorren ? (
     <FilaDeDiasDelPlan
-      corre={enSemana ? diasQueCorrenEstaSemana(diasDe(habitoEnEdicion), horarioDeLaSemana) : diasDe(habitoEnEdicion)}
+      corre={diasQueCorren}
       horarios={horariosEnEdicion}
       enEdicion={diasEnEdicion}
       onAlternarDia={alternarDia}
@@ -2139,6 +2148,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       conFecha={enSemana}
       // En «Por semana» abre con todos marcados y ninguno resaltado; se resalta al elegir algunos.
       sinResaltar={enSemana && estanTodos(diasEnEdicion, marcablesDeLaSemana)}
+      alTocarBloqueado={dia => {
+        tacto.seleccion();
+        setDiaBloqueado(dia);
+      }}
     />
   ) : null;
 
@@ -2514,6 +2527,15 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                 // DÍAS, tocables (V39): tocar uno pasa a editar SU hora y su aviso (queda resaltado); tocarlo de nuevo vuelve a todos.
                 filaDeDias
               )}
+              {diaBloqueado && diasQueCorren ? (
+                <Text style={[styles.porQueNoSePuede, { color: c.textStrong }]} accessibilityLiveRegion="polite">
+                  {porQueNoSePuede(diaBloqueado, {
+                    corre: diasQueCorren[diaBloqueado],
+                    esHoy: DIAS_DEL_PLAN.indexOf(diaBloqueado) === INDICE_DE_HOY && (!enSemana || lunesDeLaSemana === lunesInicial),
+                    enSemana,
+                  })}
+                </Text>
+              ) : null}
               {enSemana && semanaLista && marcablesDeLaSemana.length === 0 && (
                 <Text style={[t.body, styles.ayuda, { color: c.textSoft }]}>Sin días por cambiar esta semana.</Text>
               )}
@@ -2726,6 +2748,12 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
               </View>
 
               {/* La pausa vive acá desde el 2026-12-21 (el interruptor de la lista es la alarma). Los obligatorios del programa no se pausan. */}
+              {/* En pausa se dice: si no, el Horario se ve igual que el de uno activo y «Reactivar» no se entiende. */}
+              {habitoEnEdicion.isDeactivatable !== false && pausados.has(habitoEnEdicion.habitoId) ? (
+                <Text style={[styles.notaDelPie, { color: c.textStrong, paddingBottom: 0 }]}>
+                  {pausadosSoloHoy.has(habitoEnEdicion.habitoId) ? 'En pausa por hoy, vuelve mañana' : 'En pausa hasta que lo reactives'}
+                </Text>
+              ) : null}
               {habitoEnEdicion.isDeactivatable !== false ? (
                 <Presionable
                   onPress={() => alternarActivo(habitoEnEdicion)}
@@ -3003,6 +3031,7 @@ const styles = StyleSheet.create({
   horaDelAviso: { fontVariant: ['tabular-nums'], fontFamily: fuentes.redonda, fontSize: 17, lineHeight: 22, letterSpacing: -0.5 },
   horaTocable: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   sumarAviso: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -10, marginLeft: -6 },
+  porQueNoSePuede: { fontFamily: fuentes.redonda, fontSize: 15.5, lineHeight: 21, letterSpacing: -0.3, marginTop: 8 },
   enlacesDelPie: { alignItems: 'center', marginTop: 6 },
   enlaceDePausa: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 12 },
   notaDelPie: { fontFamily: fuentes.redonda, fontSize: 14.5, lineHeight: 20, letterSpacing: -0.2, textAlign: 'center', paddingVertical: 8 },

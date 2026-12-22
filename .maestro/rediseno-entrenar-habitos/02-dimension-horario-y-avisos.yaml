@@ -114,6 +114,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Reactivar este hábito"
     timeout: 15000
+- assertVisible: "En pausa por hoy, vuelve mañana"
 - tapOn: "Volver a la lista"
 - extendedWaitUntil:
     visible: ".*Pausa por hoy.*"

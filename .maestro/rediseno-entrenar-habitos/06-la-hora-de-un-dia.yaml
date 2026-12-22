@@ -22,7 +22,14 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "${output.mananaNombre} [0-9]+, 07:00"
     timeout: 15000
+# El día de hoy no se cambia (D-91) y tocarlo dice por qué.
+- tapOn: ".*, hoy no se puede cambiar"
+- extendedWaitUntil:
+    visible: "Hoy ya no se mueve: los .* se cambian desde mañana\\."
+    timeout: 10000
+- takeScreenshot: E06d-hoy-dice-por-que
 - tapOn: "${output.mananaNombre} [0-9]+, 07:00"
+- assertNotVisible: "Hoy ya no se mueve.*"
 - extendedWaitUntil:
     visible: "Guardar desde mañana: .* · ${output.mananaCorto}"
     timeout: 10000
