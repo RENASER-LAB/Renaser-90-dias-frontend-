@@ -532,3 +532,28 @@ con el sonido del sistema. El plugin de `expo-notifications` sí copiaba los MP3
 * **El push del servidor** manda `sound: "default"`: no nombra ningún MP3. En iPhone un mensaje de chat suena con el del sistema, como antes.
 
 **Exige una versión nativa nueva.** Sin probar en un iPhone. Las alarmas que un iPhone ya tenga programadas siguen nombrando el MP3 hasta que se vuelvan a programar: el cambio de tono no las reescribe en iOS (issue aparte).
+
+## Cambio por pedido del dueño — 2026-12-22 — tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada
+
+El dueño pidió sumar cinco tonos propios a los que se pueden elegir. Lo que cambia y nada más:
+
+* **Para alertar** suma «Arranque», «Nuevo día» e «Imparable» (en el encargo, «Nuevo día» se llamaba «Amanecer», que ya era el nombre de otro tono).
+  El dueño los escuchó y los aprobó. Quitar uno es borrar su línea del catálogo (`sonidoDeAlarma.ts`), su línea en `sounds` de `app.json`, su MP3 y su CAF
+  (y su función en el script, para que no vuelva a generarse).
+* **De temporada** (grupo nuevo, al final): «Cascabeles» y «Noche de paz», también aprobados. **Se ofrecen del 1 de diciembre al 6 de enero**, hora del
+  teléfono (`temporadas.ts`), en Yo → Alarmas y en las flechas del Horario. Quien eligió uno lo conserva y lo sigue viendo elegido fuera de esas fechas: su alarma
+  nunca se cambia sola. Si lo cambia fuera de fecha, no puede volver a elegirlo hasta la temporada siguiente. Otra temporada es una línea en `TEMPORADAS`.
+
+**Procedencia.** Los cinco son síntesis propia (`scripts/sonidos/sintetizar_tonos_largos.py`), sin muestras ni grabaciones. Las melodías de «Cascabeles»
+(«Jingle Bells», James Lord Pierpont, 1857) y «Noche de paz» (Franz Xaver Gruber, 1818) son de dominio público; los arreglos son propios. «Arranque», «Nuevo día»
+e «Imparable» son composiciones originales. El script reproduce sin cambios el audio de trabajo que escuchó el dueño; el de la app sale de ahí en mono, a 96 kb/s
+y más bajo, al volumen de los demás (-16,4 LUFS; «Noche de paz», -18,4 como los de relajar).
+
+**Duran de 27 a 28 s** (los anteriores, de 5 a 12), dentro del tope de 30 s de iOS. **Pesan:** los sonidos del APK pasan de 1,66 a 3,24 MB y los CAF de iPhone de
+1,37 a 2,92 MB; los topes de las pruebas suben a 3,4 y 3,1 MB.
+
+**Canales.** Cada tono sale por su canal nuevo por tipo (`recordatorios-…-<clave>`, con `-vib` y `-sinvib`); ningún canal ni id anterior cambia. La elección se
+guarda solo en el teléfono: el servidor no conoce los tonos, y una clave que la app no conoce vuelve a «El del teléfono».
+
+**Exige una versión nativa nueva** (los archivos van dentro de la app; el `fingerprint` impide que llegue por aire a una versión anterior). **Pruebas:**
+`temporadas`, `selectorDeSonido`, `sonidosElegibles`, `sonidosDeIos`, `redisenoDeEntrenarHabitos`. Sin probar en un teléfono.

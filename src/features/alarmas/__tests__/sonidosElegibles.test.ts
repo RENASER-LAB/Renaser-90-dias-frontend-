@@ -48,6 +48,11 @@ const AHORA = new Date(2026, 8, 27, 10, 0, 0, 0).getTime();
 
 const ALERTAR = ['alertar-amanecer', 'alertar-marimba', 'alertar-campana', 'alertar-kalimba'];
 const RELAJAR = ['relajar-cuenco', 'relajar-campanitas', 'relajar-lluvia', 'relajar-ruido-marron'];
+/* Los ocho de 2026-09-27 (cortos, 128 kb/s). Los largos del 2026-12-22 salen del catálogo, así que quitar uno no pide
+   tocar estas listas. */
+const CORTOS = [...ALERTAR, ...RELAJAR].map(clave => `${clave.replace(/-/g, '_')}.mp3`);
+const LARGOS = SONIDOS.flatMap(s => (s.archivo && !CORTOS.includes(s.archivo) ? [s.archivo] : []));
+const PROPIOS = SONIDOS.filter(s => s.archivo).map(s => s.clave);
 
 function sonidosDeAppJson(): string[] {
   const plugin = (appJson.expo.plugins as unknown[]).find(
@@ -56,11 +61,16 @@ function sonidosDeAppJson(): string[] {
   return plugin[1].sounds;
 }
 
-describe('los ocho sonidos, en dos grupos', () => {
-  it('«Para alertar» y «Para relajar» tienen los cuatro de cada uno, en el orden del dueño', () => {
-    expect(SONIDOS.filter(s => s.grupo === 'alertar').map(s => s.clave)).toEqual(ALERTAR);
+describe('los sonidos, en sus grupos', () => {
+  it('«Para alertar» y «Para relajar» empiezan por los cuatro de cada uno, en el orden del dueño', () => {
+    expect(SONIDOS.filter(s => s.grupo === 'alertar').map(s => s.clave).slice(0, 4)).toEqual(ALERTAR);
     expect(SONIDOS.filter(s => s.grupo === 'relajar').map(s => s.clave)).toEqual(RELAJAR);
-    expect(GRUPOS_DE_SONIDOS.map(g => g.titulo)).toEqual([null, 'Para alertar', 'Para relajar']);
+    expect(GRUPOS_DE_SONIDOS.map(g => g.titulo)).toEqual([null, 'Para alertar', 'Para relajar', 'De temporada']);
+  });
+
+  it('no hay dos sonidos con el mismo nombre visible', () => {
+    const nombres = SONIDOS.map(s => s.nombre.toLowerCase());
+    expect(new Set(nombres).size).toBe(nombres.length);
   });
 
   it('los de siempre siguen primero, y el sonido por defecto no cambia', () => {
@@ -70,7 +80,7 @@ describe('los ocho sonidos, en dos grupos', () => {
   });
 
   it('se guardan y se leen; una elección vieja sigue valiendo y una desconocida vuelve al del teléfono', () => {
-    for (const clave of [...ALERTAR, ...RELAJAR, 'sistema', 'campana', 'voz', 'vibrar']) {
+    for (const { clave } of SONIDOS) {
       expect(esSonido(clave)).toBe(true);
       expect(leerPreferencias(JSON.stringify({ eventosActivas: true, sonido: clave })).sonido).toBe(clave);
     }
@@ -113,7 +123,7 @@ describe('los ocho sonidos, en dos grupos', () => {
 
   it('el rearmado nombra el archivo de cada canal nuevo: una alarma con lluvia no vuelve con la campana', () => {
     for (const tipo of TIPOS) {
-      for (const clave of [...ALERTAR, ...RELAJAR]) {
+      for (const clave of PROPIOS) {
         const canal = canalDeAlarma(tipo, clave as SonidoDeAlarma);
         expect(archivoDelCanal(canal.id)).toBe(canal.sonidoDelCanal);
         const [pedido] = planDeRearmado(
@@ -151,19 +161,19 @@ describe('los archivos que van en el APK', () => {
     expect(new Set(bases).size).toBe(bases.length);
   });
 
-  it('los sonidos nuevos son MP3 mono de 44,1 kHz: voces a 64 kb/s, alarmas a 128 kb/s', () => {
+  it('son MP3 mono de 44,1 kHz: voces a 64 kb/s, tonos largos a 96 y los cortos a 128', () => {
     for (const archivo of enCarpeta.filter(a => a.endsWith('.mp3'))) {
       const mp3 = leerMp3(path.join(CARPETA, archivo));
       expect({ archivo, tasa: mp3.tasa, canales: mp3.canales }).toEqual({ archivo, tasa: 44100, canales: 1 });
-      expect({ archivo, kbps: mp3.kbps }).toEqual({ archivo, kbps: archivo.startsWith('voz_') ? 64 : 128 });
+      expect({ archivo, kbps: mp3.kbps }).toEqual({ archivo, kbps: archivo.startsWith('voz_') ? 64 : LARGOS.includes(archivo) ? 96 : 128 });
     }
   });
 
-  it('duraciones: las alarmas de 5 a 12 s (iOS no acepta más de 30), la voz de un hábito es rápida', () => {
-    for (const archivo of enCarpeta.filter(a => /^(alertar|relajar)_/.test(a))) {
+  it('duraciones: los tonos cortos de 5 a 12 s, los largos menos de 30 (iOS no acepta más), la voz de un hábito es rápida', () => {
+    for (const archivo of [...CORTOS, ...LARGOS]) {
       const { segundos } = leerMp3(path.join(CARPETA, archivo));
       expect(segundos).toBeGreaterThan(5);
-      expect(segundos).toBeLessThan(12.5);
+      expect(segundos).toBeLessThan(CORTOS.includes(archivo) ? 12.5 : 30);
     }
     // «Que sea rápido como está»: campanita + nombre en menos de 3 s.
     for (const archivo of enCarpeta.filter(a => a.startsWith('voz_habito_'))) {
@@ -173,9 +183,9 @@ describe('los archivos que van en el APK', () => {
     expect(leerMp3(path.join(CARPETA, 'voz_objetivos.mp3')).segundos).toBeLessThan(4);
   });
 
-  it('el peso que suman los sonidos al APK no pasa de 2 MB (hoy ~1,8 MB con las voces del Código Renaser; subirlo tiene que ser a propósito)', () => {
+  it('el peso que suman los sonidos al APK no pasa de 3,4 MB (hoy 3,24 con los cinco tonos largos; subirlo tiene que ser a propósito)', () => {
     const bytes = enCarpeta.reduce((suma, a) => suma + fs.statSync(path.join(CARPETA, a)).size, 0);
-    expect(bytes).toBeLessThan(2 * 1024 * 1024);
+    expect(bytes).toBeLessThan(3.4 * 1024 * 1024);
   });
 
   it('D-221: el aviso de mensaje es un WAV mono 16 bit de 44,1 kHz y corto (menos de 1 s)', () => {

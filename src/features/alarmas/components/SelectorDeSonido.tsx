@@ -4,11 +4,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../../../components/Icon';
 import { useTheme } from '../../../theme/ThemeContext';
-import { GRUPOS_DE_SONIDOS, SONIDOS, type OpcionDeSonido, type SonidoDeAlarma } from '../sonidoDeAlarma';
+import { GRUPOS_DE_SONIDOS, sonidosQueSeOfrecen, type OpcionDeSonido, type SonidoDeAlarma } from '../sonidoDeAlarma';
 
 /**
  * La lista de sonidos de Yo → Alarmas (2026-09-27): los de siempre arriba, y debajo dos grupos con
- * los sonidos que eligió el dueño, «Para alertar» y «Para relajar».
+ * los sonidos que eligió el dueño, «Para alertar» y «Para relajar». En su época se suma «De temporada»
+ * (2026-12-22, `temporadas.ts`).
  *
  * Cada opción es una fila con dos toques distintos, uno al lado del otro (no uno dentro del otro):
  * tocar el nombre la ELIGE; el círculo con ▶ la hace sonar sin elegirla («escucharlo antes de
@@ -21,13 +22,18 @@ interface Props {
   ocupado: boolean;
   onElegir: (sonido: SonidoDeAlarma) => void;
   onEscuchar: (sonido: SonidoDeAlarma) => void;
+  /** Para las pruebas: la fecha con que se decide qué temporada se ofrece. */
+  ahora?: Date;
 }
 
-export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar }: Props) {
+export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar, ahora }: Props) {
   const { c } = useTheme();
+  const ofrecidos = sonidosQueSeOfrecen(elegido, ahora);
+  // Un grupo sin nada que ofrecer (la temporada fuera de fecha) no deja su título suelto.
+  const grupos = GRUPOS_DE_SONIDOS.filter(grupo => ofrecidos.some(s => s.grupo === grupo.clave));
   return (
     <View style={{ gap: 8 }} accessibilityRole="radiogroup">
-      {GRUPOS_DE_SONIDOS.map(grupo => (
+      {grupos.map(grupo => (
         <View key={grupo.clave} style={{ gap: 8 }}>
           {grupo.titulo ? (
             <View style={estilos.cabecera}>
@@ -35,7 +41,7 @@ export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar }: Pro
               {grupo.detalle ? <Text style={[estilos.cuerpo, { color: c.textSoft }]}>{grupo.detalle}</Text> : null}
             </View>
           ) : null}
-          {SONIDOS.filter(s => s.grupo === grupo.clave).map(s => (
+          {ofrecidos.filter(s => s.grupo === grupo.clave).map(s => (
             <FilaDeSonido
               key={s.clave}
               opcion={s}

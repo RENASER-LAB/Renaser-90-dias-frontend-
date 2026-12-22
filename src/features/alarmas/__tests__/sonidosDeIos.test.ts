@@ -70,9 +70,9 @@ describe('cada sonido de un aviso tiene su versión para iPhone', () => {
     }
   });
 
-  it('el peso que suman al iPhone no pasa de 2 MB (hoy ~1,4 MB)', () => {
+  it('el peso que suman al iPhone no pasa de 3,1 MB (hoy 2,92 con los cinco tonos largos)', () => {
     const bytes = fs.readdirSync(CARPETA_IOS).reduce((suma, a) => suma + fs.statSync(path.join(CARPETA_IOS, a)).size, 0);
-    expect(bytes).toBeLessThan(2 * 1024 * 1024);
+    expect(bytes).toBeLessThan(3.1 * 1024 * 1024);
   });
 });
 
