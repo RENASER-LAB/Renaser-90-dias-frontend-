@@ -72,7 +72,7 @@ export function FilaDeSemana({
 const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', gap: 4, marginTop: 16, paddingBottom: 16, borderBottomWidth: 1 },
   fondo: { borderRadius: 15 },
-  pastilla: { minHeight: 60, borderRadius: 15, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  letra: { fontFamily: fuentes.media, fontSize: 13 },
-  numero: { fontFamily: fuentes.seminegrita, fontSize: 16, lineHeight: 21, fontVariant: ['tabular-nums'] },
+  pastilla: { minHeight: 63, borderRadius: 15, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  letra: { fontFamily: fuentes.regular, fontSize: 13 },
+  numero: { fontFamily: fuentes.seminegrita, fontSize: 17, lineHeight: 22, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
 });

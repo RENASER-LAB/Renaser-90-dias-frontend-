@@ -301,3 +301,8 @@ export function itemsPlanificados(contexto: ContextoPlanificado): ItemDelDia[] {
     }));
   return [...habitos, ...acciones, ...itemsDeEventos(contexto.ocurrencias, contexto.fechaIso, contexto.zona)];
 }
+
+/** ¿Esta fila es de ese hábito? En hoy lo dice su registro; en un día que viene no hay registro y lo dice la clave (`plan-<fecha>-<hábito>`). */
+export function esDelHabito(item: ItemDelDia, habitoId: string | null | undefined): boolean {
+  return Boolean(habitoId) && (item.habit?.habitoId === habitoId || (item.tipo === 'habito' && item.clave.endsWith(`-${habitoId}`)));
+}

@@ -2,14 +2,14 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { alCumplirUnHabito } from '../features/habits/eventos/habitoCumplido';
 import { claveDelAudio, prepararAudio } from '../features/sinRed/audiosDelDia';
 import { sinConexionDesdeMs } from '../features/sinRed/estadoDeConexion';
-import { View, Text, StyleSheet, ScrollView, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Platform, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Alert } from '../components/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BORDES_DE_UNA_PESTANA } from '../navigation/bordesDeUnaPestana';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
 import { BotonDeSerEnLaCabecera } from '../features/renasia/components/BotonDeSerEnLaCabecera';
-import { ResplandorDeLaCabecera } from '../components/ResplandorDeLaCabecera';
+import { marcarSerEnLaCabecera } from '../features/renasia/state/serEnLaCabecera';
 import { space } from '../theme/tokens';
 import { useResponsive } from '../theme/responsive';
 import { useSystemBackHandler } from '../hooks/useSystemBackHandler';
@@ -220,6 +220,15 @@ export default function TrainingScreen() {
 
   /* Spec 014: «Tus prácticas» (el engranaje) y dónde está la persona adentro. Un solo estado, un solo retroceso. */
   const [practicas, setPracticas] = useState<EstadoDePracticas>(PRACTICAS_CERRADAS);
+  /* «Tus prácticas» no lleva el fénix flotante (mockup del 2026-12-21): tapaba el interruptor del domingo. A SER se llega desde la cabecera de Entrenar. */
+  useEffect(() => (trainingActivo && practicas.abierta ? marcarSerEnLaCabecera() : undefined), [trainingActivo, practicas.abierta]);
+  /** El hábito que se acaba de crear, resaltado en la lista hasta salir de Entrenar o volver a «Tus prácticas». */
+  const [habitoResaltado, setHabitoResaltado] = useState<string | null>(null);
+  const listaRef = useRef<ScrollView>(null);
+  const { height: altoDeLaVentana } = useWindowDimensions();
+  useEffect(() => {
+    if (!trainingActivo || practicas.abierta) setHabitoResaltado(null);
+  }, [trainingActivo, practicas.abierta]);
   /* Al entrar y salir de «Tus prácticas» la barra de pestañas vuelve a la vista: su botón del pie se toca con la barra ya escondida (2026-12-14). */
   const barraAlDesplazar = useOcultarBarraAlDesplazar({ vista: practicas.abierta ? 'practicas' : 'lista' });
   /** El día que se mira en la lista (`null` = hoy). Lo necesita la pantalla: en un día anterior no monta ningún registro. */
@@ -1025,7 +1034,6 @@ export default function TrainingScreen() {
 
   return (
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
-      {practicas.abierta ? null : <ResplandorDeLaCabecera />}
       {practicas.abierta ? (
         /* «Tus prácticas» (el engranaje, spec 014): pantalla completa, solo para planificar. Ninguna fila registra. */
         <PracticasDeTraining
@@ -1047,6 +1055,11 @@ export default function TrainingScreen() {
             // El hábito recién creado: se confirma en línea (2026-10-05).
             if (texto) confirmar(texto, null);
           }}
+          onVerDia={(iso, habitoId) => {
+            setDiaElegido(iso === hoyIso ? null : iso);
+            setHabitoResaltado(habitoId);
+            setPracticas(PRACTICAS_CERRADAS);
+          }}
           confirmacion={confirmacion}
           onConfirmacionTerminada={() => setConfirmacion(null)}
           scrollProps={barraAlDesplazar}
@@ -1063,7 +1076,7 @@ export default function TrainingScreen() {
             etiquetaRight="Tus prácticas: planificar"
           />
 
-          <ScrollView {...barraAlDesplazar} contentContainerStyle={estiloDelContenido} showsVerticalScrollIndicator={false}>
+          <ScrollView ref={listaRef} {...barraAlDesplazar} contentContainerStyle={estiloDelContenido} showsVerticalScrollIndicator={false}>
             {arranque.estado === 'ERROR' || programaPropio.error ? (
               <AvisoConsultaDiaUno mensaje={arranque.estado === 'ERROR' ? arranque.mensaje : undefined} reintentar={() => {
                 setVersionArranque(v => v + 1);
@@ -1143,6 +1156,8 @@ export default function TrainingScreen() {
                 planHabits={planHabits}
                 hoyIso={hoyIso}
                 diaElegido={diaElegido}
+                habitoResaltado={habitoResaltado}
+                alVerResaltado={y => listaRef.current?.scrollTo({ y: Math.max(0, y - altoDeLaVentana * 0.4), animated: true })}
                 onElegirDia={alElegirDia}
                 diaPrograma={cargandoDiaPrograma ? null : diaPrograma}
                 titulos={renombre.titulos}

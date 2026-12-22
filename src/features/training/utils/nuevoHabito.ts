@@ -1,4 +1,4 @@
-import { DIAS_DEL_PLAN, type DiaDelPlan } from '../../habits/utils/semanaDelPlan';
+import { aFechaIso, DIAS_DEL_PLAN, type DiaDelPlan } from '../../habits/utils/semanaDelPlan';
 import {
   ILUSTRACIONES_POR_DIMENSION,
   TODAS_LAS_ILUSTRACIONES,
@@ -27,6 +27,14 @@ const NOMBRE_CORTO: Readonly<Record<DiaDelPlan, string>> = {
   LUN: 'Lun', MAR: 'Mar', 'MIÉ': 'Mié', JUE: 'Jue', VIE: 'Vie', 'SÁB': 'Sáb', DOM: 'Dom',
 };
 
+const NOMBRE_LARGO: Readonly<Record<DiaDelPlan, string>> = {
+  LUN: 'Lunes', MAR: 'Martes', 'MIÉ': 'Miércoles', JUE: 'Jueves', VIE: 'Viernes', 'SÁB': 'Sábado', DOM: 'Domingo',
+};
+
+export function nombreLargoDelDia(dia: DiaDelPlan): string {
+  return NOMBRE_LARGO[dia];
+}
+
 export function nombreCortoDelDia(dia: DiaDelPlan): string {
   return NOMBRE_CORTO[dia];
 }
@@ -35,12 +43,18 @@ function mismosDias(a: ReadonlySet<DiaDelPlan>, b: readonly DiaDelPlan[]): boole
   return a.size === b.length && b.every(d => a.has(d));
 }
 
-/** Lo que dice el botón de repetición: «Todos los días», «De lunes a viernes», «Fin de semana» o «Lun, Mié, Vie»; sin días, «Elige los días». */
-export function etiquetaDeRepeticion(dias: ReadonlySet<DiaDelPlan>): string {
+/**
+ * Lo que dice el botón de repetición, como el mockup: «Todos los días», «De lunes a viernes», «Fin de semana», un día por su nombre, hasta tres
+ * abreviados («Lun · Mié · Vie») y más de tres contados («4 días por semana»), que es lo que cabe en la tarjeta. Sin días, «Elige los días».
+ * Con `exacta` (lo que oye el lector de pantalla) los nombra siempre.
+ */
+export function etiquetaDeRepeticion(dias: ReadonlySet<DiaDelPlan>, exacta = false): string {
   if (dias.size === 0) return 'Elige los días';
   const rapida = REPETICIONES_RAPIDAS.find(r => mismosDias(dias, r.dias));
   if (rapida) return rapida.etiqueta;
-  return TODOS_LOS_DIAS.filter(d => dias.has(d)).map(nombreCortoDelDia).join(', ');
+  const elegidos = TODOS_LOS_DIAS.filter(d => dias.has(d));
+  if (elegidos.length === 1) return NOMBRE_LARGO[elegidos[0]];
+  return exacta || elegidos.length <= 3 ? elegidos.map(nombreCortoDelDia).join(' · ') : `${elegidos.length} días por semana`;
 }
 
 /** Lo que falta para crear el hábito, o `null` si ya se puede. El nombre va primero. */
@@ -54,4 +68,36 @@ export function errorDelNuevoHabito(titulo: string, dias: ReadonlySet<DiaDelPlan
 export function ordenDeLaGaleria(dimension: string): readonly IlustracionDePractica[] {
   const propias = ILUSTRACIONES_POR_DIMENSION[dimension] ?? [];
   return [...propias, ...TODAS_LAS_ILUSTRACIONES.filter(id => !propias.includes(id))];
+}
+
+/** Un hábito propio recién creado: lo que muestra la fila «Hábito creado · Ver en Entrenar». */
+export interface HabitoCreado {
+  habitoId: string;
+  titulo: string;
+  /** `HH:mm`. */
+  hora: string;
+  /** La dimensión de Training en la que quedó. */
+  dimension: string;
+  /** El primer día en que toca, desde hoy (`YYYY-MM-DD`). */
+  fecha: string;
+  /** «De lunes a viernes»: lo que dice su fila mientras es el recién creado. */
+  repeticion: string;
+}
+
+/** El primer día en que toca un hábito nuevo. Hoy cuenta: si es uno de sus días, el servidor lo suma a la lista de hoy al crearlo (issue #76 del backend). */
+export function primerDiaDelHabito(dias: ReadonlySet<DiaDelPlan>, hoy: Date): string {
+  for (let i = 0; i < 7; i++) {
+    const fecha = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+    if (dias.has(DIAS_DEL_PLAN[(fecha.getDay() + 6) % 7])) return aFechaIso(fecha);
+  }
+  return aFechaIso(hoy);
+}
+
+const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+
+/** «Martes 22 dic · 06:00». */
+export function cuandoTocaElHabitoNuevo({ fecha, hora }: Pick<HabitoCreado, 'fecha' | 'hora'>): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const nombre = NOMBRE_LARGO[DIAS_DEL_PLAN[(new Date(anio, mes - 1, dia).getDay() + 6) % 7]];
+  return `${nombre} ${dia} ${MES_CORTO[mes - 1]} · ${hora}`;
 }

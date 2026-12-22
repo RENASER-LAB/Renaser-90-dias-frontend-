@@ -83,6 +83,8 @@ export function TrainingPorHora({
   pasos,
   ofrecerCarrera = false,
   onAbrirPracticas,
+  habitoResaltado = null,
+  alVerResaltado,
 }: {
   activa: boolean;
   /**
@@ -122,6 +124,10 @@ export function TrainingPorHora({
   ofrecerCarrera?: boolean;
   /** «Tus prácticas», lo mismo que el engranaje de la cabecera. Ausente = no hay nada que planificar y no se dibuja. */
   onAbrirPracticas?: () => void;
+  /** «Ver en Entrenar» de un hábito recién creado: su fila va resaltada. */
+  habitoResaltado?: string | null;
+  /** A qué altura de la ventana quedó esa fila: la pantalla, que es la que se desplaza, baja hasta ella. */
+  alVerResaltado?: (y: number) => void;
 }) {
   const { c, t } = useTheme();
   // Con el día de hoy del servidor como llave: al pasar la medianoche la hora de «ahora» se toma de nuevo en ese mismo render.
@@ -377,7 +383,7 @@ export function TrainingPorHora({
             numberOfLines={1}
             adjustsFontSizeToFit
           >
-            {nombreDelDia} <Text style={{ fontFamily: fuentes.serifCursiva, color: c.goldInk }}>{numeroDelDia}</Text>
+            {nombreDelDia} <Text style={{ fontFamily: fuentes.serifCursiva }}>{numeroDelDia}</Text>
           </Text>
           <Text style={[t.small, { color: c.textSoft, fontVariant: ['tabular-nums'] }]} accessibilityLiveRegion="polite">
             {resumen}
@@ -434,7 +440,7 @@ export function TrainingPorHora({
           </View>
         ) : esHoy ? (
           <ProveedorDePasosDeLaLista value={pasosDeLaLista}>
-            <ListaDeHoy onAbrirPracticas={onAbrirPracticas} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
+            <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={alVerResaltado} onAbrirPracticas={onAbrirPracticas} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
           </ProveedorDePasosDeLaLista>
         ) : otroDia && otroDia.estado === 'cargando' ? (
           <Text style={[t.body, estilos.cargando, { color: c.textSoft }]} accessibilityLiveRegion="polite">
@@ -448,6 +454,8 @@ export function TrainingPorHora({
             ahoraMs={ahoraMs}
             nota={otroDia.nota}
             onAbrir={alTocarLaFila}
+            habitoResaltado={habitoResaltado}
+            alVerResaltado={alVerResaltado}
             accion={otroDia.puedeReintentar ? { etiqueta: 'Reintentar', onPress: () => void pedirElDia(dia.iso, { reintentar: true }) } : null}
           />
         ) : null}
@@ -508,9 +516,9 @@ const estilos = StyleSheet.create({
   cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8, minHeight: 112 },
   titulo: { flex: 1, minWidth: 0, gap: 4 },
   cuando: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  dia: { fontFamily: fuentes.serif, fontSize: 37, lineHeight: 43, letterSpacing: -1.8 },
+  dia: { fontFamily: fuentes.serif, fontSize: 38, lineHeight: 45, letterSpacing: -2.1 },
   porHora: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 20 },
-  tituloDeLaLista: { fontFamily: fuentes.seminegrita, fontSize: 21, lineHeight: 27, letterSpacing: -0.7 },
+  tituloDeLaLista: { fontFamily: fuentes.seminegrita, fontSize: 22, lineHeight: 28, letterSpacing: -0.8 },
   enlace: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   cargando: { marginTop: 16 },
   avisoDeFila: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, minHeight: 24 },

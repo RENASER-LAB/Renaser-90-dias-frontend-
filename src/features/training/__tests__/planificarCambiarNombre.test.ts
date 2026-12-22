@@ -29,6 +29,8 @@ type PropsDelRenombre = {
   onCerrar: () => void;
 };
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../theme/tokens')>('../../../theme/tokens');
   return {

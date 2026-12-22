@@ -100,6 +100,7 @@ function montar(estado: EstadoDePracticas, extra: { cargando?: boolean } = {}) {
         userId: 'u1',
         renombre: { titulos: {}, renombrar: async () => undefined, quitarRenombre: async () => undefined } as never,
         onGuardado,
+        onVerDia: () => undefined,
         confirmacion: null,
         onConfirmacionTerminada: () => undefined,
         scrollProps: {},

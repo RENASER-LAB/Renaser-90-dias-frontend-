@@ -198,9 +198,9 @@ export function deQueEsLaFila(item: ItemDelDia, modo: ModoDeLaFila): string {
     return eje ? `Acción · ${eje}` : 'Acción de tus objetivos';
   }
   // Rediseño de Entrenar (2026-12-21, mockup `entrenar-nuevo-habito.html`): debajo del nombre va el de la dimensión del hábito
-  // («Cuerpo», «Mente», «Espíritu»…). Sin dimensión conocida (un día cerrado leído del servidor) queda lo de antes.
-  if (item.dimension) return item.dimension;
+  // («Cuerpo», «Mente», «Espíritu»…) y, ya cumplido, «Registrado». Sin dimensión conocida (un día cerrado leído del servidor) queda lo de antes.
   if (modo === 'hecho') return 'Registrado';
+  if (item.dimension) return item.dimension;
   switch (item.habit?.systemKey) {
     case 'PASTILLA_RENACER':
     case 'AUDIO_THERAPY_WEEKLY':

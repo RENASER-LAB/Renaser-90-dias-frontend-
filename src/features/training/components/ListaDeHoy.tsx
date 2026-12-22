@@ -7,7 +7,7 @@ import { MicroLabel } from '../../../components/ui';
 import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
 import { modoDeHoy, type ModoDeLaFila } from '../utils/filaDelDia';
-import type { ItemDelDia } from '../utils/itemsDelDia';
+import { esDelHabito, type ItemDelDia } from '../utils/itemsDelDia';
 import { armarListaDelDia, etiquetaDeLosHechos, minutosDeAhora } from '../utils/listaDelDia';
 import { FilaDelDia } from './FilaDelDia';
 
@@ -32,6 +32,8 @@ export function ListaDeHoy({
   onMarcar,
   onSubir,
   onAbrirPracticas,
+  habitoResaltado = null,
+  alVerResaltado,
 }: {
   items: ItemDelDia[];
   ahoraMs: number;
@@ -41,6 +43,9 @@ export function ListaDeHoy({
   onSubir?: (item: ItemDelDia) => void;
   /** «Planificar mis prácticas», al pie. Ausente = no se dibuja. */
   onAbrirPracticas?: () => void;
+  /** El hábito recién creado, para resaltar su fila. */
+  habitoResaltado?: string | null;
+  alVerResaltado?: (y: number) => void;
 }) {
   const { c, t } = useTheme();
   const [hechosAbiertos, setHechosAbiertos] = useState(false);
@@ -61,6 +66,8 @@ export function ListaDeHoy({
       onAbrir={onAbrir}
       onMarcar={onMarcar}
       onSubir={onSubir}
+      resaltada={esDelHabito(item, habitoResaltado)}
+      alVerResaltada={alVerResaltado}
     />
   );
 

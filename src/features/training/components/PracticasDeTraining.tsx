@@ -1,5 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
@@ -22,6 +22,7 @@ import { useRepasoSemanal } from '../hooks/useRepasoSemanal';
 import { reprogramarLasAlarmasConElServidor } from '../utils/reprogramarLasAlarmas';
 import { PRACTICAS_ABIERTAS, PRACTICAS_CERRADAS, alRetroceder, type EstadoDePracticas } from '../utils/navegacionDePracticas';
 import { OfertaDeRepetirSemana } from './OfertaDeRepetirSemana';
+import type { HabitoCreado } from '../utils/nuevoHabito';
 import { PlanificarDimensionModal } from './PlanificarDimensionModal';
 
 /**
@@ -53,6 +54,7 @@ export function PracticasDeTraining({
   diaPrograma,
   duracionDias,
   onGuardado,
+  onVerDia,
   confirmacion,
   onConfirmacionTerminada,
   scrollProps,
@@ -78,6 +80,8 @@ export function PracticasDeTraining({
   duracionDias?: number | null;
   /** Hubo cambios en Planificar: Training recarga. Con texto, se confirma en línea. */
   onGuardado: (confirmacion?: string) => void;
+  /** «Ver en Entrenar» de un hábito recién creado: cierra esto y muestra su primer día (`YYYY-MM-DD`), con su fila resaltada. */
+  onVerDia: (iso: string, habito: string) => void;
   confirmacion: { clave: number; texto: string } | null;
   onConfirmacionTerminada: () => void;
   scrollProps: ScrollViewProps;
@@ -85,6 +89,8 @@ export function PracticasDeTraining({
 }) {
   const { c, t } = useTheme();
   const repaso = useRepasoSemanal(userId);
+  /** El hábito que se acaba de crear, mientras siga abierta su dimensión. */
+  const [recienCreado, setRecienCreado] = useState<HabitoCreado | null>(null);
   /* Spec 023: las dimensiones son las categorías de la formación de la persona (en el orden de Administración), y una sin hábitos
      que le toquen no se dibuja. `categorias.dimensiones` cambia cuando llegan: esta lista se arma otra vez. */
   const categorias = useCategoriasDeHabito();
@@ -165,12 +171,12 @@ export function PracticasDeTraining({
                       <View style={estilos.emblema} accessible={false} importantForAccessibility="no-hide-descendants">
                         <IlustracionDeHabito id={emblemaDeLaDimension(d.key)} ancho={ANCHO_DEL_EMBLEMA} />
                       </View>
-                      <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
+                      <View style={{ flex: 1, flexShrink: 1, gap: 4 }}>
                         <Text numberOfLines={2} style={[estilos.nombre, { color: c.textStrong }]}>
                           {d.nombre}
                         </Text>
-                        {subtituloDeLaDimension(d) ? <Text style={[t.small, { color: c.textSoft }]}>{subtituloDeLaDimension(d)}</Text> : null}
-                        <Text numberOfLines={1} style={[t.small, estilos.cuenta, { color: c.goldInk }]}>
+                        {subtituloDeLaDimension(d) ? <Text style={[estilos.subtitulo, { color: c.textSoft }]}>{subtituloDeLaDimension(d)}</Text> : null}
+                        <Text numberOfLines={1} style={[estilos.cuenta, { color: c.goldInk }]}>
                           {cumplidos} de {deLaDimension.length} hoy
                         </Text>
                       </View>
@@ -183,16 +189,17 @@ export function PracticasDeTraining({
             {/* Aviso de los domingos (antes la tarjeta «Arma tu semana los domingos»: misma función, mismo estado). Solo donde puede sonar de verdad. */}
             {!cargando && !error && !sinLista && recordatorios.HAY_RECORDATORIOS_LOCALES && repaso.valor !== null && !deshabilitada ? (
               <View style={estilos.repaso}>
-                <Icon name="alarmClock" size={TAMANO_ICONO.normal} color={c.goldInk} />
+                <Icon name="alarmClock" size={TAMANO_ICONO.grande} color={c.goldInk} />
                 <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
-                  <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.seminegrita }]}>Alarma del domingo</Text>
-                  <Text style={[t.small, { color: c.textSoft }]}>Planificar la semana · 19:00</Text>
+                  <Text style={[estilos.tituloDelDomingo, { color: c.textStrong }]}>Alarma del domingo</Text>
+                  <Text style={[estilos.subtitulo, estilos.detalleDelDomingo, { color: c.textSoft }]}>Planificar la semana · 19:00</Text>
                 </View>
                 <Interruptor
                   valor={repaso.valor}
                   onCambiar={valor => void repaso.alternar(valor)}
                   etiqueta="Alarma del domingo: planificar la semana a las 19:00"
                   verde
+                  tamano="mediano"
                 />
               </View>
             ) : null}
@@ -211,32 +218,50 @@ export function PracticasDeTraining({
         renombre={renombre}
         diaPrograma={diaPrograma}
         duracionDias={duracionDias}
-        onCerrar={() => onEstado({ ...estado, dimension: null })}
+        onCerrar={() => {
+          setRecienCreado(null);
+          onEstado({ ...estado, dimension: null });
+        }}
         onGuardado={texto => {
+          setRecienCreado(null);
           onEstado({ ...estado, dimension: null });
           onGuardado(texto);
+        }}
+        recienCreado={recienCreado}
+        onHabitoCreado={creado => {
+          setRecienCreado(creado);
+          // La pantalla sigue abierta, en la dimensión donde quedó el hábito; la lista se relee por detrás.
+          onEstado({ ...estado, dimension: creado.dimension });
+          onGuardado();
+        }}
+        onVerEnEntrenar={creado => {
+          setRecienCreado(null);
+          onVerDia(creado.fecha, creado.habitoId);
         }}
       />
     </View>
   );
 }
 
-/** El ancho del emblema de cada dimensión (≈ 64 de alto). */
-const ANCHO_DEL_EMBLEMA = 70;
+/** El ancho del emblema de cada dimensión (≈ 85 de alto), como en el mockup. */
+const ANCHO_DEL_EMBLEMA = 94;
 
 const estilos = StyleSheet.create({
-  lista: { borderTopWidth: StyleSheet.hairlineWidth },
-  repaso: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 10 },
+  lista: { borderTopWidth: 1 },
+  repaso: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 78, paddingVertical: 10 },
   dimension: {
-    minHeight: 88,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 10,
+    minHeight: 111,
+    borderBottomWidth: 1,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 16,
   },
   emblema: { width: ANCHO_DEL_EMBLEMA, alignItems: 'center', justifyContent: 'center' },
-  // El nombre de la dimensión es el acento con serifa de la fila (titular corto de 23 px; nunca un párrafo).
-  nombre: { fontFamily: fuentes.serif, fontSize: 23, lineHeight: 28, letterSpacing: -0.3 },
-  cuenta: { fontFamily: fuentes.media, fontVariant: ['tabular-nums'] },
+  // El nombre de la dimensión es el acento con serifa de la fila (titular corto de 26 px; nunca un párrafo).
+  nombre: { fontFamily: fuentes.serif, fontSize: 26, lineHeight: 30, letterSpacing: -1.1 },
+  subtitulo: { fontFamily: fuentes.regular, fontSize: 13.8, lineHeight: 18, letterSpacing: -0.3 },
+  cuenta: { fontFamily: fuentes.seminegrita, fontSize: 14, lineHeight: 19, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  tituloDelDomingo: { fontFamily: fuentes.seminegrita, fontSize: 16.5, lineHeight: 21, letterSpacing: -0.4 },
+  detalleDelDomingo: { fontSize: 14.3 },
 });

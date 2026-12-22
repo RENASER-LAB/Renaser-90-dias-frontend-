@@ -1,5 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
@@ -58,6 +58,8 @@ export function FilaDelDia({
   onAbrir,
   onMarcar,
   onSubir,
+  resaltada = false,
+  alVerResaltada,
 }: {
   item: ItemDelDia;
   modo: ModoDeLaFila;
@@ -74,8 +76,21 @@ export function FilaDelDia({
   onMarcar?: (item: ItemDelDia) => void;
   /** «Subir» de un hábito de evidencia opcional: abre directo las cuatro formas. */
   onSubir?: (item: ItemDelDia) => void;
+  /** El hábito que se acaba de crear («Ver en Entrenar»): con fondo, para encontrarlo de un vistazo. */
+  resaltada?: boolean;
+  /** La fila resaltada ya está en pantalla: a qué altura de la ventana quedó, para bajar hasta ella. */
+  alVerResaltada?: (y: number) => void;
 }) {
   const { c, t } = useTheme();
+  const filaRef = useRef<View>(null);
+  const avisarDonde = useRef(alVerResaltada);
+  avisarDonde.current = alVerResaltada;
+  useEffect(() => {
+    if (!resaltada) return;
+    // Con un respiro: al llegar desde «Ver en Entrenar» la lista recién se está acomodando.
+    const espera = setTimeout(() => filaRef.current?.measureInWindow((_x, y) => avisarDonde.current?.(y)), 300);
+    return () => clearTimeout(espera);
+  }, [resaltada]);
   // La hora a ancho fijo mantiene las filas alineadas, pero con la letra grande del sistema «14:30» se partía en «14:3 / 0»:
   // el ancho crece con la escala de la letra (hasta el tope global de 1,2: `TOPE_DE_LETRA`) y la hora nunca baja de renglón.
   const { fontScale } = useWindowDimensions();
@@ -118,8 +133,8 @@ export function FilaDelDia({
         style={[
           t.body,
           {
-            fontSize: 16,
-            lineHeight: 21,
+            fontSize: 17,
+            lineHeight: 22,
             letterSpacing: -0.4,
             color: hecha || modo === 'cerrado' ? c.textSoft : c.textStrong,
             fontFamily: fuentes.seminegrita,
@@ -179,13 +194,16 @@ export function FilaDelDia({
       <IlustracionDeHabito habito={item.ilustracion} ancho={ANCHO_DE_LA_ILUSTRACION} />
     </View>
   ) : (
-    <View style={[estilos.disco, item.tipo === 'accion' && { backgroundColor: c.goldWash }]} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Icon name={item.tipo === 'evento' ? 'calendar' : item.tipo === 'accion' ? 'target' : item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
+    // En la misma columna que las ilustraciones: así los nombres de todas las filas arrancan a la misma altura.
+    <View style={estilos.ilustracion} accessible={false} importantForAccessibility="no-hide-descendants">
+      <View style={[estilos.disco, item.tipo === 'accion' && { backgroundColor: c.goldWash }]}>
+        <Icon name={item.tipo === 'evento' ? 'calendar' : item.tipo === 'accion' ? 'target' : item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
+      </View>
     </View>
   );
 
   const cuerpo = (
-    <View style={[estilos.fila, { borderTopColor: c.divider }]}>
+    <View ref={filaRef} collapsable={false} style={[estilos.fila, { borderBottomColor: c.divider }, resaltada && [estilos.resaltada, { backgroundColor: c.goldWash }]]}>
       <Text
         numberOfLines={1}
         style={[t.small, estilos.hora, { width: anchoDeLaHora, color: item.tipo === 'accion' && !hecha ? c.goldInk : c.textSoft }]}
@@ -289,7 +307,7 @@ export function FilaDelDia({
   const conLinea = pasos && esHoy && (pasos.vista.modo !== 'captura' || conCarrera) ? (
     <View>
       {cuerpo}
-      <View style={{ paddingLeft: anchoDeLaHora + 10 + ANCHO_DE_LA_ILUSTRACION + 10, gap: 4, paddingBottom: conCarrera ? 8 : 0 }}>
+      <View style={{ paddingLeft: anchoDeLaHora + ESPACIO + ANCHO_DE_LA_ILUSTRACION + ESPACIO, gap: 4, paddingBottom: conCarrera ? 8 : 0 }}>
         {pasos.vista.modo !== 'captura' ? (
           <LineaDeKilometros vista={pasos.vista} onConectar={pasos.onConectar} onActualizar={pasos.onActualizar} />
         ) : null}
@@ -309,23 +327,27 @@ export function FilaDelDia({
 }
 
 /** El ancho de la columna de la hora con la letra en su tamaño normal. */
-export const ANCHO_DE_LA_HORA = 46;
+export const ANCHO_DE_LA_HORA = 44;
 
-/** El ancho de la ilustración de la fila (el alto sale de su proporción: ≈ 44). */
-export const ANCHO_DE_LA_ILUSTRACION = 48;
+/** El ancho de la ilustración de la fila (el alto sale de su proporción: ≈ 43). */
+export const ANCHO_DE_LA_ILUSTRACION = 47;
+
+/** Lo que separa la hora, la ilustración y el nombre. */
+const ESPACIO = 10;
 
 const estilos = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 72,
-    borderTopWidth: 1,
+    gap: ESPACIO,
+    minHeight: 76,
+    borderBottomWidth: 1,
     paddingVertical: 6,
   },
   // La hora, a ancho fijo: las filas quedan alineadas aunque una diga «—».
-  hora: { fontFamily: fuentes.media, fontSize: 14, fontVariant: ['tabular-nums'] },
-  areaDelTexto: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
+  hora: { fontFamily: fuentes.media, fontSize: 14, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  resaltada: { borderRadius: 15, marginHorizontal: -7, paddingHorizontal: 7, borderBottomColor: 'transparent' },
+  areaDelTexto: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO, minHeight: 48, paddingVertical: 6 },
   // `justifyContent: 'center'`: si la columna del nombre queda más alta que su texto (el área de la fila mide 48 como mínimo),
   // el título de una línea se centra en vez de quedarse arriba, a la altura de la hora y del botón.
   texto: { flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' },

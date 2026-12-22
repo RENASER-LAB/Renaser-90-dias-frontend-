@@ -33,6 +33,8 @@ type FilaProps = {
   avisoDelDia?: (dia: string) => { largo: string; sinAviso: boolean } | null;
 };
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../theme/tokens')>('../../../theme/tokens');
   return {
@@ -89,7 +91,7 @@ jest.mock('../../habits/api/habitsApi', () => ({
 }));
 
 import { PlanificarDimensionModal } from '../components/PlanificarDimensionModal';
-import { abrirRuedaYAvisos } from './ayudasDelEditor';
+import { abrirRuedaYAvisos, quitarLosAvisos } from './ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -192,7 +194,6 @@ function elegidas(r: ReactTestRenderer): string[] {
   for (const n of r.root.findAll(x => typeof x.props.onPress === 'function' && x.props.accessibilityState?.selected === true)) {
     const etiqueta = String(n.props.accessibilityLabel ?? '');
     if (/^(\d+ min antes|\d+ h antes|A la hora exacta)/.test(etiqueta)) nombres.add(etiqueta.replace(', activado', ''));
-    else if (n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0) nombres.add('Sin aviso');
   }
   return [...nombres];
 }
@@ -217,11 +218,7 @@ async function pulsar(r: ReactTestRenderer, etiqueta: string) {
     botonDeLaFila(r, etiqueta).props.onPress();
   });
 }
-async function tocarSinAviso(r: ReactTestRenderer) {
-  const [sinAviso] = r.root.findAll(n => typeof n.props.onPress === 'function'
-    && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0);
-  await act(async () => { sinAviso.props.onPress(); });
-}
+const tocarSinAviso = (r: ReactTestRenderer) => quitarLosAvisos(r);
 const tocarOtra = (r: ReactTestRenderer) => tocar(r, 'Otra antelación');
 
 beforeEach(() => {
@@ -273,11 +270,11 @@ describe('tocar «Otra»', () => {
     expect(botonDeLaFila(r, 'Cinco minutos más')).toBeDefined();
   });
 
-  it('sin avisos: agrega y marca 15 min antes (y «Sin aviso» deja de estar marcado)', async () => {
+  it('sin avisos: agrega y marca 15 min antes', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarSinAviso(r);
-    expect(elegidas(r)).toEqual(['Sin aviso']);
+    expect(elegidas(r)).toEqual([]);
     expect(filaDeOtra(r)).toBeUndefined();
     await tocarOtra(r);
     expect(elegidas(r)).toEqual(['15 min antes']);
@@ -341,13 +338,13 @@ describe('tocar «Otra»', () => {
     expect(r.root.findAll(n => n.props.accessibilityLabel === 'Minutos de antelación')).toHaveLength(0);
   });
 
-  it('va debajo de las opciones del recordatorio: después de «Otra» en el orden de la pantalla', async () => {
+  it('va debajo de las opciones del recordatorio: después de «Otro» en el orden de la pantalla', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarOtra(r);
     const todo = textos(r);
-    expect(todo.indexOf('A la hora')).toBeLessThan(todo.indexOf('Otra'));
-    expect(todo.lastIndexOf('15 min antes')).toBeGreaterThan(todo.indexOf('Otra'));
+    expect(todo.indexOf('A la hora')).toBeLessThan(todo.indexOf('Otro'));
+    expect(todo.lastIndexOf('15 min antes')).toBeGreaterThan(todo.indexOf('Otro'));
   });
 });
 
@@ -466,14 +463,14 @@ describe('las reglas de siempre', () => {
     expect(filaDeOtra(r)).toBeDefined();
   });
 
-  it('«Sin aviso» es exclusivo: vacía los avisos y cierra la fila', async () => {
+  it('quitar todos los avisos también cierra la fila de «Otro»', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarOtra(r);
     await tocar(r, 'A la hora exacta');
     expect(ordenadas(r)).toEqual(['10 min antes', '15 min antes', 'A la hora exacta']);
     await tocarSinAviso(r);
-    expect(elegidas(r)).toEqual(['Sin aviso']);
+    expect(elegidas(r)).toEqual([]);
     expect(filaDeOtra(r)).toBeUndefined();
   });
 
@@ -485,7 +482,7 @@ describe('las reglas de siempre', () => {
     await tocarOtra(r); // suma 15
     await pulsar(r, 'Cinco minutos más'); // 20
     expect(ordenadas(r)).toEqual(['10 min antes', '20 min antes']);
-    expect(guardar(r).props.label).toBe('Guardar aviso · sáb, dom');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: aviso · sáb, dom');
     await pulsarGuardar(r);
     expect(mockFijarAviso).toHaveBeenCalledWith('h-jugo', 'SATURDAY', true, [20, 10]);
     expect(mockFijarAviso).toHaveBeenCalledWith('h-jugo', 'SUNDAY', true, [20, 10]);

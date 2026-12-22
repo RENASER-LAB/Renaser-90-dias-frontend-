@@ -23,6 +23,8 @@ const mockFijarHorarioDelDia = jest.fn<(...args: unknown[]) => Promise<void>>();
 const mockAjustarAlarmas = jest.fn<(userId: string, prefs: PreferenciaHabitoApi[], opciones: unknown) => Promise<number>>();
 const mockTacto = jest.fn<() => void>();
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
   return {
@@ -197,7 +199,7 @@ describe('«Siempre | Por semana»', () => {
     expect(control(raiz)[0].props.valor).toBe('siempre');
     expect(mockSemana).not.toHaveBeenCalled();
     expect(raiz.root.findAll(n => n.type === SelectorDeSemana)).toHaveLength(0);
-    expect(textos(raiz)).toContain('Todos los días');
+    expect(textos(raiz)).toContain('Guardar desde mañana');
   });
 });
 
@@ -320,7 +322,7 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     await alcance(raiz, 'semana');
     await irA(raiz, 'siguiente');
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(21, 30); });
-    expect(botonGuardar(raiz).props.label).toBe('Guardar 21:30 · semana 9–15 nov');
+    expect(botonGuardar(raiz).props).toMatchObject({ label: 'Guardar semana 9–15 nov', accessibilityLabel: 'Guardar semana 9–15 nov: 21:30' });
     await guardar(raiz);
 
     expect(mockGuardarSemana).toHaveBeenCalledTimes(1);
@@ -339,10 +341,10 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     await abrir(raiz);
     await alcance(raiz, 'semana');
     await irA(raiz, 'siguiente');
-    await act(async () => { for (const d of ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE']) filaDeDias().onAlternarDia(d); });
+    await act(async () => { for (const d of ['SÁB', 'DOM']) filaDeDias().onAlternarDia(d); });
     expect(filaDeDias().enEdicion).toEqual(['SÁB', 'DOM']);
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(8, 0); });
-    expect(botonGuardar(raiz).props.label).toBe('Guardar 08:00 · sáb, dom · semana 9–15 nov');
+    expect(botonGuardar(raiz).props).toMatchObject({ label: 'Guardar semana 9–15 nov', accessibilityLabel: 'Guardar semana 9–15 nov: 08:00 · sáb, dom' });
     await guardar(raiz);
     expect(mockGuardarSemana.mock.calls[0][2].map(d => d.date)).toEqual(['2026-11-14', '2026-11-15']);
   });
@@ -378,7 +380,7 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     expect(botonGuardar(raiz).props.disabled).toBe(false);
     await irA(raiz, 'siguiente');
     expect(mockRueda.mock.lastCall![0]).toEqual(expect.objectContaining({ horaInicial: 9, minutoInicial: 0 }));
-    expect(botonGuardar(raiz).props.label).toBe('Guardar 09:00 · semana 9–15 nov');
+    expect(botonGuardar(raiz).props).toMatchObject({ label: 'Guardar semana 9–15 nov', accessibilityLabel: 'Guardar semana 9–15 nov: 09:00' });
     expect(botonGuardar(raiz).props.disabled).toBe(true);
   });
 
@@ -538,7 +540,8 @@ describe('menos texto: ya no hay párrafos de ayuda', () => {
     expect(textos(raiz)).not.toContain('Toca un día');
     expect(textos(raiz)).not.toContain('Hoy y lo pasado van con candado');
     await act(async () => { filaDeDias().onAlternarDia('VIE'); });
-    expect(textos(raiz)).toContain('Solo vie');
+    expect(textos(raiz)).not.toContain('Solo vie'); // lo dice el día resaltado
+    expect(textos(raiz)).toContain('Volver a todos los días');
     expect(textos(raiz)).not.toContain('todas las semanas');
     expect(textos(raiz)).not.toContain('Hoy no cambia');
   });
@@ -549,7 +552,7 @@ describe('menos texto: ya no hay párrafos de ayuda', () => {
     await abrir(raiz);
     await alcance(raiz, 'semana');
     const todo = textos(raiz);
-    expect(todo).toContain('Semana del 2 al 8 nov');
+    expect(todo).toContain('2 nov – 8 nov');
     expect(todo).not.toContain('Tu plan de siempre no cambia');
     expect(todo).not.toContain('los días que faltan');
     expect(todo).not.toContain('Cambiado solo esta semana:');

@@ -70,7 +70,7 @@ export function SeccionComoSuena({
    */
   variante?: 'filas' | 'botones';
   /** Solo en `botones`: el tono vigente (el de Yo → Alarmas) y cómo escucharlo. */
-  tono?: { nombre: string; onEscuchar?: () => void };
+  tono?: { nombre: string; onEscuchar?: () => void; onCambiar?: (sentido: 1 | -1) => void };
 }) {
   const { c, t } = useTheme();
 
@@ -86,7 +86,7 @@ export function SeccionComoSuena({
     return (
       <View testID="como-suena" style={estilos.botones}>
         {/* Con días marcados el rótulo dice de cuáles son («Cómo suena de sáb, dom»); sin ellos no hace falta repetirlo. */}
-        {titulo !== 'Cómo suena' ? <Text style={[t.small, { color: c.textSoft, fontFamily: fuentes.seminegrita, marginTop: 6 }]}>{titulo}</Text> : null}
+        {titulo !== 'Cómo suena' ? <Text style={[estilos.deQueDias, { color: c.textSoft }]}>{titulo}</Text> : null}
         {tono ? (
           <View style={[estilos.filaDelTono, { borderTopColor: c.divider }]}>
             <Presionable
@@ -94,14 +94,18 @@ export function SeccionComoSuena({
               disabled={!tono.onEscuchar}
               accessibilityRole="button"
               accessibilityLabel={`Escuchar el tono ${tono.nombre}`}
-              style={[estilos.escuchar, { backgroundColor: c.goldWash }]}
+              style={estilos.escuchar}
             >
-              <Icon name="play" size={TAMANO_ICONO.chico} color={c.goldInk} />
+              <View style={[estilos.discoDeEscuchar, { backgroundColor: c.discoNeutro }]}>
+                <Icon name="play" size={TAMANO_ICONO.chico} color={c.textStrong} />
+              </View>
             </Presionable>
-            <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.seminegrita, flex: 1 }]}>Tono</Text>
-            <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.media }]} numberOfLines={1}>
+            <Text style={[estilos.rotuloDelTono, { color: c.textStrong }]}>Tono</Text>
+            {tono.onCambiar ? <FlechaDelTono sentido={-1} onPress={tono.onCambiar} color={c.textSoft} /> : null}
+            <Text style={[estilos.nombreDelTono, { color: c.textStrong }]} numberOfLines={1} accessibilityLiveRegion="polite">
               {tono.nombre}
             </Text>
+            {tono.onCambiar ? <FlechaDelTono sentido={1} onPress={tono.onCambiar} color={c.textSoft} /> : null}
           </View>
         ) : null}
         {atenuada && (
@@ -131,7 +135,7 @@ export function SeccionComoSuena({
                 style={[estilos.boton, sinTocar && { opacity: 0.45 }]}
               >
                 <Icon name={ICONO_DEL_BOTON[clave]} size={TAMANO_ICONO.normal} color={color} />
-                <Text style={[t.small, { color: encendido ? c.textStrong : c.textSoft, fontFamily: encendido ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1}>
+                <Text style={[estilos.rotuloDelBoton, { color: encendido ? c.textStrong : c.textSoft, fontFamily: encendido ? fuentes.redondaFuerte : fuentes.redonda }]} numberOfLines={1}>
                   {ROTULO_CORTO[clave]}
                 </Text>
                 {valor === 'varia' ? <Text style={[estilos.varia, { color: c.goldInk }]}>Varía</Text> : null}
@@ -197,6 +201,22 @@ export function SeccionComoSuena({
   );
 }
 
+/** Una de las flechas ‹ › del tono: 48 de toque. */
+function FlechaDelTono({ sentido, onPress, color }: { sentido: 1 | -1; onPress: (sentido: 1 | -1) => void; color: string }) {
+  return (
+    <Presionable
+      onPress={() => onPress(sentido)}
+      accessibilityRole="button"
+      accessibilityLabel={sentido === 1 ? 'Tono siguiente' : 'Tono anterior'}
+      style={estilos.flechaDelTono}
+    >
+      <View style={sentido === -1 ? estilos.alReves : undefined}>
+        <Icon name="chevron" size={TAMANO_ICONO.chico} color={color} />
+      </View>
+    </Presionable>
+  );
+}
+
 const ICONO_DEL_BOTON: Readonly<Record<ClaveDeLaCombinacion, IconName>> = {
   sonido: 'bell',
   vibracion: 'activity',
@@ -213,12 +233,20 @@ const ROTULO_CORTO: Readonly<Record<ClaveDeLaCombinacion, string>> = {
 };
 
 const estilos = StyleSheet.create({
-  botones: { marginTop: 4, gap: 4 },
-  filaDelTono: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
-  escuchar: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginLeft: -4 },
-  cuatro: { flexDirection: 'row', gap: 4 },
+  // Las medidas y la letra (Nunito) del Horario del mockup `entrenar-nuevo-habito.html` (2026-12-21).
+  botones: {},
+  deQueDias: { fontFamily: fuentes.redonda, fontSize: 14.5, lineHeight: 19, letterSpacing: -0.3, marginTop: 10 },
+  filaDelTono: { flexDirection: 'row', alignItems: 'center', minHeight: 67, borderTopWidth: 1 },
+  escuchar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -14 },
+  discoDeEscuchar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  rotuloDelTono: { flex: 1, fontFamily: fuentes.redondaFuerte, fontSize: 17.5, lineHeight: 23, letterSpacing: -0.5 },
+  nombreDelTono: { flexShrink: 1, minWidth: 74, textAlign: 'center', fontFamily: fuentes.redonda, fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
+  flechaDelTono: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  alReves: { transform: [{ rotate: '180deg' }] },
+  cuatro: { flexDirection: 'row' },
   celda: { flex: 1 },
-  boton: { minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6 },
+  boton: { minHeight: 66, alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6 },
+  rotuloDelBoton: { fontSize: 14.5, lineHeight: 18, letterSpacing: -0.4 },
   varia: { fontSize: 11, lineHeight: 13, fontFamily: fuentes.media },
   seccion: { marginTop: 22 },
   rotulo: { minHeight: 24, justifyContent: 'center', marginBottom: 2 },

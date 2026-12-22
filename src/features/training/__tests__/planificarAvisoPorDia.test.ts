@@ -32,6 +32,8 @@ type FilaProps = {
   avisoDelDia?: (dia: string) => { largo: string; sinAviso: boolean } | null;
 };
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../theme/tokens')>('../../../theme/tokens');
   return {
@@ -191,7 +193,6 @@ function elegidas(r: ReactTestRenderer): string[] {
   for (const n of r.root.findAll(x => typeof x.props.onPress === 'function' && x.props.accessibilityState?.selected === true)) {
     const etiqueta = String(n.props.accessibilityLabel ?? '');
     if (/^(\d+ min antes|A la hora exacta)/.test(etiqueta)) nombres.add(etiqueta.replace(', activado', ''));
-    else if (n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0) nombres.add('Sin aviso');
   }
   return [...nombres];
 }
@@ -218,11 +219,12 @@ describe('FR-002: con días marcados se elige el aviso', () => {
     await marcar('SÁB', 'DOM');
     const todo = textos(r);
     expect(todo).not.toContain('El recordatorio se elige sin días marcados');
-    expect(todo).toContain('Avisos de sáb, dom');
-    expect(boton(r, 'A la hora exacta').length).toBeGreaterThan(0);
-    // Los tres bloques, cada uno con su rótulo, en este orden: hora, días y recordatorio.
-    expect(todo.indexOf('07:00')).toBeLessThan(todo.indexOf('Solo sáb, dom'));
-    expect(todo.indexOf('Solo sáb, dom')).toBeLessThan(todo.indexOf('Avisos de'));
+    expect(r.root.findAll(n => n.props.etiqueta === 'Avisos de sáb, dom' && typeof n.props.onCambiar === 'function')).toHaveLength(1);
+    // En este orden: la hora, los días (los resalta `FilaDeDiasDelPlan`) y los avisos; lo que se puede hacer con esos días, al pie.
+    expect(mockFilaDias.mock.lastCall![0]).toMatchObject({ enEdicion: ['SÁB', 'DOM'], simple: true });
+    expect(todo.indexOf('07 | : | 00')).toBeGreaterThan(-1);
+    expect(todo.indexOf('07 | : | 00')).toBeLessThan(todo.indexOf('Avisos'));
+    expect(todo.indexOf('Avisos')).toBeLessThan(todo.indexOf('No hacerlo los sáb, dom'));
     // Y el espacio para los futuros tipos de alarma, vacío, debajo del recordatorio.
     const [espacio] = r.root.findAll(n => n.props.testID === 'espacio-para-tipos-de-alarma');
     expect(espacio).toBeDefined();
@@ -240,7 +242,7 @@ describe('FR-002: con días marcados se elige el aviso', () => {
     expect(textos(r)).not.toContain('Estos días tienen avisos distintos');
   });
 
-  it('avisos distintos: ninguno elegido (tampoco «Sin aviso») y lo dice; al elegir uno, la línea se va', async () => {
+  it('avisos distintos: ninguno elegido y lo dice; al elegir uno, la línea se va', async () => {
     mockSemana.mockResolvedValue(semana({ FRIDAY: conAviso([30]), SATURDAY: conAviso([]) }));
     const r = await montar();
     await abrirElHabito(r);
@@ -268,7 +270,7 @@ describe('guardar solo lo que se tocó', () => {
     await marcar('SÁB', 'DOM');
     await tocar(r, '30 min antes');
     await tocar(r, '10 min antes'); // lo desmarca: el aviso de los días queda en 30
-    expect(guardar(r).props.label).toBe('Guardar aviso · sáb, dom');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: aviso · sáb, dom');
     await pulsarGuardar(r);
 
     expect(mockFijarAviso).toHaveBeenCalledTimes(2);
@@ -279,13 +281,12 @@ describe('guardar solo lo que se tocó', () => {
     expect(textos(r)).toContain('Queda con aviso 30 min antes los sáb, dom.');
   });
 
-  it('«Sin aviso» para un día: se guarda apagado (lista vacía)', async () => {
+  it('apagar «Avisos» para un día: se guarda apagado (lista vacía)', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await marcar('DOM');
-    const [sinAviso] = r.root.findAll(n => typeof n.props.onPress === 'function'
-      && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0);
-    await act(async () => { sinAviso.props.onPress(); });
+    const [avisos] = r.root.findAll(n => n.props.etiqueta === 'Avisos de dom' && typeof n.props.onCambiar === 'function');
+    await act(async () => { avisos.props.onCambiar(false); });
     await pulsarGuardar(r);
     expect(mockFijarAviso).toHaveBeenCalledWith('h-jugo', 'SUNDAY', false, []);
     expect(mockFijarHora).not.toHaveBeenCalled();
@@ -298,7 +299,7 @@ describe('guardar solo lo que se tocó', () => {
     await marcar('MAR', 'MIÉ');
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(8, 15); });
     await tocar(r, 'A la hora exacta');
-    expect(guardar(r).props.label).toBe('Guardar hora y aviso · mar, mié');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: hora y aviso · mar, mié');
     await pulsarGuardar(r);
     expect(mockFijarHora).toHaveBeenCalledTimes(2);
     expect(mockFijarHora).toHaveBeenCalledWith('h-jugo', 'TUESDAY', '08:15:00', null);
@@ -311,7 +312,7 @@ describe('guardar solo lo que se tocó', () => {
     await abrirElHabito(r);
     await marcar('VIE');
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(9, 0); });
-    expect(guardar(r).props.label).toBe('Guardar 09:00 · vie');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: 09:00 · vie');
     await pulsarGuardar(r);
     expect(mockFijarHora).toHaveBeenCalledWith('h-jugo', 'FRIDAY', '09:00:00', null);
     expect(mockFijarAviso).not.toHaveBeenCalled();
@@ -320,9 +321,9 @@ describe('guardar solo lo que se tocó', () => {
   it('sin tocar nada, el botón sigue siendo el de la hora de siempre', async () => {
     const r = await montar();
     await abrirElHabito(r);
-    expect(guardar(r).props.label).toBe('Guardar 07:00 · todos los días');
+    expect(guardar(r).props).toMatchObject({ label: 'Guardar desde mañana', accessibilityLabel: 'Guardar desde mañana: 07:00 · todos los días' });
     await marcar('VIE');
-    expect(guardar(r).props.label).toBe('Guardar 07:00 · vie');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: 07:00 · vie');
   });
 });
 

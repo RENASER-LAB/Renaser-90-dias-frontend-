@@ -210,7 +210,7 @@ describe('lo que dice la fila', () => {
     expect(texto(item({ dimension: 'Emociones' }, { systemKey: 'COMMUNITY_POST' }))).toBe('Emociones');
     expect(texto(item({ dimension: 'Cuerpo' }, { evidenceRequirement: 'REQUIRED' }))).toBe('Cuerpo');
     expect(texto(item({ dimension: 'Mis hábitos' }, { systemKey: null }))).toBe('Mis hábitos');
-    expect(texto(item({ puntos: 10 }), 'hecho')).toBe('Cuerpo');
+    expect(texto(item({ puntos: 10 }), 'hecho')).toBe('Registrado'); // ya cumplido, como en el mockup
     expect(texto(item({ puntos: 10 }, null), 'planificado')).toBe('Cuerpo');
   });
 

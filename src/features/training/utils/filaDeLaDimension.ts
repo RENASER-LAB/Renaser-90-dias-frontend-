@@ -51,13 +51,41 @@ export function horaDelAviso(minutosDelHabito: number, antelacion: number): stri
   return horaDeMinutos(minutosDelHabito - antelacion);
 }
 
-/**
- * Dónde cae el punto del dial (grados desde las 12 en punto, en sentido del reloj) y cuántas de las 60 rayas se encienden: un reloj
- * de 12 horas, como el del mockup.
- */
+/** El dial del Horario es un reloj de 24 horas (la medianoche arriba): 96 rayas, una cada 15 minutos, y la de cada hora más larga. */
+export const RAYAS_DEL_DIAL = 96;
+/** El lado de la caja del dibujo y el radio del punto, en sus unidades (las del mockup). */
+export const CAJA_DEL_DIAL = 294;
+export const RADIO_DEL_PUNTO = 128;
+
+/** Dónde cae el punto (grados desde arriba, en sentido del reloj) y cuántas rayas van encendidas (de la medianoche a la hora elegida). */
 export function posicionEnElDial(hora: number, minuto: number): { grados: number; rayasEncendidas: number } {
-  const fraccion = (((hora % 12) + minuto / 60) / 12) % 1;
-  return { grados: fraccion * 360, rayasEncendidas: Math.round(fraccion * 60) };
+  const minutos = hora * 60 + minuto;
+  return { grados: minutos / 4, rayasEncendidas: Math.floor(minutos / 15) + 1 };
+}
+
+/** El centro del punto dentro de un dial de `lado` píxeles. */
+export function centroDelPunto(minutos: number, lado: number): { x: number; y: number } {
+  const angulo = ((minutos / 4 - 90) * Math.PI) / 180;
+  const radio = (RADIO_DEL_PUNTO / CAJA_DEL_DIAL) * lado;
+  return { x: lado / 2 + radio * Math.cos(angulo), y: lado / 2 + radio * Math.sin(angulo) };
+}
+
+/** ¿El dedo cayó sobre el punto? Solo desde ahí se arrastra: tocar otra parte del dial tiene que seguir desplazando la pantalla. */
+export function tocaElPunto(x: number, y: number, minutos: number, lado: number, alcance = 30): boolean {
+  const punto = centroDelPunto(minutos, lado);
+  return Math.hypot(x - punto.x, y - punto.y) <= alcance;
+}
+
+/** Lo más tarde que puede ir un hábito (D-122 del backend: después de las 23:40 no queda tiempo de cumplirlo y el servidor lo rechaza). Igual que la rueda. */
+const ULTIMO_MINUTO = 23 * 60 + 40;
+
+/** La hora a la que apunta el dedo, en minutos del día y de 5 en 5 (los minutos sueltos los pone la rueda). Muy cerca del centro no hay hora: `null`. */
+export function minutosDesdeElDial(x: number, y: number, lado: number): number | null {
+  const dx = x / lado - 0.5;
+  const dy = y / lado - 0.5;
+  if (Math.hypot(dx, dy) < 0.14) return null;
+  const vuelta = (Math.atan2(dx, -dy) + Math.PI * 2) % (Math.PI * 2);
+  return Math.min((Math.round((vuelta * 720) / Math.PI / 5) * 5) % 1440, ULTIMO_MINUTO);
 }
 
 /** El siguiente (o el anterior) de una lista, dando la vuelta: las flechas ‹ › del Horario. `null` si no hay otro. */

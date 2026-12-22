@@ -19,7 +19,7 @@ const CENTRO = CAJA / 2;
 export function MedidorDelDia({ hechos, total }: { hechos: number; total: number }) {
   const { c } = useTheme();
   const { width } = useWindowDimensions();
-  const lado = Math.round(Math.min(128, Math.max(96, width * 0.31)));
+  const lado = Math.round(Math.min(135, Math.max(96, width * 0.328)));
   const avance = total > 0 ? Math.min(1, hechos / total) : 0;
   const punto = (avance * 360 - 90) * (Math.PI / 180);
   return (
@@ -55,6 +55,6 @@ export function MedidorDelDia({ hechos, total }: { hechos: number; total: number
 
 const estilos = StyleSheet.create({
   centro: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', paddingTop: '34%' },
-  hechos: { fontFamily: fuentes.media, fontSize: 30, letterSpacing: -1.4, fontVariant: ['tabular-nums'] },
-  total: { fontFamily: fuentes.regular, fontSize: 14, marginLeft: 2, fontVariant: ['tabular-nums'] },
+  hechos: { fontFamily: fuentes.media, fontSize: 32.5, letterSpacing: -1.7, fontVariant: ['tabular-nums'] },
+  total: { fontFamily: fuentes.regular, fontSize: 14.8, marginLeft: 1, fontVariant: ['tabular-nums'] },
 });
