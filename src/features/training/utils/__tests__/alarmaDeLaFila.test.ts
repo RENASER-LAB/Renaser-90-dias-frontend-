@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { DiaDelHabitoApi, PreferenciaHabitoApi } from '../../../habits/types/habits.types';
 import { conElAvisoDelHabito } from '../../../habits/utils/avisoDelHabito';
-import { avisoAlTocar, avisoDeTodosLosDias, avisosGenerales, avisosVigentes, correAlgunDia, diasConOtroAviso, tieneAlarma } from '../alarmaDeLaFila';
+import { avisoAlTocar, avisoDeTodosLosDias, avisosGenerales, avisosVigentes, correAlgunDia, diasConOtroAviso, textoDeOtroAviso, tieneAlarma } from '../alarmaDeLaFila';
 
 /**
  * El interruptor de alarma de la lista de una dimensión (rediseño de Entrenar, 2026-12-21). Escribe el aviso del hábito ENTERO (D-373 del backend): el
@@ -70,6 +70,12 @@ describe('lo que dice el Horario sin días marcados', () => {
     expect(avisoDeTodosLosDias(mixto)).toBeNull();
     expect(avisosVigentes(mixto)).toEqual([10]);
     expect(diasConOtroAviso(mixto)).toEqual(['SÁB', 'DOM']);
+  });
+
+  it('lo dice con sus días: cuáles van sin aviso y cuáles tienen otro', () => {
+    expect(textoDeOtroAviso(['SÁB'], true)).toBe('El sáb va sin aviso');
+    expect(textoDeOtroAviso(['SÁB'], false)).toBe('El sáb tiene otro aviso');
+    expect(textoDeOtroAviso(['VIE', 'SÁB', 'DOM'], true)).toBe('Los vie, sáb y dom van sin aviso');
   });
 
   it('un servidor anterior, que no informa los días: vale el general', () => {

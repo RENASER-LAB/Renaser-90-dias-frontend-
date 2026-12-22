@@ -142,6 +142,7 @@ import {
   avisosVigentes,
   correAlgunDia,
   diasConOtroAviso,
+  textoDeOtroAviso,
   tieneAlarma,
 } from '../utils/alarmaDeLaFila';
 import { conElAvisoDelHabito } from '../../habits/utils/avisoDelHabito';
@@ -2597,7 +2598,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                   {/* Sin días elegidos se ve el aviso de los demás: hay que decir cuáles tienen otro, porque desde acá no cambian. */}
                   {!enModoDias && conOtroAviso.length > 0 && (
                     <Text style={[t.small, styles.lineaDeAvisosDistintos, { color: c.textSoft }]}>
-                      {conOtroAviso.length === 1 ? 'El' : 'Los'} {diasEnFrase(conOtroAviso)} {conOtroAviso.length === 1 ? 'tiene' : 'tienen'} otro aviso
+                      {textoDeOtroAviso(conOtroAviso, conOtroAviso.every(d => horarioSemanal[d]?.aviso?.length === 0))}
                     </Text>
                   )}
                   {/* La fila de un aviso, dentro de lo que se desliza y en el lugar de las opciones: nada queda encima de nada. Entra con un fundido
@@ -3060,6 +3061,7 @@ const styles = StyleSheet.create({
   },
   // «Estos días tienen avisos distintos»: a 15 px y con el color del texto, nunca el gris tenue (pedido del dueño).
   lineaDeAvisosDistintos: {
+    marginBottom: 12,
     fontSize: 15,
     lineHeight: 21,
     fontFamily: fuentes.media,

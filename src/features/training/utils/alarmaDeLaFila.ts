@@ -70,6 +70,14 @@ export function diasConOtroAviso(p: PreferenciaHabitoApi | undefined, corre?: Co
   return diasQueCorren(p, corre).filter(d => !mismoAviso(avisoDelDia(d, general), vigentes)).map(d => DIA_DEL_PLAN_POR_ISO[d.weekday]);
 }
 
+/** «El sáb va sin aviso», «Los sáb y dom tienen otro aviso»: lo que el Horario dice de esos días mientras se ve el aviso de los demás. */
+export function textoDeOtroAviso(dias: readonly DiaDelPlan[], sinAviso: boolean): string {
+  const nombres = dias.map(d => d.toLowerCase());
+  const cuales = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0];
+  if (dias.length === 1) return `El ${cuales} ${sinAviso ? 'va sin aviso' : 'tiene otro aviso'}`;
+  return `Los ${cuales} ${sinAviso ? 'van sin aviso' : 'tienen otro aviso'}`;
+}
+
 /** ¿Corre algún día? Sin ninguno (los apagó todos) no hay dónde poner una alarma. */
 export function correAlgunDia(p: PreferenciaHabitoApi | undefined, corre?: Corre): boolean {
   return !informaAvisosPorDia(p) || diasQueCorren(p, corre).length > 0;
