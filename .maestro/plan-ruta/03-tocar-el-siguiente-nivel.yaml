@@ -4,7 +4,7 @@
 # `plan-ruta/datos.sh semana-sin-revisar` (el cofre solo se abre con la semana sin revisar). Si «Código Renaser» pide registro, `ya-adentro` lo hace.
 # spec 058 FR-005 — tocar el nivel abre la hoja de la acción como hoy.
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr (antes corrió el 2026-11-28 (rama unida 073, en verde); cambiaron los textos con el rediseño de las hojas, 2026-12-22)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -15,7 +15,7 @@ appId: com.renaser.app
 - takeScreenshot: pr03-la-ruta
 - tapOn: "Agendar,.*|Agendar"
 - extendedWaitUntil:
-    visible: "Agendar mis acciones"
+    visible: "Mi agenda"
     timeout: 15000
 - takeScreenshot: pr03-el-mas
 - pressKey: back
@@ -24,7 +24,7 @@ appId: com.renaser.app
     timeout: 15000
 - tapOn: "Cierra tu semana.*"
 - extendedWaitUntil:
-    visible: "Cerrar la semana.*"
+    visible: "Cierre de semana"
     timeout: 15000
 - takeScreenshot: pr03-el-cofre
 - pressKey: back
