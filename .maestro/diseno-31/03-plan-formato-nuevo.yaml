@@ -35,6 +35,8 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Prioriza lo que más acerca tu meta\\."
     timeout: 10000
+# La explicación va plegada (mockup del 2026-12-22).
+- tapOn: "¿Cómo se calcula\\?"
 - assertVisible: ".*la acción verde va primero.*"
 - takeScreenshot: P03c-hoja-80-20
 - back

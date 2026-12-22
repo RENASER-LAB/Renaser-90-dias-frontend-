@@ -100,7 +100,8 @@ describe('con las vistas nuevas del servidor', () => {
     const r = await abrir();
     await tocar(r, 'Semana');
     expect(textos(r)).toContain('Semana 10');
-    expect(textos(r)).toContain('9 de 12 acciones cumplidas hasta hoy · 75\u00A0%');
+    expect(textos(r)).toContain('9 de 12 acciones | Cumplidas hasta hoy');
+    expect(textos(r)).toContain('75\u00A0%');
     await tocar(r, 'Mes');
     expect(textos(r)).toContain('Mes 3');
     await tocar(r, 'Semana');
@@ -114,7 +115,7 @@ describe('con las vistas nuevas del servidor', () => {
     );
     const r = await abrir();
     await tocar(r, 'Semana');
-    expect(textos(r)).toContain('0 de 6 acciones cumplidas hasta hoy · 0\u00A0%');
+    expect(textos(r)).toContain('0 de 6 acciones | Cumplidas hasta hoy');
     expect(textos(r)).toContain('15 acciones más están agendadas para los días que vienen: la semana suma 21.');
   });
 
@@ -122,7 +123,7 @@ describe('con las vistas nuevas del servidor', () => {
     mockLeer.mockImplementation(async () => vista({ cerrado: true, estado: 'PENDIENTE' }));
     const r = await abrir();
     await tocar(r, 'Semana');
-    expect(textos(r)).toContain('9 de 12 acciones cumplidas · 75\u00A0%');
+    expect(textos(r)).toContain('9 de 12 acciones | Cumplidas');
     expect(textos(r)).not.toContain('hasta hoy');
   });
 
@@ -170,5 +171,61 @@ describe('cerrada no pide nada', () => {
       await vaciar();
     });
     expect(mockLeer).not.toHaveBeenCalled();
+  });
+});
+
+/* ------------------------------------------------------------------------------------------------
+ * El diseño nuevo de la hoja (spec 058, mockup del 2026-12-22)
+ * ---------------------------------------------------------------------------------------------- */
+describe('el diseño nuevo de «Tu 80/20» (spec 058)', () => {
+  const deEje = (id: string, titulo: string, eje: RocaDiariaApi['eje'], extra: Partial<RocaDiariaApi> = {}): RocaDiariaApi => ({ ...accion(), id, titulo, eje, ...extra });
+  const tres = [
+    deEje('a1', 'Caminar', 'CUERPO', { puntajeImpacto: 1, color: 'VERDE', completada: true }),
+    deEje('a2', 'Cenar ligero', 'CUERPO', { puntajeImpacto: 1, color: 'AMARILLA' }),
+    deEje('a3', 'Dormir temprano', 'CUERPO', { puntajeImpacto: 1, color: 'ROJA' }),
+  ];
+  const conHoy = async () => {
+    let r!: ReactTestRenderer;
+    await act(async () => {
+      r = TestRenderer.create(
+        React.createElement(HojaOchentaVeinte, {
+          visible: true, alCerrar: jest.fn(), eje: 'CUERPO', deHoy: tres, hoyIso: '2026-10-27',
+          agendadas: [...tres, deEje('n1', 'Llamar al cliente', 'TRABAJO'), deEje('n2', 'Visitar a mamá', 'TRABAJO', { fecha: '2026-10-28' })],
+        }),
+      );
+      await vaciar();
+    });
+    return r;
+  };
+
+  // spec 058 FR-024 — el color nunca es la única señal: cada acción dice el nombre de su color junto a su parte del impacto.
+  it('cada acción lleva el nombre de su color y las partes suman 100', async () => {
+    const r = await conHoy();
+    const t = textos(r);
+    for (const nombre of ['Verde', 'Amarilla', 'Roja']) expect(t).toContain(nombre);
+    expect(t).toContain('34\u00A0% | Verde');
+    expect(t).toContain('33\u00A0% | Amarilla');
+    expect(t).toContain('34\u00A0% | del impacto de hoy');
+  });
+
+  // spec 058 FR-024 — conserva Hoy, Semana y Mes; el eje de «Hoy» se cambia con lo ya leído, sin pedir nada más.
+  it('el selector de eje muestra las acciones de HOY del eje elegido, sin lecturas nuevas', async () => {
+    const r = await conHoy();
+    const antes = mockLeer.mock.calls.length;
+    await tocar(r, 'Eje de hoy: Cuerpo');
+    await tocar(r, 'Negocio');
+    const t = textos(r);
+    expect(t).toContain('Llamar al cliente');
+    expect(t).not.toContain('Visitar a mamá');
+    expect(t).not.toContain('Caminar');
+    expect(mockLeer.mock.calls.length).toBe(antes);
+  });
+
+  // spec 058 FR-024 — la explicación va plegada, con el mensaje de inicio a la vista (FR-016).
+  it('«¿Cómo se calcula?» abre la explicación', async () => {
+    const r = await conHoy();
+    expect(textos(r)).not.toContain('Pocas acciones mueven casi todo tu avance');
+    await tocar(r, '¿Cómo se calcula?');
+    expect(textos(r)).toContain('Pocas acciones mueven casi todo tu avance');
   });
 });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 /**
@@ -297,5 +298,23 @@ describe('la sección de la ficha', () => {
 
   it('sin `cargar` (no hay a quién preguntarle) no hay sección', async () => {
     expect(sinNada(await ficha(null))).toBe(true);
+  });
+});
+
+/* spec 058 FR-027 — la ficha de quien acompaña comparte `PeriodoDelOchentaVeinte` con la hoja de Plan y no hereda su diseño. */
+describe('la ficha no hereda el diseño de Plan (spec 058)', () => {
+  const letras = (r: ReactTestRenderer) =>
+    r.root
+      .findAll(n => (n.type as unknown) === 'Text')
+      .map(n => String((StyleSheet.flatten(n.props.style) as { fontFamily?: string } | undefined)?.fontFamily ?? ''));
+
+  // spec 058 FR-027
+  it('sin `enPlan` ningún texto usa la letra redonda de Plan; con `enPlan`, sí', async () => {
+    const cargar: CargarOchentaVeinte = async () => vista();
+    const enLaFicha = await dibujar(React.createElement(PeriodoDelOchentaVeinte, { cargar, tipo: 'SEMANA' }));
+    expect(letras(enLaFicha).length).toBeGreaterThan(5);
+    expect(letras(enLaFicha).filter(f => f.startsWith('Nunito'))).toEqual([]);
+    const enPlan = await dibujar(React.createElement(PeriodoDelOchentaVeinte, { cargar, tipo: 'SEMANA', enPlan: true }));
+    expect(letras(enPlan).some(f => f.startsWith('Nunito'))).toBe(true);
   });
 });

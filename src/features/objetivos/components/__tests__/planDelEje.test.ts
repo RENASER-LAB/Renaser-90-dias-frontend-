@@ -196,7 +196,9 @@ describe('con todo: la semana, las acciones del eje, 80/20 y el botón', () => {
     pulsar(botonCon('Tu 80/20'));
     const t = todo();
     expect(raiz!.root.findAll(x => x.props.accessibilityLabel === 'hoja Tu 80/20').length).toBeGreaterThan(0);
-    expect(t).toContain('la acción verde va primero');
+    // La explicación va plegada en «¿Cómo se calcula?» (mockup del 2026-12-22).
+    pulsar(botonCon('¿Cómo se calcula?'));
+    expect(todo()).toContain('la acción verde va primero');
     expect(t).toContain('Se abre al completar la primera');
     expect(t).toContain('Verde');
     expect(t).toContain('Amarilla');
