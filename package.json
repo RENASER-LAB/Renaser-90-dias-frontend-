@@ -102,6 +102,15 @@
   "overrides": {
     "@expo/fingerprint": {
       "minimatch": "^11.0.1"
+    },
+    "jsdom": {
+      "parse5": "^8.1.1"
+    },
+    "simple-plist": {
+      "plist": "^5.0.1"
+    },
+    "@types/jsdom": {
+      "parse5": "^8.1.1"
     }
   }
 }
