@@ -504,7 +504,18 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
  * Lo que viene
  * ---------------------------------------------------------------------------------------------- */
 
-export function LoQueViene({ items, eje, alTocar }: { items: readonly ItemDeLoQueViene[]; eje: EjeObjetivo; alTocar: (item: ItemDeLoQueViene) => void }) {
+export function LoQueViene({
+  items,
+  eje,
+  metaSeAbre,
+  alTocar,
+}: {
+  items: readonly ItemDeLoQueViene[];
+  eje: EjeObjetivo;
+  /** La semana que viene y los meses siempre abren su hoja; el día final, solo si hay meta que abrir. */
+  metaSeAbre: boolean;
+  alTocar: (item: ItemDeLoQueViene) => void;
+}) {
   const { c } = useTheme();
   if (items.length === 0) return null;
   let meses = 0;
@@ -530,7 +541,7 @@ export function LoQueViene({ items, eje, alTocar }: { items: readonly ItemDeLoQu
               detalle={fila.detalle}
               colorTitulo={fila.esMeta ? c.goldInk : undefined}
               alto={68}
-              alTocar={item.alTocar !== null ? () => alTocar(item) : undefined}
+              alTocar={item.tipo !== 'meta' || metaSeAbre ? () => alTocar(item) : undefined}
               etiqueta={`${item.titulo}, ${item.detalle}`}
             />
           </View>

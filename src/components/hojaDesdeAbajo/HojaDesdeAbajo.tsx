@@ -391,8 +391,9 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
               ]}
             >
               <View {...arrastre.panHandlers} style={[styles.cabecera, SIN_SELECCION_EN_WEB]}>
+                {/* Las hojas de Plan no la dibujan (mockup); la cabecera se sigue pudiendo arrastrar. */}
                 <View style={styles.zonaAgarradera}>
-                  <View style={[styles.agarradera, { backgroundColor: c.borderStrong }]} />
+                  <View style={[styles.agarradera, { backgroundColor: redondeada ? 'transparent' : c.borderStrong }]} />
                 </View>
                 <View style={styles.filaTitulo}>
                   {alVolver ? (

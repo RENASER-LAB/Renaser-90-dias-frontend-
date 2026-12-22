@@ -169,7 +169,7 @@ export function HojaDelCierre({
       alCerrar={onCerrar}
       alTerminarDeCerrar={alTerminarDeCerrar}
       titulo={fase === 'guardado' ? TITULO_DE_DIA_CERRADO : TITULO_DE_LA_HOJA}
-      tituloGrande
+      redondeada
       tamano="completa"
       pie={pie}
     >

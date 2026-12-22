@@ -150,7 +150,10 @@ export function VistaDeHoy({
   seFueron,
   alAgendar,
   alCambiarDeEje,
+  alAbrirAccion,
 }: {
+  /** Abre una acción pendiente como en la lista de la semana. Sin esto las filas no se tocan. */
+  alAbrirAccion?: (accion: RocaDiariaApi) => void;
   eje: EjeObjetivo;
   deHoy: readonly RocaDiariaApi[];
   hoyIso: string | null;
@@ -191,13 +194,9 @@ export function VistaDeHoy({
             const hora = horaCortaDeLaAccion(accion);
             const loQueDice = estado === 'sePaso' ? 'Pendiente' : textoDelEstado(estado, null);
             const parte = partes.get(accion.id) ?? 0;
-            return (
-              <View
-                key={accion.id}
-                style={[estilos.accion, { borderBottomColor: c.divider }]}
-                accessible
-                accessibilityLabel={`${accion.titulo}, ${hora ? `${hora}, ` : ''}${loQueDice}, ${NOMBRE_DEL_COLOR[accion.color]}, ${parte} por ciento del impacto`}
-              >
+            const rotulo = `${accion.titulo}, ${hora ? `${hora}, ` : ''}${loQueDice}, ${NOMBRE_DEL_COLOR[accion.color]}, ${parte} por ciento del impacto`;
+            const fila = (
+              <View style={[estilos.accion, { borderBottomColor: c.divider }]}>
                 <Image source={PIEZAS_DE_PLAN[dibujoDeLaAccion(accion.titulo, accion.eje)]} style={estilos.dibujo} resizeMode="contain" accessible={false} />
                 <View style={estilos.textos}>
                   <Text style={[estilos.tituloDeLaAccion, { color: c.textStrong }]}>{accion.titulo}</Text>
@@ -220,6 +219,15 @@ export function VistaDeHoy({
                 ) : null}
               </View>
             );
+            return alAbrirAccion && estado !== 'cumplida' ? (
+              <Presionable key={accion.id} onPress={() => alAbrirAccion(accion)} accessibilityRole="button" accessibilityLabel={rotulo}>
+                {fila}
+              </Presionable>
+            ) : (
+              <View key={accion.id} accessible accessibilityLabel={rotulo}>
+                {fila}
+              </View>
+            );
           })}
         </View>
       ) : null}
@@ -227,8 +235,16 @@ export function VistaDeHoy({
       <TarjetaDeAureo
         rotulo={recomendacion.tipo === 'siguiente' ? ETIQUETA_DE_LO_QUE_MAS_ACERCA : undefined}
         texto={recomendacion.texto}
-        boton={recomendacion.tipo === 'reagendar' || recomendacion.tipo === 'sin-acciones' ? (recomendacion.tipo === 'reagendar' ? 'Reagéndala' : 'Agendar mis acciones') : undefined}
-        alTocarElBoton={alAgendar}
+        boton={
+          recomendacion.tipo === 'reagendar'
+            ? 'Reagéndala'
+            : recomendacion.tipo === 'sin-acciones'
+              ? 'Agendar mis acciones'
+              : recomendacion.tipo === 'siguiente' && alAbrirAccion
+                ? 'Ver acción'
+                : undefined
+        }
+        alTocarElBoton={recomendacion.tipo === 'siguiente' && alAbrirAccion ? () => alAbrirAccion(recomendacion.accion) : alAgendar}
       />
     </View>
   );
@@ -417,7 +433,9 @@ export function VistaDelMes({
   diaPrograma,
   diaEnQueTerminaElMes,
   alAgendar,
+  alActualizarAvance,
 }: {
+  alActualizarAvance?: () => void;
   vista: VistaDelPeriodo;
   eje: EjeObjetivo;
   maestra: RocaMaestraApi | null;
@@ -481,6 +499,16 @@ export function VistaDelMes({
           </Text>
         </>
       ) : null}
+      {alActualizarAvance ? (
+        <Presionable
+          onPress={alActualizarAvance}
+          accessibilityRole="button"
+          accessibilityLabel="Actualizar mi avance"
+          style={[estilos.botonDeAvance, { backgroundColor: c.gold }]}
+        >
+          <Text style={[estilos.titulo, { color: c.onGold }]}>Actualizar mi avance</Text>
+        </Presionable>
+      ) : null}
       <TarjetaDeAureo texto={texto} boton={proyeccion && !proyeccion.llega ? 'Agendar mis acciones' : undefined} alTocarElBoton={alAgendar} />
     </View>
   );
@@ -488,6 +516,7 @@ export function VistaDelMes({
 
 const estilos = StyleSheet.create({
   columna: { gap: 14 },
+  botonDeAvance: { minHeight: 48, borderRadius: 13, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   textos: { flex: 1, minWidth: 0, gap: 1 },
   encoge: { flexShrink: 1 },
   parrafo: { fontFamily: fuentes.redonda, fontSize: 14, lineHeight: 20 },

@@ -310,6 +310,15 @@ export default function PlanScreen() {
   /* Los objetivos que nacieron del diagnóstico y esperan confirmación (spec 026): tarjeta arriba y hoja para revisarlos. */
   const pendientes = useMemo(() => rocasPorConfirmar(objetivos.rocas, ejesOrdenados), [objetivos.rocas, ejesOrdenados]);
   const [revisando, setRevisando] = useState(false);
+  /* Lo que abre «la meta» del eje, con el mismo criterio que su línea: por confirmar, la revisión; fija y sin número, nada. */
+  const alTocarLaMeta = abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal();
+  /* Lo que las hojas de la ruta se piden entre sí (spec 058): la semana de ahora para «Mi meta» y el mes con el que se abre su plan. */
+  const [semanaDelEje, setSemanaDelEje] = useState<{ numero: number; titulo: string | null; alAbrir: () => void } | null>(null);
+  const [mesPedido, setMesPedido] = useState<number | undefined>(undefined);
+  const planificarElMes = (mes?: number) => {
+    setMesPedido(mes);
+    setPlanificandoMes(true);
+  };
   const confirmarObjetivos = async (items: ObjetivoParaConfirmar[]) => {
     const resultado = await objetivos.confirmar(items);
     if (resultado.ok) {
@@ -568,7 +577,7 @@ export default function PlanScreen() {
             cargando={objetivos.cargando}
             error={objetivos.error}
             plazo={plazo}
-            alTocar={abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal()}
+            alTocar={alTocarLaMeta}
           />
           {/* 2026-11-28: sin separador del mes; «Planificar mi mes» se abre desde el engranaje (HojaPlanificaTusObjetivos). */}
           {faseActual && diaPrograma > 0 ? (
@@ -615,7 +624,11 @@ export default function PlanScreen() {
                     numeroMes: numeroMesDeLaRuta,
                     planDelEje: planDelEjeAbierto,
                     etiquetaDelMes: resumen ? etiquetaDelMes(numeroMesDeLaRuta, resumen?.duracionDias) : null,
-                    onPlanificarMes: () => setPlanificandoMes(true),
+                    onPlanificarMes: () => planificarElMes(),
+                    onVerElMes: planificarElMes,
+                    onVerLaMeta: alTocarLaMeta,
+                    onActualizarAvance: rocaAbierta?.meta != null && !abiertaPorConfirmar ? () => openEditGoalModal() : undefined,
+                    alSaberLaSemana: setSemanaDelEje,
                   }
                 : undefined
             }
@@ -645,6 +658,8 @@ export default function PlanScreen() {
         duracionDias={resumen?.duracionDias}
         guardando={objetivos.guardando}
         alGuardar={guardarDesdeLaHoja}
+        alPlanificarElMes={rutaActiva ? () => planificarElMes() : undefined}
+        semana={rutaActiva ? (semanaDelEje ?? undefined) : undefined}
       />
 
       {/* HOJA: PLANIFICAR MI MES (spec 028): el objetivo de cada mes del programa y sus semanas */}
@@ -657,6 +672,8 @@ export default function PlanScreen() {
         maestras={objetivos.rocas}
         planMensual={planMensual}
         onOrganizarSemana={() => setPedidoDeOrganizar(n => n + 1)}
+        mesInicial={mesPedido}
+        onVerLaMeta={rutaActiva ? alTocarLaMeta : undefined}
       />
 
       {/* HOJA: CORREGIR A MANO EL OBJETIVO DEL MES */}

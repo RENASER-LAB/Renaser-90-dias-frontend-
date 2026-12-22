@@ -44,7 +44,10 @@ export function ContenidoDeLaRuta({
   alTocarProximo,
   vista = 'lista',
   alCambiarDeVista,
+  metaSeAbre = false,
 }: {
+  /** El día final de «Lo que viene» abre «Mi meta». */
+  metaSeAbre?: boolean;
   eje: EjeObjetivo;
   acciones: readonly RocaDiariaApi[];
   hoyIso: string | null;
@@ -121,7 +124,7 @@ export function ContenidoDeLaRuta({
         />
       </View>
 
-      <LoQueViene items={loQueViene} eje={eje} alTocar={alTocarProximo} />
+      <LoQueViene items={loQueViene} eje={eje} metaSeAbre={metaSeAbre} alTocar={alTocarProximo} />
     </View>
   );
 }

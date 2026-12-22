@@ -34,7 +34,7 @@ appId: com.renaser.app
 # FR-005 (#270, 2026-11-28): tocar «Caminar» abre la hoja de evidencia ENCIMA de Plan; al entregar, la persona SIGUE en Plan y el nivel queda cumplido.
 - tapOn: "Caminar.*"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
 - takeScreenshot: pr03-la-hoja-sobre-plan
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml

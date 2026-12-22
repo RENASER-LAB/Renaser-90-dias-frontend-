@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
@@ -44,7 +44,13 @@ export function HojaOchentaVeinte({
   metaDelMes = null,
   diaPrograma = 0,
   duracionDias,
+  alAbrirAccion,
+  alActualizarAvance,
 }: {
+  /** «Ver acción» y las filas pendientes de Hoy: abre la acción como en la semana. */
+  alAbrirAccion?: (accion: RocaDiariaApi) => void;
+  /** Mes: «Actualizar mi avance», solo si el eje tiene un avance que anotar. */
+  alActualizarAvance?: () => void;
   visible: boolean;
   alCerrar: () => void;
   eje: RocaDiariaApi['eje'];
@@ -91,10 +97,27 @@ export function HojaOchentaVeinte({
       }
     : undefined;
 
+  /* Lo que se abre al cerrar esta hoja: dos `Modal` a la vez se traban en iOS. */
+  const alIrse = useRef<(() => void) | null>(null);
+  const irA = (abrir: () => void) => {
+    alIrse.current = abrir;
+    alCerrar();
+  };
   const deHoyDelElegido = ejeDeHoy === eje ? deHoy : agendadas.filter(a => a.eje === ejeDeHoy && a.fecha === hoyIso);
 
   return (
-    <HojaDesdeAbajo visible={visible} alCerrar={alCerrar} titulo="Tu 80/20" tituloGrande tamano="completa">
+    <HojaDesdeAbajo
+      visible={visible}
+      alCerrar={alCerrar}
+      alTerminarDeCerrar={() => {
+        const abrir = alIrse.current;
+        alIrse.current = null;
+        abrir?.();
+      }}
+      titulo="Tu 80/20"
+      redondeada
+      tamano="completa"
+    >
       <ScrollView
         style={estilos.scroll}
         contentContainerStyle={estilos.cuerpo}
@@ -109,6 +132,7 @@ export function HojaOchentaVeinte({
             seFueron={sonda.datos?.cifras.lasQueSeFueron ?? []}
             alAgendar={agendar}
             alCambiarDeEje={hoyIso ? setEjeDeHoy : undefined}
+            alAbrirAccion={alAbrirAccion ? accion => irA(() => alAbrirAccion(accion)) : undefined}
           />
         ) : null}
         {vistaVisible === 'SEMANA' ? (
@@ -137,6 +161,7 @@ export function HojaOchentaVeinte({
                 diaPrograma={diaPrograma}
                 diaEnQueTerminaElMes={diaEnQueTerminaElMes}
                 alAgendar={agendar}
+                alActualizarAvance={alActualizarAvance ? () => irA(alActualizarAvance) : undefined}
               />
             )}
           />
@@ -154,6 +179,7 @@ function Hoy(props: {
   seFueron: readonly AccionDelOchentaVeinte[];
   alAgendar?: () => void;
   alCambiarDeEje?: (eje: EjeObjetivo) => void;
+  alAbrirAccion?: (accion: RocaDiariaApi) => void;
 }) {
   const { c } = useTheme();
   const [abierta, setAbierta] = useState(false);

@@ -624,3 +624,13 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 * **La franja de la semana ya no tiene barra de avance** (el mockup solo muestra «2/5»); la cifra sigue haciendo su salto al cumplir (FR-014).
 * **El animal lo manda Administración (FR-020):** si configuró una imagen para la fase, la franja y «Mi recorrido» la muestran (como Yo); sin
   configurar, o si no carga, sale el dibujo del mockup, con gorro en Navidad.
+* **Las hojas de Plan (FR-021, FR-025):** Planificar, Mi meta, Mi agenda (un eje desplegado), Editar mi semana, Cierre de semana, el mes, «La
+  semana que viene» (nueva: fechas, meta y plazos de la ventana del domingo) y «Registrar evidencia» con «Completar acción». No cambian
+  pedidos, validaciones, plazos ni mensajes del servidor. Las hojas de toda la app no cambian: la cabecera de Plan es una variante.
+* **«Cierra tu día»:** escena con la fecha, «N de M cumplidas» y una rayita por acción, motivos de dos en dos, lo cumplido plegado en
+  «Resumen del día», «Día cerrado» con lo de mañana y «Guardar cambios» si ya estaba cerrado. Siguen obligatorios el motivo y «¿Qué harás
+  mañana?»; la nota es opcional y no da puntos.
+* **«Tu 80/20»:** pestañas, dona con «% del impacto de hoy», selector de eje, color con su nombre, tarjeta de Áureo y «¿Cómo se calcula?»
+  plegado. «Ver acción» y las filas pendientes abren lo mismo que la semana; «Actualizar mi avance» abre «Mi meta» si hay avance que anotar.
+  Los cálculos y las fichas de mentor y líder no cambian.
+* **Recordatorios:** en la ruta hay un solo sincronizador de alarmas; las filas de «Planificar» y «Mi agenda» solo muestran y abren.

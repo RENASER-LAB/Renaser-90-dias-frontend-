@@ -1,11 +1,12 @@
 # La hoja «Evidencia» de una acción del día o de un hábito de evidencia opcional: pestaña Texto, un texto corto y entregar.
+# En Plan como ruta (spec 058) la misma hoja se llama «Registrar evidencia» y su botón «Completar acción»: el flujo sirve para las dos.
 appId: com.renaser.app
 ---
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Entregar evidencia|Completar acción"
     timeout: 15000
 - tapOn: "Texto"
-- tapOn: "¿Cómo cumpliste tu palabra hoy\\?|Escribe.*"
+- tapOn: "¿Cómo cumpliste tu palabra hoy\\?|¿Qué lograste\\?|Escribe.*"
 - inputText: "Listo"
 - hideKeyboard
-- tapOn: "Entregar evidencia"
+- tapOn: "Entregar evidencia|Completar acción"

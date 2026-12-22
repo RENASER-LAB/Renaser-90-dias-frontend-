@@ -39,4 +39,15 @@ describe('HojaDesdeAbajo: cabecera redondeada', () => {
     act(() => raiz?.unmount());
     expect(letraDelTitulo(true)).toBe(fuentes.redondaFuerte);
   });
+
+  it('la de Plan no dibuja la agarradera; la de siempre sí', () => {
+    const agarraderaVisible = () =>
+      raiz!.root.findAll(n => (n.type as unknown) === 'View' && (StyleSheet.flatten(n.props.style) as { width?: number } | undefined)?.width === 36)
+        .map(n => (StyleSheet.flatten(n.props.style) as { backgroundColor?: string }).backgroundColor);
+    letraDelTitulo();
+    expect(agarraderaVisible()).not.toContain('transparent');
+    act(() => raiz?.unmount());
+    letraDelTitulo(true);
+    expect(agarraderaVisible()).toContain('transparent');
+  });
 });

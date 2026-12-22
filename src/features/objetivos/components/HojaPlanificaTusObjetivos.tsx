@@ -12,7 +12,7 @@ import { diasDeLaAgenda } from '../utils/rutaDelPlan';
 import { rangoDeFechas } from '../utils/mesDelPrograma';
 import { letra } from './hojas/estiloDeHoja';
 import { FilaDeHoja, RangoDeFechas, RotuloDeSeccion, TiraDeDias, type DiaDeLaTira } from './hojas/PiezasDeHoja';
-import { TarjetaDelFenix } from '../../ochenta-veinte/components/TarjetaDelFenix';
+import { TarjetaDeAureo } from '../../ochenta-veinte/components/TarjetaDeAureo';
 import { recomendacionDeLaPlanificacion } from '../../ochenta-veinte/utils/recomendacionesDelFenix';
 import { RecordatoriosDeLasAcciones } from './RecordatoriosDeLasAcciones';
 import { diaYNumero } from '../../eventos/utils/textosDeFecha';
@@ -116,10 +116,10 @@ export function HojaPlanificaTusObjetivos({
             onPress={abrirOtra(alPlanificarElMes)}
           />
           {/* La misma fila de siempre (con su hoja y su resumen). Las alarmas se ponen al día aparte, con la hoja cerrada (`PlanDelEje`). */}
-          {hayPlanSemanal && user?.id && visible ? <RecordatoriosDeLasAcciones userId={user.id} rocas={rocasParaAlarmas} variante="hoja" /> : null}
+          {hayPlanSemanal && user?.id && visible ? <RecordatoriosDeLasAcciones userId={user.id} rocas={rocasParaAlarmas} variante="hoja" sincronizar={false} /> : null}
         </View>
 
-        <TarjetaDelFenix texto={recomendacion} />
+        <TarjetaDeAureo texto={recomendacion} />
       </ScrollView>
     </HojaDesdeAbajo>
   );

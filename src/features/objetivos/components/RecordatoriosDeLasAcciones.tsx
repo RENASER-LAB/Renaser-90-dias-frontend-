@@ -33,7 +33,10 @@ export function RecordatoriosDeLasAcciones({
   userId,
   rocas,
   variante = 'seccion',
+  sincronizar = true,
 }: {
+  /** `false` donde otro ya mantiene las alarmas al día (Plan como ruta): dos a la vez las escribirían dos veces. */
+  sincronizar?: boolean;
   userId: string;
   rocas?: RocaDiariaApi[];
   /** Cómo se ve la fila: la de siempre, la de «Planificar» (una línea, como sus vecinas) o el enlace al pie de «Mi agenda». */
@@ -43,7 +46,7 @@ export function RecordatoriosDeLasAcciones({
   const [abierta, setAbierta] = useState(false);
   const [prefs, setPrefs] = useState<PreferenciasDeAcciones | null>(null);
 
-  useAlarmasAlDiaConLasAcciones(userId, rocas);
+  useAlarmasAlDiaConLasAcciones(userId, sincronizar ? rocas : undefined);
 
   const leer = useCallback(() => {
     void preferenciasDeAcciones(userId).then(setPrefs).catch(() => undefined);

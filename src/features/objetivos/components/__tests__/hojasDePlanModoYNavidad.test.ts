@@ -15,7 +15,7 @@ jest.mock('../../../../hooks/useSystemBackHandler', () => ({ useSystemBackHandle
 jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 // La fila de recordatorios tiene su prueba; arrastra módulos nativos.
 jest.mock('../RecordatoriosDeLasAcciones', () => ({ RecordatoriosDeLasAcciones: () => null }));
-jest.mock('../../../ochenta-veinte/components/TarjetaDelFenix', () => ({ TarjetaDelFenix: () => null }));
+jest.mock('../../../ochenta-veinte/components/TarjetaDeAureo', () => ({ TarjetaDeAureo: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 type PropsDeHoja = { visible?: boolean; children?: React.ReactNode; pie?: React.ReactNode };
 jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {

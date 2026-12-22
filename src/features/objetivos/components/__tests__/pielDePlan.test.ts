@@ -26,6 +26,8 @@ import { CabeceraDePlan } from '../plan/CabeceraDePlan';
 import { olvidarAnimalesDeFase } from '../../../yo/hooks/useAnimalesDeFase';
 import { dibujoDeLaFase, fondoDeLaFase } from '../../arte/dibujosDePlan';
 import { medidasDeLaTarjetaDeRecorrido } from '../../utils/medidasDeLaTarjetaDeRecorrido';
+import { VistaDeHoy } from '../../../ochenta-veinte/components/VistasDelOchentaVeinte';
+import { LoQueViene } from '../RutaDelPlan';
 import { FranjaDeLaFase } from '../plan/FranjaDeLaFase';
 import { MiRecorrido } from '../plan/MiRecorrido';
 
@@ -235,5 +237,37 @@ describe('fuera de Plan nada cambia', () => {
   it('los cierres de siempre (Plan sin la ruta) siguen con su letra de un día', () => {
     montar(React.createElement(CierresAnterioresDeLaSemana, { dias: diasDeLaTarjeta('2026-12-23', 16), elegido: null, lectura: undefined, onElegir: jest.fn(), onReintentar: jest.fn() }));
     expect(textos()).not.toContain('Lun');
+  });
+});
+
+describe('lo que se abre desde la ruta', () => {
+  const dia = [{ id: 'a1', fecha: '2026-12-23', posicion: 1, titulo: 'Preparar la cena', color: 'VERDE', eje: 'CUERPO', puntajeImpacto: 5, horaInicio: '18:30:00', completada: false, bloqueada: false }];
+
+  // spec 058 FR-003
+  it('en «Lo que viene» la semana y los meses abren su hoja; el día final, solo si hay meta que abrir', () => {
+    const items = [
+      { clave: 'semana-4', tipo: 'semana' as const, titulo: 'Semana 4', detalle: 'se arma el domingo', alTocar: null },
+      { clave: 'mes-2', tipo: 'mes' as const, titulo: 'Mes 2', detalle: 'semanas 5 a 8', alTocar: null },
+      { clave: 'meta', tipo: 'meta' as const, titulo: 'Tu meta', detalle: 'día 90', alTocar: null },
+    ];
+    const tocables = () => raiz!.root.findAll(x => typeof x.type !== 'string' && x.props.accessibilityRole === 'button' && typeof x.props.onPress === 'function').map(x => String(x.props.accessibilityLabel));
+    montar(React.createElement(LoQueViene, { items, eje: 'CUERPO', metaSeAbre: false, alTocar: jest.fn() }));
+    expect(new Set(tocables())).toEqual(new Set(['Semana 4, se arma el domingo', 'Mes 2, semanas 5 a 8']));
+    act(() => raiz!.unmount());
+    montar(React.createElement(LoQueViene, { items, eje: 'CUERPO', metaSeAbre: true, alTocar: jest.fn() }));
+    expect(tocables()).toContain('Tu meta, día 90');
+  });
+
+  // spec 058 FR-024
+  it('«Ver acción» y la fila pendiente del 80/20 entregan esa acción; sin quien la abra no se tocan', () => {
+    const alAbrirAccion = jest.fn();
+    montar(React.createElement(VistaDeHoy, { eje: 'CUERPO', deHoy: dia as never, hoyIso: '2026-12-23', seFueron: [], alAbrirAccion }));
+    const botones = () => raiz!.root.findAll(x => x.props.accessibilityRole === 'button' && typeof x.props.onPress === 'function');
+    act(() => botones().find(b => b.props.accessibilityLabel === 'Ver acción')!.props.onPress());
+    act(() => botones().find(b => String(b.props.accessibilityLabel).startsWith('Preparar la cena,'))!.props.onPress());
+    expect(alAbrirAccion.mock.calls).toEqual([[dia[0]], [dia[0]]]);
+    act(() => raiz!.unmount());
+    montar(React.createElement(VistaDeHoy, { eje: 'CUERPO', deHoy: dia as never, hoyIso: '2026-12-23', seFueron: [] }));
+    expect(botones()).toHaveLength(0);
   });
 });

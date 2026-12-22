@@ -70,11 +70,13 @@ interface Props {
   onOrganizarSemana: () => void;
   /** «Tu meta» lleva a «Mi meta». Sin esto la fila solo se lee. Se llama cuando esta hoja ya se fue. */
   onVerLaMeta?: () => void;
+  /** El mes con el que se abre (una fila de «Lo que viene»); sin él, el de ahora. */
+  mesInicial?: number;
   /** Solo para probar. */
   hoy?: Date;
 }
 
-export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionDias, maestras, planMensual, onOrganizarSemana, onVerLaMeta, hoy: hoyDePrueba }: Props) {
+export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionDias, maestras, planMensual, onOrganizarSemana, onVerLaMeta, mesInicial, hoy: hoyDePrueba }: Props) {
   const { c } = useTheme();
   /* «Hoy» se fija al abrir: si el reloj cruza la medianoche con la hoja abierta, las semanas no se corren a mitad de una lectura. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,7 +92,7 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
 
   useEffect(() => {
     if (!visible) return;
-    setMes(mesDeAhora);
+    setMes(mesInicial ?? mesDeAhora);
     setEscrito(null);
     setConfirmacion(null);
     alIrse.current = null;
