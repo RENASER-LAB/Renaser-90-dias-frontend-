@@ -265,7 +265,7 @@ async function alarmasDeLosHabitos(userId: string, soloDe?: string): Promise<Map
  * Los recordatorios de todos los hábitos de la persona: cada uno a su canal del sonido nuevo.
  *
  * > **Cambiado 2026-12-21.** Un hábito con tono PROPIO (Horario → Tono) lo conserva: el sonido de Yo → Alarmas es el de los que no eligieron
- * > uno. Antes el único con tono propio era Despertar, y a ese `pasarAlarmasAlSonido` se lo fija de nuevo antes de llegar acá.
+ * > uno. Antes el único con tono propio era Despertar, que lo llevaba siempre igual al general (ver `pasarAlarmasAlSonido`).
  */
 export async function cambiarSonidoDeLosHabitos(
   userId: string,
@@ -326,13 +326,22 @@ export async function pasarAlarmasAlSonido(
   sonido: SonidoDeAlarma,
   despertar: DespertarDeYo | null,
   ahoraMs: number = Date.now(),
+  /** El sonido que estaba elegido antes de este cambio. */
+  anterior?: SonidoDeAlarma,
 ): Promise<void> {
   // Despertar guarda su sonido (lo respeta todo `programar` posterior) y se pasa con los demás hábitos.
   //
   // > **Corregido 2026-09-28 (E-412).** Se reprogramaba aparte con `despertar.hora`, la hora de HOY, y
   // > eso borraba un cambio de hora con fecha (D-217): con «12:00 desde mañana», elegir otro sonido lo
   // > dejaba en «06:00 todos los días». `cambiarSonidoDeLosHabitos` conserva cada disparador tal cual.
-  if (despertar) await fijarSonido(userId, despertar.habitoId, sonido);
+  //
+  // > **Cambiado 2026-12-21.** Cada hábito puede tener su tono (Horario → Tono). Hasta hoy Despertar llevaba guardado el general como si fuera suyo: si es
+  // > el de antes del cambio, lo estaba siguiendo y se le quita para que lo siga de verdad; si es otro, lo eligió la persona y se respeta.
+  if (despertar) {
+    const propio = await sonidoPropioDe(userId, despertar.habitoId);
+    const loEligio = propio !== null && anterior !== undefined && propio !== anterior;
+    if (!loEligio) await fijarSonido(userId, despertar.habitoId, null);
+  }
   await cambiarSonidoDeLosHabitos(userId, sonido, ahoraMs);
   // Spec 010: cada alarma de las acciones conserva SU combinación (sin vibración, solo vibrar, voz); las repeticiones
   // («Repetir si no la atiendo») no están entre los ids guardados, pero también suenan con el tono elegido.

@@ -56,6 +56,8 @@ export interface MiembroDeAviso {
    * que lo incluye suena si ALGUNO de sus miembros quiere sonido o vibración, en vez de callarlo por ser el primero.
    */
   combinacion?: CombinacionDeAlarma;
+  /** El tono que la persona le puso a ESTE hábito (Horario → Tono, 2026-12-21). El grupo suena con el de quien tenga uno; sin ninguno, con el general. */
+  tonoPropio?: SonidoDeAlarma | null;
 }
 
 interface TextoDelAviso {
@@ -184,7 +186,8 @@ export function planDeAvisosJuntos(
     const tipos = orden.map(p => miembros.get(p.identifier)!.tipo);
     const originales = orden.map(p => textoOriginal(p.content));
     const [lleva, ...resto] = orden;
-    const canal = canalDelGrupo(tipos, sonido, orden.map(p => miembros.get(p.identifier)!.combinacion));
+    const tono = orden.map(p => miembros.get(p.identifier)!.tonoPropio).find(propio => propio != null) ?? sonido;
+    const canal = canalDelGrupo(tipos, tono, orden.map(p => miembros.get(p.identifier)!.combinacion));
     const texto = textoDelGrupo(tipos, originales.map(o => o.title ?? ''), hora);
     pedir(lleva, conTexto(lleva.content, texto, canal, originales[0]), canal);
     resto.forEach((p, i) => pedir(p, conTexto(p.content, originales[i + 1], CANAL_EN_SILENCIO, null), CANAL_EN_SILENCIO));
@@ -228,7 +231,8 @@ async function agruparAhora(userId: string, ahoraMs: number): Promise<number> {
     const sonido = (await preferenciasDeAlarmas(userId)).sonido;
     const miembros = new Map<string, MiembroDeAviso>();
     for (const [habitoId, ids] of await habitos.recordatoriosPorHabito(userId)) {
-      const sonidoDelHabito = await habitos.sonidoDe(userId, habitoId);
+      const tonoPropio = await habitos.sonidoPropioDe(userId, habitoId);
+      const sonidoDelHabito = tonoPropio ?? sonido;
       for (const id of ids) {
         const alarma = porId.get(id);
         if (!alarma) continue;
@@ -241,6 +245,7 @@ async function agruparAhora(userId: string, ahoraMs: number): Promise<number> {
           // E-641: sin combinación propia, la de siempre, que sale por el canal `-vib` (el base no vibra).
           canalNormal: canalDeLaCombinacion('habitos', sonidoDelHabito, combinacion ?? COMBINACION_POR_DEFECTO, { id: habitoId, titulo }),
           combinacion,
+          tonoPropio,
         });
       }
     }

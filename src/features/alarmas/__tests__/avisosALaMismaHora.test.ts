@@ -69,6 +69,7 @@ jest.mock('expo-notifications', () => ({
 import * as recordatorios from '../../habits/notificaciones/recordatoriosDeHabito';
 import { guardarPreferenciasDeAlarmas, PREFERENCIAS_POR_DEFECTO } from '../preferenciasDeAlarmas';
 import { pasarAlarmasAlSonido } from '../cambioDeSonido';
+import type { SonidoDeAlarma } from '../sonidoDeAlarma';
 import { CANAL_EN_SILENCIO, planDeAvisosJuntos } from '../avisosJuntos';
 import { cancelarRecordatorioDiario, programarRecordatorioDiario } from '../../objetivos/notificaciones/recordatoriosDeAcciones';
 
@@ -92,7 +93,7 @@ function aLas(hora: number, minuto: number): Salida[] {
   return [...mockLista.values()].filter(a => a.trigger.type === 'daily' && a.trigger.hour === hora && a.trigger.minute === minuto);
 }
 
-async function elegirSonido(sonido: 'voz' | 'sistema' | 'relajar-cuenco'): Promise<void> {
+async function elegirSonido(sonido: SonidoDeAlarma): Promise<void> {
   await guardarPreferenciasDeAlarmas(USUARIO, { ...PREFERENCIAS_POR_DEFECTO, sonido });
 }
 
@@ -140,7 +141,7 @@ describe('cuatro hábitos a las 12:00 (E-410)', () => {
     expect(agua.trigger.channelId).toBe('recordatorios-habitos-voz-agua_tibia-vib');
   });
 
-  it('con dos sonidos distintos también suena uno', async () => {
+  it('con dos sonidos distintos también suena uno: el que la persona le puso a su hábito', async () => {
     await elegirSonido('relajar-cuenco');
     await recordatorios.programar(USUARIO, AGUA.id, AGUA.titulo, '12:00', [0]);
     await recordatorios.fijarSonido(USUARIO, JUGO.id, 'campana');
@@ -148,7 +149,8 @@ describe('cuatro hábitos a las 12:00 (E-410)', () => {
 
     const conSonido = aLas(12, 0).filter(a => suena(a.trigger.channelId));
     expect(conSonido).toHaveLength(1);
-    expect(conSonido[0].trigger.channelId).toBe('recordatorios-habitos-relajar-cuenco-vib');
+    // Desde el 2026-12-21 cada hábito puede tener su tono: el grupo no lo cambia por el general.
+    expect(conSonido[0].trigger.channelId).toBe('recordatorios-habitos-campana-vib');
   });
 
   it('acciones de objetivos a la misma hora: una sola suena', () => {
@@ -221,6 +223,30 @@ describe('cambiar el sonido en Yo → Alarmas no toca horas (E-412)', () => {
     }
     const [suya] = mockLista.values();
     expect(suya.trigger.channelId).toBe('recordatorios-habitos-relajar-cuenco-vib');
+  });
+});
+
+describe('el tono propio de Despertar al cambiar el de todos (2026-12-21)', () => {
+  const despertar = { habitoId: DESPERTAR.id, titulo: DESPERTAR.titulo, hora: '06:00', alarmaPuesta: true };
+  const canalDeDespertar = () => aLas(6, 0)[0].trigger.channelId;
+
+  it('si lo eligió en su Horario, se respeta', async () => {
+    await elegirSonido('campana');
+    await recordatorios.fijarSonido(USUARIO, DESPERTAR.id, 'relajar-cuenco');
+    await recordatorios.programar(USUARIO, DESPERTAR.id, DESPERTAR.titulo, '06:00', [0]);
+    await elegirSonido('voz');
+    await pasarAlarmasAlSonido(USUARIO, 'voz', despertar, Date.now(), 'campana');
+    expect(canalDeDespertar()).toBe('recordatorios-habitos-relajar-cuenco-vib');
+  });
+
+  it('si llevaba guardado el general de antes, sigue al nuevo: así quedaba en las versiones anteriores', async () => {
+    await elegirSonido('campana');
+    await recordatorios.fijarSonido(USUARIO, DESPERTAR.id, 'campana');
+    await recordatorios.programar(USUARIO, DESPERTAR.id, DESPERTAR.titulo, '06:00', [0]);
+    await elegirSonido('relajar-cuenco');
+    await pasarAlarmasAlSonido(USUARIO, 'relajar-cuenco', despertar, Date.now(), 'campana');
+    expect(canalDeDespertar()).toBe('recordatorios-habitos-relajar-cuenco-vib');
+    expect(await recordatorios.sonidoPropioDe(USUARIO, DESPERTAR.id)).toBeNull();
   });
 });
 
