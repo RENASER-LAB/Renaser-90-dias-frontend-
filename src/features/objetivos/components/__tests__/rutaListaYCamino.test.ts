@@ -98,7 +98,7 @@ describe('la semana en lista o en camino', () => {
   });
 
   // spec 058 FR-018
-  it('la elección se recuerda por cuenta', async () => {
+  it('abre en el camino y la elección se recuerda por cuenta', async () => {
     await AsyncStorage.clear();
     const vistas: Record<string, string> = {};
     let alternar: () => void = () => undefined;
@@ -111,13 +111,13 @@ describe('la semana en lista o en camino', () => {
     await act(async () => {
       raiz = TestRenderer.create(React.createElement(Sonda, { cuenta: 'ana', key: 'ana' }));
     });
-    expect(vistas.ana).toBe('lista');
-    await act(async () => alternar());
-    expect(await AsyncStorage.getItem('renaser.plan.vistaDeLaSemana.ana')).toBe('camino');
-    await act(async () => raiz!.update(React.createElement(Sonda, { cuenta: 'beto', key: 'beto' })));
-    expect(vistas.beto).toBe('lista');
-    await act(async () => raiz!.update(React.createElement(Sonda, { cuenta: 'ana', key: 'ana2' })));
     expect(vistas.ana).toBe('camino');
+    await act(async () => alternar());
+    expect(await AsyncStorage.getItem('renaser.plan.vistaDeLaSemana.ana')).toBe('lista');
+    await act(async () => raiz!.update(React.createElement(Sonda, { cuenta: 'beto', key: 'beto' })));
+    expect(vistas.beto).toBe('camino');
+    await act(async () => raiz!.update(React.createElement(Sonda, { cuenta: 'ana', key: 'ana2' })));
+    expect(vistas.ana).toBe('lista');
   });
 });
 

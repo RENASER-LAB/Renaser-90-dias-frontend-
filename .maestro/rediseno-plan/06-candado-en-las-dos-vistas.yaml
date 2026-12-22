@@ -13,9 +13,9 @@ appId: com.renaser.app
 - tapOn: "Leer.*"
 - assertVisible: "Cumple primero la 1.ª acción de Cuerpo"
 - tapOn: "OK"
-- tapOn: "Ver tu semana como camino"
+- tapOn: "Ver tu semana como lista"
 - tapOn: "Leer.*"
 - assertVisible: "Cumple primero la 1.ª acción de Cuerpo"
-- takeScreenshot: rp06-candado-en-el-camino
+- takeScreenshot: rp06-candado-en-la-lista
 - tapOn: "OK"
-- tapOn: "Ver tu semana como lista"
+- tapOn: "Ver tu semana como camino"

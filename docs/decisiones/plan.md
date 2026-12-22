@@ -612,7 +612,7 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
   la luna (el modo oscuro se activa en Yo y Plan lo sigue solo), y «solo la parte del plan nada más». Es otra piel de la ruta de la spec 058
   (`plan.ruta`, FR-018 a FR-027); con la clave apagada, el Plan de siempre no cambia.
 * **Lo que se ve:** «Plan» con el acebo y «Planificar»; las tres pestañas subrayadas; la meta con su barra; la franja de la fase (abre «Mi
-  recorrido»); la semana en lista o en camino (se recuerda por cuenta, arranca en lista); «Cierra tu día», los cierres de la semana,
+  recorrido»); la semana en lista o en camino (se recuerda por cuenta y arranca en camino: «desde un inicio debe de aparecer la parte de la ruta»); «Cierra tu día», los cierres de la semana,
   «Tu 80/20» y «Lo que viene». De noche en Navidad (1/12–6/1) Plan y su barra usan la paleta azul del mockup; las otras pestañas no cambian.
 * **Vuelve la fase a Plan.** El 2026-10-31 se había quitado «Fase actual» porque ya estaba en Yo; ahora es la franja. Las dos la leen con
   `faseEnCurso`.
