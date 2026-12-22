@@ -230,7 +230,9 @@ export default function TrainingScreen() {
     if (!trainingActivo || practicas.abierta) setHabitoResaltado(null);
   }, [trainingActivo, practicas.abierta]);
   /* Al entrar y salir de «Tus prácticas» la barra de pestañas vuelve a la vista: su botón del pie se toca con la barra ya escondida (2026-12-14). */
-  const barraAlDesplazar = useOcultarBarraAlDesplazar({ vista: practicas.abierta ? 'practicas' : 'lista' });
+  /** «Ver en Entrenar» baja la lista sola hasta el hábito nuevo: como nadie deslizó, la barra se queda a la vista hasta que la persona lo haga. */
+  const bajaSola = useRef(false);
+  const barraAlDesplazar = useOcultarBarraAlDesplazar({ vista: practicas.abierta ? 'practicas' : 'lista', bajaSola });
   /** El día que se mira en la lista (`null` = hoy). Lo necesita la pantalla: en un día anterior no monta ningún registro. */
   const [diaElegido, setDiaElegido] = useState<string | null>(null);
 
@@ -1076,7 +1078,15 @@ export default function TrainingScreen() {
             etiquetaRight="Tus prácticas: planificar"
           />
 
-          <ScrollView ref={listaRef} {...barraAlDesplazar} contentContainerStyle={estiloDelContenido} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            ref={listaRef}
+            {...barraAlDesplazar}
+            onScrollBeginDrag={() => {
+              bajaSola.current = false;
+            }}
+            contentContainerStyle={estiloDelContenido}
+            showsVerticalScrollIndicator={false}
+          >
             {arranque.estado === 'ERROR' || programaPropio.error ? (
               <AvisoConsultaDiaUno mensaje={arranque.estado === 'ERROR' ? arranque.mensaje : undefined} reintentar={() => {
                 setVersionArranque(v => v + 1);
@@ -1157,7 +1167,10 @@ export default function TrainingScreen() {
                 hoyIso={hoyIso}
                 diaElegido={diaElegido}
                 habitoResaltado={habitoResaltado}
-                alVerResaltado={y => listaRef.current?.scrollTo({ y: Math.max(0, y - altoDeLaVentana * 0.4), animated: true })}
+                alVerResaltado={y => {
+                  bajaSola.current = true;
+                  listaRef.current?.scrollTo({ y: Math.max(0, y - altoDeLaVentana * 0.4), animated: true });
+                }}
                 onElegirDia={alElegirDia}
                 diaPrograma={cargandoDiaPrograma ? null : diaPrograma}
                 titulos={renombre.titulos}

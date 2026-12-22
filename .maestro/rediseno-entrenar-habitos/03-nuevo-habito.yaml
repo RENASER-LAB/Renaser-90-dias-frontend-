@@ -103,10 +103,14 @@ appId: com.renaser.app
     timeout: 20000
 - takeScreenshot: E03f-creado
 - tapOn: "Hábito creado: Nadar, .*Ver en Entrenar"
+# Entrenar baja sola hasta el hábito nuevo (la fila de la semana queda más arriba) y la barra de pestañas sigue a la vista: nadie deslizó.
 - extendedWaitUntil:
-    visible: "Días de la semana"
+    visible: "Tus prácticas: planificar"
     timeout: 20000
 - extendedWaitUntil:
-    visible: ".*Nadar.*"
+    visible: "Nadar.*"
     timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "Comunidad"
 - takeScreenshot: E03g-en-entrenar

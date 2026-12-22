@@ -61,6 +61,21 @@ describe('useOcultarBarraAlDesplazar', () => {
     expect(barra!.escondida.value).toBe(0);
   });
 
+  it('si la lista baja sola («Ver en Entrenar» la lleva hasta el hábito nuevo) se queda a la vista, y vuelve a esconderse cuando la persona desliza', async () => {
+    const bajaSola = { current: true };
+    function ListaQueBajaSola() {
+      barra = useBarraInferior();
+      onScroll = useOcultarBarraAlDesplazar({ bajaSola }).onScroll as never;
+      return null;
+    }
+    await montar(React.createElement(ListaQueBajaSola));
+    desplazar(0, 200, 400, 600);
+    expect(barra!.escondida.value).toBe(0);
+    bajaSola.current = false;
+    desplazar(700, 800, 900);
+    expect(barra!.escondida.value).toBe(1);
+  });
+
   it('con lector de pantalla queda fija a la vista', async () => {
     jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
     await montar(React.createElement(Lista));
