@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { dibujoDeLaFase, escenaDePlan } from '../dibujosDePlan';
 import { esNavidadEnPlan, NOCHE_DE_NAVIDAD, paletaDePlan } from '../paletaDePlan';
 

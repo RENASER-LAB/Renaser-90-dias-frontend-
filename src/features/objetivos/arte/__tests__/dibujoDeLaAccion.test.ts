@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { EJES } from '../../types/objetivos.types';
 import { PIEZAS_DE_PLAN } from '../dibujosDePlan';
 import { dibujoDeLaAccion } from '../dibujoDeLaAccion';
