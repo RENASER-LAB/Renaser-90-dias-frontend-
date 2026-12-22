@@ -51,7 +51,7 @@ export type Palette = {
  * > **Corregido 2026-12-21** (mockup `entrenar-nuevo-habito.html`, opción 1 del dueño: blanco puro en toda la app). Claro: fondo
  * > `#FFFFFF`, texto `#242321`, secundario `#676560`, dorado de texto `#A34408`, de superficie `#FFA90D`, líneas `#EAE9E6`, verde `#168468` y
  * > el botón dorado PLANO `#FFBE50` (sin degradado ni sombra). Antes (2026-12-14): `#FFFDF9`,
- * > `#201D18`, `#695F54`, `#904E07` y `#EAE3D9`. El oscuro no cambia.
+ * > `#201D18`, `#695F54`, `#904E07` y `#EAE3D9`. El oscuro no cambia, salvo ese botón.
  * > **Corregido 2026-12-14.** Antes: fondo `#FCFBF9`, dorado `#B2924F` y texto dorado `#856C35` (claro); `#0C0B09` y `#C6A45C` (oscuro).
  *
  * `goldGrad` es plano desde el 2026-12-21 (las tres paradas son `#FFBE50`, el botón del mockup): se conserva como degradado para no tocar a quien

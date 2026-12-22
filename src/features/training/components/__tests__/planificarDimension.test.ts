@@ -320,6 +320,15 @@ describe('prender o apagar la alarma desde la lista', () => {
     expect(textos(raiz)).toContain('Sin alarma');
   });
 
+  it('con todos sus días apagados no hay dónde poner la alarma: abre su Horario, no se queda sin hacer nada', async () => {
+    const p = conDias(preferencia('h-jugo', '09:00'), []);
+    mockPreferencias.mockResolvedValue([{ ...p, weekdays: p.weekdays!.map(d => ({ ...d, active: false })) }]);
+    raiz = await montar();
+    await tocar(raiz);
+    expect(mockFijarAvisoDelDia).not.toHaveBeenCalled();
+    expect(textos(raiz)).toContain('Horario');
+  });
+
   it('un servidor anterior, sin avisos por día: guarda el general con la hora que va a regir, no con la de hoy', async () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00', { triggerTime: '09:30:00', limitTime: null, effectiveDate: '2026-12-22' })]);
     mockCambiarHorario.mockResolvedValue({ deferred: true });
@@ -353,16 +362,16 @@ describe('crear un hábito', () => {
 
   it('un dibujo que el servidor todavía no conoce no impide crear: se guarda con el más parecido', async () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
-    mockCrearHabito.mockRejectedValueOnce(new ApiError(500, 'No pudimos', null as never)).mockResolvedValueOnce({ id: 'h-nuevo' });
+    mockCrearHabito.mockRejectedValueOnce(new ApiError(409, 'La operacion entra en conflicto con datos que ya existen', null as never)).mockResolvedValueOnce({ id: 'h-nuevo' });
     raiz = await montar({ onHabitoCreado: jest.fn() });
     await nuevo(raiz, 'Madrugar', 'Despertar');
     expect(mockCrearHabito.mock.calls.map(c => (c[0] as { iconKey: string }).iconKey)).toEqual(['WAKE_UP', 'SLEEP']);
     expect(mockAlerta).not.toHaveBeenCalled();
   });
 
-  it('sin respuesta del servidor no se reintenta (podría crearse dos veces): se avisa', async () => {
+  it.each([[0, 'sin conexión'], [502, 'el servidor caído a medias']])('con un %i (%s) no se reintenta, podría crearse dos veces: se avisa', async estado => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
-    mockCrearHabito.mockRejectedValue(new ApiError(0, 'Sin conexión', null as never));
+    mockCrearHabito.mockRejectedValue(new ApiError(estado, 'No respondió', null as never));
     raiz = await montar({ onHabitoCreado: jest.fn() });
     await nuevo(raiz, 'Madrugar', 'Despertar');
     expect(mockCrearHabito).toHaveBeenCalledTimes(1);

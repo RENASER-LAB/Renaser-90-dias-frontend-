@@ -1115,17 +1115,17 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
    * que «Avisos» del Horario; la pausa vive allá («Pausar este hábito»).
    *
    * Escribe el aviso de cada día en que corre (`alarmaDeLaFila`): no gasta el cupo de cambios de hora, vale en el acto y no toca la hora ni el
-   * cambio que estuviera programado. Se ve al momento; si algo falla, queda lo que de verdad se guardó y se dice por qué. Un hábito sin hora abre
-   * su Horario para ponérsela. Contra un servidor anterior, sin avisos por día, guarda el aviso general.
+   * cambio que estuviera programado. Se ve al momento; si algo falla, queda lo que de verdad se guardó y se dice por qué. Un hábito sin hora, o con
+   * todos sus días apagados, abre su Horario para arreglarlo. Contra un servidor anterior, sin avisos por día, guarda el aviso general.
    */
   const alternarAlarma = async (h: HabitoPlanificable) => {
     if (enVuelo.has(h.habitoId) || pausados.has(h.habitoId)) return;
     const previa = preferencias.get(h.habitoId);
-    if (!previa || minutosDe(h.habitoId, h.time) === null) {
+    const cambio = cambioDeAlarma(previa, h.diasCatalogo);
+    if (!previa || minutosDe(h.habitoId, h.time) === null || cambio?.dias.length === 0) {
       abrirHabito(h);
       return;
     }
-    const cambio = cambioDeAlarma(previa, h.diasCatalogo);
     const encendida = tieneAlarma(previa, h.diasCatalogo);
     const nuevas = cambio?.avisos ?? (encendida ? [] : [0]);
     const poner = (siguiente: PreferenciaHabitoApi) => setPreferencias(prev => new Map(prev).set(h.habitoId, siguiente));
@@ -1877,9 +1877,10 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
       try {
         creadoEnElServidor = await habitsApi.crearHabitoPersonal(alta);
       } catch (e) {
-        // Un servidor sin la V203 no conoce la clave de los cinco dibujos nuevos y rechaza el alta entera: se crea con la más parecida.
+        // Un servidor sin la V203 no conoce la clave de los cinco dibujos nuevos y rechaza el alta entera con un 409: se crea con la más parecida.
+        // Solo con ese rechazo: ante una caída a medias (502, sin red) el hábito pudo haberse creado y repetirlo lo dejaría dos veces.
         const parecida = iconoNuevo ? CLAVE_PARECIDA[iconoNuevo] : undefined;
-        if (!parecida || !(e instanceof ApiError) || e.esDeRed) throw e;
+        if (!parecida || !(e instanceof ApiError) || e.status !== 409) throw e;
         creadoEnElServidor = await habitsApi.crearHabitoPersonal({ ...alta, iconKey: parecida });
       }
       setHuboEscritura(true);
