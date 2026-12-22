@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import React from 'react';
+import { Modal } from 'react-native';
+import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** La piel de Plan (spec 058, 2026-12-22): la franja de la fase, «Mi recorrido», el modo, la Navidad y lo que no cambia fuera de Plan. */
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, useFocusEffect: () => undefined }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }), SafeAreaView: 'SafeAreaView' }));
+
+import { TabBar } from '../../../../components/TabBar';
+import { ConPaleta, ThemeProvider, useTheme } from '../../../../theme/ThemeContext';
+import { dark, light, type Palette } from '../../../../theme/tokens';
+import { CierresAnterioresDeLaSemana } from '../../../cierre/components/CierresAnterioresDeLaSemana';
+import { diasDeLaTarjeta } from '../../../cierre/utils/semanaDelCierre';
+import { coloresPropiosDePlan, NOCHE_DE_NAVIDAD } from '../../arte/paletaDePlan';
+import { fondoDelCamino } from '../../arte/fondoDelCamino';
+import { CabeceraDePlan } from '../plan/CabeceraDePlan';
+import { FranjaDeLaFase } from '../plan/FranjaDeLaFase';
+import { MiRecorrido } from '../plan/MiRecorrido';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const NAVIDAD = new Date('2026-12-23T12:00:00-05:00');
+const JULIO = new Date('2026-07-23T12:00:00-05:00');
+
+let raiz: ReactTestRenderer | null = null;
+beforeEach(() => jest.useFakeTimers({ now: NAVIDAD }));
+afterEach(() => {
+  act(() => raiz?.unmount());
+  raiz = null;
+  jest.useRealTimers();
+});
+
+const montar = (hijo: React.ReactElement, modo: 'light' | 'dark' = 'light') =>
+  act(() => {
+    raiz = TestRenderer.create(React.createElement(ThemeProvider, { initial: modo, children: hijo }));
+  });
+const textos = () =>
+  raiz!.root
+    .findAll(x => (x.type as unknown) === 'Text')
+    .map(x => React.Children.toArray(x.props.children).filter(h => typeof h === 'string' || typeof h === 'number').join(''))
+    .join(' | ');
+const rotulos = () => raiz!.root.findAll(x => typeof x.type === 'string' && x.props.accessibilityLabel).map(x => String(x.props.accessibilityLabel));
+const imagenes = () => raiz!.root.findAll(x => (x.type as unknown) === 'Image').length;
+const PLAN = fs.readFileSync(path.resolve(__dirname, '../../../../screens/PlanScreen.tsx'), 'utf8');
+
+describe('la franja de la fase y «Mi recorrido»', () => {
+  // spec 058 FR-020
+  it('la franja dice la fase, el día y el plazo de SU formación, y se abre', () => {
+    const alTocar = jest.fn();
+    montar(React.createElement(FranjaDeLaFase, { numero: 2, nombre: 'El Ciclo Alquímico', dia: 40, duracionDias: 365, alTocar }));
+    expect(textos()).toContain('Fase 2 · Día 40 de 365');
+    expect(textos()).toContain('El Ciclo Alquímico');
+    act(() => raiz!.root.findAll(x => typeof x.props.onPress === 'function')[0].props.onPress());
+    expect(alTocar).toHaveBeenCalled();
+  });
+
+  // spec 058 FR-020
+  it('sin fase conocida o antes del día 1 Plan no dibuja la franja; mientras /home viaja, solo su hueco', () => {
+    expect(PLAN).toMatch(/\{faseActual && diaPrograma > 0 \? \(\s*<FranjaDeLaFase/);
+    expect(PLAN).toMatch(/\) : !resumen && cargandoElResumen \? \(\s*<HuecoDeLaFranja \/>\s*\) : null\}/);
+  });
+
+  // spec 058 FR-020
+  it('cada fase dice completada, en curso o desde qué día, con los rangos de su plazo', () => {
+    montar(React.createElement(MiRecorrido, { fase: 'PHASE_2_DEVELOPMENT', dia: 40, duracionDias: 365, numeroSemana: 6, alVolver: jest.fn() }));
+    const t = textos();
+    expect(t).toContain('Completada');
+    expect(t).toContain('Estás aquí');
+    expect(t).toContain('Día 40 de 365');
+    expect(t).not.toContain('Días 8–34');
+    expect(t.match(/Desde el día \d+/g)).toHaveLength(2);
+  });
+});
+
+describe('el modo lo manda Yo', () => {
+  // spec 058 FR-021
+  it('ni la cabecera ni la pantalla de Plan cambian el modo', () => {
+    const cabecera = fs.readFileSync(path.resolve(__dirname, '../plan/CabeceraDePlan.tsx'), 'utf8');
+    for (const codigo of [PLAN, cabecera]) expect(codigo).not.toMatch(/\btoggle\b|setMode/);
+    expect(PLAN).toContain('<ConPaleta paleta={paleta}>');
+  });
+
+  // spec 058 FR-021
+  it('la paleta de la noche llega también a lo que se abre en una hoja', () => {
+    let visto: Palette | null = null;
+    const Sonda = () => {
+      visto = useTheme().c;
+      return null;
+    };
+    montar(
+      React.createElement(ConPaleta, { paleta: NOCHE_DE_NAVIDAD, children: React.createElement(Modal, { visible: true }, React.createElement(Sonda)) }),
+      'dark',
+    );
+    expect(visto).toBe(NOCHE_DE_NAVIDAD);
+  });
+
+  // spec 058 FR-021
+  it('el texto se lee a 4,5 : 1 o más en claro, en oscuro y en la noche de Navidad', () => {
+    const luz = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contraste = (a: string, b: string) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
+    const casos = [
+      { c: light, propios: coloresPropiosDePlan('light', true) },
+      { c: dark, propios: coloresPropiosDePlan('dark', false) },
+      { c: NOCHE_DE_NAVIDAD, propios: coloresPropiosDePlan('dark', true) },
+    ];
+    for (const { c, propios } of casos) {
+      for (const tinta of [c.textStrong, c.textSoft, c.goldInk, propios.cumplido, propios.cuenta]) {
+        expect({ tinta, fondo: c.bg, alcanza: contraste(tinta, c.bg) >= 4.5 }).toEqual({ tinta, fondo: c.bg, alcanza: true });
+      }
+      expect(contraste(propios.botonTinta, propios.botonFondo.startsWith('#') ? propios.botonFondo : c.bg)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('la Navidad de Plan', () => {
+  // spec 058 FR-022
+  it('el acebo y los pinos salen en diciembre; el resto del año, el mismo diseño sin adornos', () => {
+    montar(React.createElement(CabeceraDePlan, { rotuloRight: 'Planificar', etiquetaRight: 'Planificar', onPressRight: jest.fn() }));
+    expect(imagenes()).toBe(1);
+    const deNavidad = fondoDelCamino(false, true).paisaje;
+    act(() => raiz!.unmount());
+    jest.setSystemTime(JULIO);
+    montar(React.createElement(CabeceraDePlan, { rotuloRight: 'Planificar', etiquetaRight: 'Planificar', onPressRight: jest.fn() }));
+    expect(imagenes()).toBe(0);
+    expect(textos()).toContain('Planificar');
+    expect(fondoDelCamino(false, false).paisaje).not.toBe(deNavidad);
+    expect(fondoDelCamino(true, false)).toEqual({ paisaje: null, cielo: null });
+  });
+});
+
+describe('«Tus cierres de la semana» con la piel nueva', () => {
+  // spec 058 FR-023
+  it('los días pasados se consultan; hoy y los que vienen no se tocan', () => {
+    const onElegir = jest.fn<(iso: string) => void>();
+    const dias = diasDeLaTarjeta('2026-12-23', 16);
+    montar(React.createElement(CierresAnterioresDeLaSemana, { dias, elegido: null, lectura: undefined, onElegir, onReintentar: jest.fn(), comoRuta: true }));
+    const celdas = raiz!.root.findAll(x => x.props.accessibilityRole === 'radio' && typeof x.props.onPress === 'function');
+    const porNombre = new Map(celdas.map(x => [String(x.props.accessibilityLabel), x.props.disabled as boolean]));
+    expect(porNombre.get('Lunes 21')).toBe(false);
+    expect(porNombre.get('Martes 22')).toBe(false);
+    expect(porNombre.get('Miércoles 23, hoy, no se puede ver')).toBe(true);
+    expect(porNombre.get('Jueves 24, no se puede ver')).toBe(true);
+    expect(textos()).toContain('Lun');
+    expect(textos()).toContain('Un día que terminó no se puede cerrar.');
+  });
+});
+
+describe('fuera de Plan nada cambia', () => {
+  const barra = (indice: number) => {
+    const routes = ['Hoy', 'Plan', 'Training', 'Comunidad', 'Yo'].map(name => ({ key: name, name }));
+    const descriptors = Object.fromEntries(routes.map(r => [r.key, { options: {} }]));
+    montar(React.createElement(TabBar, { state: { index: indice, routes }, descriptors, navigation: { navigate: jest.fn() } } as never), 'dark');
+    return JSON.stringify(raiz!.toJSON());
+  };
+
+  // spec 058 FR-027
+  it('la barra de abajo usa la noche de Plan solo mientras Plan está abierto', () => {
+    expect(barra(1)).toContain(NOCHE_DE_NAVIDAD.bg);
+    for (const otra of [0, 2, 3, 4]) {
+      act(() => raiz!.unmount());
+      expect(barra(otra)).not.toContain(NOCHE_DE_NAVIDAD.bg);
+    }
+    expect(rotulos()).toContain('Yo');
+  });
+
+  // spec 058 FR-027
+  it('los cierres de siempre (Plan sin la ruta) siguen con su letra de un día', () => {
+    montar(React.createElement(CierresAnterioresDeLaSemana, { dias: diasDeLaTarjeta('2026-12-23', 16), elegido: null, lectura: undefined, onElegir: jest.fn(), onReintentar: jest.fn() }));
+    expect(textos()).not.toContain('Lun');
+  });
+});

@@ -605,3 +605,20 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 * **Ahora.** Cada vez que la hoja se abre arranca limpia: en la lista de acciones, sin acciones elegidas y con la rueda en su hora de partida (06:00).
 * **No cambia:** nada del diseño de Plan ni de la hoja; «Listo» y «Cancelar» siguen volviendo a la lista de la misma hoja abierta; las reglas de «Agendar» (tope de tres por eje, día reemplazado entero, lo que espera señal). Sin backend ni APK nativo.
 * **Pruebas:** Jest `agendarAccionesAlReabrir.test.ts` (falla contra el código anterior: reabre en «Elegir hora»); Maestro `plan-por-dia/05b-cerrar-la-hora-y-reabrir.yaml` (sin correr).
+
+## Cambio por pedido del dueño — 2026-12-22 — tab `Plan`: la ruta con la piel del mockup `renaser-inicio.html`
+
+* **Pedido del dueño (2026-12-22):** Plan **igual** a su mockup, con el mismo comportamiento y las mismas reglas de hoy, sin el botón de
+  la luna (el modo oscuro se activa en Yo y Plan lo sigue solo), y «solo la parte del plan nada más». Es otra piel de la ruta de la spec 058
+  (`plan.ruta`, FR-018 a FR-027); con la clave apagada, el Plan de siempre no cambia.
+* **Lo que se ve:** «Plan» con el acebo y «Planificar»; las tres pestañas subrayadas; la meta con su barra; la franja de la fase (abre «Mi
+  recorrido»); la semana en lista o en camino (se recuerda por cuenta, arranca en lista); «Cierra tu día», los cierres de la semana,
+  «Tu 80/20» y «Lo que viene». De noche en Navidad (1/12–6/1) Plan y su barra usan la paleta azul del mockup; las otras pestañas no cambian.
+* **Vuelve la fase a Plan.** El 2026-10-31 se había quitado «Fase actual» porque ya estaba en Yo; ahora es la franja. Las dos la leen con
+  `faseEnCurso`.
+* **Letra redondeada (Nunito) también en Plan**, además del Horario, «Nuevo hábito» y el botón dorado (regla §4).
+* **Donde no se copió el mockup:** los candados y su motivo se ven (Ley IV); los rótulos van en tipo oración («Fase 01 · Días 1–7», no en
+  mayúsculas); lo que no abre nada no lleva flecha (acciones cumplidas, meses, meta); las tarjetas de «Mi recorrido» no se tocan (en el
+  mockup abren un detalle de fase que la app no tiene); los textos de negocio son los de la app («2 minutos · opcional, no da puntos»,
+  «Prioriza lo que más acerca tu meta.») y se conserva la ayuda «Un día que terminó no se puede cerrar».
+* **La franja de la semana ya no tiene barra de avance** (el mockup solo muestra «2/5»); la cifra sigue haciendo su salto al cumplir (FR-014).

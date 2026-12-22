@@ -18,6 +18,7 @@ import { RecordatoriosDeLasAcciones, SincronizadorDeAlarmasDeLaRuta } from './Re
 import { RevisionSemanalModal } from './RevisionSemanalModal';
 import { AccionesQueMuevenLaMeta, HojaOchentaVeinte, TarjetaEstaSemana, TarjetaOchentaVeinte } from './TarjetasDelPlan';
 import { ContenidoDeLaRuta } from './ContenidoDeLaRuta';
+import { useVistaDeLaSemana } from '../preferencias/vistaDeLaSemana';
 import { HojaPlanificaTusObjetivos } from './HojaPlanificaTusObjetivos';
 import type { PlanMensualDelEje } from '../api/planMensualApi';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
@@ -110,6 +111,8 @@ export function PlanDelEje({
   onDefinirObjetivos?: () => void;
 }) {
   const { user } = useAuth();
+  /* Lista o camino (2026-12-22): se recuerda por cuenta. */
+  const [vistaDeLaSemana, alternarVista] = useVistaDeLaSemana(user?.id);
   const semanal = useRocasSemanales(maestras);
   // El domingo se arma la semana que EMPIEZA (D-203): se lee aparte, y solo ese día.
   const semanaQueSeArma = semanaAPlanificar(diaPrograma, undefined, duracionDias);
@@ -321,6 +324,8 @@ export function PlanDelEje({
           loQueViene={itemsDeLoQueViene}
           alTocarNivel={tocarNivel}
           alTocarLaFranja={editarMiSemana}
+          vista={vistaDeLaSemana}
+          alCambiarDeVista={alternarVista}
           alAbrirOchentaVeinte={() => {
             setVistaInicialDeLaHoja(undefined);
             setOchentaVeinte(true);

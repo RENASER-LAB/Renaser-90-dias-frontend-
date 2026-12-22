@@ -1,0 +1,41 @@
+# RP03 — El modo se elige en Yo y Plan lo sigue solo, al instante, también en sus hojas. Las capturas se revisan a ojo (nada blanco, todo legible).
+# Precondición: `plan.ruta` prendida; la app en modo claro.
+# spec 058 FR-021
+# cuenta: e2e-ap-web@renaser.test
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn:
+    point: "90%,95%"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Descansa la vista de noche"
+    direction: DOWN
+    timeout: 60000
+# La fila no se toca: se toca el interruptor, que se llama igual que su título.
+- tapOn:
+    text: "Modo oscuro"
+    index: 1
+- pressKey: back
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar.*"
+    timeout: 30000
+- takeScreenshot: rp03-plan-oscuro
+- tapOn: "Planificar.*"
+- takeScreenshot: rp03-hoja-oscura
+- pressKey: back
+# Se vuelve a claro para no ensuciar los demás flujos.
+- tapOn:
+    point: "90%,95%"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Descansa la vista de noche"
+    direction: DOWN
+    timeout: 60000
+# La fila no se toca: se toca el interruptor, que se llama igual que su título.
+- tapOn:
+    text: "Modo oscuro"
+    index: 1
+- pressKey: back

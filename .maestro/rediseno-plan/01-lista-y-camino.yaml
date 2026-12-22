@@ -1,0 +1,32 @@
+# RP01 — Plan como ruta con la piel del mockup: arranca en lista, el botón cambia a camino y la elección se recuerda al volver a abrir la app.
+# Sin el botón de claro/oscuro en Plan. Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
+# spec 058 FR-018 — lista o camino, con los mismos niveles.
+# cuenta: e2e-ap-web@renaser.test
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar.*"
+    timeout: 30000
+- assertNotVisible: ".*Nochebuena.*"
+- extendedWaitUntil:
+    visible: "Ver tu semana como camino"
+    timeout: 20000
+- assertVisible: "Caminar.*"
+- takeScreenshot: rp01-lista
+- tapOn: "Ver tu semana como camino"
+- assertVisible: "Ver tu semana como lista"
+- assertVisible: "Caminar.*"
+- takeScreenshot: rp01-camino
+- stopApp
+- launchApp
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Ver tu semana como lista"
+    timeout: 30000
+# Se deja como estaba para los demás flujos.
+- tapOn: "Ver tu semana como lista"
+- assertVisible: "Ver tu semana como camino"

@@ -239,11 +239,12 @@ export interface NivelPosicionado {
   etiquetaALaIzquierda: boolean;
 }
 
-const ANCHO_CHICO = 56;
-const ALTO_CHICO = 52;
-const ANCHO_GRANDE = 68;
-const ALTO_GRANDE = 64;
-const SEPARACION = 34;
+/* Las medidas de las piedras del mockup (2026-12-22): 63×56, y 71×63 la que sigue, cada 98. */
+const ANCHO_CHICO = 63;
+const ALTO_CHICO = 56;
+const ANCHO_GRANDE = 71;
+const ALTO_GRANDE = 63;
+const SEPARACION = 40;
 const AIRE_DEL_SIGUIENTE = 6;
 const MARGEN_DE_ARRIBA = 10;
 
@@ -284,7 +285,7 @@ export interface TramoDelCamino {
   recorrido: boolean;
 }
 
-/** Cuánto sobresale el fondo «3D» del círculo por debajo (el borde de abajo del nivel). */
+/** Cuánto sobresale el canto de la piedra por debajo. */
 const PROFUNDIDAD_DEL_NIVEL = 5;
 
 /** El número con dos decimales como máximo, sin ceros que sobren: el trazo es solo texto, mejor corto. */

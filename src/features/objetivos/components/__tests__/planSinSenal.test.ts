@@ -9,6 +9,10 @@ import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } fro
  * cuando en realidad no se sabe qué hay. Un error de verdad (500) sigue en rojo. Los hooks de lectura se reemplazan.
  */
 
+/* PlanDelEje recuerda en el teléfono si la semana se ve en lista o en camino (spec 058 FR-018). */
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('../../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
   return {

@@ -1,0 +1,21 @@
+# RP06 — Un candado dice por qué en la lista y en el camino (Ley IV).
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones` («Leer» es la 2.ª de hoy).
+# spec 058 FR-019
+# cuenta: e2e-ap-web@renaser.test
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Leer.*"
+    timeout: 30000
+- tapOn: "Leer.*"
+- assertVisible: "Cumple primero la 1.ª acción de Cuerpo"
+- tapOn: "OK"
+- tapOn: "Ver tu semana como camino"
+- tapOn: "Leer.*"
+- assertVisible: "Cumple primero la 1.ª acción de Cuerpo"
+- takeScreenshot: rp06-candado-en-el-camino
+- tapOn: "OK"
+- tapOn: "Ver tu semana como lista"

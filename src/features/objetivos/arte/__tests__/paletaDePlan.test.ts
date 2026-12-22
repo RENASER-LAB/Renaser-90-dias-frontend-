@@ -8,6 +8,7 @@ describe('la noche de Plan', () => {
     expect(paletaDePlan('light', true)).toBeNull();
   });
 
+  // spec 058 FR-022
   it('la Navidad de Plan va del 1 de diciembre al 6 de enero', () => {
     expect(esNavidadEnPlan(new Date(2026, 11, 22))).toBe(true);
     expect(esNavidadEnPlan(new Date(2027, 0, 6))).toBe(true);

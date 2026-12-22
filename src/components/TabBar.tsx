@@ -10,6 +10,9 @@ import { useResponsive } from '../theme/responsive';
 import { Icon, IconName } from './Icon';
 import { pestanasOcultas } from '../navigation/pestanasOcultas';
 import { useBarraInferior } from '../navigation/barraAlDesplazar/BarraInferior';
+import { esNavidadEnPlan, paletaDePlan } from '../features/objetivos/arte/paletaDePlan';
+import { useFuncionalidad } from '../features/plataforma/estado/useFuncionalidad';
+import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
 import { avisarQueLaBarraSeMovio, registrarBotonDePestana } from '../features/recorrido/estado/focoDeLasPestanas';
 
 /**
@@ -70,7 +73,11 @@ const LABELS: Record<string, string> = { Hoy: 'Hoy', Plan: 'Plan', Training: 'En
  * fija tamaños mínimos de lectura.
  */
 export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
-  const { c, t } = useTheme();
+  const { c: coloresDeLaApp, t, mode } = useTheme();
+  /* La noche de Navidad de Plan (2026-12-22): la barra usa su paleta solo mientras Plan (como ruta) está abierto. */
+  const planRuta = useFuncionalidad(CLAVES.planRuta);
+  const enPlan = state.routes[state.index].name === 'Plan' && planRuta.prendida && planRuta.disponible;
+  const c = (enPlan ? paletaDePlan(mode, esNavidadEnPlan()) : null) ?? coloresDeLaApp;
   const insets = useSafeAreaInsets();
   const { rs, isTablet } = useResponsive();
   const ocultaPorLaPantalla = pestanasOcultas(descriptors[state.routes[state.index].key]?.options);
