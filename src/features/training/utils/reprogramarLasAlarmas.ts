@@ -1,6 +1,8 @@
 import * as habitsApi from '../../habits/api/habitsApi';
+import { sinLosQueEstanEnPausa } from '../../habits/notificaciones/alarmasDeLaPausa';
 import * as recordatorios from '../../habits/notificaciones/recordatoriosDeHabito';
 import type { PreferenciaHabitoApi } from '../../habits/types/habits.types';
+import { aFechaIso } from '../../habits/utils/semanaDelPlan';
 
 /**
  * Después de cambiar lo planificado «solo esta semana» (o de repetir o deshacer una semana), las alarmas de ESTE teléfono se ponen al
@@ -36,7 +38,9 @@ export async function reprogramarLasAlarmasConElServidor(
   if (!recordatorios.HAY_RECORDATORIOS_LOCALES) return { preferencias, alarmas: null };
   const aplicables = opciones.habitoId ? preferencias.filter(p => p.habitId === opciones.habitoId) : preferencias;
   try {
-    await recordatorios.ajustarRecordatoriosAlServidor(userId, aplicables, { dimensionDe: opciones.dimensionDe });
+    // Issue #335: uno en pausa no se vuelve a armar.
+    const queSuenan = await sinLosQueEstanEnPausa(aplicables, aFechaIso(new Date()));
+    await recordatorios.ajustarRecordatoriosAlServidor(userId, queSuenan, { dimensionDe: opciones.dimensionDe });
     return { preferencias, alarmas: true };
   } catch {
     return { preferencias, alarmas: false };

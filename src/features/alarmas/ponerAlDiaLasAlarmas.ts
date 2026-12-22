@@ -1,5 +1,7 @@
 import * as habitsApi from '../habits/api/habitsApi';
 import type { PreferenciaHabitoApi } from '../habits/types/habits.types';
+import { aFechaIso } from '../habits/utils/semanaDelPlan';
+import { sinLosQueEstanEnPausa } from '../habits/notificaciones/alarmasDeLaPausa';
 import {
   ajustarRecordatoriosAlServidor,
   completarCambiosDiferidos,
@@ -62,7 +64,8 @@ export interface ResultadoDePuestaAlDia {
 const porDefecto: DependenciasDePuestaAlDia = {
   rearmar: ahoraMs => rearmarAlarmasProgramadas(ahoraMs),
   completarDiferidos: (userId, ahora) => completarCambiosDiferidos(userId, ahora),
-  preferencias: () => habitsApi.obtenerPreferencias(),
+  // Issue #335: sin los que están en pausa. Para el paso 3 es como si el servidor no los listara: sus alarmas se retiran, y al volver se arman otra vez.
+  preferencias: async () => sinLosQueEstanEnPausa(await habitsApi.obtenerPreferencias(), aFechaIso(new Date())),
   // Spec 023, FR-018: con la lista COMPLETA y leída bien (si falló, `armadas` queda en null y no se llega aquí), lo que el
   // servidor ya no lista —los hábitos de la formación anterior— deja de sonar.
   armarQueFaltan: (userId, preferencias) => ajustarRecordatoriosAlServidor(userId, preferencias, { retirarLosQueYaNoEstan: true }),
