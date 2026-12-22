@@ -136,6 +136,8 @@ export function HojaDelCierre({
 
   const fechaYDia = `${tituloDelDia(fecha)}${diaPrograma != null && diaPrograma > 0 ? ` · Día ${diaPrograma}` : ''}`;
 
+  /** En un día que ya estaba cerrado el botón dice que se cambia lo guardado. */
+  const textoDeGuardar = vista?.estado === 'CERRADO' ? 'Guardar cambios' : 'Guardar mi cierre';
   const pie =
     fase === 'guardado' ? (
       <View style={{ gap: 8 }}>
@@ -151,7 +153,7 @@ export function HojaDelCierre({
           {!hoja.puedeGuardar && hoja.textoDeLoQueFalta ? hoja.textoDeLoQueFalta : TEXTO_OPCIONAL_SIN_PUNTOS}
         </Text>
         <GoldButton
-          label={vista?.estado === 'CERRADO' ? 'Guardar cambios' : 'Guardar mi cierre'}
+          label={textoDeGuardar}
           onPress={() => void alGuardarPresionado()}
           disabled={!hoja.puedeGuardar}
           loading={fase === 'guardando'}

@@ -125,11 +125,11 @@ describe.each([
   ['«Tu 80/20»', ochentaVeinte],
 ])('%s sigue el modo de Yo', (_nombre, hoja) => {
   // spec 058 FR-021 — las hojas siguen el modo elegido en Yo y sus textos se leen (4,5 : 1 o más), de día y de noche.
-  it.each([
+  it.each<[string, 'light' | 'dark', boolean]>([
     ['claro', 'light', true],
     ['oscuro de Navidad', 'dark', true],
     ['oscuro del resto del año', 'dark', false],
-  ] as const)('en %s todos los textos tienen contraste suficiente', async (_caso, modo, navidad) => {
+  ])('en %s todos los textos tienen contraste suficiente', async (_caso, modo, navidad) => {
     mockModo = modo;
     mockNavidad = navidad;
     const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
@@ -142,7 +142,7 @@ describe.each([
 });
 
 describe('los adornos de Navidad', () => {
-  const dibujos = () => raiz.root.findAllByType(Image).map(n => (n.props.source as { uri?: string }).uri);
+  const dibujos = () => raiz.root.findAll(n => (n.type as unknown) === Image).map(n => (n.props.source as { uri?: string }).uri);
 
   // spec 058 FR-022 — la escena del cierre y Áureo llevan adornos solo en Navidad.
   it.each([true, false])('navidad=%s: la escena del cierre y Áureo son los que corresponden', async navidad => {

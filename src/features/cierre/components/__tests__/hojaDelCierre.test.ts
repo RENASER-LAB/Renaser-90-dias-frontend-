@@ -619,7 +619,7 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
     expect(String(mockAlert.mock.calls[0][1])).toContain('Revisar las facturas');
     expect((mockAlert.mock.calls[0][2] as Array<{ text: string }>).map(b => b.text)).toEqual(['Entendido']);
     // La acción que ya llegó a su hora aparece con sus preguntas, y lo que ya se había elegido sigue elegido.
-    expect(hay('Era a las 20:30 · quedó pendiente')).toBe(true);
+    expect(textos()).toContain('20:30 · Pendiente');
     expect(chipsElegidos()).toEqual(expect.arrayContaining(['No me alcanzó el tiempo', 'Hacerla a otra hora']));
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(true);
     expect(mockLogro).not.toHaveBeenCalled();

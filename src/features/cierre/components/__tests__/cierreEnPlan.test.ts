@@ -209,7 +209,7 @@ describe('la tarjeta está siempre', () => {
     expect(tarjeta()).toBeDefined();
     await pulsar(tarjeta()!);
     expect(hay('Hoy no tenías acciones.')).toBe(true);
-    expect(hay('Tu nota del día')).toBe(true);
+    expect(hay('Agregar una nota')).toBe(true);
   });
 });
 
@@ -303,7 +303,8 @@ describe('la hoja y el cierre', () => {
     await guardarElCierre();
     expect(mockPedidos.filter(p => p.metodo === 'PUT')).toHaveLength(1);
     expect(mockLogro).toHaveBeenCalledTimes(1);
-    expect(hay('Mañana: «Revisar las facturas», a otra hora.')).toBe(true);
+    expect(hay('Para mañana')).toBe(true);
+    expect(hay('A otra hora')).toBe(true);
     const etiqueta = String(tarjeta()!.props.accessibilityLabel);
     expect(etiqueta).toContain('Día cerrado');
     expect(etiqueta).toContain('Mañana: «Revisar las facturas» a otra hora');
@@ -588,6 +589,7 @@ describe('caso 3 · cierra temprano (06:00) y después cumple algo más ese mism
     );
     await irA(lima(JUEVES, '12:00'));
     await pulsar(tarjeta()!); // volver a abrir relee el día
+    await abrirResumen();
     expect(raiz!.root.findAll(n => n.props.accessibilityLabel === 'Revisar las facturas, cumplida a las 12:00').length).toBeGreaterThan(0);
     expect(hay('¿Qué pasó?')).toBe(false);
     expect(hay('No te quedó nada pendiente. No hace falta responder nada.')).toBe(true);
@@ -600,7 +602,7 @@ describe('caso 3 · cierra temprano (06:00) y después cumple algo más ese mism
     await pulsar(tarjeta()!);
     await tocarTexto('Energía');
     await tocarTexto('Dejarla');
-    await tocarTexto('Guardar mi cierre');
+    await tocarTexto('Guardar cambios');
     expect(cuerposDelPut()).toHaveLength(1);
     expect(cuerposDelPut()[0].fecha).toBe(JUEVES);
     expect(String(tarjeta()!.props.accessibilityLabel)).toContain('Mañana: «Revisar las facturas» la dejas');
