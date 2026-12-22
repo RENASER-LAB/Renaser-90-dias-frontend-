@@ -21,7 +21,7 @@ jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
   return { HojaDesdeAbajo: (p: PropsDeHoja) => (p.visible ? R.createElement(View, null, p.children, p.pie) : null) };
 });
 jest.mock('../../../habits/components/RuedaHoraPicker', () => ({ RuedaHoraPicker: () => null }));
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({ FilaDeDiasDelPlan: () => null }));
+jest.mock('../hojas/DiasDeLaAgenda', () => ({ DiasDeLaAgenda: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 
 import { AgendarAccionesModal } from '../AgendarAccionesModal';

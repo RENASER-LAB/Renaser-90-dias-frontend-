@@ -22,7 +22,7 @@ jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
   return { HojaDesdeAbajo: (p: PropsDeHoja) => (p.visible ? R.createElement(View, null, p.children, p.pie) : null) };
 });
 jest.mock('../../../habits/components/RuedaHoraPicker', () => ({ RuedaHoraPicker: () => null }));
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({ FilaDeDiasDelPlan: () => null }));
+jest.mock('../hojas/DiasDeLaAgenda', () => ({ DiasDeLaAgenda: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 // La semana que se dibuja es la del 9 al 15 de noviembre de 2026, sin depender del reloj.
 jest.mock('../../../habits/utils/semanaDelPlan', () => ({

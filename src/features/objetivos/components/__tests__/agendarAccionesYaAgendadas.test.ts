@@ -24,8 +24,8 @@ jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
 jest.mock('../../../habits/components/RuedaHoraPicker', () => ({ RuedaHoraPicker: () => null }));
 // La fila de días se reemplaza por una que deja tocar un día desde la prueba.
 let mockAlternarDia: ((dia: string) => void) | null = null;
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({
-  FilaDeDiasDelPlan: (p: { onAlternarDia: (dia: string) => void }) => {
+jest.mock('../hojas/DiasDeLaAgenda', () => ({
+  DiasDeLaAgenda: (p: { onAlternarDia: (dia: string) => void }) => {
     mockAlternarDia = p.onAlternarDia;
     return null;
   },

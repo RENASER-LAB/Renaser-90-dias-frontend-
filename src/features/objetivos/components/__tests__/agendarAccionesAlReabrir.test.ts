@@ -32,7 +32,7 @@ jest.mock('../../../habits/components/RuedaHoraPicker', () => ({
     return null;
   },
 }));
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({ FilaDeDiasDelPlan: () => null }));
+jest.mock('../hojas/DiasDeLaAgenda', () => ({ DiasDeLaAgenda: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 jest.mock('../../../habits/utils/semanaDelPlan', () => ({
   ...jest.requireActual<typeof import('../../../habits/utils/semanaDelPlan')>('../../../habits/utils/semanaDelPlan'),
