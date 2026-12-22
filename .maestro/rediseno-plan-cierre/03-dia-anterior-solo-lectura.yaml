@@ -1,0 +1,25 @@
+# RP03 — Un día anterior se consulta en «Tus cierres de la semana» y nunca ofrece cerrarlo.
+# spec 058 FR-023 — los días pasados se consultan y los futuros no se tocan.
+# sin correr. Precondición: la cuenta está al menos en el día 3 del programa y hoy no es lunes.
+# Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/03-dia-anterior-solo-lectura.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Acciones que mueven la meta"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Tus cierres de la semana"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: ".*, hoy, no se puede ver"
+- tapOn:
+    text: "(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado) [0-9]+"
+    index: 0
+- extendedWaitUntil:
+    visible: ".* · (Cerrado.*|Sin cerrar)"
+    timeout: 30000
+- assertNotVisible: "Guardar mi cierre|Guardar cambios"
+- takeScreenshot: RP03-dia-anterior

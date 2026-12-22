@@ -209,7 +209,7 @@ describe('la tarjeta está siempre', () => {
     expect(tarjeta()).toBeDefined();
     await pulsar(tarjeta()!);
     expect(hay('Hoy no tenías acciones.')).toBe(true);
-    expect(hay('Tu nota del día')).toBe(true);
+    expect(hay('Agregar una nota')).toBe(true);
   });
 });
 
@@ -265,6 +265,10 @@ describe('cuándo NO hay tarjeta', () => {
   });
 });
 
+/** «Resumen del día» va plegado: lo cumplido, lo que todavía no llega, los hábitos y la semana se ven al abrirlo. */
+const abrirResumen = () =>
+  act(async () => { raiz!.root.findAll(n => n.props.accessibilityLabel === 'Resumen del día' && typeof n.props.onPress === 'function')[0].props.onPress(); });
+
 describe('la hoja y el cierre', () => {
   it('tocar la tarjeta abre «Cierra tu día», relee el día y no escribe nada', async () => {
     await montar({}, lima(JUEVES, '22:10'));
@@ -273,6 +277,7 @@ describe('la hoja y el cierre', () => {
     expect(pedidosDelCierre().map(p => `${p.metodo} ${p.ruta}`)).toEqual([`GET /api/v1/rocks/day-closure?date=${JUEVES}`]);
     expect(hay('Jueves 29 · Día 20')).toBe(true);
     expect(hay('Revisar las facturas')).toBe(true);
+    await abrirResumen();
     expect(hay('1 de 3 hechos hoy. No hace falta responder nada.')).toBe(true);
   });
 
@@ -298,7 +303,8 @@ describe('la hoja y el cierre', () => {
     await guardarElCierre();
     expect(mockPedidos.filter(p => p.metodo === 'PUT')).toHaveLength(1);
     expect(mockLogro).toHaveBeenCalledTimes(1);
-    expect(hay('Mañana: «Revisar las facturas», a otra hora.')).toBe(true);
+    expect(hay('Para mañana')).toBe(true);
+    expect(hay('A otra hora')).toBe(true);
     const etiqueta = String(tarjeta()!.props.accessibilityLabel);
     expect(etiqueta).toContain('Día cerrado');
     expect(etiqueta).toContain('Mañana: «Revisar las facturas» a otra hora');
@@ -583,6 +589,7 @@ describe('caso 3 · cierra temprano (06:00) y después cumple algo más ese mism
     );
     await irA(lima(JUEVES, '12:00'));
     await pulsar(tarjeta()!); // volver a abrir relee el día
+    await abrirResumen();
     expect(raiz!.root.findAll(n => n.props.accessibilityLabel === 'Revisar las facturas, cumplida a las 12:00').length).toBeGreaterThan(0);
     expect(hay('¿Qué pasó?')).toBe(false);
     expect(hay('No te quedó nada pendiente. No hace falta responder nada.')).toBe(true);
@@ -595,7 +602,7 @@ describe('caso 3 · cierra temprano (06:00) y después cumple algo más ese mism
     await pulsar(tarjeta()!);
     await tocarTexto('Energía');
     await tocarTexto('Dejarla');
-    await tocarTexto('Guardar mi cierre');
+    await tocarTexto('Guardar cambios');
     expect(cuerposDelPut()).toHaveLength(1);
     expect(cuerposDelPut()[0].fecha).toBe(JUEVES);
     expect(String(tarjeta()!.props.accessibilityLabel)).toContain('Mañana: «Revisar las facturas» la dejas');
@@ -617,6 +624,7 @@ describe('solo se pregunta por lo que ya llegó a su hora (decisión del dueño,
     mockRespuestas.set('PUT /api/v1/rocks/day-closure', () => CERRADO_CON(JUEVES, { acciones: [{ ...PENDIENTE, exigeRespuesta: false }] }));
     await montar({}, lima(JUEVES, '06:00'));
     await pulsar(tarjeta()!);
+    await abrirResumen();
     expect(hay('Revisar las facturas')).toBe(true);
     expect(hay('Es a las 20:30 · todavía no llega')).toBe(true);
     expect(hay('¿Qué pasó?')).toBe(false);
@@ -630,7 +638,7 @@ describe('solo se pregunta por lo que ya llegó a su hora (decisión del dueño,
     mockRespuestas.set(`day-closure?date=${JUEVES}`, cierreSegunLaHora);
     await montar({}, lima(JUEVES, '21:00'));
     await pulsar(tarjeta()!);
-    expect(hay('Era a las 20:30 · quedó pendiente')).toBe(true);
+    expect(hay('20:30 · Pendiente')).toBe(true);
     expect(hay('¿Qué pasó?')).toBe(true);
     expect(hay('todavía no llega')).toBe(false);
     expect(hay('Elige qué pasó y qué harás mañana con «Revisar las facturas».')).toBe(true);
