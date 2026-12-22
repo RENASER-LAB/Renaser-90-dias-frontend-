@@ -258,6 +258,7 @@ describe('PlanDelMesModal: lo que se ve', () => {
   });
 });
 
+// spec 058 FR-025
 describe('PlanDelMesModal: lo que se escribe', () => {
   it('guardar escribe el objetivo del mes ELEGIDO (no el del mes en curso) y lo confirma en línea', async () => {
     await dibujar();

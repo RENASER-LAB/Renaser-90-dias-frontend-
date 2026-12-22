@@ -32,8 +32,9 @@ const ACCION: AccionParaCumplir = { id: 'r1', titulo: 'Caminar 40 minutos', eje:
 const alCumplida = jest.fn<(a: AccionParaCumplir, p: number) => void>();
 let api: ReturnType<typeof useCumplirUnaAccion>;
 let raiz: ReactTestRenderer | null = null;
+let mockVariante: 'plan' | undefined;
 function Probe() {
-  api = useCumplirUnaAccion({ alCumplida });
+  api = useCumplirUnaAccion({ alCumplida, variante: mockVariante });
   return api.hoja;
 }
 const vaciarPromesas = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -44,6 +45,7 @@ beforeEach(() => {
   alCumplida.mockReset();
   mockHoja = {};
   mockAviso = () => Promise.resolve(null);
+  mockVariante = undefined;
   act(() => { raiz = TestRenderer.create(React.createElement(Probe)); });
 });
 afterEach(() => {
@@ -52,6 +54,16 @@ afterEach(() => {
 });
 
 describe('useCumplirUnaAccion', () => {
+  // spec 058 FR-025
+  it('desde Plan pide la piel de Plan; sin variante (Hoy) no', async () => {
+    act(() => api.cumplir(ACCION));
+    await vaciarPromesas();
+    expect(mockHoja.presentacion).toBeNull();
+    mockVariante = 'plan';
+    act(() => raiz!.update(React.createElement(Probe)));
+    expect(mockHoja.presentacion).toMatchObject({ titulo: 'Registrar evidencia', etiquetaDelBoton: 'Completar acción' });
+  });
+
   // spec 058 FR-005
   it('abre la hoja con el título y el contexto de la acción, sin navegar a ningún lado', async () => {
     expect(mockHoja.registroId).toBeNull();
