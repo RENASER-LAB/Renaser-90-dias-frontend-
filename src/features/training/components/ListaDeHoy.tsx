@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { MicroLabel } from '../../../components/ui';
-import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
 import { modoDeHoy, type ModoDeLaFila } from '../utils/filaDelDia';
 import { esDelHabito, type ItemDelDia } from '../utils/itemsDelDia';
@@ -31,7 +30,6 @@ export function ListaDeHoy({
   onAbrir,
   onMarcar,
   onSubir,
-  onAbrirPracticas,
   habitoResaltado = null,
   alVerResaltado,
 }: {
@@ -41,8 +39,6 @@ export function ListaDeHoy({
   onAbrir: (item: ItemDelDia, modo: ModoDeLaFila) => void;
   onMarcar: (item: ItemDelDia) => void;
   onSubir?: (item: ItemDelDia) => void;
-  /** «Planificar mis prácticas», al pie. Ausente = no se dibuja. */
-  onAbrirPracticas?: () => void;
   /** El hábito recién creado, para resaltar su fila. */
   habitoResaltado?: string | null;
   alVerResaltado?: (y: number) => void;
@@ -130,18 +126,6 @@ export function ListaDeHoy({
           {lista.cerrados.map(item => fila(item, modoDeHoy('cerrados')))}
         </View>
       ) : null}
-
-      {onAbrirPracticas ? (
-        <Presionable
-          onPress={onAbrirPracticas}
-          accessibilityRole="button"
-          accessibilityLabel="Planificar mis prácticas"
-          style={[estilos.planificar, { backgroundColor: c.goldWash }]}
-        >
-          <Text style={[t.body, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>Planificar mis prácticas</Text>
-          <Icon name="settings" size={TAMANO_ICONO.normal} color={c.goldInk} />
-        </Presionable>
-      ) : null}
     </View>
   );
 }
@@ -152,5 +136,4 @@ const estilos = StyleSheet.create({
   terminaste: { marginTop: 6, borderWidth: 1, borderRadius: 16, padding: 16, gap: 2 },
   // 48 de alto: el plegado se toca con una mano.
   plegado: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  planificar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, minHeight: 48, borderRadius: 15, marginTop: 16 },
 });

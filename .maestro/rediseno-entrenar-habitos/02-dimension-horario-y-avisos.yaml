@@ -60,6 +60,16 @@ appId: com.renaser.app
 - tapOn: "Añadir o quitar avisos"
 - tapOn: "10 min antes"
 - assertVisible: "10 min antes, activado"
+# Tres es el máximo (2026-12-22): los demás se apagan y se dice por qué; quitar uno los devuelve.
+- tapOn: "30 min antes"
+- extendedWaitUntil:
+    visible: "Máximo 3 avisos. Quita uno para poner otro."
+    timeout: 10000
+- takeScreenshot: E02g-tres-avisos
+- tapOn: "30 min antes, activado"
+- extendedWaitUntil:
+    notVisible: "Máximo 3 avisos.*"
+    timeout: 10000
 - assertVisible: "A la hora exacta, activado"
 - takeScreenshot: E02d-dos-avisos
 - tapOn: "Listo"

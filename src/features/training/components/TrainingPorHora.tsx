@@ -440,7 +440,7 @@ export function TrainingPorHora({
           </View>
         ) : esHoy ? (
           <ProveedorDePasosDeLaLista value={pasosDeLaLista}>
-            <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={alVerResaltado} onAbrirPracticas={onAbrirPracticas} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
+            <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={alVerResaltado} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
           </ProveedorDePasosDeLaLista>
         ) : otroDia && otroDia.estado === 'cargando' ? (
           <Text style={[t.body, estilos.cargando, { color: c.textSoft }]} accessibilityLiveRegion="polite">

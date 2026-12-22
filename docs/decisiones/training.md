@@ -677,5 +677,14 @@ hábito», conservando **toda** la funcionalidad. Lo que cambia y nada más:
 **Revisión aparte del código** (21/12, antes de entregar): encontró que la alarma se guardaba en lugares distintos según la pantalla, que en iPhone no se abrían las hojas de «Nuevo hábito» (un `Modal` no se presenta
 encima de otro que no lo contiene: ahora van dentro de `PantallaCompleta`), que el dial saltaba de hora al salirse de él y que un segundo toque en «Guardar» ponía la hora de un día en toda la semana. Corregido con sus pruebas.
 
+> **2026-12-22 (pedido del dueño):** se quitó el botón «Planificar mis prácticas» del pie de la lista de Entrenar: estaba repetido. Se planifica desde «Tus prácticas ›»
+> (junto a «Por hora», visible también en otros días) o el engranaje. Prueba: `entrenarSinBotonAlPie`.
+>
+> El mismo día, al probarlo en el emulador:
+> * **Máximo 3 avisos por hábito.** Con tres, los demás se apagan y se dice «Máximo 3 avisos. Quita uno para poner otro.». Quien ya tenía más los conserva hasta quitarlos. Es un tope de la app, no del servidor.
+> * **Fuera la franja «Desde el miércoles 23…: 22:00»** del Horario (reemplaza lo de PLN-02): lo dicen «Ahora: 09:00» y la hora nueva bajo cada día. Un día sin hora muestra «—», no un punto.
+> * **Un evento lleva su dibujo** (`evento.png`, calendario con tres personas), del mismo estilo que las prácticas. Una acción conserva la diana.
+> * **La dimensión se dibuja al instante** con lo que Entrenar ya tiene (nombre, dibujo y hora); la alarma aparece cuando responde el servidor. Lo que se toca antes se hace al llegar los datos. Sin pedidos nuevos.
+
 **Pruebas:** `ilustracionDeHabito`, `alarmaDeLaFila`, `alarmaDeDespertar`, `dialDeLaHora`, `rueda`, `redisenoDeEntrenarHabitos`, `itemsDelDia`, `useOcultarBarraAlDesplazar` y las del editor ajustadas a los controles nuevos.
 Maestro: `.maestro/rediseno-entrenar-habitos/` (9 flujos). **Hace falta un APK nuevo** (JavaScript, imágenes y dos fuentes; nada nativo).

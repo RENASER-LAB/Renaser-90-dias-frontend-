@@ -1,6 +1,6 @@
 import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '../../../components/Icon';
 import { useTheme } from '../../../theme/ThemeContext';
@@ -146,6 +146,9 @@ interface FilaDeDiasDelPlanProps {
  */
 const MAXIMO_DE_LETRA_EN_EL_CHIP = 1.15;
 
+/** Hasta este ancho, en la fila `simple` la letra no crece con la del sistema: con 320 y la letra grande «Dom» salía «Do…» y las horas, «22:…». */
+const ANCHO_ANGOSTO = 400;
+
 export function FilaDeDiasDelPlan({
   corre,
   horarios,
@@ -163,6 +166,7 @@ export function FilaDeDiasDelPlan({
   alTocarBloqueado,
 }: FilaDeDiasDelPlanProps) {
   const { c, t } = useTheme();
+  const { width: ancho } = useWindowDimensions();
   const diasDelMes = diasDelMesPropios ?? diasDelMesDeLaSemana();
   /**
    * E-643: con el aviso o la alarma propios por día (el editor de Planificar), cada chip reserva SIEMPRE el mismo
@@ -177,6 +181,7 @@ export function FilaDeDiasDelPlan({
   const conEtiquetaCompleta = conBanda || Boolean(marcaDelDia);
 
   if (simple) {
+    const letraDeLaFila = { maxFontSizeMultiplier: ancho < ANCHO_ANGOSTO ? 1 : MAXIMO_DE_LETRA_EN_EL_CHIP };
     const horasQueRigen = DIAS_DEL_PLAN.filter(d => corre[d]).map(d => (horarios?.[d]?.activo === false ? 'no va' : horarios?.[d]?.hora ?? null));
     // La hora de cada día aparece cuando dice algo: es una semana con fechas, no todos van a la misma o se está editando alguno.
     const conHoras = conFecha || enEdicion.length > 0 || new Set(horasQueRigen).size > 1;
@@ -209,7 +214,7 @@ export function FilaDeDiasDelPlan({
               style={[estilos.diaSimple, editando && { backgroundColor: c.goldGrad[0] }]}
             >
               <Text
-                {...acotado}
+                {...letraDeLaFila}
                 style={[t.body, estilos.nombreSimple, conFecha && estilos.nombreConFecha, { color: editando ? c.onGold : corriendo ? c.textStrong : c.textSoft, opacity: bloqueado ? 0.45 : 1 }]}
                 numberOfLines={1}
               >
@@ -231,11 +236,11 @@ export function FilaDeDiasDelPlan({
               ) : null}
               {conHoras && corriendo && sePuede ? (
                 <Text
-                  {...acotado}
+                  {...letraDeLaFila}
                   style={[estilos.horaSimple, { color: editando ? c.onGold : delDia?.activo === false ? c.danger : delDia?.propio ? c.goldInk : c.textSoft }]}
                   numberOfLines={1}
                 >
-                  {delDia?.activo === false ? 'no va' : (delDia?.hora ?? '·')}
+                  {delDia?.activo === false ? 'no va' : (delDia?.hora ?? '—')}
                 </Text>
               ) : null}
             </Pressable>

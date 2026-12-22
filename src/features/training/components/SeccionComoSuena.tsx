@@ -1,6 +1,6 @@
 import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon, TAMANO_ICONO, type IconName } from '../../../components/Icon';
 import { InterruptorGrande, type ValorDelInterruptorGrande } from '../../../components/InterruptorGrande';
@@ -73,6 +73,7 @@ export function SeccionComoSuena({
   tono?: { nombre: string; onEscuchar?: () => void; onCambiar?: (sentido: 1 | -1) => void };
 }) {
   const { c, t } = useTheme();
+  const { width: ancho } = useWindowDimensions();
 
   /** El mensaje de regla que va bajo la fila `clave`, y su color. */
   const mensajeDe = (clave: ClaveDeLaCombinacion): { texto: string; color: string; vivo: boolean } | null => {
@@ -102,7 +103,7 @@ export function SeccionComoSuena({
             </Presionable>
             <Text style={[estilos.rotuloDelTono, { color: c.textStrong }]}>Tono</Text>
             {tono.onCambiar ? <FlechaDelTono sentido={-1} onPress={tono.onCambiar} color={c.textSoft} /> : null}
-            <Text style={[estilos.nombreDelTono, { color: c.textStrong }]} numberOfLines={1} accessibilityLiveRegion="polite">
+            <Text style={[estilos.nombreDelTono, { color: c.textStrong }]} numberOfLines={2} accessibilityLiveRegion="polite">
               {tono.nombre}
             </Text>
             {tono.onCambiar ? <FlechaDelTono sentido={1} onPress={tono.onCambiar} color={c.textSoft} /> : null}
@@ -135,7 +136,7 @@ export function SeccionComoSuena({
                 style={[estilos.boton, sinTocar && { opacity: 0.45 }]}
               >
                 <Icon name={ICONO_DEL_BOTON[clave]} size={TAMANO_ICONO.normal} color={color} />
-                <Text style={[estilos.rotuloDelBoton, { color: encendido ? c.textStrong : c.textSoft, fontFamily: encendido ? fuentes.redondaFuerte : fuentes.redonda }]} numberOfLines={1}>
+                <Text maxFontSizeMultiplier={ancho < 400 ? 1 : undefined} style={[estilos.rotuloDelBoton, { color: encendido ? c.textStrong : c.textSoft, fontFamily: encendido ? fuentes.redondaFuerte : fuentes.redonda }]} numberOfLines={1}>
                   {ROTULO_CORTO[clave]}
                 </Text>
                 {valor === 'varia' ? <Text style={[estilos.varia, { color: c.goldInk }]}>Varía</Text> : null}
@@ -239,7 +240,8 @@ const estilos = StyleSheet.create({
   filaDelTono: { flexDirection: 'row', alignItems: 'center', minHeight: 67, borderTopWidth: 1 },
   escuchar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -14 },
   discoDeEscuchar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  rotuloDelTono: { flex: 1, fontFamily: fuentes.redondaFuerte, fontSize: 17.5, lineHeight: 23, letterSpacing: -0.5 },
+  // Nunca se encoge: con la letra grande «Tono» se escribía hacia abajo. Lo que cede es el nombre, en dos renglones.
+  rotuloDelTono: { flexGrow: 1, flexShrink: 0, fontFamily: fuentes.redondaFuerte, fontSize: 17.5, lineHeight: 23, letterSpacing: -0.5 },
   nombreDelTono: { flexShrink: 1, minWidth: 74, textAlign: 'center', fontFamily: fuentes.redonda, fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
   flechaDelTono: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   alReves: { transform: [{ rotate: '180deg' }] },

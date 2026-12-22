@@ -61,9 +61,11 @@ function ContenidoDeLaPantalla({
 }: PropsDePantalla & { volver: () => void }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
-  const { horizontalPadding } = useResponsive();
+  const { horizontalPadding, contentMaxWidth } = useResponsive();
   return (
     <View style={[estilos.raiz, { backgroundColor: c.bg, paddingTop: insets.top }]} accessibilityViewIsModal>
+      {/* En tablet, la columna centrada de 560 de toda la app (regla §2): sin esto las filas iban de lado a lado. */}
+      <View style={[estilos.columna, { maxWidth: contentMaxWidth }]}>
       {variante === 'formulario' ? (
         <View style={[estilos.barraDeFormulario, { paddingHorizontal: horizontalPadding }]}>
           <Text accessibilityRole="header" numberOfLines={1} style={[estilos.tituloDeFormulario, { color: c.textStrong }]}>
@@ -88,12 +90,14 @@ function ContenidoDeLaPantalla({
       ) : (
         <View style={{ height: Math.max(insets.bottom, 8) }} />
       )}
+      </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   raiz: { flex: 1 },
+  columna: { flex: 1, width: '100%', alignSelf: 'center' },
   cuerpo: { flex: 1 },
   pie: { paddingTop: 10 },
   barraDeFormulario: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, gap: 8, paddingTop: 6 },

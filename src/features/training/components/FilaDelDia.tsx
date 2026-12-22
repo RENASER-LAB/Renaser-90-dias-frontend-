@@ -187,17 +187,17 @@ export function FilaDelDia({
     }
   })();
 
-  /* La imagen de la fila (rediseño de Entrenar, 2026-12-21): la ilustración del hábito, sin disco de fondo. Una acción o un evento
-     conservan su ícono de línea (la diana en su disco dorado, para que se distinga, o el calendario). */
-  const icono = item.ilustracion && item.tipo === 'habito' ? (
+  /* La imagen de la fila (rediseño de Entrenar, 2026-12-21): la ilustración del hábito, sin disco de fondo. Un evento lleva
+     la suya (2026-12-22) y una acción conserva su ícono de línea, la diana en su disco dorado, para que se distinga. */
+  const icono = (item.ilustracion && item.tipo === 'habito') || item.tipo === 'evento' ? (
     <View style={[estilos.ilustracion, (hecha || modo === 'cerrado') && { opacity: 0.55 }]} accessible={false} importantForAccessibility="no-hide-descendants">
-      <IlustracionDeHabito habito={item.ilustracion} ancho={ANCHO_DE_LA_ILUSTRACION} />
+      <IlustracionDeHabito habito={item.ilustracion ?? undefined} id={item.tipo === 'evento' ? 'evento' : undefined} ancho={ANCHO_DE_LA_ILUSTRACION} />
     </View>
   ) : (
     // En la misma columna que las ilustraciones: así los nombres de todas las filas arrancan a la misma altura.
     <View style={estilos.ilustracion} accessible={false} importantForAccessibility="no-hide-descendants">
       <View style={[estilos.disco, item.tipo === 'accion' && { backgroundColor: c.goldWash }]}>
-        <Icon name={item.tipo === 'evento' ? 'calendar' : item.tipo === 'accion' ? 'target' : item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
+        <Icon name={item.tipo === 'accion' ? 'target' : item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
       </View>
     </View>
   );

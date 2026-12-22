@@ -40,7 +40,7 @@ describe('los interruptores de la app', () => {
       /<Interruptor\s+valor=\{repaso\.valor\}\s+onCambiar=\{valor => void repaso\.alternar\(valor\)\}\s+etiqueta="Alarma del domingo: planificar la semana a las 19:00"/,
     );
     expect(leer('features/training/components/PlanificarDimensionModal.tsx')).toMatch(
-      /<Interruptor\s+valor=\{activo && tieneAlarma\(preferencia, diasDe\(h\)\)\}\s+deshabilitado=\{enVuelo\.has\(h\.habitoId\) \|\| !activo\}\s+onCambiar=\{\(\) => void alternarAlarma\(h\)\}/,
+      /<Interruptor\s+valor=\{activo && tieneAlarma\(preferencia, diasDe\(h\)\)\}\s+deshabilitado=\{enVuelo\.has\(h\.habitoId\) \|\| !activo\}\s+onCambiar=\{\(\) => \(estado === 'cargando' \? setToquePendiente\(\{ h, que: 'alarma' \}\) : void alternarAlarma\(h\)\)\}/,
     );
     expect(leer('features/objetivos/components/RecordatorioDeAcciones.tsx')).toMatch(
       /<Interruptor\s+valor=\{vista\.diario\.valor\}\s+deshabilitado=\{ocupado\}\s+onCambiar=\{v => void tocarElDiario\(v\)\}\s+etiqueta="Recordarme mis acciones del día"/,

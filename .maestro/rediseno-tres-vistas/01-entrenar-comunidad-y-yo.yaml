@@ -1,7 +1,7 @@
 # Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # Rediseño de Entrenar, Comunidad y Yo (mockup del dueño, 2026-12-14): las tres vistas con su diseño nuevo y TODAS sus entradas funcionando.
 # Precondición: aprendiz con el programa en marcha, algo registrado hoy (la línea `# antes:`) y al menos una publicación con fotos en el Muro.
-# corrido: 2026-12-22
+# sin correr desde el cambio del 2026-12-22 (se quitó el botón del pie de Entrenar).
 # antes: .maestro/comun/estado-de-hoy.sh COMPLETADO WARM_LEMON_WATER
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -21,7 +21,7 @@ appId: com.renaser.app
     visible: "Registrado"
     timeout: 10000
 - tapOn: ".* registros? completados?"
-# Las tres puertas a «Tus prácticas»: el enlace, el engranaje y el botón del pie.
+# Las dos puertas a «Tus prácticas»: el enlace y el engranaje.
 - tapOn: "Tus prácticas"
 - extendedWaitUntil:
     notVisible: "Por hora"
@@ -31,15 +31,14 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Por hora"
     timeout: 15000
-- scrollUntilVisible:
-    element: "Planificar mis prácticas"
-    direction: DOWN
-    timeout: 40000
-- tapOn: "Planificar mis prácticas"
+- tapOn: "Tus prácticas: planificar"
 - extendedWaitUntil:
-    notVisible: "Planificar mis prácticas"
+    notVisible: "Por hora"
     timeout: 15000
 - back
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 15000
 # SER se abre desde la cabecera.
 - tapOn: "Hablar con SER, tu acompañante"
 - extendedWaitUntil:

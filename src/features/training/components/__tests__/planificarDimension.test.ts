@@ -283,6 +283,38 @@ describe('PLN-03: el interruptor de pausa no abre el editor', () => {
     expect(textos(raiz)).not.toContain('Hoy ya no se mueve');
   });
 
+  it('mientras carga ya se ve la lista con su hora, sin inventar «Sin alarma»; lo que se toca se abre al llegar los datos', async () => {
+    let responder!: (p: PreferenciaHabitoApi[]) => void;
+    mockPreferencias.mockReturnValue(new Promise(r => { responder = r; }));
+    raiz = await montar();
+    expect(textos(raiz)).toContain('Jugo verde');
+    expect(textos(raiz)).toContain('09:00');
+    expect(textos(raiz)).not.toContain('Sin alarma');
+    const filas = tocablesQueContienen(raiz, n => (n.type as unknown) === 'Text' && n.props.children === 'Jugo verde');
+    await act(async () => { filas[filas.length - 1].props.onPress(); });
+    expect(textos(raiz)).not.toContain('Horario');
+    await act(async () => { responder([preferencia('h-jugo', '10:30')]); });
+    await esperar();
+    expect(textos(raiz)).toContain('Horario');
+    const [hora] = raiz.root.findAll(n => String(n.props.accessibilityLabel).startsWith('Hora 10:30'));
+    expect(hora).toBeDefined();
+  });
+
+  it('un hábito admite tres avisos: con tres, los demás se apagan y se dice por qué; al quitar uno se puede sumar otro', async () => {
+    mockPreferencias.mockResolvedValue([{ ...preferencia('h-jugo', '09:00'), reminderEnabled: true, reminderMinutesBefore: 30, reminderMinutesList: [30, 10, 0] }]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    const opcion = (texto: string) => raiz!.root.findAll(n => n.props.texto === texto && typeof n.props.onPress === 'function')[0];
+    expect(textos(raiz)).toContain('Quita uno para poner otro.');
+    expect(opcion('Otro').props.apagada).toBe(true);
+    await act(async () => { opcion('Otro').props.onPress(); });
+    expect(raiz.root.findAll(n => /^Aviso a las/.test(String(n.props.accessibilityLabel)) && typeof n.props.onPress === 'function' && n.props.accessibilityHint).length).toBeGreaterThan(0);
+    expect(textos(raiz)).not.toContain('08:45');
+    await act(async () => { opcion('10 min').props.onPress(); });
+    expect(textos(raiz)).not.toContain('Quita uno para poner otro.');
+    expect(opcion('Otro').props.apagada).toBe(false);
+  });
+
   it('la fila se sigue tocando para abrir el editor', async () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
     raiz = await montar();
@@ -474,6 +506,12 @@ describe('crear un hábito', () => {
 });
 
 describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () => {
+  /** La hora que recibe la fila de los siete días, si es la misma en todos. */
+  const horasDeLosDias = () => {
+    const { horarios } = mockFilaDias.mock.lastCall![0] as unknown as { horarios: Record<string, { hora?: string }> };
+    return [...new Set(Object.values(horarios).map(d => d.hora))].join();
+  };
+
   it('con un cambio ya guardado: dice la hora de hoy, la nueva y desde cuándo, y la rueda arranca en la nueva', async () => {
     mockPreferencias.mockResolvedValue([
       preferencia('h-jugo', '09:00', { triggerTime: '09:30:00', limitTime: null, effectiveDate: '2026-09-28' }),
@@ -483,7 +521,9 @@ describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () 
 
     const todo = textos(raiz);
     expect(todo).toContain('Ahora: 09:00');
-    expect(todo).toContain('Desde el lunes 28 de septiembre: 09:30');
+    // La franja «Desde el lunes 28…» se quitó (dueño, 2026-12-22): lo dicen «Ahora» y la hora nueva bajo cada día.
+    expect(todo).not.toContain('Desde el');
+    expect(horasDeLosDias()).toBe('09:30');
     expect(mockRueda).toHaveBeenLastCalledWith(expect.objectContaining({ horaInicial: 9, minutoInicial: 30 }));
   });
 
@@ -515,7 +555,9 @@ describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () 
     await abrir(raiz, 'Jugo verde');
     const todo = textos(raiz);
     expect(todo).toContain('Ahora: 09:00');
-    expect(todo).toContain('Desde el lunes 28 de septiembre: 09:30');
+    // La franja «Desde el lunes 28…» se quitó (dueño, 2026-12-22): lo dicen «Ahora» y la hora nueva bajo cada día.
+    expect(todo).not.toContain('Desde el');
+    expect(horasDeLosDias()).toBe('09:30');
     expect(mockRueda).toHaveBeenLastCalledWith(expect.objectContaining({ horaInicial: 9, minutoInicial: 30 }));
   });
 });

@@ -36,10 +36,10 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Crear un hábito"
     timeout: 20000
-# Al reabrir: la de hoy, la nueva y desde cuándo.
+# Al reabrir: la de hoy y, bajo cada día, la nueva (la franja «Desde el…» se quitó el 2026-12-22).
 - tapOn: "Jugo verde, a las .*"
 - extendedWaitUntil:
-    visible: "Desde el .*: 11:00"
+    visible: "(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) [0-9]+, 11:00.*"
     timeout: 15000
 - assertVisible: "Ahora: 09:00"
 - takeScreenshot: E05b-desde-cuando
