@@ -28,7 +28,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Archivo | Qué guarda | Entradas |
 |---|---|---|
-| [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 10 |
+| [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 11 |
 | [codigo-renaser-y-mi-radar.md](codigo-renaser-y-mi-radar.md) | Código Renaser (días 1–7) y Mi Radar (desde el día 8) | 7 |
 | [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 29 |
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-21 | Training, Yo | Corrección | tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335) | [alarmas.md](alarmas.md) |  |
 | 2026-12-21 | Hoy, Plan, Training, Comunidad, Yo | Cambio | Blanco puro en toda la app y botón dorado plano con Nunito | [transversal.md](transversal.md) |  |
 | 2026-12-21 | Training, Yo | Cambio | tab `Training` → Horario: cada hábito tiene su tono | [alarmas.md](alarmas.md) |  |
 | 2026-12-21 | Training | Cambio | Rediseño de Entrenar → hábitos tal cual el mockup `entrenar-nuevo-habito.html`: ilustraciones, Tus prácticas, vista de una dimensión, Horario y Nuevo hábito | [training.md](training.md) |  |

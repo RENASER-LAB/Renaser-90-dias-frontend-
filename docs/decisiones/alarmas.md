@@ -500,8 +500,21 @@ Sale del mockup `entrenar-nuevo-habito.html` («tal cual como está en el html»
 * **El tono es de ese hábito.** Se guarda en el teléfono (`fijarSonido`, la misma clave que ya usaba Despertar) y rehace en el acto solo sus alarmas (`cambiarSonidoDeUnHabito`), sin «Guardar».
   ‹ › pasa por los tonos; «Voz» y «Solo vibrar» no están ahí: son los botones Voz y Vibración de «Cómo suena».
 * **Yo → Alarmas sigue siendo el tono de todos los demás.** Cambiarlo ahí ya no pisa a un hábito con tono propio.
+* **Dos alarmas a la misma hora** siguen sonando una sola vez (E-410): con el tono propio de quien lo tenga y, si ninguno, con el general.
+* **Despertar** llevaba guardado el tono general como si fuera suyo. Si es el de antes del cambio, sigue al nuevo; si la persona le puso otro en su Horario, se respeta.
 * **Qué suena:** el tono propio del hábito y, si no tiene, el de Yo → Alarmas. «Cómo suena» (sonido, vibración, voz, repetir) no cambia.
 > Corrige lo dicho en la entrada del 2026-09-26 («rige para todos los hábitos») solo para los que tengan tono propio.
 
 **Es por teléfono**, igual que el tono general: al entrar en otro teléfono, el hábito vuelve a sonar con el de Yo → Alarmas. Sin backend. **Pruebas:** `comoSuenaEnElTelefono`, `comoSuena`; Maestro
 `rediseno-entrenar-habitos/08`. Hace falta un APK nuevo (solo JavaScript).
+
+## Corrección — 2026-12-21 — tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335)
+
+* **Yo → Alarmas → Despertar escribe el mismo dato que la lista de Entrenar** (`alarmaDeDespertar`): el aviso del hábito entero, para todos los días y sin mandar la hora. Con el horario general gastaba uno de los 3 cambios de la
+  semana y no tocaba los días con un aviso propio: decía «Suena todos los días» y la siguiente puesta al día la callaba. Si en su Horario se eligió un aviso distinto para algún día, dice «Suena algunos días.».
+* **Pausar calla sus alarmas** (`alarmasDeLaPausa`). «Hasta que yo lo reactive»: se cancelan, la puesta al día no las vuelve a poner y al reactivarlo vuelven con su hora y su aviso. «Solo hoy»: no suena más en el día y mañana
+  suena normal, aunque la app no se abra (lo mismo que un hábito cumplido hoy, issue #33). Antes pausar solo escribía en el servidor y el teléfono seguía sonando.
+* **Lo guardado sin señal** (spec 048) de un día o del hábito entero también se ve en la lista, no solo en el Horario.
+
+**No cambian** los canales, las voces, las repeticiones ni el aviso agrupado. Necesita el backend D-373. **Pruebas:** `alarmaDeDespertar`, `alarmasDeLaPausa`, `avisosALaMismaHora`, `planificarSinRed`; Maestro
+`rediseno-entrenar-habitos/04`, `08` y `09`. Hace falta un APK nuevo (solo JavaScript).

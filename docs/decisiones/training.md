@@ -649,24 +649,30 @@ hábito», conservando **toda** la funcionalidad. Lo que cambia y nada más:
   Planificar la semana · 19:00» con interruptor: **mismo estado y misma función** (`useRepasoSemanal`). Ahí el fénix flotante no se dibuja (tapaba ese interruptor); a SER se llega desde la cabecera de Entrenar.
 * **Vista de una dimensión** (antes la hoja «Planificar <dimensión>»): pantalla completa; el reloj de arriba agrupa por hora (Sin hora, Mañana, Tarde, Noche, En pausa). Cada fila: ilustración, nombre
   (con candado si es obligatorio) y «06:00 · Con alarma» (también «Sin alarma», «Según el día», «En pausa», «Pausa por hoy», «Elegir hora»).
-  **El interruptor de la fila prende o apaga la alarma del hábito**, como dice el mockup («Alarmas»); antes pausaba. Escribe el aviso de cada día en que corre (`alarmaDeLaFila`, spec 008), así que
-  vale en el acto, no toca la hora ni el cambio de hora programado y **no gasta uno de los 3 cambios de horario por semana**. La pausa se mudó al pie del Horario.
+  **El interruptor de la fila prende o apaga la alarma del hábito**, como dice el mockup («Alarmas»); antes pausaba. Escribe el aviso del hábito entero (`PUT /habit-preferences/{id}/reminder`, D-373 del
+  backend) para todos los días: vale en el acto, no toca la hora ni el cambio de hora programado y **no gasta uno de los 3 cambios de horario por semana**. Es el mismo dato que usan el Horario y Yo → Alarmas.
+  La pausa se mudó al pie del Horario.
 * **Horario** (antes el editor de la hoja): la ilustración dentro de un dial de **24 horas** con una raya cada 15 minutos. La hora se cambia arrastrando el punto (de 5 en 5, hasta las 23:40, D-122) o
-  tocando la cifra grande (la rueda). ‹ › o deslizar sobre el dibujo pasan al hábito vecino, con el aviso de cambios sin guardar. «Siempre / Por semana» como texto subrayado; **días**: tocar uno con todos marcados
-  deja solo ese, y quitar el último vuelve a todos. «Avisos» con interruptor, las horas a las que suena cada aviso y «+» (30 min, 10 min, A la hora, Otra). El **tono** se cambia con ‹ › y es **de ese hábito**
-  (ver [alarmas.md](alarmas.md), misma fecha). El botón es corto —«Guardar desde mañana», «Guardar esta semana», «Guardar semana» y sus fechas— y el lector de pantalla oye además la hora y los días. Al pie, como
+  tocando la cifra grande (la rueda, que se desliza o **se toca en un número**). Muestra la hora del día elegido, no siempre la general. ‹ › o deslizar sobre el dibujo pasan al hábito vecino, con el aviso de cambios sin guardar. «Siempre / Por semana» como texto subrayado; **días**: tocar uno con todos marcados
+  deja solo ese, y quitar el último vuelve a todos; en «Siempre» se puede tocar **cualquier día menos hoy** (D-91; antes, solo los que faltaban de la semana). «Avisos» con interruptor, las horas a las que
+  suena cada aviso —**tocar una abre 🗑 − «10 min antes» +**, de 5 en 5 como decidió la spec 011 (el mockup iba de a uno)— y «+» (30 min, 10 min, A la hora, Otro). Si un día tiene otro aviso, lo dice. El **tono** se cambia con ‹ › y es **de ese hábito**
+  (ver [alarmas.md](alarmas.md), misma fecha). El botón es corto —«Guardar desde mañana», «Guardar esta semana», «Guardar semana» y sus fechas— y el lector de pantalla oye además la hora y los días. Tras guardar un
+  día o una semana dice «Horario guardado ✓»; sin nada que guardar vuelve a la lista sin repetir el pedido. Al pie, como
   enlaces: no hacerlo un día, volver al plan de siempre, volver a todos los días y Pausar / Reactivar este hábito («Solo hoy» / «Hasta que yo lo reactive»; un obligatorio no se pausa).
 * **Nuevo hábito**: dimensión, «¿Qué vas a hacer?», galería «Elige un ícono» y «Así se verá» con la hora y «Repetir». Las tres hojas (Dimensión, Hora y Repetir) son un borrador: valen con «Aplicar», que
   se apaga sin ningún día. Validación en línea («Escribe el nombre de tu hábito.», «Elige al menos un día.»). Al crear, se abre su dimensión con «Hábito creado · Ver en Entrenar», que lleva a su **primer día** con el hábito
-  resaltado y a la vista. Mismo endpoint y mismo cuerpo (`crearHabitoPersonal`).
+  resaltado y a la vista. Si empieza la semana siguiente, que Entrenar todavía no muestra, dice «Empieza el lunes 28 dic» y no lleva a ningún lado. Mismo endpoint y mismo cuerpo (`crearHabitoPersonal`).
 * **La clave del ícono: lo que se elige es lo que se ve.** Cinco dibujos no tenían clave en el servidor; las suma el backend (`V203`, D-372). Contra un servidor sin ella, el alta se reintenta con la clave parecida y
-  el hábito se crea igual, con el otro dibujo. **El backend va antes que la app.**
+  el hábito se crea igual, con el otro dibujo. **El backend va antes que la app**: sin D-373 el interruptor de alarma no guarda.
 
 > **Ajusta la spec 028** solo en lo que se ve: «Por semana» usa un dial más chico y las flechas de la semana dicen el rango («22 – 28 dic»); las reglas (qué rige, desde cuándo, qué sale marcado) no cambian.
 
 **No cambian**: el gesto de volver, «Cambiar nombre», los permisos de notificación, las alarmas por día, el cierre de lo hecho, desde cuándo vale un cambio de hora (D-91) ni los obligatorios.
 
-**Límite que ya existía y sigue:** cambiar la hora o los «Avisos» en «Siempre» pasa por el horario general del servidor, que admite 3 hábitos por semana; el interruptor de la lista y los avisos de un día no.
+**El cupo de 3 cambios por semana es solo de la hora.** Prender, apagar o cambiar un aviso ya no lo gasta, tampoco en «Siempre» (antes sí, porque se mandaba junto con la hora).
 
-**Pruebas:** `ilustracionDeHabito`, `alarmaDeLaFila`, `redisenoDeEntrenarHabitos`, `itemsDelDia`, `useOcultarBarraAlDesplazar` y las del editor ajustadas a los controles nuevos. Maestro: `.maestro/rediseno-entrenar-habitos/`
-(8 flujos). **Hace falta un APK nuevo** (JavaScript, imágenes y dos fuentes; nada nativo).
+**Revisión aparte del código** (21/12, antes de entregar): encontró que la alarma se guardaba en lugares distintos según la pantalla, que en iPhone no se abrían las hojas de «Nuevo hábito» (un `Modal` no se presenta
+encima de otro que no lo contiene: ahora van dentro de `PantallaCompleta`), que el dial saltaba de hora al salirse de él y que un segundo toque en «Guardar» ponía la hora de un día en toda la semana. Corregido con sus pruebas.
+
+**Pruebas:** `ilustracionDeHabito`, `alarmaDeLaFila`, `alarmaDeDespertar`, `dialDeLaHora`, `rueda`, `redisenoDeEntrenarHabitos`, `itemsDelDia`, `useOcultarBarraAlDesplazar` y las del editor ajustadas a los controles nuevos.
+Maestro: `.maestro/rediseno-entrenar-habitos/` (9 flujos). **Hace falta un APK nuevo** (JavaScript, imágenes y dos fuentes; nada nativo).
