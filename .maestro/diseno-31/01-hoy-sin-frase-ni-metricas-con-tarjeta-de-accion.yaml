@@ -41,13 +41,13 @@ appId: com.renaser.app
 - assertNotVisible: "Te toca ahora.*"
 - assertNotVisible: "Cinco preguntas, un minuto.*"
 - takeScreenshot: D01b-habitos-y-radar-sin-detalle
-# «Empezar ahora ›» abre la acción en Training.
+# «Empezar ahora ›» abre la acción: su hoja de evidencia o, si no la pide, la acción en Entrenar.
 - scrollUntilVisible:
     element: "Empezar ahora"
     direction: UP
     timeout: 30000
 - tapOn: "Empezar ahora"
 - extendedWaitUntil:
-    visible: ".* de .* hábitos? cumplidos?|Marcar como hecha|Se te pasó la hora.*"
+    visible: ".* de .* hábitos? cumplidos?|Marcar como hecha|Entregar evidencia|Se te pasó la hora.*"
     timeout: 20000
 - takeScreenshot: D01c-training-con-la-accion
