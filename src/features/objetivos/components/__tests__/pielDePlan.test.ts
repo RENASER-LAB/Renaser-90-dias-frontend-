@@ -101,10 +101,11 @@ describe('el animal lo manda Administración', () => {
   const recorrido = () => React.createElement(MiRecorrido, { fase: 'PHASE_2_DEVELOPMENT', dia: 16, duracionDias: 90, numeroSemana: 3, alVolver: jest.fn() });
 
   // spec 058 FR-020
-  it.each([
+  const casos: [string, () => React.ReactElement, 'franja-fase' | 'recorrido'][] = [
     ['franja', franja, 'franja-fase'],
     ['Mi recorrido', recorrido, 'recorrido'],
-  ] as const)('en %s: con imagen configurada sale esa sobre el fondo; si no carga, el dibujo del mockup', async (_donde, dibujar, tipo) => {
+  ];
+  it.each(casos)('en %s: con imagen configurada sale esa sobre el fondo; si no carga, el dibujo del mockup', async (_donde, dibujar, tipo) => {
     mockAnimales.mockResolvedValue([configurado]);
     montar(dibujar());
     await act(async () => undefined);
