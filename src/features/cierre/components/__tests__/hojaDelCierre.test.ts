@@ -121,6 +121,10 @@ function tocableCon(texto: string): ReactTestInstance {
   return n;
 }
 const apagado = (n: ReactTestInstance) => n.props.disabled === true || n.props.accessibilityState?.disabled === true;
+/** Abre una fila plegable por su nombre para el lector («Resumen del día», «Agregar una nota: …»). */
+const abrir = (etiqueta: string) =>
+  act(async () => { raiz!.root.findAll(n => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function')[0].props.onPress(); });
+const abrirResumen = () => abrir('Resumen del día');
 const elegir = (texto: string) => act(async () => { tocableCon(texto).props.onPress(); });
 const guardar = () => act(async () => { await tocableCon('Guardar mi cierre').props.onPress(); });
 const chipsElegidos = () =>
@@ -143,9 +147,13 @@ describe('el formulario', () => {
   it('título «Cierra tu día», «Jueves 29 · Día 20», lo cumplido marcado y la pendiente con sus dos preguntas', async () => {
     await montar();
     expect(textos()).toEqual(expect.arrayContaining(['Cierra tu día', 'Jueves 29 · Día 20']));
+    expect(textos()).toContain('1 de 2 cumplidas');
+    // Lo cumplido va plegado en «Resumen del día» (mockup del 2026-12-22).
+    expect(hay('Enviar la propuesta al cliente')).toBe(false);
+    await abrirResumen();
     expect(hay('Enviar la propuesta al cliente')).toBe(true);
     expect(hay('Revisar las facturas')).toBe(true);
-    expect(hay('Era a las 20:30 · quedó pendiente')).toBe(true);
+    expect(textos()).toContain('20:30 · Pendiente');
     expect(hay('¿Qué pasó?')).toBe(true);
     // 28/11 («Cierra tu día» más simple): primero solo «¿Qué pasó?»; «¿Qué harás mañana?» aparece al elegir el motivo.
     expect(hay('¿Qué harás mañana?')).toBe(false);
@@ -157,14 +165,18 @@ describe('el formulario', () => {
     expect(textos().filter(t => t === '¿Qué pasó?')).toHaveLength(1);
   });
 
-  it('sin la hora de la acción dice solo «Quedó pendiente»', async () => {
+  it('sin la hora de la acción dice solo «Pendiente», y con el eje lo dice delante', async () => {
     mockRespuesta = () => dia({ acciones: [{ ...PENDIENTE, horaInicio: null }] });
     await montar();
-    expect(textos()).toContain('Quedó pendiente');
+    expect(textos()).toContain('Pendiente');
+    act(() => raiz!.unmount());
+    await montar({ ejeDe: () => 'TRABAJO' });
+    expect(textos()).toContain('Negocio · Pendiente');
   });
 
   it('«Tus hábitos: 14 de 18 hechos hoy» y «Tu semana: 7 de 12 acciones cumplidas hasta hoy», solo lectura', async () => {
     await montar();
+    await abrirResumen();
     expect(hay('14 de 18 hechos hoy. No hace falta responder nada.')).toBe(true);
     expect(hay('7 de 12 acciones cumplidas hasta hoy.')).toBe(true);
   });
@@ -172,6 +184,8 @@ describe('el formulario', () => {
   it('sin `semana` del servidor no se dibuja la línea; sin hábitos tampoco la de hábitos', async () => {
     mockRespuesta = () => dia({ semana: null });
     await montar({ habitosTotal: 0, habitosHechos: 0 });
+    await abrirResumen();
+    expect(hay('Enviar la propuesta al cliente')).toBe(true);
     expect(hay('Tu semana')).toBe(false);
     expect(hay('Tus hábitos')).toBe(false);
   });
@@ -216,7 +230,7 @@ describe('los chips con ícono (2026-11-03, «Cierra tu día con chips de ícono
   const textoDe = (chip: ReactTestInstance) => textosDe(chip.findAll(() => true))[0];
   /** La caja que dibuja el borde y el fondo del chip (`Presionable` la pone adentro del tocable). */
   const cajaDe = (chip: ReactTestInstance) =>
-    chip.findAll(n => n.props.style && StyleSheet.flatten(n.props.style)?.borderRadius === 12).map(n => StyleSheet.flatten(n.props.style))[0];
+    chip.findAll(n => n.props.style && StyleSheet.flatten(n.props.style)?.borderRadius === 13).map(n => StyleSheet.flatten(n.props.style))[0];
 
   const OPCIONES: Array<[string, string, string]> = [
     // [lo que oye el lector (el texto de siempre), lo que se ve, el ícono]
@@ -260,16 +274,16 @@ describe('los chips con ícono (2026-11-03, «Cierra tu día con chips de ícono
     for (const g of grupos) expect(StyleSheet.flatten(g.props.style).flexWrap).toBe('wrap');
   });
 
-  it('cada chip mide 48 o más, con esquinas de 12 y borde fino del tema; el elegido se dibuja dorado', async () => {
+  it('cada chip mide 48 o más, con esquinas de 13 y borde fino del tema; el elegido se dibuja dorado', async () => {
     await montar();
     const sinElegir = cajaDe(chipCon('No me alcanzó el tiempo'));
-    expect(sinElegir).toMatchObject({ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colores.border, backgroundColor: colores.cardBg });
+    expect(sinElegir).toMatchObject({ minHeight: 48, borderRadius: 13, borderWidth: 1, borderColor: colores.border, backgroundColor: colores.cardBg });
     expect(iconoDe(chipCon('No me alcanzó el tiempo')).color).toBe(colores.textSoft);
 
     await elegir('Tiempo');
     const elegido = cajaDe(chipCon('No me alcanzó el tiempo'));
     // Mismo borde (1) elegido o no: elegir no ensancha el chip ni corre a los de al lado.
-    expect(elegido).toMatchObject({ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colores.gold, backgroundColor: colores.goldWash });
+    expect(elegido).toMatchObject({ minHeight: 48, borderRadius: 13, borderWidth: 1, borderColor: colores.gold, backgroundColor: colores.goldWash });
     expect(iconoDe(chipCon('No me alcanzó el tiempo')).color).toBe(colores.goldInk);
     // El de al lado sigue sin elegir.
     expect(cajaDe(chipCon('Surgió otra cosa'))).toMatchObject({ borderColor: colores.border, backgroundColor: colores.cardBg });
@@ -332,7 +346,7 @@ describe('al guardar', () => {
     const puts = mockPedidos.filter(p => p.metodo === 'PUT');
     expect(puts).toHaveLength(1);
     expect(puts[0].cuerpo).toEqual({ fecha: HOY, acciones: [{ id: 'a-2', motivo: 'SIN_TIEMPO', manana: 'OTRA_HORA' }] });
-    expect(textos()).toEqual(expect.arrayContaining(['Día cerrado', 'Mañana: «Revisar las facturas», a otra hora.']));
+    expect(textos()).toEqual(expect.arrayContaining(['Día cerrado', 'Cierre guardado', 'Para mañana', 'Revisar las facturas', 'A otra hora']));
     expect(hay('Ver mañana en Plan')).toBe(true);
     expect(mockLogro).toHaveBeenCalledTimes(1);
     expect(alGuardar).toHaveBeenCalledTimes(1);
@@ -414,6 +428,8 @@ describe('un día sin acciones, con todo cumplido, o ya cerrado', () => {
     mockRespuesta = () => dia({ acciones: [], semana: null });
     await montar();
     expect(hay('Hoy no tenías acciones.')).toBe(true);
+    expect(textos()).toContain('Día sin acciones');
+    await abrirResumen();
     expect(hay('14 de 18 hechos hoy')).toBe(true);
     const campos = raiz!.root.findAll(n => n.props.multiline === true && typeof n.props.onChangeText === 'function');
     // La nota va plegada: se abre con «Agregar una nota».
@@ -430,7 +446,7 @@ describe('un día sin acciones, con todo cumplido, o ya cerrado', () => {
     await montar();
     expect(hay('¿Qué pasó?')).toBe(false);
     expect(hay('No te quedó nada pendiente. No hace falta responder nada.')).toBe(true);
-    expect(hay('Tu nota del día')).toBe(true);
+    expect(hay('Agregar una nota')).toBe(true);
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(false);
   });
 
@@ -443,21 +459,22 @@ describe('un día sin acciones, con todo cumplido, o ya cerrado', () => {
     expect(chipsElegidos()).toEqual(['No me alcanzó el tiempo', 'Hacerla a otra hora']);
     const nota = raiz!.root.findAll(n => n.props.multiline === true && typeof n.props.onChangeText === 'function')[0];
     expect(nota.props.value).toBe('Se alargó');
-    expect(apagado(tocableCon('Guardar mi cierre'))).toBe(false);
+    expect(apagado(tocableCon('Guardar cambios'))).toBe(false);
     await elegir('Lo evité');
     await elegir('Dejarla');
-    await guardar();
+    await act(async () => { await tocableCon('Guardar cambios').props.onPress(); });
     expect(mockPedidos.find(p => p.metodo === 'PUT')?.cuerpo).toEqual({
       fecha: HOY,
       acciones: [{ id: 'a-2', motivo: 'PARA_DESPUES', manana: 'DEJARLA', nota: 'Se alargó' }],
     });
-    expect(hay('Mañana: «Revisar las facturas», la dejas.')).toBe(true);
+    expect(textos()).toContain('La dejas');
   });
 
   it('si entre tanto se cumplió la pendiente, llega marcada y ya no se pregunta por ella', async () => {
     mockRespuesta = () => dia({ acciones: [CUMPLIDA, { ...PENDIENTE, cumplida: true, cumplidaEn: '2026-10-29T23:10:00Z' }] });
     await montar();
     expect(hay('¿Qué pasó?')).toBe(false);
+    await abrirResumen();
     expect(hay('Revisar las facturas')).toBe(true);
   });
 });
@@ -504,11 +521,12 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
   it('a las 06:00 NO pregunta por la de las 20:30: se ve como «todavía no llega», sin preguntas ni chips', async () => {
     mockRespuesta = () => dia({ acciones: [CUMPLIDA, A_LAS_SEIS] });
     await montar();
+    await abrirResumen();
     expect(hay('Revisar las facturas')).toBe(true);
     expect(hay('Es a las 20:30 · todavía no llega')).toBe(true);
     expect(hay('¿Qué pasó?')).toBe(false);
     expect(hay('¿Qué harás mañana?')).toBe(false);
-    expect(hay('Era a las 20:30 · quedó pendiente')).toBe(false);
+    expect(textos()).not.toContain('20:30 · Pendiente');
     expect(hay('Lo que falta por hacer todavía no llega a su hora. No hace falta responder nada.')).toBe(true);
     expect(hay('No te quedó nada pendiente')).toBe(false); // sí le queda algo: solo que todavía no es su hora
   });
@@ -528,13 +546,13 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
   it('a las 06:00, sin nada por preguntar, ofrece la nota del día (no hay tarjetas con nota propia)', async () => {
     mockRespuesta = () => dia({ acciones: [CUMPLIDA, A_LAS_SEIS] });
     await montar();
-    expect(hay('Tu nota del día')).toBe(true);
+    expect(hay('Agregar una nota')).toBe(true);
   });
 
   it('a las 21:00 SÍ pregunta por la de las 20:30: «Guardar mi cierre» se apaga hasta responder las dos preguntas', async () => {
     mockRespuesta = () => dia({ acciones: [CUMPLIDA, A_LAS_NUEVE_DE_LA_NOCHE] });
     await montar();
-    expect(hay('Era a las 20:30 · quedó pendiente')).toBe(true);
+    expect(textos()).toContain('20:30 · Pendiente');
     expect(hay('¿Qué pasó?')).toBe(true);
     expect(hay('¿Qué harás mañana?')).toBe(false);
     expect(hay('todavía no llega')).toBe(false);
@@ -552,8 +570,9 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
     const pasada = { id: 'a-4', titulo: 'Llamar a mi mentor', horaInicio: '17:30:00', cumplida: false, cumplidaEn: null, cierre: null, exigeRespuesta: true };
     mockRespuesta = () => dia({ acciones: [CUMPLIDA, pasada, SIN_HORA, A_LAS_SEIS] });
     await montar();
-    expect(hay('Era a las 17:30 · quedó pendiente')).toBe(true);
-    expect(hay('Quedó pendiente')).toBe(true); // la sin hora, como hoy
+    expect(textos()).toContain('17:30 · Pendiente');
+    expect(textos()).toContain('Pendiente'); // la sin hora, como hoy
+    await abrirResumen();
     expect(hay('Es a las 20:30 · todavía no llega')).toBe(true);
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(true);
     // Responde las dos preguntadas (cada tarjeta tiene sus chips con el mismo texto: se eligen por tarjeta).
@@ -604,5 +623,32 @@ describe('solo se pregunta por lo que ya llegó a su hora', () => {
     expect(chipsElegidos()).toEqual(expect.arrayContaining(['No me alcanzó el tiempo', 'Hacerla a otra hora']));
     expect(apagado(tocableCon('Guardar mi cierre'))).toBe(true);
     expect(mockLogro).not.toHaveBeenCalled();
+  });
+});
+
+describe('el diseño nuevo de la hoja (spec 058)', () => {
+  const rayitas = (id: string) => raiz!.root.findAll(n => (n.type as unknown) === 'View' && n.props.testID === id).length;
+
+  // spec 058 FR-023 — el cierre conserva sus reglas: la nota sigue siendo opcional y las dos respuestas siguen siendo obligatorias.
+  it('sin nota se puede guardar; sin las dos respuestas, no, y lo dice', async () => {
+    await montar();
+    expect(apagado(tocableCon('Guardar mi cierre'))).toBe(true);
+    await guardar();
+    expect(mockPedidos.filter(p => p.metodo === 'PUT')).toEqual([]);
+    await elegir('Tiempo');
+    await elegir('Otra hora');
+    expect(textos()).toContain('Opcional · Sin puntos');
+    await guardar();
+    expect(mockPedidos.find(p => p.metodo === 'PUT')?.cuerpo).toEqual({ fecha: HOY, acciones: [{ id: 'a-2', motivo: 'SIN_TIEMPO', manana: 'OTRA_HORA' }] });
+  });
+
+  // spec 058 FR-023 — la cabecera dice lo que el servidor dio: cuántas cumplidas, con una rayita por acción.
+  it('la cabecera cuenta «N de M cumplidas» y dibuja una rayita por acción, también con más de diez', async () => {
+    const muchas = Array.from({ length: 12 }, (_, i) => ({ ...CUMPLIDA, id: `c-${i}` }));
+    mockRespuesta = () => dia({ acciones: [...muchas, PENDIENTE] });
+    await montar();
+    expect(textos()).toContain('12 de 13 cumplidas');
+    expect(rayitas('rayita-llena')).toBe(12);
+    expect(rayitas('rayita')).toBe(1);
   });
 });
