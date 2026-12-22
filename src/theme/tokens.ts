@@ -36,6 +36,12 @@ export type Palette = {
   placeholderB: string;
   /** Spec 045: el velo que oscurece la pantalla detrás de una capa que guía (el recorrido de bienvenida). */
   velo: string;
+  /** El riel apagado de los interruptores verdes de Entrenar: gris neutro, como el mockup (2026-12-21). */
+  rielApagado: string;
+  /** El disco gris muy claro detrás de «escuchar el tono» en el Horario (2026-12-21). */
+  discoNeutro: string;
+  /** El fondo de un día marcado en la hoja «Repetir» (2026-12-21); el texto encima es `onGold`. */
+  diaMarcado: string;
 };
 
 /**
@@ -43,11 +49,13 @@ export type Palette = {
  * `aprendiz.html`: fondo blanco cálido `#FFFDF9`, texto `#201D18`, dorado vivo `#EFA930` para superficies y `#904E07` para texto e íconos.
  *
  * > **Corregido 2026-12-21** (mockup `entrenar-nuevo-habito.html`, opción 1 del dueño: blanco puro en toda la app). Claro: fondo
- * > `#FFFFFF`, texto `#242321`, secundario `#676560`, dorado de texto `#A34408`, líneas `#EAE9E6`. Antes (2026-12-14): `#FFFDF9`,
+ * > `#FFFFFF`, texto `#242321`, secundario `#676560`, dorado de texto `#A34408`, de superficie `#FFA90D`, líneas `#EAE9E6`, verde `#168468` y
+ * > el botón dorado PLANO `#FFBE50` (sin degradado ni sombra). Antes (2026-12-14): `#FFFDF9`,
  * > `#201D18`, `#695F54`, `#904E07` y `#EAE3D9`. El oscuro no cambia.
  * > **Corregido 2026-12-14.** Antes: fondo `#FCFBF9`, dorado `#B2924F` y texto dorado `#856C35` (claro); `#0C0B09` y `#C6A45C` (oscuro).
  *
- * `goldGrad` va casi plano a propósito (2026-09-14): el botón se lee sólido, con `onGold` a más de 9 : 1 en las tres paradas.
+ * `goldGrad` es plano desde el 2026-12-21 (las tres paradas son `#FFBE50`, el botón del mockup): se conserva como degradado para no tocar a quien
+ * lo usa. `onGold` queda a más de 9 : 1.
  */
 export const light: Palette = {
   canvas: '#EFE9DF',
@@ -61,13 +69,13 @@ export const light: Palette = {
   textStrong: '#242321',
   textSoft: '#676560',
   micro: '#A34408',
-  gold: '#EFA930',
+  gold: '#FFA90D',
   goldInk: '#A34408',
-  goldGrad: ['#FFCF6B', '#FCC151', '#F9B338'],
-  onGold: '#2B1C01',
+  goldGrad: ['#FFBE50', '#FFBE50', '#FFBE50'],
+  onGold: '#311E01',
   tabInactive: '#676560',
-  success: '#25724B',
-  successWash: 'rgba(37,114,75,0.10)',
+  success: '#168468',
+  successWash: 'rgba(22,132,104,0.10)',
   goldWash: '#FCF3E3',
   ring1: 'rgba(239,169,48,0.10)',
   ring2: 'rgba(239,169,48,0.14)',
@@ -78,6 +86,9 @@ export const light: Palette = {
   danger: '#C0392B',
   dangerWash: 'rgba(192,57,43,0.08)',
   velo: 'rgba(17,16,13,0.72)',
+  rielApagado: '#CDCAC1',
+  discoNeutro: '#F5F4F1',
+  diaMarcado: '#FFDF99',
 };
 
 export const dark: Palette = {
@@ -94,8 +105,8 @@ export const dark: Palette = {
   micro: '#FFC560',
   gold: '#EFA930',
   goldInk: '#FFC560',
-  goldGrad: ['#FFCF6B', '#FCC151', '#F9B338'],
-  onGold: '#2B1C01',
+  goldGrad: ['#FFBE50', '#FFBE50', '#FFBE50'],
+  onGold: '#311E01',
   tabInactive: '#C0B6A8',
   success: '#72C896',
   successWash: 'rgba(114,200,150,0.12)',
@@ -109,6 +120,9 @@ export const dark: Palette = {
   danger: '#E06A66',
   dangerWash: 'rgba(224,106,102,0.12)',
   velo: 'rgba(0,0,0,0.78)',
+  rielApagado: '#57524A',
+  discoNeutro: '#2C2924',
+  diaMarcado: '#E3B962',
 };
 
 /** Las barritas del semáforo en Yo, con el verde y el ámbar exactos del mockup `aprendiz.html` (más suaves que los de texto: son superficies). */

@@ -15,7 +15,7 @@ export type IconName =
   | 'activity' | 'heartHandshake' | 'calendarRange'
   | 'newspaper' | 'bookOpen' | 'quote' | 'globe' | 'headset' | 'messageCircle' | 'video' | 'fileText' | 'link' | 'pencil' | 'idCard' | 'layoutGrid'
   | 'lifeBuoy' | 'alarmClock' | 'settings' | 'images' | 'compass' | 'package' | 'signature'
-  | 'timer' | 'badgeCheck' | 'hourglass' | 'ban' | 'rotateCcw' | 'audioLines' | 'sunrise' | 'sunMedium' | 'moonStar' | 'glassWater' | 'showerHead' | 'footprints' | 'salad' | 'utensils' | 'utensilsCrossed' | 'bookOpenText' | 'headphones' | 'notebookPen' | 'handHeart' | 'smartphoneOff'
+  | 'timer' | 'badgeCheck' | 'hourglass' | 'ban' | 'rotateCcw' | 'repeat' | 'list' | 'audioLines' | 'sunrise' | 'sunMedium' | 'moonStar' | 'glassWater' | 'showerHead' | 'footprints' | 'salad' | 'utensils' | 'utensilsCrossed' | 'bookOpenText' | 'headphones' | 'notebookPen' | 'handHeart' | 'smartphoneOff'
   | 'sparkles'
   | 'wrench' | 'toggleRight'
   | 'cloudOff'
@@ -734,6 +734,22 @@ export function Icon({ name, size = 20, color, strokeWidth }: Props) {
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path {...s24} d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
           <Path {...s24} d="M3 3v5h5" />
+        </Svg>
+      );
+    case 'list':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} d="M3 5h.01M3 12h.01M3 19h.01" />
+          <Path {...s24} d="M8 5h13M8 12h13M8 19h13" />
+        </Svg>
+      );
+    case 'repeat':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} d="m17 2 4 4-4 4" />
+          <Path {...s24} d="M3 11v-1a4 4 0 0 1 4-4h14" />
+          <Path {...s24} d="m7 22-4-4 4-4" />
+          <Path {...s24} d="M21 13v1a4 4 0 0 1-4 4H3" />
         </Svg>
       );
     case 'audioLines':

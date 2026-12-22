@@ -65,8 +65,8 @@ describe('GoldButton: el estilo por defecto es tipo oración, 16 px y sin espaci
 
   it.each([
     // El dorado principal va en Nunito 800 de 17 px como «Crear hábito» del mockup (2026-12-21); los demás, Inter de 16.
-    ['primary', 'light' as const, fuentes.boton, 17],
-    ['primary', 'dark' as const, fuentes.boton, 17],
+    ['primary', 'light' as const, fuentes.redondaFuerte, 17],
+    ['primary', 'dark' as const, fuentes.redondaFuerte, 17],
     ['outline', 'light' as const, fuentes.media, 16],
     ['outline', 'dark' as const, fuentes.media, 16],
     ['secondary', 'light' as const, fuentes.media, 16],

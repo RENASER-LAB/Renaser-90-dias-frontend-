@@ -37,7 +37,7 @@ export function CabeceraConSerifa({
         accessibilityLabel={etiquetaVolver}
         style={estilos.volver}
       >
-        <Icon name="arrowLeft" size={TAMANO_ICONO.normal} color={c.textStrong} />
+        <Icon name="arrowLeft" size={TAMANO_ICONO.grande} color={c.textStrong} />
       </Presionable>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[estilos.titulo, { color: c.textStrong }]}>
         {titulo}
@@ -48,8 +48,8 @@ export function CabeceraConSerifa({
 }
 
 const estilos = StyleSheet.create({
-  barra: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 8, minHeight: 56 },
+  barra: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, paddingBottom: 8, minHeight: 66 },
   volver: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -12 },
-  titulo: { flex: 1, flexShrink: 1, fontFamily: fuentes.serif, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
+  titulo: { flex: 1, flexShrink: 1, fontFamily: fuentes.serif, fontSize: 35, lineHeight: 42, letterSpacing: -1.9 },
   derecha: { marginRight: -8 },
 });

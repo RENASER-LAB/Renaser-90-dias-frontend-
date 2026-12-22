@@ -25,9 +25,10 @@ import { useTheme } from '../../../theme/ThemeContext';
 const MS_QUIETO = 140;
 
 const ALTO_ITEM = 44;
-const FILAS_VISIBLES = 3;
-const ALTO_RUEDA = ALTO_ITEM * FILAS_VISIBLES;
-const PADDING_VERTICAL = ALTO_ITEM * Math.floor(FILAS_VISIBLES / 2);
+/** Cuántos números se ven a la vez: tres (la de siempre) o cinco (la hoja «Hora del hábito»). */
+export type FilasDeLaRueda = 3 | 5;
+/** `lineas`: la de siempre, entre dos rayas doradas. `franja`: la de Entrenar (mockup del 2026-12-21), con fondo dorado suave y letra redondeada. */
+export type VarianteDeLaRueda = 'lineas' | 'franja';
 
 function aDosDigitos(n: number): string {
   return String(n).padStart(2, '0');
@@ -39,9 +40,11 @@ export interface RuedaProps {
   valores: number[];
   valorInicial: number;
   onCambiar: (valor: number) => void;
+  filas?: FilasDeLaRueda;
+  variante?: VarianteDeLaRueda;
 }
 
-export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps) {
+export function Rueda({ etiqueta, valores, valorInicial, onCambiar, filas = 3, variante = 'lineas' }: RuedaProps) {
   const { c, t } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,11 +112,13 @@ export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps
     <ScrollView
       ref={scrollRef}
       accessibilityLabel={etiqueta}
-      style={{ height: ALTO_RUEDA }}
+      style={{ height: ALTO_ITEM * filas }}
+      // Dentro de un scroll más grande (el Horario), la rueda se queda con su propio deslizamiento en Android.
+      nestedScrollEnabled
       showsVerticalScrollIndicator={false}
       snapToInterval={ALTO_ITEM}
       decelerationRate="fast"
-      contentContainerStyle={{ paddingVertical: PADDING_VERTICAL }}
+      contentContainerStyle={{ paddingVertical: ALTO_ITEM * Math.floor(filas / 2) }}
       contentOffset={{ x: 0, y: indiceDe(valorInicial) * ALTO_ITEM }}
       onScroll={onScroll}
       scrollEventThrottle={16}
@@ -125,7 +130,13 @@ export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps
           <Text
             style={[
               t.cardTitle,
-              {
+              variante === 'franja' ? {
+                fontSize: v === seleccionado ? 27 : 20,
+                letterSpacing: -0.5,
+                color: v === seleccionado ? c.textStrong : c.textSoft,
+                opacity: v === seleccionado ? 1 : 0.55,
+                fontFamily: v === seleccionado ? fuentes.redondaFuerte : fuentes.redonda,
+              } : {
                 fontSize: v === seleccionado ? 30 : 20,
                 color: v === seleccionado ? c.goldInk : c.textSoft,
                 opacity: v === seleccionado ? 1 : 0.5,
@@ -148,12 +159,16 @@ export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps
  * En web tambien: se habia apagado cuando la rueda se reemplazo por un `<select>`, y sin ella el
  * diseño pierde justo la pieza que dice cual de los tres numeros es el que cuenta.
  */
-export function FranjaCentral() {
+export function FranjaCentral({ filas = 3, variante = 'lineas' }: { filas?: FilasDeLaRueda; variante?: VarianteDeLaRueda }) {
   const { c } = useTheme();
   return (
     <View
       pointerEvents="none"
-      style={[styles.franjaCentral, { top: ALTO_ITEM, height: ALTO_ITEM, borderColor: c.gold }]}
+      style={[
+        styles.franjaCentral,
+        { top: ALTO_ITEM * Math.floor(filas / 2), height: ALTO_ITEM },
+        variante === 'franja' ? { backgroundColor: c.goldWash, borderRadius: 11 } : [styles.lineas, { borderColor: c.gold }],
+      ]}
     />
   );
 }
@@ -163,7 +178,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    borderTopWidth: 1.5,
-    borderBottomWidth: 1.5,
   },
+  lineas: { borderTopWidth: 1.5, borderBottomWidth: 1.5 },
 });

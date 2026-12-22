@@ -31,7 +31,7 @@ export function PestanasDeTexto<T extends string>({
 }) {
   const { c, t } = useTheme();
   return (
-    <View style={[estilos.fila, { borderBottomColor: c.divider }]} accessibilityRole={rol === 'tab' ? 'tablist' : 'radiogroup'} accessibilityLabel={accessibilityLabel}>
+    <View style={estilos.fila} accessibilityRole={rol === 'tab' ? 'tablist' : 'radiogroup'} accessibilityLabel={accessibilityLabel}>
       {opciones.map(opcion => {
         const elegida = opcion.valor === valor;
         return (
@@ -41,11 +41,12 @@ export function PestanasDeTexto<T extends string>({
             accessibilityRole={rol}
             accessibilityState={{ selected: elegida, checked: elegida }}
             accessibilityLabel={opcion.accessibilityLabel ?? opcion.etiqueta}
-            style={[estilos.pestana, elegida && { borderBottomColor: c.goldInk }]}
+            style={estilos.pestana}
           >
-            <Text style={[t.body, { color: elegida ? c.textStrong : c.textSoft, fontFamily: elegida ? fuentes.seminegrita : fuentes.media }]}>
+            <Text style={[t.body, estilos.texto, { color: elegida ? c.textStrong : c.textSoft, fontFamily: elegida ? fuentes.redondaFuerte : fuentes.redonda }]}>
               {opcion.etiqueta}
             </Text>
+            <View style={[estilos.raya, { backgroundColor: elegida ? c.goldGrad[0] : 'transparent' }]} />
           </Presionable>
         );
       })}
@@ -54,6 +55,8 @@ export function PestanasDeTexto<T extends string>({
 }
 
 const estilos = StyleSheet.create({
-  fila: { flexDirection: 'row', gap: 20, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 6, marginBottom: 4 },
-  pestana: { minHeight: 48, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
+  fila: { flexDirection: 'row', gap: 22 },
+  pestana: { minHeight: 48, justifyContent: 'center' },
+  texto: { fontSize: 16.5, lineHeight: 22, letterSpacing: -0.4 },
+  raya: { position: 'absolute', left: 0, right: 0, bottom: 4, height: 2, borderRadius: 2 },
 });

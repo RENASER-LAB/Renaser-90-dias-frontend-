@@ -60,10 +60,10 @@ describe('la fuente vive en un solo archivo', () => {
 });
 
 describe('fuentes.ts', () => {
-  it('tiene los cinco roles de Inter, los dos con serifa (solo acento, 2026-12-14) y el del botón dorado (2026-12-21)', () => {
-    expect(Object.keys(fuentes).sort()).toEqual(['boton', 'display', 'media', 'negrita', 'regular', 'seminegrita', 'serif', 'serifCursiva']);
-    const { serif, serifCursiva, boton, ...deTexto } = fuentes;
-    expect(boton).toBe('Nunito_800ExtraBold');
+  it('tiene los cinco roles de Inter, los dos con serifa (solo acento, 2026-12-14) y los dos redondeados (Entrenar y botones, 2026-12-21)', () => {
+    expect(Object.keys(fuentes).sort()).toEqual(['display', 'media', 'negrita', 'redonda', 'redondaFuerte', 'regular', 'seminegrita', 'serif', 'serifCursiva']);
+    const { serif, serifCursiva, redonda, redondaFuerte, ...deTexto } = fuentes;
+    expect([redonda, redondaFuerte]).toEqual(['Nunito_700Bold', 'Nunito_800ExtraBold']);
     expect([serif, serifCursiva]).toEqual(['LiberationSerif', 'LiberationSerif-Italic']);
     for (const nombre of Object.values(deTexto)) expect(nombre).toMatch(/^Inter_[0-9]{3}[A-Za-z]+$/);
   });

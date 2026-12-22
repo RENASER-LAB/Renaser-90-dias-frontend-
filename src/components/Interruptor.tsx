@@ -21,6 +21,17 @@ const PULGAR = ALTO_RIEL - MARGEN * 2;
 export const RECORRIDO_DEL_PULGAR = ANCHO_RIEL - PULGAR - MARGEN * 2;
 
 /**
+ * Las medidas: `normal` es la de siempre; `mediano` (45 × 26, las filas de Entrenar) y `chico` (38 × 23, «Avisos» del Horario) son las del
+ * mockup `entrenar-nuevo-habito.html` (2026-12-21). El área táctil es de 48 en las tres.
+ */
+const MEDIDAS = {
+  normal: { ancho: ANCHO_RIEL, alto: ALTO_RIEL, pulgar: PULGAR, margen: MARGEN },
+  mediano: { ancho: 45, alto: 26, pulgar: 20, margen: 3 },
+  chico: { ancho: 38, alto: 23, pulgar: 19, margen: 2 },
+} as const;
+export type TamanoDelInterruptor = keyof typeof MEDIDAS;
+
+/**
  * El interruptor de la app (Yo, 2026-10-05): reemplaza al `Switch` de React Native con colores
  * escritos a mano (`'#332C20'`, `'#888'`, `'#1E1B18'`).
  *
@@ -53,6 +64,7 @@ export function Interruptor({
   etiqueta,
   deshabilitado = false,
   verde = false,
+  tamano = 'normal',
 }: {
   valor: boolean;
   onCambiar: (nuevo: boolean) => void;
@@ -61,6 +73,8 @@ export function Interruptor({
   deshabilitado?: boolean;
   /** El encendido en el verde de «correcto» del tema (`success`) y no en el dorado: los interruptores de alarmas de Entrenar (2026-12-21). */
   verde?: boolean;
+  /** El tamaño del dibujo (el toque es siempre de 48). */
+  tamano?: TamanoDelInterruptor;
 }) {
   const { c, mode } = useTheme();
   const progreso = useSharedValue(valor ? 1 : 0);
@@ -75,13 +89,15 @@ export function Interruptor({
     );
   }, [valor, progreso]);
 
-  const apagado = c.borderStrong;
+  const medida = MEDIDAS[tamano];
+  const recorrido = medida.ancho - medida.pulgar - medida.margen * 2;
+  const apagado = verde ? c.rielApagado : c.borderStrong;
   const encendido = verde ? c.success : c.gold;
   const estiloRiel = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(progreso.get(), [0, 1], [apagado, encendido]),
   }));
   const estiloPulgar = useAnimatedStyle(() => ({
-    transform: [{ translateX: progreso.get() * RECORRIDO_DEL_PULGAR }],
+    transform: [{ translateX: progreso.get() * recorrido }],
   }));
 
   return (
@@ -100,10 +116,11 @@ export function Interruptor({
       hitSlop={8}
       style={[estilos.area, deshabilitado && estilos.deshabilitado]}
     >
-      <Animated.View style={[estilos.riel, estiloRiel]}>
+      <Animated.View style={[estilos.riel, { width: medida.ancho, height: medida.alto, borderRadius: medida.alto / 2, padding: medida.margen }, estiloRiel]}>
         <Animated.View
           style={[
             estilos.pulgar,
+            { width: medida.pulgar, height: medida.pulgar, borderRadius: medida.pulgar / 2 },
             { backgroundColor: mode === 'dark' ? c.textStrong : c.cardBgAlt },
             estiloPulgar,
           ]}
@@ -116,11 +133,8 @@ export function Interruptor({
 const estilos = StyleSheet.create({
   area: { minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end' },
   deshabilitado: { opacity: 0.5 },
-  riel: { width: ANCHO_RIEL, height: ALTO_RIEL, borderRadius: ALTO_RIEL / 2, padding: MARGEN, justifyContent: 'center' },
+  riel: { justifyContent: 'center' },
   pulgar: {
-    width: PULGAR,
-    height: PULGAR,
-    borderRadius: PULGAR / 2,
     shadowColor: '#000',
     shadowOpacity: 0.18,
     shadowRadius: 2,

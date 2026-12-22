@@ -126,10 +126,15 @@ interface FilaDeDiasDelPlanProps {
   diasDelMes?: Record<DiaDelPlan, string>;
   onAlternarDia: (dia: DiaDelPlan) => void;
   /**
-   * El dibujo del mockup de Entrenar (2026-12-21) para «Siempre»: solo los nombres «Lun Mar Mié…», el que corre en texto fuerte, el que
-   * no corre tenue, el que se edita subrayado en dorado; sin cajas ni hora por día. La lógica y lo que oye el lector de pantalla son los mismos.
+   * El dibujo del mockup de Entrenar (2026-12-21) para «Siempre»: los nombres «Lun Mar Mié…» sin cajas, el que no corre tenue y el que se
+   * edita con fondo dorado. Si los días no van todos a la misma hora, debajo de cada uno va la suya («no va» si está apagado). La lógica y lo
+   * que oye el lector de pantalla son los mismos.
    */
   simple?: boolean;
+  /** Con `simple`: «J 24» (la inicial y el día del mes; la X es miércoles) en vez de «Jue», y la hora de cada uno debajo. Es la semana de «Por semana». */
+  conFecha?: boolean;
+  /** Con `simple`: están todos elegidos, que es como no haber elegido ninguno. No se resalta nada (el lector de pantalla los sigue oyendo elegidos). */
+  sinResaltar?: boolean;
 }
 
 /**
@@ -151,6 +156,8 @@ export function FilaDeDiasDelPlan({
   diasDelMes: diasDelMesPropios,
   onAlternarDia,
   simple = false,
+  conFecha = false,
+  sinResaltar = false,
 }: FilaDeDiasDelPlanProps) {
   const { c, t } = useTheme();
   const diasDelMes = diasDelMesPropios ?? diasDelMesDeLaSemana();
@@ -167,11 +174,15 @@ export function FilaDeDiasDelPlan({
   const conEtiquetaCompleta = conBanda || Boolean(marcaDelDia);
 
   if (simple) {
+    const horasQueRigen = DIAS_DEL_PLAN.filter(d => corre[d]).map(d => (horarios?.[d]?.activo === false ? 'no va' : horarios?.[d]?.hora ?? null));
+    // La hora de cada día aparece cuando dice algo: es una semana con fechas, no todos van a la misma o se está editando alguno.
+    const conHoras = conFecha || enEdicion.length > 0 || new Set(horasQueRigen).size > 1;
     return (
       <View style={estilos.filaSimple}>
         {DIAS_DEL_PLAN.map(dia => {
           const corriendo = corre[dia];
-          const editando = enEdicion.includes(dia);
+          const elegido = enEdicion.includes(dia);
+          const editando = elegido && !sinResaltar;
           const sePuede = planificable(dia);
           const bloqueado = !corriendo || !sePuede;
           const delDia = horarios?.[dia];
@@ -185,15 +196,34 @@ export function FilaDeDiasDelPlan({
               disabled={bloqueado}
               accessibilityRole="button"
               accessibilityLabel={etiquetaDelDia(dia, diasDelMes[dia], delDia, corriendo, sePuede, aviso, alarma, marca)}
-              accessibilityState={{ selected: editando, disabled: bloqueado }}
-              style={[estilos.diaSimple, editando && { borderBottomColor: c.goldInk }]}
+              accessibilityState={{ selected: elegido, disabled: bloqueado }}
+              style={[estilos.diaSimple, editando && { backgroundColor: c.goldGrad[0] }]}
             >
               <Text
-                style={[t.body, { fontSize: 15, color: corriendo ? c.textStrong : c.textSoft, fontFamily: corriendo ? fuentes.seminegrita : fuentes.regular, opacity: corriendo ? 1 : 0.5 }]}
+                {...acotado}
+                style={[t.body, estilos.nombreSimple, conFecha && estilos.nombreConFecha, { color: editando ? c.onGold : corriendo ? c.textStrong : c.textSoft, opacity: corriendo && (sePuede || !conFecha) ? 1 : 0.45 }]}
                 numberOfLines={1}
               >
-                {NOMBRE_CORTO[dia]}
+                {conFecha ? `${dia === 'MIÉ' ? 'X' : dia.charAt(0)} ${Number(diasDelMes[dia])}` : NOMBRE_CORTO[dia]}
               </Text>
+              {conFecha && corriendo && !sePuede ? <Icon name="lock" size={13} color={c.tabInactive} /> : null}
+              {marca || aviso || alarma ? (
+                // Un cambio solo de esa semana, o un aviso o un tono distintos: la marca chica de siempre; cuál es lo dice la etiqueta.
+                <View style={estilos.marcasDelDia} accessible={false} importantForAccessibility="no-hide-descendants">
+                  {marca ? <View testID={`marca-solo-esta-semana-${dia}`} style={[estilos.puntoDelDia, { backgroundColor: editando ? c.onGold : c.goldInk }]} /> : null}
+                  {aviso ? <Icon name={aviso.sinAviso ? 'bellOff' : 'bell'} size={11} color={editando ? c.onGold : c.goldInk} /> : null}
+                  {alarma ? <Icon name="alarmClock" size={11} color={editando ? c.onGold : c.goldInk} /> : null}
+                </View>
+              ) : null}
+              {conHoras && corriendo && (sePuede || !conFecha) ? (
+                <Text
+                  {...acotado}
+                  style={[estilos.horaSimple, { color: editando ? c.onGold : delDia?.activo === false ? c.danger : delDia?.propio ? c.goldInk : c.textSoft }]}
+                  numberOfLines={1}
+                >
+                  {delDia?.activo === false ? 'no va' : (delDia?.hora ?? '·')}
+                </Text>
+              ) : null}
             </Pressable>
           );
         })}
@@ -352,8 +382,13 @@ function etiquetaDelDia(
  * en pantallas compactas"*.
  */
 const estilos = StyleSheet.create({
-  filaSimple: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
-  diaSimple: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  filaSimple: { flexDirection: 'row', gap: 3, marginTop: 8 },
+  diaSimple: { flex: 1, minHeight: 55, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 15 },
+  nombreSimple: { fontFamily: fuentes.redonda, fontSize: 16, lineHeight: 20, letterSpacing: -0.3 },
+  nombreConFecha: { fontFamily: fuentes.redondaFuerte, fontSize: 14.5, lineHeight: 18 },
+  marcasDelDia: { position: 'absolute', top: 3, right: 4, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  puntoDelDia: { width: 6, height: 6, borderRadius: 3 },
+  horaSimple: { fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 17, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
   fila: { flexDirection: 'row', gap: 6, marginTop: 6 },
   pastilla: {
     flex: 1,

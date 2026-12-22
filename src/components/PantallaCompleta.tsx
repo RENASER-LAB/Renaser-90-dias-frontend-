@@ -96,7 +96,7 @@ const estilos = StyleSheet.create({
   raiz: { flex: 1 },
   cuerpo: { flex: 1 },
   pie: { paddingTop: 10 },
-  barraDeFormulario: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, gap: 8 },
-  tituloDeFormulario: { flex: 1, fontFamily: fuentes.negrita, fontSize: 24, lineHeight: 30, letterSpacing: -0.4 },
+  barraDeFormulario: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 60, gap: 8, paddingTop: 6 },
+  tituloDeFormulario: { flex: 1, fontFamily: fuentes.redondaFuerte, fontSize: 23.5, lineHeight: 30, letterSpacing: -0.9 },
   cerrar: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
 });

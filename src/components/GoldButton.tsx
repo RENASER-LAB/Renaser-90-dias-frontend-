@@ -21,6 +21,8 @@ interface GoldButtonProps {
    * defecto: el botón dorado es el de 52 de siempre.
    */
   compacto?: boolean;
+  /** Lo que oye el lector de pantalla si tiene que decir más que el texto del botón (por defecto, el mismo texto). */
+  accessibilityLabel?: string;
 }
 
 export function GoldButton({
@@ -34,6 +36,7 @@ export function GoldButton({
   textStyle,
   variant = 'primary',
   compacto = false,
+  accessibilityLabel,
 }: GoldButtonProps) {
   const { c } = useTheme();
 
@@ -110,11 +113,11 @@ export function GoldButton({
       onPress={onPress}
       disabled={isDisabled}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.primaryBtn,
         {
-          shadowColor: c.gold,
           opacity: isDisabled ? 0.65 : pressed ? 0.88 : 1,
           transform: [{ scale: pressed && !isDisabled ? 0.985 : 1 }],
         },
@@ -145,12 +148,9 @@ export function GoldButton({
 
 const styles = StyleSheet.create({
   primaryBtn: {
-    borderRadius: 14,
+    // Plano, sin sombra y con radio 16, como el del mockup de Entrenar (2026-12-21).
+    borderRadius: 16,
     overflow: 'hidden',
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
   },
   gradient: {
     /* La regla §4 de .arnes/AGENTS.md pide 48-52px de area tactil; con 15 de padding el boton medía ~45. */
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   primaryText: {
     /* `fontFamily` explicito en vez de `fontWeight`: sobre una familia personalizada Android
        sintetiza la negrita y deforma la fuente en lugar de usar el corte real. */
-    fontFamily: fuentes.boton,
+    fontFamily: fuentes.redondaFuerte,
     fontSize: 17,
     letterSpacing: 0,
     flexShrink: 1,
