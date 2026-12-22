@@ -15,8 +15,9 @@
  * ## Qué clave se guarda al crear un hábito propio
  *
  * `icono_clave` tiene una FK a `iconos_habito(clave)`, así que solo valen las claves de ese catálogo (`ICONOS_VALIDOS_DEL_SERVIDOR`).
- * Cada ilustración se mapea a una; las que no tienen clave propia comparten la más cercana (`CLAVE_QUE_SE_GUARDA`) y, al releerse,
- * se ve el dibujo principal de esa clave.
+ * Cada ilustración tiene la suya (`CLAVE_QUE_SE_GUARDA`): lo que se elige es lo que se ve después. Cinco dibujos del mockup no tenían clave en el
+ * servidor (Despertar, Descanso profundo, Audioterapia y los dos del domingo); las suma la migración V203 del backend. Contra un servidor
+ * que todavía no la tiene, se guarda la más parecida (`CLAVE_PARECIDA`) para que el hábito se cree igual.
  */
 
 export type IlustracionDePractica =
@@ -156,6 +157,12 @@ const POR_CLAVE_DE_ICONO: Readonly<Record<string, IlustracionDePractica>> = {
   COMMUNITY_POST: 'post-diario',
   MEDITATION: 'meditar',
   LEARNING: 'clase-diaria',
+  // Las de V203 (2026-12-21): un dibujo cada una.
+  WAKE_UP: 'despertar',
+  DEEP_REST: 'descanso-profundo',
+  AUDIO_THERAPY: 'audioterapia',
+  RITUAL_SUNDAY: 'ritual-manana-domingo',
+  HYDRATION: 'agua-hidratacion-domingo',
 };
 
 /** Las claves de ícono que usan varios hábitos del catálogo: ahí manda el título antes que el dibujo principal. */
@@ -239,16 +246,17 @@ export function ilustracionDeHabito(habito: DatosDeLaIlustracion): IdDeIlustraci
   return principal ?? emblemaDeLaDimension(habito.dimension);
 }
 
-/** Las claves que acepta el servidor en `icono_clave` (V1 `iconos_habito`). Lo prueba `ilustracionDeHabito.test.ts`. */
+/** Las claves que acepta el servidor en `icono_clave` (`iconos_habito`: V1 y, las cinco últimas, V203). Lo prueba `ilustracionDeHabito.test.ts`. */
 export const ICONOS_VALIDOS_DEL_SERVIDOR: ReadonlySet<string> = new Set([
   'WATER', 'FAST_START', 'FAST_END', 'RITUAL_MORNING', 'RITUAL_MIDDAY', 'RITUAL_NIGHT', 'SLEEP', 'PHONE_OFF', 'SCREEN_LIMIT',
   'PODCAST', 'COMMUNITY_POST', 'JOURNALING', 'LEARNING', 'READING', 'WORKOUT', 'COLD_SHOWER', 'MEDITATION', 'WALKING',
   'NUTRITION', 'GRATITUDE',
+  'WAKE_UP', 'DEEP_REST', 'AUDIO_THERAPY', 'RITUAL_SUNDAY', 'HYDRATION',
 ]);
 
-/** La clave de `iconos_habito` que se guarda al elegir cada ilustración. Las compartidas se marcan en `COMPARTE_CLAVE`. */
+/** La clave de `iconos_habito` que se guarda al elegir cada ilustración: una distinta para cada una. */
 export const CLAVE_QUE_SE_GUARDA: Readonly<Record<IlustracionDePractica, string>> = {
-  despertar: 'SLEEP',
+  despertar: 'WAKE_UP',
   'agua-tibia-con-limon': 'WATER',
   gimnasio: 'WORKOUT',
   'jugo-verde': 'NUTRITION',
@@ -263,17 +271,26 @@ export const CLAVE_QUE_SE_GUARDA: Readonly<Record<IlustracionDePractica, string>
   'post-diario': 'COMMUNITY_POST',
   'ritual-manana': 'RITUAL_MORNING',
   'pastilla-renacer': 'PODCAST',
-  audioterapia: 'PODCAST',
+  audioterapia: 'AUDIO_THERAPY',
   'ritual-mediodia': 'RITUAL_MIDDAY',
   'ritual-noche': 'RITUAL_NIGHT',
   'ducha-fria': 'COLD_SHOWER',
-  'descanso-profundo': 'SLEEP',
-  'ritual-manana-domingo': 'RITUAL_MORNING',
-  'agua-hidratacion-domingo': 'WATER',
+  'descanso-profundo': 'DEEP_REST',
+  'ritual-manana-domingo': 'RITUAL_SUNDAY',
+  'agua-hidratacion-domingo': 'HYDRATION',
   gratitud: 'GRATITUDE',
 };
 
-/** Las ilustraciones que, al releerse desde el servidor, se ven como el dibujo principal de su clave (no tienen clave propia). */
+/** Con qué se guardan los cinco dibujos nuevos si el servidor todavía no tiene la V203: la clave más parecida de las de siempre. */
+export const CLAVE_PARECIDA: Readonly<Partial<Record<IlustracionDePractica, string>>> = {
+  despertar: 'SLEEP',
+  audioterapia: 'PODCAST',
+  'descanso-profundo': 'SLEEP',
+  'ritual-manana-domingo': 'RITUAL_MORNING',
+  'agua-hidratacion-domingo': 'WATER',
+};
+
+/** La clave con la que se guarda una ilustración. */
 export function claveDeLaIlustracion(id: IlustracionDePractica): string {
   return CLAVE_QUE_SE_GUARDA[id];
 }

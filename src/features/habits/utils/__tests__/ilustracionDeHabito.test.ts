@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  CLAVE_PARECIDA,
   CLAVE_QUE_SE_GUARDA,
   ICONOS_VALIDOS_DEL_SERVIDOR,
   TODAS_LAS_ILUSTRACIONES,
@@ -97,11 +98,17 @@ describe('claves que se guardan al crear un hábito propio', () => {
     expect(Object.keys(CLAVE_QUE_SE_GUARDA).sort()).toEqual([...TODAS_LAS_ILUSTRACIONES].sort());
     for (const id of TODAS_LAS_ILUSTRACIONES) expect(ICONOS_VALIDOS_DEL_SERVIDOR.has(CLAVE_QUE_SE_GUARDA[id])).toBe(true);
   });
-  it('las ilustraciones con clave propia vuelven iguales al releerse', () => {
-    const conClaveCompartida = new Set(['despertar', 'audioterapia', 'descanso-profundo', 'ritual-manana-domingo', 'agua-hidratacion-domingo']);
-    for (const id of TODAS_LAS_ILUSTRACIONES.filter(x => !conClaveCompartida.has(x))) {
+  it('lo que se elige es lo que se ve después: cada ilustración tiene SU clave y vuelve igual al releerse', () => {
+    expect(new Set(Object.values(CLAVE_QUE_SE_GUARDA)).size).toBe(TODAS_LAS_ILUSTRACIONES.length);
+    for (const id of TODAS_LAS_ILUSTRACIONES) {
       expect(ilustracionDeHabito({ iconKey: CLAVE_QUE_SE_GUARDA[id], titulo: 'Mi hábito' })).toBe(id);
     }
+  });
+  it('contra un servidor sin la V203, los cinco dibujos nuevos se guardan con una clave de las de siempre', () => {
+    const nuevas = TODAS_LAS_ILUSTRACIONES.filter(id => ['WAKE_UP', 'DEEP_REST', 'AUDIO_THERAPY', 'RITUAL_SUNDAY', 'HYDRATION'].includes(CLAVE_QUE_SE_GUARDA[id]));
+    expect(nuevas).toHaveLength(5);
+    expect(Object.keys(CLAVE_PARECIDA).sort()).toEqual([...nuevas].sort());
+    for (const clave of Object.values(CLAVE_PARECIDA)) expect(['SLEEP', 'PODCAST', 'RITUAL_MORNING', 'WATER']).toContain(clave);
   });
   it('las que comparten clave se leen como el dibujo principal de esa clave', () => {
     expect(ilustracionDeLaClave('SLEEP')).toBe('dormir');

@@ -76,6 +76,18 @@ const ICONO_DE_LINEA_POR_CLAVE: Readonly<Record<string, IconName>> = {
 };
 
 /**
+ * Las cinco claves de la V203 (2026-12-21): dibujos que un hábito propio puede elegir en «Nuevo hábito». Donde todavía va el ícono de línea se ve el
+ * del hábito del catálogo que más se le parece; por eso no están entre los elegibles, que son todos distintos.
+ */
+const ICONO_DE_LINEA_POR_CLAVE_DE_V203: Readonly<Record<string, IconName>> = {
+  WAKE_UP: 'sunrise',
+  DEEP_REST: 'moon',
+  AUDIO_THERAPY: 'headphones',
+  RITUAL_SUNDAY: 'sunMedium',
+  HYDRATION: 'glassWater',
+};
+
+/**
  * Las claves de SISTEMA que mandan sobre `iconKey`. Hoy una sola: Despertar viene del catálogo con
  * `SLEEP` (la luna de Dormir), y lo que hace es lo contrario.
  */
@@ -114,7 +126,7 @@ export function iconoDeLineaDeHabito(
 ): IconName {
   const deSistema = habito.systemKey ? ICONO_DE_LINEA_POR_CLAVE_DE_SISTEMA[habito.systemKey] : undefined;
   if (deSistema) return deSistema;
-  const propio = habito.iconKey ? ICONO_DE_LINEA_POR_CLAVE[habito.iconKey] : undefined;
+  const propio = habito.iconKey ? ICONO_DE_LINEA_POR_CLAVE[habito.iconKey] ?? ICONO_DE_LINEA_POR_CLAVE_DE_V203[habito.iconKey] : undefined;
   if (propio) return propio;
   return porDefecto
     ?? (habito.category ? ICONO_DE_LINEA_POR_CATEGORIA[habito.category] : undefined)
