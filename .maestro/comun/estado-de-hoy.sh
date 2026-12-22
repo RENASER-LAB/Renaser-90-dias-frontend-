@@ -41,6 +41,16 @@ for t in "$@"; do
            and r.fecha_ejecucion=$HOY
            and (h.titulo='$titulo' or h.clave_sistema='$titulo')"
   fi
-  n=$(docker exec -i "$CONTENEDOR" psql -U postgres -d "$BASE" -At -c "set search_path=renaser; $sql" | grep -E '^UPDATE ' | tail -1)
+  correr() { docker exec -i "$CONTENEDOR" psql -U postgres -d "$BASE" -At -c "set search_path=renaser; $1" | grep -E '^(UPDATE|INSERT) ' | tail -1; }
+  n=$(correr "$sql")
+  # «Pausar solo hoy» retira el registro de hoy: para repetir un flujo el mismo día se repone, como el último que tuvo ese hábito.
+  if [ "${n:-UPDATE 0}" = "UPDATE 0" ] && [ "${t#accion:}" = "$t" ]; then
+    correr "insert into registros_habito (id, participante_id, habito_id, fecha_ejecucion, dia_programa, tipo_dia, es_opcional, estado, puntos_otorgados, creado_en, actualizado_en)
+      select gen_random_uuid(), r.participante_id, r.habito_id, $HOY, d.dia_programa, d.tipo_dia, r.es_opcional, 'PENDIENTE', 0, now(), now()
+        from registros_habito r join habitos h on h.id=r.habito_id join usuarios u on u.id=r.participante_id
+        join lateral (select x.dia_programa, x.tipo_dia from registros_habito x where x.participante_id=u.id and x.fecha_ejecucion=$HOY limit 1) d on true
+       where u.email='$CORREO' and (h.titulo='$titulo' or h.clave_sistema='$titulo') order by r.fecha_ejecucion desc limit 1" >/dev/null
+    n="$(correr "$sql") (repuesto)"
+  fi
   echo "$ESTADO ${t}: ${n:-UPDATE 0}"
 done
