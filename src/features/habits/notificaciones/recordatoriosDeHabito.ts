@@ -10,6 +10,7 @@ import {
   type SonidoDeAlarma,
 } from '../../alarmas/sonidoDeAlarma';
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
+import { anotandoLosPedidos } from '../../alarmas/pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
 import { categoriaDeDimension } from '../../training/utils/dimensionDelHabito';
 import type { PreferenciaHabitoApi } from '../types/habits.types';
@@ -239,7 +240,8 @@ function notificaciones(): typeof TipoNotificaciones | null {
   if (!HAY_RECORDATORIOS_LOCALES) return null;
   if (modulo === null) {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    modulo = require('expo-notifications') as typeof TipoNotificaciones;
+    // Spec 062 FR-019: en iPhone con AlarmKit se anota lo que se programa; en lo demás, el módulo tal cual.
+    modulo = anotandoLosPedidos(require('expo-notifications') as typeof TipoNotificaciones);
     modulo.setNotificationHandler({
       handleNotification: async notificacion => {
         // D-221 (2026-09-29): un mensaje de chat con la app abierta no sale como aviso del sistema.

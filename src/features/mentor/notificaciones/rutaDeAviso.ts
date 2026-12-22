@@ -1,6 +1,7 @@
 // SOLO tipos; el módulo se carga con `require` dentro de `notificaciones()`. Ver `pushNativo.ts`.
 import type * as TipoNotificaciones from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { alarmKit } from '../../alarmas/pantalla/iphone/moduloDeAlarmKit';
 
 import { rutaDelMensajeDeChat } from '../../chat/avisos/avisoDeChat';
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
@@ -204,7 +205,39 @@ export function escucharAperturaDeAviso(): () => void {
   registrarLaCategoriaDeRojo(N);
   const suscripcion = N.addNotificationResponseReceivedListener(atender);
   void N.getLastNotificationResponseAsync().then(atender).catch(() => {});
-  return () => suscripcion.remove();
+  const dejarLasAlarmas = escucharAlarmasDeIphone();
+  return () => {
+    suscripcion.remove();
+    dejarLasAlarmas();
+  };
+}
+
+/**
+ * Spec 062 FR-021: apagar una alarma de AlarmKit no da una respuesta de notificación; el teléfono deja anotada la ruta.
+ * Se lee al abrir, cuando el módulo avisa y al volver a primer plano (la acción de iOS puede correr después).
+ */
+function escucharAlarmasDeIphone(): () => void {
+  const nativo = alarmKit();
+  if (!nativo) return () => {};
+  const tomar = () => {
+    const apertura = nativo.tomarAperturaDeAlarma();
+    if (!apertura) return;
+    anotarRutaDeAviso(apertura.ruta);
+    for (const clave of apertura.claves) {
+      const [tipo, id] = clave.split(':');
+      if (tipo === 'habito') atenderLasRepeticionesDelHabito(`/habitos/${id}`, apertura.cuandoMs);
+      else atenderLasRepeticionesDeObjetivos({ rocaId: id }, apertura.cuandoMs);
+    }
+  };
+  tomar();
+  const aviso = nativo.addListener('alAbrirDesdeAlarma', tomar);
+  const estado = AppState.addEventListener('change', siguiente => {
+    if (siguiente === 'active') tomar();
+  });
+  return () => {
+    aviso.remove();
+    estado.remove();
+  };
 }
 
 /**

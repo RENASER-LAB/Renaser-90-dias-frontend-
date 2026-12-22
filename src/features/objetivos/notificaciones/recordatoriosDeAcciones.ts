@@ -539,6 +539,11 @@ export async function accionesPorAviso(userId: string): Promise<Map<string, stri
   return new Map(Object.entries(await leerGuardadas(userId)).map(([clave, g]) => [g.id, clave.split('|')[0]]));
 }
 
+/** Spec 062 (iPhone): a qué hora suena cada aviso de acción. iOS no devuelve la fecha con que se programó. */
+export async function instantesPorAviso(userId: string): Promise<Map<string, number>> {
+  return new Map(Object.values(await leerGuardadas(userId)).map(g => [g.id, g.instanteMs]));
+}
+
 /** Todas las fechas `YYYY-MM-DD` de `desde` a `hasta`, inclusive (a lo sumo 14, por las dudas). */
 export function fechasEntre(desde: string, hasta: string): string[] {
   const fechas: string[] = [];

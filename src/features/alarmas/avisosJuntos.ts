@@ -5,6 +5,7 @@ import { leerDibujos } from './pantalla/dibujosDeHabito';
 // SOLO tipos: cargar `expo-notifications` de verdad rompe Expo Go (ver `recordatoriosDeHabito.ts`).
 import type * as TipoNotificaciones from 'expo-notifications';
 
+import { alarmKit } from './pantalla/iphone/moduloDeAlarmKit';
 import {
   DIBUJO_DE_LAS_ACCIONES,
   pantallaDelGrupo,
@@ -101,7 +102,7 @@ function conPantalla(
 }
 
 /** Qué avisos suenan juntos, y a qué hora (`HH:mm`). `null` si el disparador no se junta. */
-function momentoDe(trigger: PedidoDeRearmado['trigger']): { clave: string; hora: string } | null {
+export function momentoDe(trigger: PedidoDeRearmado['trigger']): { clave: string; hora: string } | null {
   const t = trigger as Datos;
   if (t.type === 'daily' && typeof t.hour === 'number' && typeof t.minute === 'number') {
     return { clave: `diaria-${t.hour}:${t.minute}`, hora: `${dosCifras(t.hour)}:${dosCifras(t.minute)}` };
@@ -254,6 +255,66 @@ export function agruparAvisosQueCoinciden(userId: string, ahoraMs: number = Date
   return turno;
 }
 
+/** De qué hábito o acción es cada aviso y cómo suena. Lo usan el agrupado y, en iPhone, AlarmKit. */
+async function miembrosDeLosAvisos(
+  userId: string,
+  porId: ReadonlyMap<string, AlarmaProgramada>,
+  sonido: SonidoDeAlarma,
+  conDueno: boolean,
+): Promise<Map<string, MiembroDeAviso>> {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const habitos = require('../habits/notificaciones/recordatoriosDeHabito') as typeof import('../habits/notificaciones/recordatoriosDeHabito');
+  const acciones = require('../objetivos/notificaciones/recordatoriosDeAcciones') as typeof import('../objetivos/notificaciones/recordatoriosDeAcciones');
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const miembros = new Map<string, MiembroDeAviso>();
+  const dibujos: Record<string, string> = conDueno ? await leerDibujos() : {};
+  for (const [habitoId, ids] of await habitos.recordatoriosPorHabito(userId)) {
+    const tonoPropio = await habitos.sonidoPropioDe(userId, habitoId);
+    const sonidoDelHabito = tonoPropio ?? sonido;
+    for (const id of ids) {
+      const alarma = porId.get(id);
+      if (!alarma) continue;
+      const original = (alarma.content?.data as Datos | undefined)?.avisoOriginal as TextoDelAviso | undefined;
+      const titulo = habitos.habitoDelAviso(original?.title ?? alarma.content?.title ?? '');
+      // Spec 009: cómo suena esta alarma, si no es lo de siempre; sin eso, el canal de siempre.
+      const combinacion = combinacionGuardada((alarma.content?.data as Datos | undefined)?.alarma) ?? undefined;
+      miembros.set(id, {
+        tipo: 'habitos',
+        // E-641: sin combinación propia, la de siempre, que sale por el canal `-vib` (el base no vibra).
+        canalNormal: canalDeLaCombinacion('habitos', sonidoDelHabito, combinacion ?? COMBINACION_POR_DEFECTO, { id: habitoId, titulo }),
+        combinacion,
+        tonoPropio,
+        dueno: conDueno
+          ? {
+            clave: `habito:${habitoId}`,
+            dibujo: dibujos[habitoId] ?? ilustracionDeHabito({ titulo }),
+            rutaDeRegistro: rutaDeRegistroDeHabito(habitoId, (alarma.content?.data as Datos | undefined)?.route),
+          }
+          : undefined,
+      });
+    }
+  }
+  const accionDeCadaAviso = conDueno ? await acciones.accionesPorAviso(userId) : new Map<string, string>();
+  for (const id of await acciones.idsDeRecordatoriosDeAcciones(userId)) {
+    const alarma = porId.get(id);
+    if (!alarma) continue;
+    // Spec 010: cómo suena esta alarma de las acciones, si no es lo de siempre; sin eso, la de siempre, que sale por el
+    // canal `-vib` (el base de objetivos no vibra, E-641).
+    const combinacion = combinacionGuardada((alarma.content?.data as Datos | undefined)?.alarma) ?? undefined;
+    const rocaId = accionDeCadaAviso.get(id);
+    const registro = rocaId ? rutaDeRegistroDeAccion(rocaId, (alarma.content?.data as Datos | undefined)?.route) : null;
+    miembros.set(id, {
+      tipo: 'objetivos',
+      dueno: rocaId && registro
+        ? { clave: `accion:${rocaId}`, dibujo: DIBUJO_DE_LAS_ACCIONES, rutaDeRegistro: registro }
+        : undefined,
+      canalNormal: canalDeLaCombinacion('objetivos', sonido, combinacion ?? COMBINACION_POR_DEFECTO),
+      combinacion,
+    });
+  }
+  return miembros;
+}
+
 async function agruparAhora(userId: string, ahoraMs: number): Promise<number> {
   /* eslint-disable @typescript-eslint/no-require-imports */
   const habitos = require('../habits/notificaciones/recordatoriosDeHabito') as typeof import('../habits/notificaciones/recordatoriosDeHabito');
@@ -265,58 +326,29 @@ async function agruparAhora(userId: string, ahoraMs: number): Promise<number> {
   if (!N) return 0;
   try {
     const programadas = (await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[];
-    // Aun con una sola: si quedó sola de un grupo, tiene que volver a su texto y a su sonido.
-    if (!Array.isArray(programadas) || programadas.length === 0) return 0;
-    const porId = new Map(programadas.map(p => [p?.identifier, p]));
+    if (!Array.isArray(programadas)) return 0;
     const sonido = (await preferenciasDeAlarmas(userId)).sonido;
-    const miembros = new Map<string, MiembroDeAviso>();
-    // Spec 062: la pantalla completa es de Android; en iPhone los avisos quedan como estaban.
-    const conDueno = Platform.OS === 'android';
-    const dibujos: Record<string, string> = conDueno ? await leerDibujos() : {};
-    for (const [habitoId, ids] of await habitos.recordatoriosPorHabito(userId)) {
-      const tonoPropio = await habitos.sonidoPropioDe(userId, habitoId);
-      const sonidoDelHabito = tonoPropio ?? sonido;
-      for (const id of ids) {
-        const alarma = porId.get(id);
-        if (!alarma) continue;
-        const original = (alarma.content?.data as Datos | undefined)?.avisoOriginal as TextoDelAviso | undefined;
-        const titulo = habitos.habitoDelAviso(original?.title ?? alarma.content?.title ?? '');
-        // Spec 009: cómo suena esta alarma, si no es lo de siempre; sin eso, el canal de siempre.
-        const combinacion = combinacionGuardada((alarma.content?.data as Datos | undefined)?.alarma) ?? undefined;
-        miembros.set(id, {
-          tipo: 'habitos',
-          // E-641: sin combinación propia, la de siempre, que sale por el canal `-vib` (el base no vibra).
-          canalNormal: canalDeLaCombinacion('habitos', sonidoDelHabito, combinacion ?? COMBINACION_POR_DEFECTO, { id: habitoId, titulo }),
-          combinacion,
-          tonoPropio,
-          dueno: conDueno
-            ? {
-              clave: `habito:${habitoId}`,
-              dibujo: dibujos[habitoId] ?? ilustracionDeHabito({ titulo }),
-              rutaDeRegistro: rutaDeRegistroDeHabito(habitoId, (alarma.content?.data as Datos | undefined)?.route),
-            }
-            : undefined,
-        });
-      }
-    }
-    const accionDeCadaAviso = conDueno ? await acciones.accionesPorAviso(userId) : new Map<string, string>();
-    for (const id of await acciones.idsDeRecordatoriosDeAcciones(userId)) {
-      const alarma = porId.get(id);
-      if (!alarma) continue;
-      // Spec 010: cómo suena esta alarma de las acciones, si no es lo de siempre; sin eso, la de siempre, que sale por el
-      // canal `-vib` (el base de objetivos no vibra, E-641).
-      const combinacion = combinacionGuardada((alarma.content?.data as Datos | undefined)?.alarma) ?? undefined;
-      const rocaId = accionDeCadaAviso.get(id);
-      const registro = rocaId ? rutaDeRegistroDeAccion(rocaId, (alarma.content?.data as Datos | undefined)?.route) : null;
-      miembros.set(id, {
-        tipo: 'objetivos',
-        dueno: rocaId && registro
-          ? { clave: `accion:${rocaId}`, dibujo: DIBUJO_DE_LAS_ACCIONES, rutaDeRegistro: registro }
-          : undefined,
-        canalNormal: canalDeLaCombinacion('objetivos', sonido, combinacion ?? COMBINACION_POR_DEFECTO),
-        combinacion,
+    // Spec 062 FR-019: en iPhone con AlarmKit, el último aviso de cada hábito o acción suena como alarma del sistema.
+    // Va antes del corte de abajo: con todo ya en AlarmKit no queda ninguna notificación programada.
+    if (alarmKit()) {
+      const { sincronizarAlarmKit } = require('./pantalla/iphone/sincronizarAlarmKit') as typeof import('./pantalla/iphone/sincronizarAlarmKit'); // eslint-disable-line @typescript-eslint/no-require-imports
+      await sincronizarAlarmKit({
+        userId,
+        N,
+        programadas,
+        miembrosDe: porId => miembrosDeLosAvisos(userId, porId as Map<string, AlarmaProgramada>, sonido, true),
+        sonido,
+        instantesPorAviso: await acciones.instantesPorAviso(userId),
+        ahoraMs,
       });
+      // iOS devuelve sus disparadores de otra forma y el agrupado de abajo nunca los tocó.
+      return 0;
     }
+    // Aun con una sola: si quedó sola de un grupo, tiene que volver a su texto y a su sonido.
+    if (programadas.length === 0) return 0;
+    const porId = new Map(programadas.map(p => [p?.identifier, p]));
+    // Spec 062: en Android el aviso lleva su pantalla completa; en iPhone las notificaciones quedan como estaban.
+    const miembros = await miembrosDeLosAvisos(userId, porId, sonido, Platform.OS === 'android');
     const { pedidos, canales } = planDeAvisosJuntos(programadas, miembros, sonido, ahoraMs);
     if (pedidos.length === 0) return 0;
     for (const canal of canales) {

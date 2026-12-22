@@ -585,3 +585,31 @@ alarmas que la persona programa). No se agrega `SYSTEM_ALERT_WINDOW`.
 > reloj y llamadas.
 
 Pruebas: Jest con marca `spec 062`, flujos `.maestro/alarma-pantalla/` (sin correr). **Pide APK nuevo**; sin backend.
+
+## Decisión — 2026-12-22 — tabs `Training`, `Plan` y `Yo`: la alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024)
+
+El dueño pidió la parte de iPhone de la alarma en pantalla completa. En iOS 26 o más el **último aviso del día** de cada
+hábito o acción suena como alarma del sistema (AlarmKit); en un iPhone anterior todo sigue con notificación.
+
+Lo que es distinto de Android, porque la pantalla la dibuja Apple y no se puede cambiar:
+
+- **No hay deslizador propio, dial ni dibujo.** Salen el nombre («Despertar y 2 más») y los botones de Apple. El de
+  apagar lo pone iOS (desde 26.1 ni siquiera su texto se puede elegir; en 26.0 dice «Apagar») y el segundo dice
+  «Posponer 5 minutos». La regla «no hay ningún botón Apagar» (FR-003) vale solo para Android.
+- **No hay pantalla «Pospuesta» con cuenta regresiva**: la cuenta regresiva de AlarmKit pide una extensión de widget
+  (otro destino de Xcode) y no se hizo. Posponer cierra la alerta y pone una alarma nueva a los 5 minutos.
+- **AlarmKit no tiene alarma muda.** Quien eligió «Solo vibrar» o apagó el sonido se queda con la notificación.
+- El límite de 5 minutos sonando, las llamadas en curso y la vibración los decide iOS.
+- **Tono**: los CAF de `assets/sonidos-ios`; si el archivo no está, el sonido del sistema. **Riesgo**: en iOS 26.0 hay
+  reportes de que los tonos propios fallan (foro de Apple 802620 y 798140), así que en 26.0 suena el del sistema. En
+  versiones posteriores hay reportes sueltos (836432, 26.5): hay que oírlo en un teléfono.
+
+El permiso: la misma hoja «Que tu alarma aparezca en la pantalla», solo si iOS todavía no lo preguntó. Negado, la
+alarma sigue como notificación y no se insiste.
+
+Cómo: en iPhone no se toca `expo-notifications` por dentro; `cargarNotificaciones` anota cada pedido
+(`alarmas/pantalla/iphone/`) y el agrupado de siempre (`avisosJuntos.ts`) deja AlarmKit al día: pone la alarma y recién
+entonces quita su notificación. Swift en `modules/renaser-alarmas/ios`; `plugins/withAlarmKit.js` declara los App
+Intents del pod en la app.
+
+**Sin compilar** (no hay Mac) y sin probar en un iPhone. Pide versión nativa nueva.

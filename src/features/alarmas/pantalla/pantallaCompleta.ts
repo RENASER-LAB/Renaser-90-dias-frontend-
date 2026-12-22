@@ -1,11 +1,14 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
+import { alarmKit, estadoDeAlarmKit } from './iphone/moduloDeAlarmKit';
+import { leerLibreta } from './iphone/pedidosDeIos';
+
 /**
  * Lo que la app le pide al teléfono sobre la alarma en pantalla completa (spec 062).
  *
- * Android: `modules/renaser-alarmas`. iPhone: hoy no hace nada y todo sigue igual; una implementación con AlarmKit
- * (iOS 26) entra acá, cumpliendo esta interfaz, sin tocar a quien la usa.
+ * Android: `modules/renaser-alarmas`. iPhone con iOS 26 o más: AlarmKit (FR-019), por la misma interfaz. En un iPhone
+ * anterior no hace nada y todo sigue con notificaciones.
  */
 export interface PantallaCompleta {
   /** `false` solo si falta el permiso. Sin módulo, sin poder saberlo o donde no hace falta: `true`. */
@@ -56,10 +59,40 @@ function intentar<T>(accion: () => T, siFalla: T): T {
   }
 }
 
-export const pantallaCompleta: PantallaCompleta = {
+const deAndroid: PantallaCompleta = {
   permitida: () => intentar(() => nativo()?.puedeUsarPantallaCompleta?.() !== false, true),
   abrirAjuste: () => intentar(() => void nativo()?.abrirAjusteDePantallaCompleta?.(), undefined),
   seApagoDeslizando: id => intentar(() => nativo()?.seApagoDeslizando?.(id) === true, false),
   quitar: clave => intentar(() => nativo()?.quitarPantalla?.(clave), undefined),
   quitarTodas: () => intentar(() => nativo()?.quitarTodasLasPantallas?.(), undefined),
+};
+
+/** Con el permiso recién dado, lo ya programado pasa a AlarmKit sin esperar a que la app se vuelva a abrir. */
+async function pedirPermisoDeIphone(): Promise<void> {
+  if ((await alarmKit()?.pedirAlarmKit()) !== 'autorizado') return;
+  const { userId } = await leerLibreta();
+  if (!userId) return;
+  // Se carga acá adentro: `avisosJuntos` usa, por los recordatorios, este archivo.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { agruparAvisosQueCoinciden } = require('../avisosJuntos') as typeof import('../avisosJuntos');
+  await agruparAvisosQueCoinciden(userId);
+}
+
+const deIphone: PantallaCompleta = {
+  // Solo «sin decidir» muestra la hoja: negado, iOS no vuelve a preguntar y no se insiste.
+  permitida: () => estadoDeAlarmKit() !== 'sin_decidir',
+  abrirAjuste: () => void pedirPermisoDeIphone().catch(() => undefined),
+  seApagoDeslizando: () => false,
+  quitar: clave => intentar(() => alarmKit()?.quitarPantalla(clave), undefined),
+  quitarTodas: () => intentar(() => alarmKit()?.quitarTodasLasPantallas(), undefined),
+};
+
+const esta = () => (alarmKit() ? deIphone : deAndroid);
+
+export const pantallaCompleta: PantallaCompleta = {
+  permitida: () => esta().permitida(),
+  abrirAjuste: () => esta().abrirAjuste(),
+  seApagoDeslizando: id => esta().seApagoDeslizando(id),
+  quitar: clave => esta().quitar(clave),
+  quitarTodas: () => esta().quitarTodas(),
 };
