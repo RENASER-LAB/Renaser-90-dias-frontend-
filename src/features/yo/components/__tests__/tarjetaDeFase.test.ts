@@ -30,15 +30,17 @@ function etiqueta(props: Partial<React.ComponentProps<typeof TarjetaDeFase>>): s
 }
 
 describe('TarjetaDeFase', () => {
-  it('dice la fase en romanos, su nombre, sus días y el día del programa', () => {
+  // spec 063 FR-012
+  it('dice la fase, su nombre, «El Método» y «Día N de M» con el plazo de la formación', () => {
     const t = textos({ diasDeLaFase: { dia: 8, total: 27 }, diaDelPrograma: 15 });
-    expect(t).toContain('Fase II de IV|El Ciclo Alquímico|Días 8 al 34|Día 15 de 90');
+    expect(t).toContain('Fase 2 de 4|El Ciclo Alquímico|El Método|Día 15 |de 90');
+    expect(textos({ diaDelPrograma: 15, diasDelPrograma: 365 })).toContain('de 365');
   });
 
   it('el número es el MISMO día que Plan (Día 30 de 90), no el día dentro de la fase', () => {
     // Pedido del dueño, 2026-10-06 («ajusta el texto, no coincide»).
     const t = textos({ diasDeLaFase: { dia: 23, total: 27 }, diaDelPrograma: 30 });
-    expect(t).toContain('Día 30 de 90');
+    expect(t).toContain('Día 30 |de 90');
     expect(t).not.toContain('Día 23 de 27');
   });
 
@@ -51,7 +53,16 @@ describe('TarjetaDeFase', () => {
     expect(etiqueta({ diasDeLaFase: null, diaDelPrograma: 15 })).not.toContain('en esta fase');
   });
 
-  it('sin saber el día no dibuja la regleta: no se inventa un avance', () => {
+  // spec 063 FR-012
+  it('cada fase tiene su tramo, lleno hasta donde se llegó', () => {
+    let raiz!: ReactTestRenderer;
+    act(() => { raiz = TestRenderer.create(React.createElement(TarjetaDeFase, { ...BASE, diaDelPrograma: 16 })); });
+    const anchos = raiz.root.findAll(n => n.type === 'View' && n.props.testID === 'relleno-de-tramo')
+      .map(n => Object.assign({}, ...[n.props.style].flat(3)).width);
+    expect(anchos).toEqual(['100%', '33%', '0%', '0%']);
+  });
+
+  it('sin saber el día no dibuja los tramos: no se inventa un avance', () => {
     expect(textos({ diasDeLaFase: null, diaDelPrograma: null })).not.toContain('de 90');
   });
 
@@ -67,7 +78,7 @@ describe('TarjetaDeFase', () => {
 
   it('«¡Entraste en la Fase N!» solo cuando toca celebrar', () => {
     expect(textos({ celebrar: false })).not.toContain('Entraste');
-    expect(textos({ celebrar: true })).toContain('¡Entraste en la Fase II!');
+    expect(textos({ celebrar: true })).toContain('¡Entraste en la Fase 2!');
   });
 
   it('se dibuja con la paleta que se le pase (la vista previa del administrador en oscuro)', () => {

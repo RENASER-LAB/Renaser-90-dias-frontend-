@@ -1,16 +1,20 @@
 # cuenta: aprendiz
-# Spec 006, US1/US2: el mensaje del día con su sticker en la tarjeta del semáforo de Hoy.
+# Spec 006, US1/US2: el mensaje del día en el detalle de «Tu semáforo» (Yo). ESCRITO Y SIN CORRER (spec 063: sin sticker y ya no en la fila).
 # MAESTRO_ESPERA: un fragmento del texto que /home manda hoy para esta cuenta (lo calcula correr-006.py).
 appId: com.renaser.app
 ---
 - runFlow: despejar-entrada-006.yaml
-# No `ya-adentro.yaml`: la barra de pestañas se esconde si Hoy ya se desplazó (D-246) y «TRAINING» no se vería.
+# No `ya-adentro.yaml`: la barra de pestañas se esconde si Hoy ya se desplazó (D-246) y «Entrenar» no se vería.
 - extendedWaitUntil:
-    visible: "HOY"
+    visible: "Hoy"
     timeout: 30000
+- tapOn: "Yo"
 - scrollUntilVisible:
-    element: ".*${MAESTRO_ESPERA}.*"
+    element: ".*Abrir tu semáforo.*"
     direction: DOWN
     timeout: 30000
-- assertVisible: ".*${MAESTRO_ESPERA}.*"
-- takeScreenshot: hoy-${MAESTRO_CASO}
+- tapOn: ".*Abrir tu semáforo.*"
+- extendedWaitUntil:
+    visible: ".*${MAESTRO_ESPERA}.*"
+    timeout: 30000
+- takeScreenshot: semaforo-${MAESTRO_CASO}

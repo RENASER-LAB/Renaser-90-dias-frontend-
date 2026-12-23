@@ -7,9 +7,8 @@ import { Icon, TAMANO_ICONO, type IconName } from './Icon';
 import { Presionable } from './Presionable';
 
 /**
- * Una fila de «Mi proceso» en Yo (rediseño del 2026-12-14, mockup `aprendiz.html` del dueño): el ícono en un disco crema, el nombre, una línea
- * de detalle y el chevron; una línea fina debajo y ninguna caja alrededor. Ajustes sigue con `FilaDeAjuste` (cajas por grupo): son listas de
- * opciones, esto es por dónde se entra a cada parte del programa.
+ * Una fila de «Mi proceso» en Yo (spec 063 FR-013, mockup «Pasos»): el ícono suelto en la tinta fuerte (sin disco ni sombreado), el nombre,
+ * una línea de detalle y el chevron; una línea fina debajo y ninguna caja alrededor. Ajustes usa `FilaDeAjuste`, con el mismo estilo de ícono.
  */
 export function FilaDeProceso({
   icono,
@@ -33,9 +32,7 @@ export function FilaDeProceso({
       accessibilityLabel={etiqueta ?? (detalle ? `${titulo}. ${detalle}` : titulo)}
       style={[estilos.fila, { borderBottomColor: c.divider }]}
     >
-      <View style={[estilos.disco, { backgroundColor: c.goldWash }]}>
-        <Icon name={icono} size={TAMANO_ICONO.normal} color={c.goldInk} />
-      </View>
+      <Icon name={icono} size={TAMANO_ICONO.grande} color={c.textStrong} />
       <View style={estilos.textos}>
         <Text style={[estilos.titulo, { color: c.textStrong }]}>{titulo}</Text>
         {detalle ? <Text style={[t.small, { color: c.textSoft }]}>{detalle}</Text> : null}
@@ -46,8 +43,7 @@ export function FilaDeProceso({
 }
 
 const estilos = StyleSheet.create({
-  fila: { minHeight: 73, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1 },
-  disco: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  fila: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 1 },
   textos: { flex: 1, minWidth: 0, gap: 2 },
-  titulo: { fontFamily: fuentes.seminegrita, fontSize: 16, lineHeight: 21, letterSpacing: -0.4 },
+  titulo: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20, letterSpacing: -0.3 },
 });

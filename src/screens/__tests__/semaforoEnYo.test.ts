@@ -61,7 +61,7 @@ describe('Hoy ya no tiene la tarjeta del semáforo', () => {
 
 describe('el detalle se abre desde Yo', () => {
   it('a pantalla completa, con su flecha de volver y el atrás del sistema de vuelta a Yo', () => {
-    expect(YO).toMatch(/if \(enSemaforo\) \{\s*return <SemaforoScreen semaforo=\{miSemaforo\} onVolver=\{\(\) => setEnSemaforo\(false\)\} onPausaCambiada=\{\(\) => void recargarResumen\(\)\} \/>;/);
+    expect(YO).toMatch(/if \(enSemaforo\) \{\s*return \(\s*<SemaforoScreen\s+semaforo=\{miSemaforo\}\s+mensaje=\{resumen\?\.semaforo\?\.mensaje \?\? null\}\s+onVolver=\{\(\) => setEnSemaforo\(false\)\}\s+onPausaCambiada=\{\(\) => void recargarResumen\(\)\}\s*\/>\s*\);/);
     const detalle = leer('features/semaforo/screens/SemaforoScreen.tsx');
     expect(detalle).toContain('useSystemBackHandler');
     expect(detalle).toContain('onVolver');
