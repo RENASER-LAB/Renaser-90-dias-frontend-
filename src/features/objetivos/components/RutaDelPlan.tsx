@@ -39,7 +39,7 @@ import {
   type NivelDeLaRuta,
   type NivelPosicionado,
 } from '../utils/rutaDelPlan';
-import { cuentaCorta, detalleEnPantalla, dibujoDelNivel, filaDeLoQueViene, rotuloDelNivel, seTocaElNivel } from '../utils/vistaDeLaRuta';
+import { cuentaCorta, detalleEnPantalla, dibujoDelNivel, filaDeLoQueViene, rotuloDelNivel, seTocaElNivel, nivelQueAcompanaElFenix } from '../utils/vistaDeLaRuta';
 import { FilaDePlan } from './plan/FilaDePlan';
 
 /**
@@ -285,6 +285,8 @@ function PiezaDelCamino({
   const centro = (xPorCiento / 100) * ancho;
   const anchoEtiqueta = anchoDeLaEtiqueta(item, ancho);
   const sinPiedra = nivel.tipo === 'cofre';
+  /* El regalo de la semana ya revisada lleva el mismo check verde que una acción cumplida, como en el mockup. */
+  const conCheck = cumplido || (sinPiedra && nivel.abierto === true);
   const detalle = detalleEnPantalla(nivel, hoyIso);
   /* El último nivel cae sobre la nieve iluminada: de noche en Navidad va en tinta oscura con halo claro, como en el mockup. */
   const sobreLaNieve = oscuro && navidad && nivel.tipo === 'cofre';
@@ -317,15 +319,15 @@ function PiezaDelCamino({
             </View>
           </>
         )}
-        {cumplido || nivel.tipo === 'candado' ? (
+        {conCheck || nivel.tipo === 'candado' ? (
           <Animated.View
             style={[
               estilos.sello,
-              { borderColor: '#FFFFFF', backgroundColor: cumplido ? coloresPropiosDePlan(mode, navidad).selloCumplido : c.cardBgAlt },
+              { borderColor: '#FFFFFF', backgroundColor: conCheck ? coloresPropiosDePlan(mode, navidad).selloCumplido : c.cardBgAlt },
               cumplido ? estiloSello : null,
             ]}
           >
-            <Icon name={cumplido ? 'check' : 'lock'} size={13} color={cumplido ? '#FFFFFF' : c.textStrong} />
+            <Icon name={conCheck ? 'check' : 'lock'} size={13} color={conCheck ? '#FFFFFF' : c.textStrong} />
           </Animated.View>
         ) : null}
       </Animated.View>
@@ -432,6 +434,22 @@ function PaisajeDelCamino({ ancho, alto }: { ancho: number; alto: number }) {
   );
 }
 
+/** Los pinos de los costados, solo en Navidad y solo donde no hay texto ni está Áureo (las mismas condiciones del mockup). */
+function PinosDelCamino({ items, ancho }: { items: readonly NivelPosicionado[]; ancho: number }) {
+  if (!esNavidadEnPlan() || ancho === 0) return null;
+  const [primero, , tercero] = items;
+  /* Con la etiqueta a la izquierda, el pino solo cabe si el texto es corto. */
+  const cabe = items.length >= 4 && tercero.nivel.tipo !== 'siguiente' && tercero.nivel.titulo.length < 14 && ancho >= 360;
+  const izquierda = cabe ? tercero : null;
+  const derecha = primero?.nivel.tipo === 'cumplido' && primero.nivel.titulo.length < 21;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants">
+      {izquierda ? <Image source={PIEZAS_DE_NAVIDAD.pino} style={[estilos.pino, { left: ancho * 0.014, top: izquierda.y - 20, width: 45, height: 70 }]} resizeMode="contain" /> : null}
+      {derecha ? <Image source={PIEZAS_DE_NAVIDAD.pino} style={[estilos.pino, { right: ancho * 0.03, top: 10, width: 38, height: 59 }]} resizeMode="contain" /> : null}
+    </View>
+  );
+}
+
 export function RutaDelPlan({
   niveles,
   eje,
@@ -450,7 +468,7 @@ export function RutaDelPlan({
   const [ancho, setAncho] = useState(0);
   const [tocado, setTocado] = useState<string | null>(null);
   const { items, alto } = posicionarLosNiveles(niveles);
-  const siguiente = niveles.find(n => n.tipo === 'siguiente')?.clave ?? null;
+  const siguiente = nivelQueAcompanaElFenix(niveles);
   const haceCascada = useCascada(niveles.length > 0);
   const anchoTotal = ancho > 0 ? ancho + horizontalPadding * 2 : 0;
   const fenix = useFenix(items, siguiente, disparo, reducido, ancho);
@@ -463,6 +481,7 @@ export function RutaDelPlan({
   return (
     <View style={{ marginHorizontal: -horizontalPadding, paddingHorizontal: horizontalPadding, paddingBottom: 18, overflow: 'hidden' }}>
       <PaisajeDelCamino ancho={anchoTotal} alto={alto + 18} />
+      <PinosDelCamino items={items} ancho={anchoTotal} />
       <View style={{ height: alto, width: '100%' }} onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}>
         {ancho > 0 ? <SendaDelCamino items={items} ancho={ancho} alto={alto} retraso={haceCascada ? retrasoDeLaCascada(0, items.length) : null} reducido={reducido} /> : null}
         {ancho > 0
@@ -602,6 +621,7 @@ const estilos = StyleSheet.create({
   halo: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -3, borderRadius: 48 },
   brillo: { position: 'absolute', left: -14, right: -14, top: -14, bottom: -9, borderRadius: 48 },
   etiqueta: { position: 'absolute', justifyContent: 'center' },
+  pino: { position: 'absolute' },
   cajaDeEtiqueta: { width: '100%', paddingHorizontal: 4, paddingVertical: 3 },
   /* A todo el ancho: medido a la justa, Android bajaba la última palabra a un segundo renglón que no se veía («Aparecen» sin «aquí»). */
   textoConHalo: { alignSelf: 'stretch' },

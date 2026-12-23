@@ -117,8 +117,8 @@ function cofre(abierto: boolean, revisada: number | null, tocable: boolean, moti
   return {
     clave: 'cofre',
     tipo: 'cofre',
-    titulo: 'Cierra tu semana',
-    detalle: abierto ? (revisada !== null ? `Revisada · ${revisada} de 10` : 'Revisada') : tocable ? 'Tu revisión abre el cofre' : '',
+    titulo: abierto ? 'Semana revisada' : 'Cierra tu semana',
+    detalle: abierto ? (revisada !== null ? `${revisada} de 10` : '') : tocable ? 'Tu revisión abre el cofre' : '',
     icono: 'gift',
     grande: false,
     conFenix: false,

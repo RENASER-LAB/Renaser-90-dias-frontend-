@@ -89,7 +89,7 @@ function FilaDelNivel({
         detalle={detalleEnPantalla(nivel, hoyIso)}
         colorTitulo={colorTitulo}
         colorDetalle={cumplido ? propios.cumplido : nivel.tipo === 'siguiente' ? c.goldInk : c.textSoft}
-        sello={cumplido ? 'cumplido' : nivel.tipo === 'candado' ? 'candado' : nivel.tipo === 'mas' ? 'mas' : undefined}
+        sello={cumplido || (nivel.tipo === 'cofre' && nivel.abierto) ? 'cumplido' : nivel.tipo === 'candado' ? 'candado' : nivel.tipo === 'mas' ? 'mas' : undefined}
         apagado={nivel.tipo === 'candado'}
         separador={separador}
         alTocar={seTocaElNivel(nivel) ? alTocar : undefined}

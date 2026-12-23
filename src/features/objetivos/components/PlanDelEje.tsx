@@ -63,6 +63,7 @@ export interface DatosDeLaRuta {
  */
 export function PlanDelEje({
   maestras,
+  cargandoMetas = false,
   numeroSemana,
   diaPrograma,
   duracionDias,
@@ -94,6 +95,8 @@ export function PlanDelEje({
   /** Un contador: cada vez que sube, se abre «Planifica tus objetivos» (el engranaje de la cabecera). */
   pedidoDeAjustes?: number;
   maestras: RocaMaestraApi[];
+  /** Las metas se están leyendo y todavía no hay ninguna. */
+  cargandoMetas?: boolean;
   numeroSemana: number;
   diaPrograma: number;
   /** La duración del programa de esta persona (90 o 365): de ella sale la última semana. Sin dato, la de siempre. */
@@ -344,7 +347,8 @@ export function PlanDelEje({
           eje={ejeAbierto}
           acciones={delEje}
           hoyIso={hoyIso}
-          estadoDeLaSemana={semanal.estado}
+          /* Mientras las metas viajan no se sabe si faltan: sin esto, quien ya las tiene veía «Escribe tus metas» un instante. */
+          estadoDeLaSemana={cargandoMetas && semanal.estado === 'bloqueada' ? 'cargando' : semanal.estado}
           tituloDeLaSemana={rocaDeLaSemana?.titulo ?? null}
           revisada={rocaDeLaSemana?.autoevaluacionFin ?? null}
           puedeAgendar={puedeAgendar}

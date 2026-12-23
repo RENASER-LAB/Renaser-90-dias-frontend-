@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import type { RocaDiariaApi } from '../../types/objetivos.types';
 import { diasDeLaAgenda, diaYHoraDeLaAccion, loQueViene, motivoDelCandado, nivelesDeLaRuta, posicionarLosNiveles, tramosDelCamino, type EntradaDeLaRuta } from '../rutaDelPlan';
+import { nivelQueAcompanaElFenix } from '../vistaDeLaRuta';
 
 const HOY = '2026-11-25';
 
@@ -99,7 +100,17 @@ describe('la ruta de niveles de Plan', () => {
     const cerrado = nivelesDeLaRuta(entrada({ acciones: [accion('a', HOY, '07:00:00')] })).pop();
     expect(cerrado).toMatchObject({ tipo: 'cofre', abierto: false, alTocar: 'cofre' });
     const abierto = nivelesDeLaRuta(entrada({ estadoDeLaSemana: 'cerrada', revisada: 8, acciones: [accion('a', HOY, '07:00:00', { completada: true })] })).pop();
-    expect(abierto).toMatchObject({ tipo: 'cofre', abierto: true, alTocar: null, detalle: 'Revisada · 8 de 10' });
+    expect(abierto).toMatchObject({ tipo: 'cofre', abierto: true, alTocar: null, titulo: 'Semana revisada', detalle: '8 de 10' });
+  });
+
+  // spec 058 FR-018
+  it('Áureo acompaña lo que sigue, o el paso que falta; con todo cumplido no señala nada', () => {
+    const clave = (e: Parameters<typeof entrada>[0]) => nivelQueAcompanaElFenix(nivelesDeLaRuta(entrada(e)));
+    expect(clave({ acciones: [accion('a', HOY, '07:00:00', { completada: true }), accion('b', HOY, '09:00:00')] })).toBe('b');
+    expect(clave({ estadoDeLaSemana: 'bloqueada' })).toBe('metas');
+    expect(clave({ estadoDeLaSemana: 'sin_planificar', tituloDeLaSemana: null })).toBe('arma');
+    expect(clave({ acciones: [] })).toBe('mas');
+    expect(clave({ acciones: [accion('a', HOY, '07:00:00', { completada: true })] })).toBeNull();
   });
 
   // spec 058 FR-013
