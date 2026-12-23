@@ -44,7 +44,7 @@ export function EsqueletoDeLasFilas() {
 
 const estilos = StyleSheet.create({
   columna: { gap: 14 },
-  franja: { width: '100%', aspectRatio: 975 / 204, borderRadius: 16, opacity: 0.6 },
+  franja: { width: '100%', aspectRatio: 969 / 198, borderRadius: 16, opacity: 0.6 },
   fila: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 13, opacity: 0.6 },
   dibujo: { width: 47, height: 47, borderRadius: 14 },
   textos: { flex: 1, gap: 8 },
