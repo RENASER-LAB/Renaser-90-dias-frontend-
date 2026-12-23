@@ -102,7 +102,7 @@ export function RevisionSemanalModal({
               accessibilityRole="button"
               accessibilityState={{ selected: elegida }}
               accessibilityLabel={respuesta}
-              style={[estilos.ficha, { backgroundColor: elegida ? c.goldWash : c.cardBgAlt, borderColor: elegida ? c.gold : 'transparent' }]}
+              style={[estilos.ficha, { backgroundColor: elegida ? c.goldWash : c.discoNeutro, borderColor: elegida ? c.gold : 'transparent' }]}
             >
               <Text style={[letra.fila, { fontSize: 14, color: elegida ? c.goldInk : c.textStrong }]}>{respuesta}</Text>
             </Presionable>
