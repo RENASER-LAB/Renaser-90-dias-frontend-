@@ -137,13 +137,17 @@ describe('sin video', () => {
 describe('con video', () => {
   // spec 058 FR-029
   it('el texto entra al final de la escena', async () => {
+    // Mientras corre la escena, nada la tapa: el fondo del texto entra con el texto, y debajo está el primer cuadro (sin parpadeo en blanco).
+    const hay = (id: string) => raiz!.root.findAll(n => n.props.testID === id).length > 0;
     await montar();
     expect(hayVideo()).toBe(true);
     expect(hayTitulo()).toBe(false);
+    expect([hay('fondo-del-texto'), hay('primer-cuadro')]).toEqual([false, true]);
     act(() => mockOyentes.timeUpdate({ currentTime: 2 }));
     expect(hayTitulo()).toBe(false);
     act(() => mockOyentes.timeUpdate({ currentTime: 4 }));
     expect(hayTitulo()).toBe(true);
+    expect(hay('fondo-del-texto')).toBe(true);
   });
 
   // spec 058 FR-031

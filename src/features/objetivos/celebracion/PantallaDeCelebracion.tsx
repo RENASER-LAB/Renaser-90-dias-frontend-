@@ -6,7 +6,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldButton } from '../../../components/GoldButton';
@@ -140,6 +140,7 @@ export function PantallaDeCelebracion({
   return (
     <Modal visible animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => cerrar()}>
       <Animated.View style={[estilos.raiz, { backgroundColor: c.bg }, estiloDeSalida]}>
+        {video && !saltado ? <Image testID="primer-cuadro" source={escena.inicio} style={marco} resizeMode="cover" accessible={false} /> : null}
         {video && silenciada !== null ? (
           <EscenaEnVideo
             fuente={escena.video}
@@ -152,12 +153,17 @@ export function PantallaDeCelebracion({
           />
         ) : null}
         {!video || saltado ? <Image testID="ultimo-cuadro" source={escena.cuadro} style={marco} resizeMode="cover" accessible={false} /> : null}
-        <LinearGradient
-          pointerEvents="none"
-          colors={[`${c.bg}00`, c.bg]}
-          style={[estilos.degradado, { top: height * (DONDE_EMPIEZA_EL_TEXTO - 0.1), height: height * 0.11 }]}
-        />
-        <View pointerEvents="none" style={[estilos.base, { top: height * (DONDE_EMPIEZA_EL_TEXTO + 0.01) - 1, backgroundColor: c.bg }]} />
+        {/* El fondo liso del texto entra con el texto: durante la escena no tapa nada. */}
+        {conTexto ? (
+          <Animated.View testID="fondo-del-texto" pointerEvents="none" entering={FadeIn.duration(260)} style={StyleSheet.absoluteFill}>
+            <LinearGradient
+              pointerEvents="none"
+              colors={[`${c.bg}00`, c.bg]}
+              style={[estilos.degradado, { top: height * (DONDE_EMPIEZA_EL_TEXTO - 0.1), height: height * 0.11 }]}
+            />
+            <View pointerEvents="none" style={[estilos.base, { top: height * (DONDE_EMPIEZA_EL_TEXTO + 0.01) - 1, backgroundColor: c.bg }]} />
+          </Animated.View>
+        ) : null}
 
         {conTexto ? (
           <ScrollView
