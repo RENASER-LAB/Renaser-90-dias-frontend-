@@ -567,6 +567,8 @@ El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegi
 * **Lo ya programado pasa al tono nuevo al abrir la app**, con los mismos ids y las mismas horas. Hábitos y acciones los pasa la puesta al día que junta
   avisos; los eventos no se rehacían solos y tienen su paso (`ponerLasAlarmasDeEventosEnSuCanal`). En iPhone lo ya programado no se comprobó.
 * **«Amanecer», «Marimba», «Campanas» y «Kalimba» ya no se ofrecen** (spec 062 FR-026). Sus archivos y canales siguen: a quien eligió uno le suena igual y lo ve marcado.
+* **El botón de escuchar cambia de signo** (pedido del dueño): ▶ pasa a ⏸ mientras suena, tocarlo lo calla y al terminar vuelve a ▶. En el Horario del hábito y
+  en Yo → Alarmas (`useEscucharTono`, prueba `botonDeEscucharTono`).
 * **No cambian:** quien eligió «El del teléfono» u otro tono, el repaso de los domingos, el Código Renaser, los pagos y los avisos del servidor.
 * **Límite:** el teléfono guarda todas las preferencias juntas. Quien prendió o apagó «alarmas de eventos» antes de hoy quedó con «El del teléfono» guardado
   y cuenta como si lo hubiera elegido.

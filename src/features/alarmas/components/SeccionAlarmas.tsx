@@ -23,7 +23,8 @@ import {
   PREFERENCIAS_POR_DEFECTO,
   type PreferenciasDeAlarmas,
 } from '../preferenciasDeAlarmas';
-import { escucharSonido, probarSonido } from '../probarSonido';
+import { useEscucharTono } from '../hooks/useEscucharTono';
+import { probarSonido } from '../probarSonido';
 import { alarmaPuestaEnEsteTelefono, cambiarAlarmaDeDespertar } from '../alarmaDeDespertar';
 import { pasarAlarmasAlSonido } from '../cambioDeSonido';
 import { textoDelCambioDeDespertar } from '../textoDelCambioDeDespertar';
@@ -70,6 +71,8 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
   const [despertar, setDespertar] = useState<Despertar | null | 'sin_habito' | 'fallo'>(null);
   const [eligiendoHora, setEligiendoHora] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  /** «Escuchar» (2026-09-27): oír una opción antes de elegirla. No cambia lo elegido. */
+  const tono = useEscucharTono();
 
   const cargarDespertar = useCallback(async () => {
     try {
@@ -203,15 +206,9 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
   };
 
   const probar = async () => {
+    tono.callar();
     if (!(await probarSonido(prefs.sonido))) {
       Alert.alert('No se pudo probar', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
-    }
-  };
-
-  /** «Escuchar» (2026-09-27): oír una opción antes de elegirla. No cambia lo elegido. */
-  const escuchar = async (sonido: SonidoDeAlarma) => {
-    if (!(await escucharSonido(sonido))) {
-      Alert.alert('No se pudo reproducir', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
     }
   };
 
@@ -297,7 +294,8 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
           elegido={prefs.sonido}
           ocupado={ocupado}
           onElegir={s => void cambiarSonido(s)}
-          onEscuchar={s => void escuchar(s)}
+          onEscuchar={s => void tono.alternar(s)}
+          sonando={tono.sonando}
         />
         <BotonSecundario etiqueta="Probar el sonido" icono="play" onPress={() => void probar()} />
       </View>

@@ -43,7 +43,7 @@ import {
   type IdDeIlustracion,
   type IlustracionDePractica,
 } from '../../habits/utils/ilustracionDeHabito';
-import { escucharSonido } from '../../alarmas/probarSonido';
+import { useEscucharTono } from '../../alarmas/hooks/useEscucharTono';
 import { cambiarSonidoDeUnHabito } from '../../alarmas/cambioDeSonido';
 import { SONIDO_POR_DEFECTO, SONIDOS, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { dimensionesDeTraining, nombreDeLaDimension } from '../data/dimensiones';
@@ -543,6 +543,11 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const [alarmaTocada, setAlarmaTocada] = useState<Tocados>({});
   /** El tono de Yo → Alarmas: manda sobre «Sonido» y explica la fila de «Voz» (ver `combinacionDeAlarma`). */
   const [tonoDeYo, setTonoDeYo] = useState<SonidoDeAlarma>(SONIDO_POR_DEFECTO);
+  /** Sonar el tono vigente por el mismo canal de una alarma de verdad, y callarlo. */
+  const { sonando: tonoQueSuena, alternar: alternarElTono, callar: callarElTono } = useEscucharTono();
+  const idEnEdicion = habitoEnEdicion?.habitoId;
+  // Salir del horario de un hábito (o pasar al vecino) calla el tono que se estaba escuchando.
+  useEffect(() => callarElTono, [idEnEdicion, callarElTono]);
   /** El scroll de la hoja, para llevar a la vista la regla que impide guardar. */
   const desplazableRef = useRef<ScrollView>(null);
   /** Los minutos en que arrancó la rueda de la hora: moverla es lo que hace que se guarde la hora de los días. */
@@ -1276,6 +1281,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const cambiarTono = (h: HabitoPlanificable, sentido: 1 | -1) => {
     const nuevo = tonoVecino(tonoDeYo, sentido);
     tacto.seleccion();
+    callarElTono();
     setTonoDeYo(nuevo);
     filaDeTonos.current = filaDeTonos.current.then(() => cambiarSonidoDeUnHabito(claveUsuario, h.habitoId, nuevo)).catch(() => undefined);
   };
@@ -2213,13 +2219,6 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
     abrirHabito(vecino);
   };
 
-  /** Sonar el tono vigente (el de Yo → Alarmas) por el mismo canal de una alarma de verdad. */
-  const escucharElTono = async () => {
-    if (!(await escucharSonido(tonoDeYo))) {
-      Alert.alert('No se pudo reproducir', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
-    }
-  };
-
   /* El formulario «Nuevo hábito». */
   const categoriaDeNueva = categoriaDeDimension(dimensionNueva);
   const nombreDeLaDimensionNueva = nombreDeLaDimension(dimensionNueva);
@@ -2718,7 +2717,8 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                     alTocar={tocarComoSuena}
                     tono={{
                       nombre: SONIDOS.find(s => s.clave === tonoDeYo)?.nombre ?? 'El del teléfono',
-                      onEscuchar: () => void escucharElTono(),
+                      suena: tonoQueSuena === tonoDeYo,
+                      onEscuchar: () => void alternarElTono(tonoDeYo),
                       onCambiar: sentido => cambiarTono(habitoEnEdicion, sentido),
                     }}
                   />
