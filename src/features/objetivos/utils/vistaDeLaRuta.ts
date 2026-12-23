@@ -71,3 +71,13 @@ export function filaDeLoQueViene(item: ItemDeLoQueViene, eje: EjeObjetivo, indic
   if (item.tipo === 'semana') return { titulo: item.titulo, detalle, dibujo: 'semana', esMeta: false };
   return { titulo: item.titulo, detalle, dibujo: indiceDeMes % 2 === 0 ? 'mapa' : 'montanas', esMeta: false };
 }
+
+/**
+ * Áureo acompaña lo que sigue: la acción siguiente; sin ninguna, el paso que falta («Escribe tus metas», «Arma tu semana») o la primera
+ * acción por agendar. Con todo cumplido no señala nada.
+ */
+export function nivelQueAcompanaElFenix(niveles: readonly NivelDeLaRuta[]): string | null {
+  const hayAcciones = niveles.some(n => n.accion);
+  const elegido = niveles.find(n => n.tipo === 'siguiente') ?? niveles.find(n => n.tipo === 'metas' || n.tipo === 'arma' || (n.tipo === 'mas' && !hayAcciones));
+  return elegido?.clave ?? null;
+}

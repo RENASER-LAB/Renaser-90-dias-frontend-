@@ -601,6 +601,7 @@ export default function PlanScreen() {
           {/* d a g: «Esta semana», «Acciones que mueven la meta», «Tu 80/20» y «Organizar mi semana ›». */}
           <PlanDelEje
             maestras={objetivos.rocas}
+            cargandoMetas={objetivos.cargando && objetivos.rocas.length === 0}
             numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)}
             diaPrograma={diaPrograma}
             duracionDias={resumen?.duracionDias}

@@ -483,3 +483,19 @@ describe('Plan como ruta: un solo sincronizador de alarmas (spec 058)', () => {
     expect(deMiAgenda?.props.sincronizar).toBe(false);
   });
 });
+
+describe('Plan como ruta: mientras las metas viajan', () => {
+  const ruta = { numeroMes: 1, etiquetaDelMes: null, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
+  const seVe = (texto: string) => raiz!.root.findAll(n => typeof n.props?.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith(texto)).length > 0;
+
+  // spec 058 FR-018
+  it('no dice «Escribe tus metas» a quien quizá ya las tiene; al terminar de leer, sí si faltan', () => {
+    mockSemanal = semanal('bloqueada');
+    montar({ ruta, cargandoMetas: true });
+    expect(seVe('Escribe tus metas')).toBe(false);
+    act(() => raiz!.unmount());
+    mockLlamadas = 0;
+    montar({ ruta, cargandoMetas: false });
+    expect(seVe('Escribe tus metas')).toBe(true);
+  });
+});
