@@ -1,6 +1,6 @@
 /**
- * La marca de la pestaña abierta (rediseño del 2026-12-23): el dorado del botón principal detrás de su ícono, dentro de una barra que es una
- * píldora flotante. Reemplaza a la línea con resplandor del 2026-12-14. Sigue sin depender solo del color: también cambia la forma.
+ * La marca de la pestaña abierta (rediseño del 2026-12-23): un fondo dorado suave tras el ícono relleno y el nombre, dentro de una
+ * píldora que flota. Reemplaza a la línea con resplandor del 2026-12-14. Sigue sin depender solo del color: también cambia la forma.
  */
 import { describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
@@ -18,7 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { TabBar } from '../TabBar';
+import { SOLAPE, TabBar } from '../TabBar';
 import { Icon } from '../Icon';
 import { light } from '../../theme/tokens';
 
@@ -66,13 +66,22 @@ describe('la marca de la pestaña abierta', () => {
   });
 
   // spec 063 FR-002
-  it('es el dorado del botón principal detrás del ícono, que va con la tinta oscura y sigue de línea', () => {
+  it('es un fondo dorado suave que abraza ícono y nombre, con el ícono relleno; las demás siguen de línea', () => {
     const raiz = dibujar(0);
-    expect(estilo(pastillas(raiz.root)[0]).backgroundColor).toBe(light.goldGrad[0]);
-    expect(pestana(raiz, 'Hoy').findAll(n => n.type === Icon)[0].props.color).toBe(light.onGold);
-    expect(pestana(raiz, 'Plan').findAll(n => n.type === Icon)[0].props.color).toBe(light.tabInactive);
-    const [icono] = pestana(raiz, 'Hoy').findAll(n => n.type === Icon);
+    expect(estilo(pastillas(raiz.root)[0]).backgroundColor).toBe(light.goldWash);
+    const rellenos = (nombre: string) => pestana(raiz, nombre).findAll(n => n.props.testID === 'icono-relleno').length;
+    expect(rellenos('Hoy')).toBeGreaterThan(0);
+    for (const otra of ['Plan', 'Entrenar', 'Comunidad', 'Yo']) expect(rellenos(otra)).toBe(0);
+    const [icono] = pestana(raiz, 'Plan').findAll(n => n.type === Icon);
     for (const tipo of [Path, Circle, Rect]) for (const trazo of icono.findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
+  });
+
+  it('las cinco tienen su ícono relleno: ninguna abierta se queda de línea', () => {
+    for (let i = 0; i < RUTAS.length; i++) expect(pestana(dibujar(i), NOMBRES[i]).findAll(n => n.props.testID === 'icono-relleno').length).toBeGreaterThan(0);
+  });
+
+  it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {
+    expect(SOLAPE).toBeLessThan(36);
   });
 
   // spec 063 FR-001

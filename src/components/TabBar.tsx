@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { fuentes } from '../theme/fuentes';
 import { useResponsive } from '../theme/responsive';
-import { Icon, IconName } from './Icon';
+import type { IconName } from './Icon';
+import { IconoDePestana } from './IconoDePestana';
 import { pestanasOcultas } from '../navigation/pestanasOcultas';
 import { useBarraInferior } from '../navigation/barraAlDesplazar/BarraInferior';
 import { esNavidadEnPlan, paletaDePlan } from '../features/objetivos/arte/paletaDePlan';
@@ -62,10 +63,10 @@ const LABELS: Record<string, string> = { Hoy: 'Hoy', Plan: 'Plan', Training: 'En
  * > cinco pestañas son iguales, con su nombre en tipo oración. La abierta lleva una **marca dorada arriba** y un resplandor suave, además del
  * > color; reemplaza a la pastilla. Sin animación, por lo mismo que decía la pastilla.
  *
- * > **Cambiado el 2026-12-23** (rediseño de Hoy y Yo, pedido del dueño: «esto para toda la app, pero no ese sombreado»). La barra es una
- * > **píldora flotante**, igual en las cinco pestañas. La abierta lleva su ícono sobre el dorado del botón principal, con tinta oscura, y el
- * > nombre en negrita: la marca de siempre de la app, no un resplandor. La caja sigue reservando su lugar (nada queda tapado) y arriba se
- * > funde con la pantalla para que el contenido no se corte en seco. Sin animación, por lo mismo que la pastilla.
+ * > **Cambiado el 2026-12-23** (rediseño de Hoy y Yo; el dueño dio de referencia la barra de Uber: «limpio y el sombreado es acorde, pero en
+ * > nuestros colores»). Una **píldora blanca que flota**, más angosta que la pantalla: el contenido pasa por detrás de su mitad de arriba y se
+ * > desvanece (`SOLAPE`). La abierta lleva un fondo dorado suave (`goldWash`) que abraza **ícono y nombre**, el ícono relleno y el nombre en
+ * > negrita. Descartó antes el resplandor, la pastilla dorada solo tras el ícono y el punto. Sin animación, por lo mismo que la pastilla.
  *
  * El lector de pantalla no lee este texto sino el `accessibilityLabel` del `Pressable`, que se
  * mantiene en las cinco y es de donde las pruebas E2E toman la pestaña
@@ -102,7 +103,8 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
        que la barra; escondida, solo el borde seguro de abajo (pintado de `c.bg`, para que nada
        quede bajo la barra de gestos), y la pantalla crece en lo mismo. Ese alto cambia UNA vez por
        vez que la barra se va o vuelve, en JS: ninguna pantalla necesita un relleno distinto para
-       cada estado y el contenido nunca queda tapado.
+       cada estado. Desde el 2026-12-23 la caja se monta `SOLAPE` sobre la pantalla (menos que los 36 de relleno final de
+       la regla §2): el contenido se desvanece detrás de la píldora y al llegar al final no queda nada tapado.
      - La BARRA va pegada al fondo de la caja y se desliza con `transform` en el hilo de UI
        (Reanimated): baja su alto entero más lo que asoma el botón de TRAINING (`SOBRESALE`).
      > **Corregido el 2026-10-02**, el mismo día: la primera versión animaba el ALTO de la caja con
@@ -115,16 +117,16 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
   const escondidaEnJs = useSyncExternalStore(barra?.suscribir ?? sinSuscripcion, () => barra?.estaEscondida() ?? false);
   const medir = (e: LayoutChangeEvent) => {
     const alto = e.nativeEvent.layout.height;
-    if (altoQueGana) altoQueGana.value = Math.max(0, alto - inset);
+    if (altoQueGana) altoQueGana.value = Math.max(0, alto - inset - SOLAPE);
     if (alto !== altoBarra) setAltoBarra(alto);
   };
   const escondida = barra?.escondida;
   const estiloDeLaBarra = useAnimatedStyle(() => {
     if (!escondida || !altoQueGana) return {};
-    return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOBRESALE) }] };
+    return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOLAPE + SOBRESALE) }] };
   });
   /* Hasta medirla, la barra va en el flujo como siempre (y de ahí sale su alto). */
-  const caja = altoBarra === null ? null : { height: escondidaEnJs ? inset : altoBarra };
+  const caja = altoBarra === null ? null : escondidaEnJs ? { height: inset, backgroundColor: c.bg } : { height: altoBarra, marginTop: -SOLAPE };
   const pegadaAlFondo = altoBarra === null ? null : styles.pegadaAlFondo;
 
   /* 2026-09-26: una pestaña puede pedir la pantalla entera (una conversación de Comunidad, como en
@@ -135,7 +137,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
   }
 
   const iconSize = rs(22);
-  const maxBarWidth = isTablet ? 480 : undefined;
+  const maxBarWidth = isTablet ? 420 : 356;
 
   return (
     /* BUG (2026-09-04): en modo oscuro esta barra se veía BLANCA. `c.cardBg` es translúcido en la
@@ -147,15 +149,15 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
        Arreglo: se pinta `c.bg` opaco de base y `c.cardBg` como capa encima, reproduciendo
        exactamente la composición "tarjeta sobre página" que el token asume. En modo claro no
        cambia nada visible (`bg` #FCFBF9 y `cardBg` #FDFCFA son opacos y casi idénticos). */
-    <View testID="caja-de-la-barra" style={[{ backgroundColor: c.bg }, caja]}>
+    <View testID="caja-de-la-barra" pointerEvents="box-none" style={caja}>
       <Animated.View
         onLayout={medir}
-        pointerEvents={escondidaEnJs ? 'none' : 'auto'}
+        pointerEvents={escondidaEnJs ? 'none' : 'box-none'}
         importantForAccessibility={escondidaEnJs ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={escondidaEnJs}
-        style={[styles.barOuter, pegadaAlFondo, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
+        style={[styles.barOuter, pegadaAlFondo, { paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
       >
-        <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, c.bg]} style={styles.fundido} />
+        <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, c.bg, c.bg]} locations={[0, 0.62, 1]} style={StyleSheet.absoluteFill} />
         <View
           testID="pildora-de-la-barra"
           style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: c.divider }, mode === 'light' && styles.sombra]}
@@ -168,12 +170,8 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
               <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} style={styles.item} hitSlop={8}
                 ref={boton => registrarBotonDePestana(route.name, boton)} onLayout={avisarQueLaBarraSeMovio}
                 accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={LABELS[route.name]}>
-                <View style={styles.cajaDelIcono}>
-                  {focused ? (
-                    <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.marca, { backgroundColor: c.goldGrad[0] }]} />
-                  ) : null}
-                  <Icon name={ICONS[route.name]} size={iconSize} color={focused ? c.onGold : color} />
-                </View>
+                {focused ? <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.marca, { backgroundColor: c.goldWash }]} /> : null}
+                <IconoDePestana nombre={ICONS[route.name]} tamano={iconSize} color={color} relleno={focused} hueco={c.goldWash} />
                 <Text style={[t.tab, { color, fontFamily: focused ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1} adjustsFontSizeToFit>
                   {LABELS[route.name]}
                 </Text>
@@ -188,27 +186,27 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
 
 const sinSuscripcion = () => () => undefined;
 
-/** Un margen para que al esconderse no quede a la vista ni la línea de arriba. Hasta el 2026-12-14 cubría el botón dorado que asomaba; ahora, el fundido. */
-const SOBRESALE = 22;
+/** Un margen para que al esconderse no quede a la vista ni la sombra. */
+const SOBRESALE = 12;
+
+/** Cuánto se monta la barra sobre la pantalla. Menos que los 36 de relleno final de toda pantalla: al llegar al final no tapa nada. */
+export const SOLAPE = 28;
 
 
 const styles = StyleSheet.create({
-  barOuter: { paddingHorizontal: 10, paddingTop: 6 },
-  /* El contenido se funde con la barra en vez de cortarse en seco. */
-  fundido: { position: 'absolute', left: 0, right: 0, top: -18, height: 18 },
+  barOuter: { paddingHorizontal: 12, paddingTop: 4 },
   /* Al fondo de la caja: cuando la caja se achica, la barra no se corre, solo la tapa el
      deslizamiento (`transform`). */
   pegadaAlFondo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', borderRadius: 32, borderWidth: 1, paddingHorizontal: 6 },
-  relleno: { borderRadius: 32 },
+  bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', borderRadius: 33, borderWidth: 1, padding: 5 },
+  relleno: { borderRadius: 33 },
   sombra: { shadowColor: '#3B2A10', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   /* 48px minimos de zona pulsable por pestana (regla §4 de .arnes/AGENTS.md); antes el alto lo definia el
      contenido (icono 20 + gap + etiqueta) y se quedaba en ~38. */
   /* Issue #152: 3px a cada lado para que dos etiquetas vecinas nunca se toquen. Con la letra del sistema grande, «ENTRENAR»
      (más larga que el «TRAINING» de antes) y «COMUNIDAD» llenaban su caja entera y quedaban pegadas; con este aire,
      `adjustsFontSizeToFit` las achica un poco antes. */
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 62, gap: 3, paddingHorizontal: 3 },
-  /* El mismo hueco en las cinco: la marca no cambia el alto ni corre el nombre. */
-  cajaDelIcono: { width: 50, height: 30, alignItems: 'center', justifyContent: 'center' },
-  marca: { borderRadius: 15 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3, paddingHorizontal: 3 },
+  /* Va por fuera del flujo: no cambia el alto de la barra ni corre el nombre. */
+  marca: { borderRadius: 27 },
 });
