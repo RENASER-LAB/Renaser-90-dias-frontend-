@@ -1,7 +1,7 @@
 # 03 — Alarma en pantalla completa de una acción de objetivo: al deslizar abre SU registro.
 # Precondiciones: una acción de hoy «Llamar a mi mentor», y en Plan → Tus acciones el «Aviso antes de cada acción» en
 # «A la hora» (es del teléfono: actívalo a mano después de entrar, o corre este flujo sin borrar datos).
-# sin correr
+# corrido: 2026-12-23
 # cuenta: aprendiz
 # antes: .maestro/alarma-pantalla/preparar.sh "accion:Llamar a mi mentor"
 # spec 062 FR-001
