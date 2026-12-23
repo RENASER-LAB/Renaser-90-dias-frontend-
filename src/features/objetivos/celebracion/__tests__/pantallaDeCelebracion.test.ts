@@ -23,7 +23,17 @@ jest.mock('react-native-reanimated', () => ({
   ReduceMotion: { Never: 'never' },
   Easing: { bezier: () => undefined, out: () => undefined, inOut: () => undefined, cubic: undefined },
 }));
-jest.mock('../escenas', () => ({ escenaDe: () => ({ video: 1, cuadro: 2 }) }));
+jest.mock('../escenas', () => ({ escenaDe: () => ({ video: 1, cuadro: 2, musica: 3 }) }));
+let mockFallaElAudio = false;
+const mockMusica = { volume: 1, muted: false, play: jest.fn(), pause: jest.fn(), remove: jest.fn() };
+const mockModo = jest.fn(async (_modo: object) => undefined);
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: () => {
+    if (mockFallaElAudio) throw new Error('sin audio');
+    return mockMusica;
+  },
+  setAudioModeAsync: (modo: object) => mockModo(modo),
+}));
 let mockModuloNativo: object | null = {};
 jest.mock('expo', () => ({ requireOptionalNativeModule: () => mockModuloNativo }));
 
@@ -69,6 +79,10 @@ async function montar() {
     raiz = TestRenderer.create(React.createElement(PantallaDeCelebracion, { contenido, alCerrar }));
   });
 }
+async function arrancar() {
+  act(() => mockOyentes.playingChange({ isPlaying: true }));
+  await act(async () => { jest.advanceTimersByTime(200); });
+}
 const con = (etiqueta: string) => raiz!.root.findAll(n => (n.props.accessibilityLabel === etiqueta || n.props.label === etiqueta) && typeof n.props.onPress === 'function');
 const hayVideo = () => raiz!.root.findAll(n => (n.type as unknown) === 'VideoDeLaEscena').length > 0;
 const hayCuadro = () => raiz!.root.findAll(n => n.props.testID === 'ultimo-cuadro').length > 0;
@@ -78,9 +92,13 @@ beforeEach(async () => {
   jest.useFakeTimers();
   mockReducido = false;
   mockModuloNativo = {};
-  mockReproductor.volume = 1;
+  mockFallaElAudio = false;
+  mockMusica.volume = 1;
+  mockMusica.muted = false;
+  mockMusica.play.mockReset();
+  mockMusica.pause.mockReset();
+  mockModo.mockClear();
   alCerrar.mockReset();
-  mockReproductor.pause.mockReset();
   await AsyncStorage.clear();
 });
 afterEach(() => {
@@ -129,39 +147,82 @@ describe('con video', () => {
   });
 
   // spec 058 FR-031
-  it('suena a 0,8 mezclado con lo demás; al saltar la música baja en 300 ms, no en seco', async () => {
+  it('el video va mudo y la música arranca recién cuando el video se reproduce, sin sonar en silencio y mezclada', async () => {
     await montar();
-    expect(mockReproductor).toMatchObject({ volume: 0.8, muted: false, loop: false, audioMixingMode: 'mixWithOthers' });
+    expect(mockReproductor).toMatchObject({ muted: true, loop: false, audioMixingMode: 'mixWithOthers' });
+    await act(async () => { jest.advanceTimersByTime(500); });
+    expect(mockMusica.play).not.toHaveBeenCalled();
+    await arrancar();
+    expect(mockModo).toHaveBeenLastCalledWith({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' });
+    expect(mockMusica.play).toHaveBeenCalledTimes(1);
+    expect(mockMusica).toMatchObject({ volume: 0.8, muted: false });
+  });
+
+  // spec 058 FR-031
+  it('al parar el video se vuelve a poner el modo silencio y la música no empieza de nuevo; al salir queda el modo de siempre', async () => {
+    await montar();
+    await arrancar();
+    mockModo.mockClear();
+    await act(async () => {
+      mockOyentes.playingChange({ isPlaying: false });
+    });
+    await act(async () => { jest.advanceTimersByTime(200); });
+    expect(mockModo).toHaveBeenLastCalledWith({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' });
+    expect(mockMusica.play).toHaveBeenCalledTimes(1);
+    act(() => raiz?.unmount());
+    expect(mockModo).toHaveBeenLastCalledWith({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' });
+    expect(mockMusica.remove).toHaveBeenCalled();
+  });
+
+  // spec 058 FR-031
+  it('si el audio falla, la escena sigue sin música', async () => {
+    mockFallaElAudio = true;
+    await montar();
+    await arrancar();
+    act(() => mockOyentes.playToEnd({}));
+    expect(hayVideo()).toBe(true);
+    expect(hayTitulo()).toBe(true);
+    expect(mockMusica.play).not.toHaveBeenCalled();
+  });
+
+  // spec 058 FR-031
+  it('al saltar la música baja en 300 ms, no en seco', async () => {
+    await montar();
+    await arrancar();
     act(() => con('Saltar al final')[0].props.onPress());
     expect(hayTitulo()).toBe(true);
     act(() => { jest.advanceTimersByTime(150); });
-    expect(mockReproductor.volume).toBeGreaterThan(0);
-    expect(mockReproductor.volume).toBeLessThan(0.8);
-    expect(mockReproductor.pause).not.toHaveBeenCalled();
+    expect(mockMusica.volume).toBeGreaterThan(0);
+    expect(mockMusica.volume).toBeLessThan(0.8);
+    expect(mockMusica.pause).not.toHaveBeenCalled();
     act(() => { jest.advanceTimersByTime(200); });
-    expect(mockReproductor.volume).toBe(0);
-    expect(mockReproductor.pause).toHaveBeenCalled();
+    expect(mockMusica.volume).toBe(0);
+    expect(mockMusica.pause).toHaveBeenCalled();
   });
 
   // spec 058 FR-031
   it('al cerrar espera a que la música baje', async () => {
     await montar();
+    await arrancar();
     act(() => mockOyentes.playToEnd({}));
     act(() => con('Volver a mi plan')[0].props.onPress({}));
     expect(alCerrar).not.toHaveBeenCalled();
     act(() => { jest.advanceTimersByTime(320); });
     expect(alCerrar).toHaveBeenCalledTimes(1);
-    expect(mockReproductor.volume).toBe(0);
+    expect(mockMusica.volume).toBe(0);
   });
 
   // spec 058 FR-031
   it('el botón silencia, y el teléfono lo recuerda', async () => {
     await montar();
+    await arrancar();
     await act(async () => { con('Silenciar la música')[0].props.onPress(); });
-    expect(mockReproductor.muted).toBe(true);
+    expect(mockMusica.muted).toBe(true);
     act(() => raiz?.unmount());
+    mockMusica.muted = false;
     await montar();
-    expect(mockReproductor.muted).toBe(true);
+    await arrancar();
+    expect(mockMusica.muted).toBe(true);
     expect(con('Activar la música').length).toBeGreaterThan(0);
   });
 });

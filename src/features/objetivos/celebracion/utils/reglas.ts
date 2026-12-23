@@ -59,9 +59,13 @@ export function metaDelFinal(rocas: readonly RocaMaestraApi[], ejes: readonly Ej
   return null;
 }
 
-/** La misma regla que el porcentaje de la meta en Plan: el que calcula el servidor; cumplida = 100. */
-export function metaCumplida(roca: RocaMaestraApi | null): boolean {
-  return roca?.porcentaje != null && roca.porcentaje >= 100;
+/**
+ * La escena grande es para quien llegó al 100 % en TODAS sus metas. La regla del porcentaje es la de Plan (el que calcula el servidor); una
+ * meta sin número no tiene porcentaje y no cuenta.
+ */
+export function todasLasMetasCumplidas(rocas: readonly RocaMaestraApi[]): boolean {
+  const medibles = rocas.filter(r => r.meta != null && r.porcentaje != null);
+  return medibles.length > 0 && medibles.every(r => (r.porcentaje as number) >= 100);
 }
 
 export function primerNombre(nombre: string | null | undefined): string | null {
@@ -75,7 +79,9 @@ export interface DatosDelFinal {
   duracionDias: number;
   /** El plazo de SU programa («90 días», «3 meses», «1 año»). */
   plazo: string;
+  /** La principal: de ella salen la frase y la barra. */
   meta: RocaMaestraApi | null;
+  todasCumplidas: boolean;
   mejorRacha: number | null | undefined;
   puntos: number | null | undefined;
 }
@@ -114,7 +120,7 @@ function barraDeLaMeta(meta: RocaMaestraApi): ContenidoDeCelebracion['barra'] {
 export function contenidoDelFinal(datos: DatosDelFinal): ContenidoDeCelebracion {
   const nombre = primerNombre(datos.nombre);
   const ceja = `Día ${datos.duracionDias} de ${datos.duracionDias}`;
-  if (metaCumplida(datos.meta) && datos.meta) {
+  if (datos.todasCumplidas && datos.meta) {
     const cifras = [
       { valor: `${datos.duracionDias}`, rotulo: 'Días' },
       ...(datos.mejorRacha ? [{ valor: formatearNumero(datos.mejorRacha), rotulo: 'Mejor racha' }] : []),
@@ -136,15 +142,17 @@ export function contenidoDelFinal(datos: DatosDelFinal): ContenidoDeCelebracion 
 
 export interface DatosDeLaSemana {
   numeroSemana: number;
-  eje: EjeObjetivo;
-  /** `null` si no se pudo saber cuántas acciones tuvo la semana. */
+  /** Las áreas que tenían la semana armada. */
+  ejes: readonly EjeObjetivo[];
+  /** De esas áreas juntas; `null` si no se pudo saber. */
   acciones: { hechas: number; total: number } | null;
+  /** La nota de la semana: el promedio de las notas de sus áreas. */
   nota: number;
-  /** «¿Qué harás la próxima semana?». */
+  /** «¿Qué harás la próxima semana?», la última que escribió. */
   correccion: string;
 }
 
-export function contenidoDeLaSemana({ numeroSemana, eje, acciones, nota, correccion }: DatosDeLaSemana): ContenidoDeCelebracion {
+export function contenidoDeLaSemana({ numeroSemana, ejes, acciones, nota, correccion }: DatosDeLaSemana): ContenidoDeCelebracion {
   const hay = acciones !== null && acciones.total > 0;
   let linea: string | null = null;
   if (hay && acciones.hechas >= acciones.total) linea = 'Cumpliste todas tus acciones.';
@@ -152,12 +160,13 @@ export function contenidoDeLaSemana({ numeroSemana, eje, acciones, nota, correcc
     const plan = correccion.trim().replace(/[.\s]+$/, '');
     linea = `Cumpliste ${acciones.hechas} de ${acciones.total}.${plan ? ` La próxima: ${plan.charAt(0).toLowerCase()}${plan.slice(1)}.` : ''}`;
   }
+  const notaEscrita = formatearNumero(Math.round(nota * 10) / 10);
   return {
     escena: 'semana',
-    ceja: `Semana ${numeroSemana} · ${ETIQUETA_CORTA_EJE[eje]}`,
+    ceja: ejes.length === 1 ? `Semana ${numeroSemana} · ${ETIQUETA_CORTA_EJE[ejes[0]]}` : `Semana ${numeroSemana}`,
     titulo: 'Semana cerrada',
     linea,
-    cifras: [...(hay ? [{ valor: `${acciones.hechas}/${acciones.total}`, rotulo: 'Acciones' }] : []), { valor: `${nota}/10`, rotulo: 'Tu nota' }],
+    cifras: [...(hay ? [{ valor: `${acciones.hechas}/${acciones.total}`, rotulo: 'Acciones' }] : []), { valor: `${notaEscrita}/10`, rotulo: 'Tu nota' }],
     barra: null,
   };
 }

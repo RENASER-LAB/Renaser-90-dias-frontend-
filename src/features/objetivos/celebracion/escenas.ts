@@ -1,5 +1,5 @@
 /**
- * Los videos de la celebración (540×1168) y el último cuadro de cada uno. Van detrás de una función para que Jest no los lea al importar;
+ * Los videos de la celebración (540×1168, sin audio), el último cuadro de cada uno y la música de cada escena. Van detrás de una función para que Jest no los lea al importar;
  * Metro sí los necesita todos al empaquetar.
  */
 import type { ImageSourcePropType } from 'react-native';
@@ -9,10 +9,17 @@ import type { EscenaDeCelebracion } from './utils/reglas';
 export interface Escena {
   video: number;
   cuadro: ImageSourcePropType;
+  musica: number;
 }
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const ESCENAS: Record<`${EscenaDeCelebracion}-${'navidad' | 'normal'}-${'dia' | 'noche'}`, () => Escena> = {
+const MUSICA: Record<EscenaDeCelebracion, () => number> = {
+  final: () => require('../../../../assets/celebracion/musica-final.m4a'),
+  casi: () => require('../../../../assets/celebracion/musica-casi.m4a'),
+  semana: () => require('../../../../assets/celebracion/musica-semana.m4a'),
+};
+
+const ESCENAS: Record<`${EscenaDeCelebracion}-${'navidad' | 'normal'}-${'dia' | 'noche'}`, () => Omit<Escena, 'musica'>> = {
   'final-navidad-dia': () => ({ video: require('../../../../assets/celebracion/final-navidad-dia.mp4'), cuadro: require('../../../../assets/celebracion/final-navidad-dia.webp') }),
   'final-navidad-noche': () => ({ video: require('../../../../assets/celebracion/final-navidad-noche.mp4'), cuadro: require('../../../../assets/celebracion/final-navidad-noche.webp') }),
   'final-normal-dia': () => ({ video: require('../../../../assets/celebracion/final-normal-dia.mp4'), cuadro: require('../../../../assets/celebracion/final-normal-dia.webp') }),
@@ -28,5 +35,5 @@ const ESCENAS: Record<`${EscenaDeCelebracion}-${'navidad' | 'normal'}-${'dia' | 
 };
 
 export function escenaDe(escena: EscenaDeCelebracion, navidad: boolean, oscuro: boolean): Escena {
-  return ESCENAS[`${escena}-${navidad ? 'navidad' : 'normal'}-${oscuro ? 'noche' : 'dia'}`]();
+  return { ...ESCENAS[`${escena}-${navidad ? 'navidad' : 'normal'}-${oscuro ? 'noche' : 'dia'}`](), musica: MUSICA[escena]() };
 }

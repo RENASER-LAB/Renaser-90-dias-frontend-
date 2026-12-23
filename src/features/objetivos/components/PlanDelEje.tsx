@@ -200,14 +200,23 @@ export function PlanDelEje({
     setArmando(false);
     if (!resultado.ok) Alert.alert('Tu plan de la semana', resultado.mensaje);
   };
-  /* Spec 058 FR-029: solo al cerrar la semana, no al volver a editarla. */
+  /* Spec 058 FR-029: una vez por semana, al cerrar la última área armada; no al volver a editarla. */
   const celebracionDeSemana = useCelebracionDeSemana();
   const guardarRevision = async (cierre: CierreRocaSemanal) => {
     const roca = revisando ? semanal.deEje(revisando) : null;
     if (!roca) return;
+    /* Las otras áreas armadas y su nota, antes de guardar. */
+    const otras = semanal.porEje.filter(x => x.roca.id !== roca.id);
+    const esLaUltima = roca.autoevaluacionFin == null && otras.every(x => x.roca.autoevaluacionFin != null);
     const resultado = await semanal.cerrar(roca.id, cierre);
-    if (resultado.ok && revisando && roca.autoevaluacionFin == null) {
-      celebracionDeSemana.preparar({ numeroSemana: roca.numeroSemana, eje: revisando, nota: cierre.autoevaluacionFin, correccion: cierre.correccion });
+    if (resultado.ok && revisando && esLaUltima) {
+      const notas = [...otras.map(x => x.roca.autoevaluacionFin as number), cierre.autoevaluacionFin];
+      celebracionDeSemana.preparar({
+        numeroSemana: roca.numeroSemana,
+        ejes: [...otras.map(x => x.eje), revisando],
+        nota: notas.reduce((suma, n) => suma + n, 0) / notas.length,
+        correccion: cierre.correccion,
+      });
     }
     setRevisando(null);
     if (!resultado.ok) Alert.alert('Tu revisión', resultado.mensaje);
