@@ -1,7 +1,7 @@
 # Rediseño de Entrenar → hábitos (mockup `entrenar-nuevo-habito.html`, 2026-12-21), pantallas 01 y 02: la lista de hoy dice la DIMENSIÓN de cada
 # hábito debajo del nombre y «N de M hábitos cumplidos»; «Tus prácticas» trae los emblemas, «N de M hoy» y la «Alarma del domingo» con su interruptor.
 # Precondición: aprendiz con el programa en marcha y hábitos de Cuerpo y Espíritu hoy.
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

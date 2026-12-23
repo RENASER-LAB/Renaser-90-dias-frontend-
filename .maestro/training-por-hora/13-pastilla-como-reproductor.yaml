@@ -6,7 +6,7 @@
 # archivo el reproductor queda en «cargando…» y no suena: el flujo lo dirá en su primer assert.
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE PASTILLA_RENACER
 # cuenta: aprendiz
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

@@ -2,7 +2,7 @@
 # Precondición: `plan.ruta` prendida, la cuenta en el día 3 o más y hoy no es lunes.
 # spec 058 FR-023
 # cuenta: e2e-ap-web@renaser.test
-# sin correr
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

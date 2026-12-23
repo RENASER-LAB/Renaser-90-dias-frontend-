@@ -2,7 +2,7 @@
 # Precondición: aprendiz sin un hábito propio «Dibujo» (lo borra la línea `# antes:`; el flujo lo crea) y Agua tibia PENDIENTE (la referencia de las 06:00). Con la semana terminando hoy (domingo) su día no está
 # en la tira y «Ver en Entrenar» deja en hoy: esa parte no se mira.
 # Cambió el 2026-12-22 (se quitó el botón del pie de Entrenar).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Dibujo"; .maestro/comun/estado-de-hoy.sh PENDIENTE WARM_LEMON_WATER
 # cuenta: aprendiz
 appId: com.renaser.app

@@ -1,7 +1,7 @@
 # PR02 — El engranaje abre «Planificar»: la semana en siete días, «Mi semana», «Editar mi semana», «Mi agenda», «Plan del mes» y «Recordatorios».
 # Precondición: `plan.ruta` prendida; semana armada (`plan-por-dia/04a`).
 # cuenta: e2e-ap-web@renaser.test
-# sin correr (antes corrió el 2026-11-28 (rama unida 073, en verde); cambiaron los textos con el rediseño de las hojas, 2026-12-22)
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

@@ -4,7 +4,7 @@
 # su editor; NINGUNA fila registra. Al apagar un hábito propio
 # («Meditar 10 minutos») se elige «Solo hoy» o «Hasta que yo lo reactive»; con «Solo hoy» desaparece de la lista de hoy.
 # Precondición: `reset-hoy.sql` (el hábito propio «Meditar 10 minutos», 20:15, sin pausa).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO "Meditar 10 minutos"; .maestro/comun/estado-de-hoy.sh PENDIENTE "Meditar 10 minutos"
 # cuenta: aprendiz
 appId: com.renaser.app
