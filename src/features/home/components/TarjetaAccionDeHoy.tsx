@@ -63,8 +63,10 @@ export function TarjetaAccionDeHoy({
           >
             <Text style={[letraDeHoy.boton, { color: c.textStrong }]}>{contenido.boton}</Text>
             <View style={estilos.adorno}>
-              <View style={[estilos.cuadro, { backgroundColor: c.goldGrad[0] }]}>
-                <Icon name={esAccion ? 'play' : 'arrow'} size={TAMANO_ICONO.grande} color={c.onGold} />
+              {/* Dos tarjetas dobladas, como en el mockup: la de atrás es solo adorno. */}
+              <View style={[estilos.cuadro, estilos.cuadroDeAtras, { backgroundColor: c.goldGrad[0] }]} />
+              <View style={[estilos.cuadro, estilos.cuadroDeAdelante, { backgroundColor: c.goldInk }]}>
+                <Icon name={esAccion ? 'play' : 'arrow'} size={TAMANO_ICONO.grande} color={c.bg} />
               </View>
             </View>
           </Presionable>
@@ -106,6 +108,8 @@ const estilos = StyleSheet.create({
   mitad: { flex: 1 },
   boton: { flexGrow: 1, minHeight: 88, borderRadius: 18, padding: 13, gap: 8, justifyContent: 'space-between' },
   adorno: { alignItems: 'flex-end' },
-  cuadro: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  cuadro: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  cuadroDeAtras: { position: 'absolute', right: 20, top: -1, transform: [{ rotate: '-9deg' }] },
+  cuadroDeAdelante: { transform: [{ rotate: '9deg' }] },
   disco: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
 });

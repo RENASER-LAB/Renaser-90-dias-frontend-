@@ -895,7 +895,7 @@ export default function YoScreen() {
                 rotulo: 'Racha',
                 cifra: resumen?.rachaActual == null ? '—' : `${resumen.rachaActual} ${resumen.rachaActual === 1 ? 'día' : 'días'}`,
                 // El récord (2026-10-31): sin dato no se dibuja.
-                nota: typeof resumen?.rachaMaxima === 'number' ? textoDelRecord(resumen.rachaMaxima) : null,
+                nota: typeof resumen?.rachaMaxima === 'number' && resumen.rachaMaxima > 0 ? textoDelRecord(resumen.rachaMaxima) : null,
                 existe: resumen?.rachaActual != null,
               },
             ].filter(x => x.existe || !resumen || evolucion.tipo === 'en-curso')}

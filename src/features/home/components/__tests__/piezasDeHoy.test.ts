@@ -98,7 +98,7 @@ describe('la tira de la semana', () => {
     const semana = semanaDeHoy(new Date(2026, 11, 16), [{ fecha: '2026-12-14', estado: 'MEDIDO', porcentaje: 100 }]);
     montar(React.createElement(TiraDeLaSemana, { semana, onElegir }));
     const nombres = raiz!.root.findAll(x => typeof x.props.name === 'string' && typeof x.props.size === 'number').map(x => x.props.name);
-    expect(nombres).toContain('flame');
+    expect(raiz!.root.findAll(n => n.props.testID === 'llama-de-hoy').length).toBeGreaterThan(0);
     expect(nombres).toContain('check');
     act(() => boton(/^Lunes, 14 de diciembre, todo cumplido/).props.onPress());
     expect(onElegir).toHaveBeenCalledWith('2026-12-14');
