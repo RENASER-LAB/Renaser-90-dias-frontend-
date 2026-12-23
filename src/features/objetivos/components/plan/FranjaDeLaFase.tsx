@@ -71,9 +71,10 @@ export function HuecoDeLaFranja() {
 }
 
 const estilos = StyleSheet.create({
-  franja: { width: '100%', aspectRatio: 975 / 204, flexDirection: 'row', alignItems: 'center', paddingRight: 12, gap: 8 },
+  franja: { width: '100%', aspectRatio: 969 / 198, flexDirection: 'row', alignItems: 'center', gap: 8 },
   textos: { flex: 1, minWidth: 0 },
   linea: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 18 },
   nombre: { fontFamily: fuentes.redondaFuerte, fontSize: 18.5, lineHeight: 22, letterSpacing: -0.5 },
-  flecha: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  /* El margen va en la flecha: con `paddingRight` en el contenedor, la imagen de fondo se encogía y no llegaba al borde. */
+  flecha: { marginRight: 12, width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });

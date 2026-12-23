@@ -17,6 +17,7 @@ export const PIEZAS_DE_PLAN = {
   diario: require('../../../../assets/plan/diario.webp'),
   dinero: require('../../../../assets/plan/dinero.webp'),
   fruta: require('../../../../assets/plan/fruta.webp'),
+  lista: require('../../../../assets/plan/lista.webp'),
   maletin: require('../../../../assets/plan/maletin.webp'),
   mapa: require('../../../../assets/plan/mapa.webp'),
   meta: require('../../../../assets/plan/meta.webp'),

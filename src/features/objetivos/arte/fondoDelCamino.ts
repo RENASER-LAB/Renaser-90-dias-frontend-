@@ -4,7 +4,7 @@ import type { ImageSourcePropType } from 'react-native';
  * El paisaje del pie del camino de Plan (2026-12-22), sacado del mockup `renaser-inicio.html`: en Navidad con cabaña y pinos (de día y de noche) y el
  * resto del año sin adornos. De noche fuera de Navidad no hay paisaje: Plan usa el fondo oscuro de la app.
  */
-export const PROPORCION_DEL_PAISAJE = 1074 / 663;
+export const PROPORCION_DEL_PAISAJE = 1058 / 663;
 
 export interface FondoDelCamino {
   /** El paisaje del pie; `null` = solo el color del tema. */

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import Animated, {
   useAnimatedStyle,
@@ -196,7 +196,7 @@ export function CabeceraDeLaSemana({
           {vista === 'lista' ? (
             <Image source={PIEZAS_DE_PLAN.mapa} style={estilos.dibujoDeVista} resizeMode="contain" accessible={false} />
           ) : (
-            <Icon name="list" size={TAMANO_ICONO.grande} color={c.textStrong} />
+            <Image source={PIEZAS_DE_PLAN.lista} style={estilos.dibujoDeVista} resizeMode="contain" accessible={false} />
           )}
         </Presionable>
       ) : null}
@@ -207,6 +207,33 @@ export function CabeceraDeLaSemana({
 /* ------------------------------------------------------------------------------------------------
  * El camino
  * ---------------------------------------------------------------------------------------------- */
+
+/**
+ * El texto sobre el paisaje, sin recuadro: un halo del color del fondo, como los tres `text-shadow` del mockup. Android pinta una sola sombra
+ * por texto, así que el halo se refuerza con dos copias detrás, que el lector de pantalla no lee.
+ */
+function TextoConHalo({ halo, style, numberOfLines, children }: { halo: string; style: StyleProp<TextStyle>; numberOfLines: number; children: string }) {
+  const sombra = { textShadowColor: halo, textShadowOffset: { width: 0, height: 0 } };
+  return (
+    <View>
+      {[12, 6].map(radio => (
+        <Text
+          key={radio}
+          accessible={false}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          numberOfLines={numberOfLines}
+          style={[style, estilos.copiaDelHalo, sombra, { textShadowRadius: radio }]}
+        >
+          {children}
+        </Text>
+      ))}
+      <Text numberOfLines={numberOfLines} style={[style, sombra, { textShadowRadius: 4 }]}>
+        {children}
+      </Text>
+    </View>
+  );
+}
 
 function coloresDeLaPiedra(nivel: NivelDeLaRuta, oscuro: boolean, c: ReturnType<typeof useTheme>['c']) {
   const canto = oscuro ? '#0A1822' : '#B9D3DD';
@@ -259,6 +286,12 @@ function PiezaDelCamino({
   const anchoEtiqueta = anchoDeLaEtiqueta(item, ancho);
   const sinPiedra = nivel.tipo === 'cofre';
   const detalle = detalleEnPantalla(nivel, hoyIso);
+  /* El último nivel cae sobre la nieve iluminada: de noche en Navidad va en tinta oscura con halo claro, como en el mockup. */
+  const sobreLaNieve = oscuro && navidad && nivel.tipo === 'cofre';
+  const halo = oscuro && !sobreLaNieve ? (navidad ? '#0C283E' : c.bg) : '#FFFFFF';
+  const tintaTitulo = sobreLaNieve ? '#092434' : c.textStrong;
+  const tintaDetalle = sobreLaNieve ? '#183844' : c.textSoft;
+  const alineado = etiquetaALaIzquierda ? ('right' as const) : ('left' as const);
 
   const dibujo = (
     <View style={{ position: 'absolute', left: centro - lado / 2, top: 6, width: lado, height: alto + 6 }}>
@@ -307,18 +340,14 @@ function PiezaDelCamino({
         etiquetaALaIzquierda ? { left: centro - lado / 2 - 8 - anchoEtiqueta, alignItems: 'flex-end' } : { left: centro + lado / 2 + 8, alignItems: 'flex-start' },
       ]}
     >
-      {/* El fondo de la etiqueta asegura el contraste sobre el paisaje (nieve de día, noche azul). */}
-      <View style={[estilos.cajaDeEtiqueta, { backgroundColor: oscuro ? 'rgba(10,24,34,0.72)' : 'rgba(255,255,255,0.82)' }]}>
-        <Text
-          style={[estilos.tituloNivel, nivel.grande && estilos.tituloGrande, { color: c.textStrong, textAlign: etiquetaALaIzquierda ? 'right' : 'left' }]}
-          numberOfLines={2}
-        >
+      <View style={estilos.cajaDeEtiqueta}>
+        <TextoConHalo halo={halo} numberOfLines={2} style={[estilos.tituloNivel, nivel.grande && estilos.tituloGrande, { color: tintaTitulo, textAlign: alineado }]}>
           {nivel.titulo}
-        </Text>
+        </TextoConHalo>
         {detalle ? (
-          <Text style={[estilos.detalleNivel, { color: c.textSoft, textAlign: etiquetaALaIzquierda ? 'right' : 'left' }]} numberOfLines={2}>
+          <TextoConHalo halo={halo} numberOfLines={2} style={[estilos.detalleNivel, { color: tintaDetalle, textAlign: alineado }]}>
             {detalle}
-          </Text>
+          </TextoConHalo>
         ) : null}
       </View>
     </View>
@@ -573,7 +602,8 @@ const estilos = StyleSheet.create({
   halo: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -3, borderRadius: 48 },
   brillo: { position: 'absolute', left: -14, right: -14, top: -14, bottom: -9, borderRadius: 48 },
   etiqueta: { position: 'absolute', justifyContent: 'center' },
-  cajaDeEtiqueta: { borderRadius: 10, paddingHorizontal: 6, paddingVertical: 3, maxWidth: '100%' },
+  cajaDeEtiqueta: { paddingHorizontal: 4, paddingVertical: 3, maxWidth: '100%' },
+  copiaDelHalo: { position: 'absolute', left: 0, right: 0, top: 0 },
   tituloNivel: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 19, letterSpacing: -0.3 },
   tituloGrande: { fontSize: 18, lineHeight: 21 },
   detalleNivel: { fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 17, fontVariant: ['tabular-nums'] },
