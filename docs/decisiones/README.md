@@ -41,7 +41,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 10 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
 | [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 21 |
-| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 35 |
+| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 36 |
 | [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 16 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
 
@@ -50,6 +50,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
 | 2026-12-23 | Plan | Cambio | tab `Plan`: la celebración animada al terminar el programa y al cerrar la semana, con música | [plan.md](plan.md) |  |
+| 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Corrección | Hoy, Plan, Entrenar, Comunidad y Yo: cargan sin pedidos repetidos | [transversal.md](transversal.md) |  |
 | 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Cambio | los cinco tabs: la barra flotante y Áureo dorado | [transversal.md](transversal.md) |  |
 | 2026-12-23 | Plan | Corrección | tab `Plan`: las hojas, sin nada que el mockup no tenga | [plan.md](plan.md) |  |
 | 2026-12-23 | Yo | Cambio | tab `Yo`: el diseño «Pasos» del dueño en Yo, Ajustes, Tu semáforo y El Método (spec 063) | [yo.md](yo.md) |  |

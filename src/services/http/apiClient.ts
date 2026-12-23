@@ -289,6 +289,7 @@ export function getTokenSesion(): string | null {
  * sesión en curso funciona igual; lo único que se pierde es sobrevivir al cierre de la app.
  */
 export function setTokenSesion(token: string | null): void {
+  lecturasEnVuelo.clear();
   tokenSesion = token;
   if (token) {
     // Sesión nueva: el próximo vencimiento tiene que volver a avisar.
@@ -408,7 +409,28 @@ function mensajePorOmision(status: number): string {
   return status === 429 ? MENSAJE_DEMASIADOS_PEDIDOS : `Error ${status}`;
 }
 
-export async function apiFetch<T>(ruta: string, opciones: OpcionesPeticion = {}): Promise<T> {
+/*
+ * Lecturas en vuelo. Al abrir una pantalla, varias piezas piden lo mismo a la vez (`/home` lo pedían dos hooks en las cinco pestañas):
+ * la segunda se suma a la primera y viaja UN pedido. No es una caché: al responder se olvida. Y cualquier escritura la vacía (ver
+ * `pedir`), para que lo leído después de guardar nunca sea una respuesta que salió antes.
+ */
+const lecturasEnVuelo = new Map<string, Promise<unknown>>();
+
+export function apiFetch<T>(ruta: string, opciones: OpcionesPeticion = {}): Promise<T> {
+  const { method = 'GET', timeoutMs, ...resto } = opciones;
+  // Solo las lecturas corrientes se comparten: con cabeceras, sesión propia u otra opción, cada una va por su cuenta.
+  if (method !== 'GET' || Object.keys(resto).length > 0) return pedirDatos<T>(ruta, opciones);
+  const clave = `${tokenSesion ?? ''}|${timeoutMs ?? ''}|${ruta}`;
+  const enVuelo = lecturasEnVuelo.get(clave);
+  if (enVuelo) return enVuelo as Promise<T>;
+  const lectura: Promise<T> = pedirDatos<T>(ruta, opciones).finally(() => {
+    if (lecturasEnVuelo.get(clave) === lectura) lecturasEnVuelo.delete(clave);
+  });
+  lecturasEnVuelo.set(clave, lectura);
+  return lectura;
+}
+
+async function pedirDatos<T>(ruta: string, opciones: OpcionesPeticion): Promise<T> {
   const metodo = opciones.method ?? 'GET';
   // Issue #203: el personal sin su programa activado no pide lo que el servidor le rechaza con 403 (rocas, Radar, Pastilla).
   if (metodo === 'GET' && opciones.sesion === undefined && esLecturaDelProgramaPropio(ruta)) {
@@ -472,6 +494,8 @@ async function pedir<T>(ruta: string, opciones: OpcionesPeticion, aceptar304: bo
   if (deFondo && modoSoloLectura && method !== 'GET') {
     return { status: 204, datos: undefined, cabecera: () => null };
   }
+  // Antes y después de escribir: lo que se lea desde ahora no se suma a una lectura que ya iba de camino (`lecturasEnVuelo`).
+  if (method !== 'GET') lecturasEnVuelo.clear();
   // Con `sesion` el pedido va con esa (y lo que pase con ella no toca la de la app).
   const sesionPropia = sesion !== undefined;
 
@@ -587,6 +611,7 @@ async function pedir<T>(ruta: string, opciones: OpcionesPeticion, aceptar304: bo
     throw error;
   } finally {
     if (limite !== undefined) clearTimeout(limite);
+    if (method !== 'GET') lecturasEnVuelo.clear();
   }
 }
 
