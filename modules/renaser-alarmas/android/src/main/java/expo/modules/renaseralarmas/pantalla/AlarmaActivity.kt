@@ -213,7 +213,7 @@ class AlarmaActivity : Activity() {
     }, fila(14))
     columna.addView(
       estilo.boton("Volver a la alarma", 16f, estilo.boton, estilo.sobreBoton, 16f, 52) {
-        PantallaDeAlarma.sonarDeNuevo(this, aviso)
+        PantallaDeAlarma.sonarDeNuevo(this, aviso, aLaVista = true)
         revisar()
       },
       fila(20),

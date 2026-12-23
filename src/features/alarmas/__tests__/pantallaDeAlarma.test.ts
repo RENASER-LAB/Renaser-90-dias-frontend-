@@ -1,5 +1,7 @@
 /** La alarma en pantalla completa (spec 062): qué avisos la llevan, con qué nombre y adónde abre. */
 import { describe, expect, it, jest } from '@jest/globals';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -113,5 +115,20 @@ describe('al deslizar se abre el registro', () => {
     expect(destinoAlApagar({ systemKey: 'WAKE_UP', evidenceRequirement: 'REQUIRED' })).toBe('hoja');
     expect(destinoAlApagar({ evidenceRequirement: 'OPTIONAL' })).toBe('hoja');
     expect(destinoAlApagar({})).toBe('hoja');
+  });
+});
+
+/** El Kotlin no corre en Jest: se vigila la causa del error, no solo el síntoma (E2E del 2026-12-23). */
+describe('la parte nativa', () => {
+  const kotlin = readFileSync(
+    join(__dirname, '../../../../modules/renaser-alarmas/android/src/main/java/expo/modules/renaseralarmas/pantalla/PantallaDeAlarma.kt'),
+    'utf8',
+  );
+
+  // spec 062 FR-008
+  it('nunca escribe sobre el aviso original: posponer, volver y deslizar abre el mismo registro', () => {
+    const usos = kotlin.split('\n').filter(linea => linea.includes('Builder.recoverBuilder('));
+    expect(usos).toHaveLength(1);
+    expect(usos[0]).toContain('original.clone()');
   });
 });
