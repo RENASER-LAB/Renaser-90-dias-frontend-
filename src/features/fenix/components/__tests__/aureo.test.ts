@@ -37,6 +37,13 @@ describe('Áureo', () => {
     }
   });
 
+  it('lleva gorro solo en la temporada de Navidad, en cada gesto', () => {
+    for (const gesto of ['reposo', 'saluda', 'escucha', 'piensa', 'habla', 'celebra'] as GestoDeAureo[]) {
+      expect(JSON.stringify(dibujo({ gesto, ahora: NAVIDAD }).source)).toContain(`${gesto}-navidad`);
+      expect(JSON.stringify(dibujo({ gesto, ahora: VERANO }).source)).not.toContain('navidad');
+    }
+  });
+
   it('con «reducir movimiento» es siempre foto fija', () => {
     mockReducido = true;
     expect(dibujo({ gesto: 'celebra', ahora: VERANO }).autoplay).toBe(false);

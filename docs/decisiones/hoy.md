@@ -317,4 +317,5 @@ eligió su Día 1: «¿y por qué no le salió cuándo empezar? eso es un bug».
 * **No están del mockup:** la etiqueta de categoría sobre la foto del Muro y los tres puntos de la publicación (la app no tiene esos datos o esa
   acción en Hoy).
 * Sin backend nuevo, sin paquetes ni código nativo. Flujos nuevos en `.maestro/rediseno-hoy-y-yo/`, sin correr.
-
+* **«Empezar ahora» y «Hablar con SER», compactos** (pedido del dueño al verlo, 2026-12-23): dos botones de 48 con el ícono al lado del texto, en
+  vez de los mosaicos de 88 del mockup, para no gastar pantalla.

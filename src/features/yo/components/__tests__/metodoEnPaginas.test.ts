@@ -51,11 +51,11 @@ describe('el método en páginas', () => {
     expect(paginaEn(10, 0, 4)).toBe(0);
   });
 
-  it('muestra las cuatro fases en una lista horizontal que engancha, con asomo de la siguiente', () => {
+  it('muestra las cuatro fases en una lista horizontal que engancha, sin que la vecina se asome por el borde', () => {
     const raiz = dibujar();
     const [lista] = raiz.root.findAll(n => n.props.horizontal === true && n.props.snapToInterval !== undefined);
-    // 412 − 2 × 24 = 364 de página, más 12 de separación.
-    expect(lista.props.snapToInterval).toBe(376);
+    // 412 − 2 × 24 = 364 de página, más los dos márgenes de separación: la fase vecina empieza justo fuera de la pantalla.
+    expect(lista.props.snapToInterval).toBe(412);
     expect(lista.props.decelerationRate).toBe('fast');
     const titulos = raiz.root.findAll(n => n.type === Text && n.props.accessibilityRole === 'header').map(n => n.props.children);
     expect(titulos).toEqual(FASES.map(f => f.titulo));

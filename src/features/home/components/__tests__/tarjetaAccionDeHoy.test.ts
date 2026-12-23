@@ -97,7 +97,9 @@ describe('Siguiente acción', () => {
   // spec 063 FR-017
   it('los dos botones miden al menos 48 y el texto no se limita a una línea', () => {
     montar(accion);
-    const cajas = raiz!.root.findAll(x => StyleSheet.flatten(x.props.style)?.minHeight === 88);
+    const cajas = raiz!.root.findAll(x => StyleSheet.flatten(x.props.style)?.minHeight === 48);
     expect(cajas.length).toBeGreaterThanOrEqual(2);
+    // Compactos (pedido del dueño, 2026-12-23): el ícono va al lado del texto, no debajo.
+    for (const caja of cajas) expect(StyleSheet.flatten(caja.props.style).flexDirection).toBe('row');
   });
 });
