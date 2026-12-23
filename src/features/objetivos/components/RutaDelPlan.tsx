@@ -436,10 +436,11 @@ function PaisajeDelCamino({ ancho, alto }: { ancho: number; alto: number }) {
 
 /** Los pinos de los costados, solo en Navidad y solo donde no hay texto ni está Áureo (las mismas condiciones del mockup). */
 function PinosDelCamino({ items, ancho }: { items: readonly NivelPosicionado[]; ancho: number }) {
-  if (!esNavidadEnPlan() || ancho === 0) return null;
+  /* En un teléfono angosto taparían el texto. */
+  if (!esNavidadEnPlan() || ancho < 360) return null;
   const [primero, , tercero] = items;
   /* Con la etiqueta a la izquierda, el pino solo cabe si el texto es corto. */
-  const cabe = items.length >= 4 && tercero.nivel.tipo !== 'siguiente' && tercero.nivel.titulo.length < 14 && ancho >= 360;
+  const cabe = items.length >= 4 && tercero.nivel.tipo !== 'siguiente' && tercero.nivel.titulo.length < 14;
   const izquierda = cabe ? tercero : null;
   const derecha = primero?.nivel.tipo === 'cumplido' && primero.nivel.titulo.length < 21;
   return (
