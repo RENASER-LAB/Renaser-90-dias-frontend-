@@ -22,6 +22,8 @@ import { AccionesQueMuevenLaMeta, HojaOchentaVeinte, TarjetaEstaSemana, TarjetaO
 import { ContenidoDeLaRuta } from './ContenidoDeLaRuta';
 import { useVistaDeLaSemana } from '../preferencias/vistaDeLaSemana';
 import { HojaPlanificaTusObjetivos } from './HojaPlanificaTusObjetivos';
+import { PantallaDeCelebracion } from '../celebracion/PantallaDeCelebracion';
+import { useCelebracionDeSemana } from '../celebracion/hooks/useCelebracionDeSemana';
 import type { PlanMensualDelEje } from '../api/planMensualApi';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
 import { fechasDeLaSemanaDelPrograma, rangoDeFechas, rangoDeLaHoja } from '../utils/mesDelPrograma';
@@ -198,10 +200,15 @@ export function PlanDelEje({
     setArmando(false);
     if (!resultado.ok) Alert.alert('Tu plan de la semana', resultado.mensaje);
   };
+  /* Spec 058 FR-029: solo al cerrar la semana, no al volver a editarla. */
+  const celebracionDeSemana = useCelebracionDeSemana();
   const guardarRevision = async (cierre: CierreRocaSemanal) => {
     const roca = revisando ? semanal.deEje(revisando) : null;
     if (!roca) return;
     const resultado = await semanal.cerrar(roca.id, cierre);
+    if (resultado.ok && revisando && roca.autoevaluacionFin == null) {
+      celebracionDeSemana.preparar({ numeroSemana: roca.numeroSemana, eje: revisando, nota: cierre.autoevaluacionFin, correccion: cierre.correccion });
+    }
     setRevisando(null);
     if (!resultado.ok) Alert.alert('Tu revisión', resultado.mensaje);
   };
@@ -498,7 +505,11 @@ export function PlanDelEje({
         rango={ruta ? rangoDelCierre : null}
         onGuardar={guardarRevision}
         onCerrar={() => setRevisando(null)}
+        alTerminarDeCerrar={() => void celebracionDeSemana.alCerrarseLaHoja()}
       />
+      {celebracionDeSemana.contenido ? (
+        <PantallaDeCelebracion contenido={celebracionDeSemana.contenido} alCerrar={celebracionDeSemana.cerrar} />
+      ) : null}
       {cumplirAqui.hoja}
       <AgendarAccionesModal
         visible={agendando}

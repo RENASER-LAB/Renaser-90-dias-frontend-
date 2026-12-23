@@ -27,12 +27,15 @@ export function MiRecorrido({
   duracionDias,
   numeroSemana,
   alVolver,
+  alVerCelebracion,
 }: {
   fase: string | null | undefined;
   dia: number;
   duracionDias: number;
   numeroSemana: number;
   alVolver: () => void;
+  /** Solo con el programa terminado (spec 058 FR-028). */
+  alVerCelebracion?: () => void;
 }) {
   const { c, mode } = useTheme();
   const { horizontalPadding, contentMaxWidth, isTablet } = useResponsive();
@@ -98,6 +101,13 @@ export function MiRecorrido({
             oscuro={oscuro}
           />
         ))}
+        {alVerCelebracion ? (
+          <Presionable onPress={alVerCelebracion} accessibilityRole="button" accessibilityLabel="Ver mi celebración" style={[estilos.filaDeCelebracion, { borderColor: c.divider }]}>
+            <Icon name="award" size={TAMANO_ICONO.grande} color={c.goldInk} />
+            <Text style={[estilos.textoDeCelebracion, { color: c.textStrong }]}>Ver mi celebración</Text>
+            <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.textSoft} />
+          </Presionable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -191,5 +201,7 @@ const estilos = StyleSheet.create({
   estado: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 22 },
   textoDeEstado: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 16 },
   aqui: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#154A67', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 3 },
+  filaDeCelebracion: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderBottomWidth: 1, paddingHorizontal: 4 },
+  textoDeCelebracion: { flex: 1, fontFamily: fuentes.redondaFuerte, fontSize: 16 },
   textoAqui: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 16, color: '#FFFFFF' },
 });
