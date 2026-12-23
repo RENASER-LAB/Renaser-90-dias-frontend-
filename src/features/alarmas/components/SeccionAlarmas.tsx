@@ -1,4 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
+import { ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -123,6 +124,7 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
     try {
       const recordatorio = encender ? { activo: true, minutosAntes: 0 } : { activo: false, minutosAntes: null };
       const ok = await cambiarAlarmaDeDespertar(userId, despertar, encender);
+      if (encender && ok) void ofrecerPantallaCompleta();
       if (encender && !ok) {
         Alert.alert('Falta el permiso', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
       }

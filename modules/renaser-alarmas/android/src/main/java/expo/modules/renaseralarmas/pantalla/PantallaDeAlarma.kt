@@ -1,0 +1,303 @@
+package expo.modules.renaseralarmas.pantalla
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * La alarma en pantalla completa (spec 062).
+ *
+ * No programa alarmas: las sigue programando `expo-notifications`. El parche `scripts/arreglar-pantalla-de-alarma.js` le
+ * pasa a [adornar] cada aviso que lleva `data.pantalla` justo antes de publicarlo (por reflexión: ese módulo no depende
+ * de este). Ante cualquier duda o error se devuelve el aviso tal cual, que suena como siempre.
+ *
+ * [Estados] es la única fuente de verdad de qué alarma está sonando o pospuesta: la pantalla, el receptor y JavaScript
+ * leen y escriben ahí, y la pantalla se cierra sola cuando su entrada desaparece.
+ */
+object PantallaDeAlarma {
+  private const val ETIQUETA = "RenaserAlarmas"
+  private const val SUFIJO_CANAL = "-alarma"
+  private const val CANAL_POSPUESTA = "alarma-pospuesta"
+  private const val CANAL_SIN_ATENDER = "alarma-sin-atender"
+  private const val SIN_ATENDER_MS = 5 * 60_000L
+  const val POSPONER_MS = 5 * 60_000L
+
+  const val ACCION_REPETIR = "expo.modules.renaseralarmas.REPETIR"
+  const val ACCION_VENCER = "expo.modules.renaseralarmas.VENCER"
+
+  const val EXTRA_TAG = "renaser.tag"
+  const val EXTRA_ID = "renaser.id"
+  const val EXTRA_DATOS = "renaser.datos"
+  const val EXTRA_AVISO = "renaser.aviso"
+
+  /** Lo que viaja de un lado a otro: el aviso ORIGINAL (sin adornar), su etiqueta y número, y `data.pantalla`. */
+  class Aviso(val original: Notification, val tag: String, val id: Int, val datos: String) {
+    fun ponerEn(intento: Intent): Intent = intento
+      .putExtra(EXTRA_AVISO, original)
+      .putExtra(EXTRA_TAG, tag)
+      .putExtra(EXTRA_ID, id)
+      .putExtra(EXTRA_DATOS, datos)
+
+    companion object {
+      @Suppress("DEPRECATION")
+      fun de(intento: Intent?): Aviso? {
+        val original = intento?.getParcelableExtra<Notification>(EXTRA_AVISO) ?: return null
+        val tag = intento.getStringExtra(EXTRA_TAG) ?: return null
+        val datos = intento.getStringExtra(EXTRA_DATOS) ?: return null
+        return Aviso(original, tag, intento.getIntExtra(EXTRA_ID, 0), datos)
+      }
+    }
+  }
+
+  private fun avisos(contexto: Context) = contexto.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+  private fun alarmas(contexto: Context) = contexto.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+  /** `true` si Android deja abrir la pantalla completa. Antes de Android 14 no hacía falta permiso. */
+  fun permitida(contexto: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || avisos(contexto).canUseFullScreenIntent()
+
+  private fun enLlamada(contexto: Context): Boolean {
+    val modo = (contexto.getSystemService(Context.AUDIO_SERVICE) as AudioManager).mode
+    return modo != AudioManager.MODE_NORMAL
+  }
+
+  /** La llama el parche de `expo-notifications` por reflexión: no cambiar el nombre ni los parámetros. */
+  @JvmStatic
+  fun adornar(contexto: Context, original: Notification, datos: String, tag: String, id: Int): Notification = try {
+    armar(contexto.applicationContext, Aviso(original, tag, id, datos)) ?: original
+  } catch (e: Exception) {
+    Log.w(ETIQUETA, "La alarma sale como notificación: " + e.javaClass.simpleName)
+    original
+  }
+
+  private fun armar(contexto: Context, aviso: Aviso): Notification? {
+    if (!permitida(contexto) || enLlamada(contexto)) return null
+    val base = avisos(contexto).getNotificationChannel(aviso.original.channelId) ?: return null
+    // La persona apagó ese canal en los ajustes del teléfono: se respeta.
+    if (base.importance == NotificationManager.IMPORTANCE_NONE) return null
+    val canal = canalDeAlarma(contexto, base)
+    val pantalla = abrirPantalla(contexto, aviso)
+    val armado = Notification.Builder.recoverBuilder(contexto, aviso.original)
+      .setChannelId(canal)
+      .setCategory(Notification.CATEGORY_ALARM)
+      .setVisibility(Notification.VISIBILITY_PUBLIC)
+      .setOngoing(true)
+      .setAutoCancel(false)
+      .setOnlyAlertOnce(false)
+      .setContentIntent(pantalla)
+      .setFullScreenIntent(pantalla, true)
+      .build()
+    // Suena y vibra en bucle hasta que se cancela.
+    armado.flags = armado.flags or Notification.FLAG_INSISTENT
+    Estados.sonando(contexto, aviso.tag, aviso.id, Estados.claves(aviso.datos))
+    programar(contexto, ACCION_VENCER, aviso, System.currentTimeMillis() + SIN_ATENDER_MS)
+    return armado
+  }
+
+  /**
+   * El canal gemelo con uso de ALARMA, copiado del canal por el que iba a salir: mismo tono y misma vibración. Así vale
+   * para cada tono, voz y temporada sin listarlos, y los canales de siempre no se tocan.
+   */
+  private fun canalDeAlarma(contexto: Context, base: NotificationChannel): String {
+    val id = base.id + SUFIJO_CANAL
+    if (avisos(contexto).getNotificationChannel(id) != null) return id
+    val canal = NotificationChannel(id, "${base.name}, en pantalla", NotificationManager.IMPORTANCE_HIGH)
+    val atributos = AudioAttributes.Builder()
+      .setUsage(AudioAttributes.USAGE_ALARM)
+      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+      .build()
+    canal.setSound(base.sound, atributos)
+    canal.enableVibration(base.shouldVibrate())
+    base.vibrationPattern?.let { canal.vibrationPattern = it }
+    canal.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+    avisos(contexto).createNotificationChannel(canal)
+    return id
+  }
+
+  private fun uri(que: String, tag: String): Uri =
+    Uri.Builder().scheme("renaser-alarma").authority(que).appendPath(tag).build()
+
+  private fun abrirPantalla(contexto: Context, aviso: Aviso): PendingIntent {
+    val intento = aviso.ponerEn(Intent(contexto, AlarmaActivity::class.java))
+      .setData(uri("pantalla", aviso.tag))
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+    return PendingIntent.getActivity(contexto, 0, intento, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+
+  private fun aviso(contexto: Context, accion: String, tag: String, aviso: Aviso?, banderas: Int): PendingIntent? {
+    val intento = Intent(contexto, AlarmaReceiver::class.java).setAction(accion).setData(uri(accion, tag))
+    aviso?.ponerEn(intento)
+    return PendingIntent.getBroadcast(contexto, 0, intento, banderas or PendingIntent.FLAG_IMMUTABLE)
+  }
+
+  private fun programar(contexto: Context, accion: String, datos: Aviso, cuando: Long) {
+    val operacion = aviso(contexto, accion, datos.tag, datos, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
+    val gestor = alarmas(contexto)
+    val exactas = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || gestor.canScheduleExactAlarms()
+    if (!exactas) {
+      gestor.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, operacion)
+    } else if (accion == ACCION_REPETIR) {
+      gestor.setAlarmClock(AlarmManager.AlarmClockInfo(cuando, abrirPantalla(contexto, datos)), operacion)
+    } else {
+      gestor.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, operacion)
+    }
+  }
+
+  private fun desprogramar(contexto: Context, accion: String, tag: String) {
+    val operacion = aviso(contexto, accion, tag, null, PendingIntent.FLAG_NO_CREATE) ?: return
+    alarmas(contexto).cancel(operacion)
+    operacion.cancel()
+  }
+
+  private fun etiquetaPospuesta(tag: String) = "$tag:pospuesta"
+
+  /** Deja de sonar y no queda nada: ni notificación, ni pospuesta, ni plazo. */
+  fun quitar(contexto: Context, tag: String, id: Int) {
+    desprogramar(contexto, ACCION_VENCER, tag)
+    desprogramar(contexto, ACCION_REPETIR, tag)
+    avisos(contexto).cancel(tag, id)
+    avisos(contexto).cancel(etiquetaPospuesta(tag), id)
+    Estados.borrar(contexto, tag)
+  }
+
+  fun posponer(contexto: Context, datos: Aviso) {
+    val suenaEn = System.currentTimeMillis() + POSPONER_MS
+    desprogramar(contexto, ACCION_VENCER, datos.tag)
+    avisos(contexto).cancel(datos.tag, datos.id)
+    Estados.pospuesta(contexto, datos.tag, datos.id, Estados.claves(datos.datos), suenaEn)
+    programar(contexto, ACCION_REPETIR, datos, suenaEn)
+
+    val canal = NotificationChannel(CANAL_POSPUESTA, "Alarmas pospuestas", NotificationManager.IMPORTANCE_LOW)
+    avisos(contexto).createNotificationChannel(canal)
+    val nombre = JSONObject(datos.datos).optString("nombre")
+    val silenciosa = Notification.Builder.recoverBuilder(contexto, datos.original)
+      .setChannelId(CANAL_POSPUESTA)
+      .setContentTitle("Pospuesta, suena a las ${horaDe(suenaEn)}")
+      .setContentText(nombre)
+      .setStyle(Notification.BigTextStyle().bigText(nombre))
+      .setContentIntent(abrirPantalla(contexto, datos))
+      .setOngoing(true)
+      .setAutoCancel(false)
+      .setOnlyAlertOnce(true)
+      .build()
+    avisos(contexto).notify(etiquetaPospuesta(datos.tag), datos.id, silenciosa)
+  }
+
+  /** Vuelve a publicar el MISMO aviso, otra vez como alarma (o como siempre, si ya no se puede). */
+  fun sonarDeNuevo(contexto: Context, datos: Aviso) {
+    // Se canceló mientras tanto (cumplido, pausado, sesión cerrada): no suena.
+    if (Estados.leer(contexto, datos.tag)?.pospuesta != true) return
+    desprogramar(contexto, ACCION_REPETIR, datos.tag)
+    avisos(contexto).cancel(etiquetaPospuesta(datos.tag), datos.id)
+    Estados.borrar(contexto, datos.tag)
+    avisos(contexto).notify(datos.tag, datos.id, adornar(contexto, datos.original, datos.datos, datos.tag, datos.id))
+  }
+
+  /** Nadie la atendió: deja de sonar y queda como una notificación normal. */
+  fun vencer(contexto: Context, datos: Aviso) {
+    if (Estados.leer(contexto, datos.tag)?.pospuesta != false) return
+    Estados.borrar(contexto, datos.tag)
+    if (avisos(contexto).activeNotifications.none { it.tag == datos.tag && it.id == datos.id }) return
+    avisos(contexto).cancel(datos.tag, datos.id)
+    val canal = NotificationChannel(CANAL_SIN_ATENDER, "Alarmas sin atender", NotificationManager.IMPORTANCE_DEFAULT)
+    canal.setSound(null, null)
+    canal.enableVibration(false)
+    avisos(contexto).createNotificationChannel(canal)
+    val normal = Notification.Builder.recoverBuilder(contexto, datos.original)
+      .setChannelId(CANAL_SIN_ATENDER)
+      .setOnlyAlertOnce(true)
+      .build()
+    avisos(contexto).notify(datos.tag, datos.id, normal)
+  }
+
+  /** El hábito se cumplió, se pausó o se quedó sin alarma: su pantalla y su pospuesta se van. */
+  fun quitarClave(contexto: Context, clave: String) {
+    for ((tag, estado) in Estados.todos(contexto)) {
+      if (clave !in estado.claves) continue
+      val quedan = estado.claves - clave
+      if (quedan.isEmpty()) quitar(contexto, tag, estado.id) else Estados.escribir(contexto, tag, estado.copy(claves = quedan))
+    }
+  }
+
+  fun quitarTodas(contexto: Context) {
+    for ((tag, estado) in Estados.todos(contexto)) quitar(contexto, tag, estado.id)
+  }
+
+  fun horaDe(cuando: Long): String = SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(cuando))
+}
+
+/** Qué alarma está sonando o pospuesta, por etiqueta de su aviso. Sobrevive a que la app se cierre. */
+object Estados {
+  private const val ARCHIVO = "renaser_pantalla_de_alarma"
+  private const val APAGADA = "apagada:"
+
+  data class Estado(val id: Int, val claves: List<String>, val pospuesta: Boolean, val suenaEn: Long)
+
+  private fun preferencias(contexto: Context) = contexto.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
+
+  /** `data.pantalla.claves`: de qué hábitos y acciones es esta alarma. */
+  fun claves(datos: String): List<String> {
+    val lista = JSONObject(datos).optJSONArray("claves") ?: return emptyList()
+    return (0 until lista.length()).map { lista.getString(it) }
+  }
+
+  fun escribir(contexto: Context, tag: String, estado: Estado) {
+    val json = JSONObject()
+      .put("id", estado.id)
+      .put("claves", JSONArray(estado.claves))
+      .put("pospuesta", estado.pospuesta)
+      .put("suenaEn", estado.suenaEn)
+    preferencias(contexto).edit().putString(tag, json.toString()).commit()
+  }
+
+  fun sonando(contexto: Context, tag: String, id: Int, claves: List<String>) =
+    escribir(contexto, tag, Estado(id, claves, false, 0))
+
+  fun pospuesta(contexto: Context, tag: String, id: Int, claves: List<String>, suenaEn: Long) =
+    escribir(contexto, tag, Estado(id, claves, true, suenaEn))
+
+  fun leer(contexto: Context, tag: String): Estado? = try {
+    preferencias(contexto).getString(tag, null)?.let { texto ->
+      val json = JSONObject(texto)
+      Estado(json.getInt("id"), claves(texto), json.getBoolean("pospuesta"), json.getLong("suenaEn"))
+    }
+  } catch (e: Exception) {
+    null
+  }
+
+  fun borrar(contexto: Context, tag: String) {
+    preferencias(contexto).edit().remove(tag).commit()
+  }
+
+  fun todos(contexto: Context): Map<String, Estado> = preferencias(contexto).all.keys
+    .filterNot { it.startsWith(APAGADA) }
+    .mapNotNull { tag -> leer(contexto, tag)?.let { tag to it } }
+    .toMap()
+
+  fun anotarApagada(contexto: Context, tag: String) {
+    preferencias(contexto).edit().putBoolean(APAGADA + tag, true).commit()
+  }
+
+  /** `true` una sola vez si ese aviso se apagó deslizando: la app abre entonces su registro. */
+  fun consumirApagada(contexto: Context, tag: String): Boolean {
+    val estaba = preferencias(contexto).getBoolean(APAGADA + tag, false)
+    if (estaba) preferencias(contexto).edit().remove(APAGADA + tag).commit()
+    return estaba
+  }
+}

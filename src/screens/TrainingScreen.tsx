@@ -59,6 +59,7 @@ import { useClaseDiaria } from '../features/academy/hooks/useClaseDiaria';
 import type { ClaseDiariaApi } from '../features/academy/types/academy.types';
 import { irAPestana } from '../navigation/navegacionRef';
 import { habitoAAbrir } from '../features/training/utils/aperturaDesdeAviso';
+import { anotarDibujos } from '../features/alarmas/pantalla/dibujosDeHabito';
 import type { DimensionDeTraining } from '../features/training/utils/dimensionDelHabito';
 import type { GuiaDelHabito } from '../features/training/utils/guiaDelHabito';
 import { useProgramaDia } from '../features/programa/hooks/useProgramaDia';
@@ -311,17 +312,23 @@ export default function TrainingScreen() {
    */
   const route = useRoute();
   const navigation = useNavigation();
-  const [habitoPedido, setHabitoPedido] = useState<{ habitoId: string; dimension: DimensionDeTraining | null } | null>(null);
+  const [habitoPedido, setHabitoPedido] = useState<{ habitoId: string; dimension: DimensionDeTraining | null; registrar?: boolean } | null>(null);
   useEffect(() => {
-    const params = route.params as { abrirHabitoId?: string; abrirDimension?: DimensionDeTraining | null } | undefined;
+    const params = route.params as
+      | { abrirHabitoId?: string; abrirDimension?: DimensionDeTraining | null; abrirHabitoRegistrar?: boolean }
+      | undefined;
     if (!params?.abrirHabitoId) return;
-    setHabitoPedido({ habitoId: params.abrirHabitoId, dimension: params.abrirDimension ?? null });
+    setHabitoPedido({ habitoId: params.abrirHabitoId, dimension: params.abrirDimension ?? null, registrar: params.abrirHabitoRegistrar });
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void })
-      .setParams({ abrirHabitoId: undefined, abrirDimension: undefined });
+      .setParams({ abrirHabitoId: undefined, abrirDimension: undefined, abrirHabitoRegistrar: undefined });
   }, [route.params, navigation]);
   // useLayoutEffect y no useEffect (e2e del 26/09): con useEffect había un cuadro ya sin
   // esqueleto y todavía sin hábitos, y las cinco dimensiones decían «0/0 CUMPLIDOS» hasta un
   // segundo en un teléfono lento — parecía que se había perdido lo del día.
+  // Spec 062: la pantalla de la alarma necesita el dibujo de cada hábito, y la alarma solo guarda su título.
+  useEffect(() => {
+    void anotarDibujos(habitsDelBackend);
+  }, [habitsDelBackend]);
   useLayoutEffect(() => {
     if (!cargandoBackend && !errorBackend) {
       setHabits(habitsDelBackend);
@@ -333,7 +340,7 @@ export default function TrainingScreen() {
   }, [cargandoBackend, errorBackend, habitsDelBackend, planHabitsDelBackend]);
 
   /** El hábito de hoy que `TrainingPorHora` tiene que abrir (se consume al abrirlo). */
-  const [aperturaPedida, setAperturaPedida] = useState<{ registroId: string; vez: number } | null>(null);
+  const [aperturaPedida, setAperturaPedida] = useState<{ registroId: string; vez: number; registrar?: boolean } | null>(null);
 
   /**
    * Entrada desde Plan (spec 016, 2026-10-29): «Registrar en Training» de «Tus acciones de hoy» trae `abrirAccionId`, el id de
@@ -365,7 +372,7 @@ export default function TrainingScreen() {
     if (habito === 'esperar') return;
     if (habito) {
       setPracticas(PRACTICAS_CERRADAS);
-      setAperturaPedida({ registroId: habito.id, vez: Date.now() });
+      setAperturaPedida({ registroId: habito.id, vez: Date.now(), registrar: habitoPedido.registrar });
     }
     setHabitoPedido(null);
   }, [habitoPedido, habitsDelBackend, cargandoBackend, errorBackend]);

@@ -12,10 +12,12 @@ export function accionQueAbreElToque(
   rocas: readonly RocaDiariaApi[] | null | undefined,
   eje: EjeObjetivo | null,
   fecha: string,
+  /** Spec 062: la alarma de UNA acción abre esa, si sigue pendiente. */
+  accionId?: string | null,
 ): RocaDiariaApi | null {
   if (!rocas || !eje) return null;
   const pendientes = rocas
     .filter(r => r.eje === eje && r.fecha === fecha && !r.completada && !r.bloqueada && r.pendienteDeEnvio !== true)
     .sort((a, b) => horaCorta(a.horaInicio).localeCompare(horaCorta(b.horaInicio)) || a.posicion - b.posicion);
-  return pendientes[0] ?? null;
+  return pendientes.find(r => r.id === accionId) ?? pendientes[0] ?? null;
 }

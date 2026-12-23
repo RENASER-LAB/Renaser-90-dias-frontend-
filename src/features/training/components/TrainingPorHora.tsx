@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { destinoAlApagar } from '../utils/aperturaDesdeAviso';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Presionable } from '../../../components/Presionable';
@@ -113,7 +114,7 @@ export function TrainingPorHora({
   confirmacion: { clave: number; texto: string } | null;
   onConfirmacionTerminada: () => void;
   /** Abrir un hábito de hoy desde el aviso del teléfono: el id de su registro. */
-  aperturaPedida: { registroId: string; vez: number } | null;
+  aperturaPedida: { registroId: string; vez: number; registrar?: boolean } | null;
   onAperturaAtendida: () => void;
   onRegistrar: (habit: HabitItem) => void;
   onMarcar: (habit: HabitItem) => void;
@@ -302,8 +303,20 @@ export function TrainingPorHora({
     if (!item) return;
     if (!esHoy) abriendoDesdeUnAviso.current = true;
     onElegirDia(null);
-    abrirFila(item, item.hecho ? 'hecho' : item.cerrado ? 'cerrado' : 'hoy', true);
-  }, [aperturaPedida, itemsHoy, abrirFila, esHoy, onAperturaAtendida, onElegirDia]);
+    const modo = item.hecho ? 'hecho' : item.cerrado ? 'cerrado' : 'hoy';
+    // Spec 062: la alarma apagada deslizando va al registro, sin pasar por la guía. «Kilómetros diarios» abre lo de siempre
+    // (tiene pasos o GPS, con su propia hoja).
+    if (aperturaPedida.registrar && modo === 'hoy' && item.habit && item.habit.id !== pasos?.registroId) {
+      if (destinoAlApagar(item.habit) === 'registro') {
+        onRegistrar(item.habit);
+        return;
+      }
+      setHoja({ item, modo });
+      setHojaAbierta(true);
+      return;
+    }
+    abrirFila(item, modo, true);
+  }, [aperturaPedida, itemsHoy, abrirFila, esHoy, onAperturaAtendida, onElegirDia, onRegistrar, pasos?.registroId]);
 
   const otroDia = useMemo(() => {
     if (esHoy) return null;

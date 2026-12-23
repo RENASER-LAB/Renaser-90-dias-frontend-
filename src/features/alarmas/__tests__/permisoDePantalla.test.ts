@@ -1,0 +1,77 @@
+/** Spec 062: la hoja del permiso, abrir según cómo se apagó y cancelar la pospuesta. */
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+import { anotarCumplido } from '../../habits/notificaciones/cumplidoDeHoy';
+import { pantallaCompleta, usarModuloDePantalla } from '../pantalla/pantallaCompleta';
+import { alPedirLaPantalla, ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
+
+const sistema = Platform.OS;
+const nativo = (permitida: boolean) => ({
+  puedeUsarPantallaCompleta: jest.fn(() => permitida),
+  quitarPantalla: jest.fn((_clave: string) => undefined),
+});
+const mostrar = jest.fn();
+let dejar: () => void;
+
+beforeEach(async () => {
+  Platform.OS = 'android';
+  await AsyncStorage.clear();
+  mostrar.mockClear();
+  dejar = alPedirLaPantalla(mostrar);
+});
+
+afterEach(() => {
+  dejar();
+  Platform.OS = sistema;
+  usarModuloDePantalla(undefined);
+});
+
+describe('la hoja del permiso', () => {
+  // spec 062 FR-014
+  it('sale si falta, como mucho una vez al día', async () => {
+    usarModuloDePantalla(nativo(false));
+    await ofrecerPantallaCompleta(new Date(2026, 11, 22, 9));
+    await ofrecerPantallaCompleta(new Date(2026, 11, 22, 21));
+    expect(mostrar).toHaveBeenCalledTimes(1);
+    await ofrecerPantallaCompleta(new Date(2026, 11, 23, 9));
+    expect(mostrar).toHaveBeenCalledTimes(2);
+  });
+
+  // spec 062 FR-014 FR-015
+  it('con el permiso dado, o sin poder saberlo (APK viejo, iPhone), no sale nunca', async () => {
+    usarModuloDePantalla(nativo(true));
+    await ofrecerPantallaCompleta();
+    usarModuloDePantalla({});
+    await ofrecerPantallaCompleta();
+    Platform.OS = 'ios';
+    usarModuloDePantalla(nativo(false));
+    await ofrecerPantallaCompleta();
+    expect(mostrar).not.toHaveBeenCalled();
+  });
+});
+
+describe('la pospuesta se cancela', () => {
+  // spec 062 FR-011
+  it('al cumplir el hábito', async () => {
+    const modulo = nativo(true);
+    usarModuloDePantalla(modulo);
+    await anotarCumplido('u1', 'h1');
+    expect(modulo.quitarPantalla).toHaveBeenCalledWith('habito:h1');
+  });
+
+  // spec 062 FR-017
+  it('en iPhone no se llama a nada nativo', () => {
+    const modulo = nativo(false);
+    usarModuloDePantalla(modulo);
+    Platform.OS = 'ios';
+    expect(pantallaCompleta.permitida()).toBe(true);
+    pantallaCompleta.quitar('habito:h1');
+    expect(modulo.quitarPantalla).not.toHaveBeenCalled();
+  });
+});

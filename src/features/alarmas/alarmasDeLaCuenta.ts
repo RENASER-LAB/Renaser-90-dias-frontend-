@@ -11,6 +11,7 @@ import {
   preferenciasDeAcciones,
 } from '../objetivos/notificaciones/recordatoriosDeAcciones';
 import { hayDiarioEnAlgunDia } from '../objetivos/notificaciones/preferenciasPorDia';
+import { pantallaCompleta } from './pantalla/pantallaCompleta';
 
 /**
  * Las alarmas locales son de UNA cuenta (E-413, 28/09).
@@ -70,6 +71,8 @@ const PREFIJO_REPASO = 'renaser.habitos.repasoSemanal.';
 export async function soltarAlarmasDeLaCuenta(): Promise<void> {
   if (!HAY_RECORDATORIOS_LOCALES) return;
   const N = cargarNotificaciones();
+  // Spec 062 FR-011: tampoco quedan pantallas sonando ni alarmas pospuestas de la cuenta que sale.
+  pantallaCompleta.quitarTodas();
   try {
     await N?.cancelAllScheduledNotificationsAsync();
   } catch {

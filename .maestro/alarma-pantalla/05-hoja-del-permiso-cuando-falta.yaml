@@ -1,0 +1,26 @@
+# 05 — Sin el permiso de pantalla completa, prender una alarma muestra la hoja. «Ahora no» la cierra.
+# Precondición: Despertar con hora y con la alarma APAGADA. `pm clear` de correr.sh puede reponer el permiso: si la hoja no
+# sale, repite `adb shell appops set com.renaser.app USE_FULL_SCREEN_INTENT deny` con la sesión ya abierta.
+# sin correr
+# cuenta: aprendiz
+# antes: adb shell appops set com.renaser.app USE_FULL_SCREEN_INTENT deny
+# spec 062 FR-014
+# spec 062 FR-015
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Alarmas"
+    direction: DOWN
+- tapOn: "Alarmas"
+# Prender Despertar en Yo → Alarmas (la cuenta necesita su hora elegida y la alarma apagada).
+- tapOn: "Alarma de despertar"
+- extendedWaitUntil:
+    visible: "Que tu alarma aparezca en la pantalla"
+    timeout: 15000
+- assertVisible: "Activar"
+- takeScreenshot: 05a-hoja
+- tapOn: "Ahora no"
+- assertNotVisible: "Que tu alarma aparezca en la pantalla"

@@ -38,6 +38,7 @@
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.health.READ_STEPS",
         "android.permission.health.READ_DISTANCE"
       ],
@@ -178,15 +179,22 @@
             "./assets/sonidos/alertar_marimba.mp3",
             "./assets/sonidos/alertar_campana.mp3",
             "./assets/sonidos/alertar_kalimba.mp3",
+            "./assets/sonidos/alertar_arranque.mp3",
+            "./assets/sonidos/alertar_nuevo_dia.mp3",
+            "./assets/sonidos/alertar_imparable.mp3",
             "./assets/sonidos/relajar_cuenco.mp3",
             "./assets/sonidos/relajar_campanitas.mp3",
             "./assets/sonidos/relajar_lluvia.mp3",
-            "./assets/sonidos/relajar_ruido_marron.mp3"
+            "./assets/sonidos/relajar_ruido_marron.mp3",
+            "./assets/sonidos/navidad_cascabeles.mp3",
+            "./assets/sonidos/navidad_noche_de_paz.mp3"
           ],
           "icon": "./assets/notification-icon.png",
           "color": "#B2924F"
         }
       ],
+      "./plugins/withSonidosIos",
+      "./plugins/withDibujosDeAlarma",
       "expo-sharing",
       [
         "expo-splash-screen",

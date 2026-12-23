@@ -25,6 +25,7 @@ import type { DestinoDeAviso, DestinoDelChat } from '../features/mentor/api/avis
 export type TipoQueAbreUnaPestana =
   | 'evento'
   | 'habito'
+  | 'entrenar'
   | 'objetivo'
   | 'caja'
   | 'miRadar'
@@ -40,6 +41,8 @@ export type TipoQueAbreUnaPestana =
 export const TIPOS_QUE_ABREN_UNA_PESTANA: readonly TipoQueAbreUnaPestana[] = [
   'evento',
   'habito',
+  // Spec 062: la alarma de varios hábitos abre Entrenar.
+  'entrenar',
   'objetivo',
   'caja',
   'miRadar',
@@ -67,6 +70,7 @@ export const TIPOS_QUE_ABREN_UNA_PESTANA: readonly TipoQueAbreUnaPestana[] = [
 const PESTANA: Record<TipoQueAbreUnaPestana, string> = {
   evento: 'Comunidad',
   habito: 'Training',
+  entrenar: 'Training',
   objetivo: 'Plan',
   caja: 'Yo',
   // Spec 012: el aviso de Mi Radar abre Yo → Mi Radar, con el mismo estilo de parámetro que la Caja.
@@ -91,11 +95,21 @@ export function pestanaDelDestino(
     case 'evento':
       return { pestana: PESTANA.evento, params: { abrirEventoId: destino.eventoId } };
     case 'habito':
-      return { pestana: PESTANA.habito, params: { abrirHabitoId: destino.habitoId, abrirDimension: destino.dimension } };
+      return {
+        pestana: PESTANA.habito,
+        params: { abrirHabitoId: destino.habitoId, abrirDimension: destino.dimension, ...(destino.registrar ? { abrirHabitoRegistrar: true } : {}) },
+      };
+    case 'entrenar':
+      return { pestana: PESTANA.entrenar, params: {} };
     case 'objetivo':
       return {
         pestana: PESTANA.objetivo,
-        params: { abrirObjetivosFecha: destino.fecha, abrirObjetivosEje: destino.eje, ...(destino.completar ? { abrirObjetivosCompletar: true } : {}) },
+        params: {
+          abrirObjetivosFecha: destino.fecha,
+          abrirObjetivosEje: destino.eje,
+          ...(destino.completar ? { abrirObjetivosCompletar: true } : {}),
+          ...(destino.accionId ? { abrirObjetivosAccion: destino.accionId } : {}),
+        },
       };
     case 'caja':
       return { pestana: PESTANA.caja, params: { abrirCaja: true } };
@@ -155,7 +169,7 @@ export type ResultadoDeApertura = 'abierto' | 'esperando' | 'nada';
  * Código Renaser ni el Pacto.
  */
 /* D-221: el chat también espera. Un mensaje del grupo no puede tapar el Código Renaser ni el Pacto. */
-const ESPERAN_A_LAS_CAPAS: ReadonlySet<TipoQueAbreUnaPestana> = new Set(['habito', 'objetivo', 'caja', 'miRadar', 'miIngreso', 'cajaAdmin', 'chat', 'ochentaVeinte']);
+const ESPERAN_A_LAS_CAPAS: ReadonlySet<TipoQueAbreUnaPestana> = new Set(['habito', 'entrenar', 'objetivo', 'caja', 'miRadar', 'miIngreso', 'cajaAdmin', 'chat', 'ochentaVeinte']);
 // Los de rol y el semáforo del sábado NO esperan: no esperaban cuando los atendía Hoy.
 
 export function intentarAbrirAvisoPendiente(deps: DependenciasDeApertura): ResultadoDeApertura {

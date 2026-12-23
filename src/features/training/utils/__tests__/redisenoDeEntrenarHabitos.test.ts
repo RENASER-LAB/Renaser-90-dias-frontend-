@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { DIAS_DEL_PLAN, type DiaDelPlan } from '../../../habits/utils/semanaDelPlan';
-import { TONOS_DEL_HORARIO, tonoVecino } from '../comoSuena';
+import { tonosDelHorario, tonoVecino } from '../comoSuena';
 import { momentoDelDia, estadoDeLaFila, horaDeMinutos, horaDelAviso, posicionEnElDial, vecinoDe, centroDelPunto, minutosDesdeElDial, tocaElPunto, RAYAS_DEL_DIAL } from '../filaDeLaDimension';
 import {
   ERROR_SIN_DIAS,
@@ -130,6 +130,7 @@ describe('Hábito creado', () => {
 
 describe('Tono ‹ ›', () => {
   it('recorre los tonos de melodía y da la vuelta; «Voz» y «Solo vibrar» son botones de al lado, no tonos', () => {
+    const TONOS_DEL_HORARIO = tonosDelHorario('sistema');
     expect(TONOS_DEL_HORARIO).toContain('alertar-amanecer');
     expect(TONOS_DEL_HORARIO).not.toContain('voz');
     expect(TONOS_DEL_HORARIO).not.toContain('vibrar');

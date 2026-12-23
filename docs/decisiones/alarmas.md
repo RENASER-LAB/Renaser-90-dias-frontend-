@@ -518,3 +518,70 @@ Sale del mockup `entrenar-nuevo-habito.html` («tal cual como está en el html»
 
 **No cambian** los canales, las voces, las repeticiones ni el aviso agrupado. Necesita el backend D-373. **Pruebas:** `alarmaDeDespertar`, `alarmasDeLaPausa`, `avisosALaMismaHora`, `planificarSinRed`; Maestro
 `rediseno-entrenar-habitos/04`, `08` y `09`. Hace falta un APK nuevo (solo JavaScript).
+
+## Corrección — 2026-12-22 — Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340)
+
+iOS solo acepta WAV, AIFF o CAF de menos de 30 s en un aviso ([`UNNotificationSound`](https://developer.apple.com/documentation/usernotifications/unnotificationsound)); con los MP3, los tonos «Para alertar», «Para relajar» y las voces sonaban
+con el sonido del sistema. El plugin de `expo-notifications` sí copiaba los MP3 al proyecto de iOS: el problema era el formato.
+
+* **Cada MP3 de un aviso tiene su CAF** (IMA4 mono, 22 050 Hz) en `assets/sonidos-ios/`, hecho por `scripts/sonidos/convertir-para-ios.sh`. 30 archivos, 1,44 MB (los MP3 pesan 1,59 MB). La campana y el aviso de mensaje ya eran WAV y no cambian.
+* **Carpeta y plugin propios** (`plugins/withSonidosIos.js`), no `sounds` de `expo-notifications`: ese copia a las dos plataformas, y en Android `res/raw` no distingue `x.caf` de `x.mp3`. **El APK no pesa más** y Android no cambia: mismos archivos,
+  canales e ids. El de iPhone sí: suma los CAF, y sigue llevando los MP3 que copia `expo-notifications`, que allí no sirven para nada.
+* **Qué archivo nombra el aviso** lo decide solo `archivoDelAviso` (`sonidoDeAlarma.ts`).
+* **Para sumar un tono:** el MP3, su línea en `sounds` y correr el script. `sonidosDeIos.test.ts` falla si falta el CAF, si quedó viejo o si pasa de 30 s.
+* **El push del servidor** manda `sound: "default"`: no nombra ningún MP3. En iPhone un mensaje de chat suena con el del sistema, como antes.
+
+**Exige una versión nativa nueva.** Sin probar en un iPhone. Las alarmas que un iPhone ya tenga programadas siguen nombrando el MP3 hasta que se vuelvan a programar: el cambio de tono no las reescribe en iOS (issue aparte).
+
+## Cambio por pedido del dueño — 2026-12-22 — tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada
+
+El dueño pidió sumar cinco tonos propios a los que se pueden elegir. Lo que cambia y nada más:
+
+* **Para alertar** suma «Arranque», «Nuevo día» e «Imparable» (en el encargo, «Nuevo día» se llamaba «Amanecer», que ya era el nombre de otro tono).
+  El dueño los escuchó y los aprobó. Quitar uno es borrar su línea del catálogo (`sonidoDeAlarma.ts`), su línea en `sounds` de `app.json`, su MP3 y su CAF
+  (y su función en el script, para que no vuelva a generarse).
+* **De temporada** (grupo nuevo, al final): «Cascabeles» y «Noche de paz», también aprobados. **Se ofrecen del 1 de diciembre al 6 de enero**, hora del
+  teléfono (`temporadas.ts`), en Yo → Alarmas y en las flechas del Horario. Quien eligió uno lo conserva y lo sigue viendo elegido fuera de esas fechas: su alarma
+  nunca se cambia sola. Si lo cambia fuera de fecha, no puede volver a elegirlo hasta la temporada siguiente. Otra temporada es una línea en `TEMPORADAS`.
+
+**Procedencia.** Los cinco son síntesis propia (`scripts/sonidos/sintetizar_tonos_largos.py`), sin muestras ni grabaciones. Las melodías de «Cascabeles»
+(«Jingle Bells», James Lord Pierpont, 1857) y «Noche de paz» (Franz Xaver Gruber, 1818) son de dominio público; los arreglos son propios. «Arranque», «Nuevo día»
+e «Imparable» son composiciones originales. El script reproduce sin cambios el audio de trabajo que escuchó el dueño; el de la app sale de ahí en mono, a 96 kb/s
+y más bajo, al volumen de los demás (-16,4 LUFS; «Noche de paz», -18,4 como los de relajar).
+
+**Duran de 27 a 28 s** (los anteriores, de 5 a 12), dentro del tope de 30 s de iOS. **Pesan:** los sonidos del APK pasan de 1,66 a 3,24 MB y los CAF de iPhone de
+1,37 a 2,92 MB; los topes de las pruebas suben a 3,4 y 3,1 MB.
+
+**Canales.** Cada tono sale por su canal nuevo por tipo (`recordatorios-…-<clave>`, con `-vib` y `-sinvib`); ningún canal ni id anterior cambia. La elección se
+guarda solo en el teléfono: el servidor no conoce los tonos, y una clave que la app no conoce vuelve a «El del teléfono».
+
+**Exige una versión nativa nueva** (los archivos van dentro de la app; el `fingerprint` impide que llegue por aire a una versión anterior). **Pruebas:**
+`temporadas`, `selectorDeSonido`, `sonidosElegibles`, `sonidosDeIos`, `redisenoDeEntrenarHabitos`. Sin probar en un teléfono.
+
+## Decisión del dueño — 2026-12-22 — tabs `Training`, `Plan` y `Yo`: la alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062)
+
+El dueño aprobó el mockup `docs/mockups/alarma-pantalla-completa.html` («tal cual»): cuando suena una alarma, el celular se
+enciende con la fecha, la hora, un dial con el dibujo del hábito, el nombre, «Posponer 5 minutos» y «Desliza para apagar», y
+sigue sonando hasta que la persona la atiende. Vale para todos los hábitos con alarma y para las acciones de los objetivos.
+**No hay ningún botón «Apagar».**
+
+Lo que cambia y nada más:
+
+- Android: el último aviso del día de cada hábito o acción es pantalla completa; al deslizar abre su registro (en Entrenar o
+  en Plan). Posponer vuelve a sonar a los 5 minutos aunque la app esté cerrada.
+- Al guardar o prender una alarma, si falta el permiso de pantalla completa, la hoja «Que tu alarma aparezca en la
+  pantalla», como mucho una vez al día. Sin interruptores nuevos.
+- iPhone no cambia (queda la interfaz para AlarmKit). Eventos, Código Renaser, repaso del domingo, recordatorio diario de
+  acciones, «Repetir» y avisos del servidor no cambian.
+
+Cómo: un solo programador (`expo-notifications`); `scripts/arreglar-pantalla-de-alarma.js` le pasa cada aviso con
+`data.pantalla` a `modules/renaser-alarmas`. Los canales de siempre no se tocan: se crea uno gemelo `<canal>-alarma` con uso
+de alarma.
+
+**Play Console**: antes de publicar hay que declarar `USE_FULL_SCREEN_INTENT` (la app usa la pantalla completa para
+alarmas que la persona programa). No se agrega `SYSTEM_ALERT_WINDOW`.
+
+> **Corrige la spec 007** (alarmas confiables), que dejaba fuera la pantalla completa porque Play la restringe a apps de
+> reloj y llamadas.
+
+Pruebas: Jest con marca `spec 062`, flujos `.maestro/alarma-pantalla/` (sin correr). **Pide APK nuevo**; sin backend.

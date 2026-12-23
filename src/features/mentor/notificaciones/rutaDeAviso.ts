@@ -3,6 +3,7 @@ import type * as TipoNotificaciones from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { rutaDelMensajeDeChat } from '../../chat/avisos/avisoDeChat';
+import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
 import { destinoDeRuta, type DestinoDeAviso } from '../api/avisosApi';
 import { aprendizDelAviso, nombreDelTituloDelAviso, queSePidioEnElAviso, registrarLaCategoriaDeRojo } from './avisoDeRojo';
 import { HAY_PUSH_NATIVO } from './pushNativo';
@@ -116,12 +117,16 @@ const atendidas = new Set<string>();
 function atender(respuesta: TipoNotificaciones.NotificationResponse | null): void {
   if (!respuesta) return;
   const id = respuesta.notification.request.identifier;
-  if (atendidas.has(id)) return;
-  atendidas.add(id);
+  // Con la fecha: el aviso diario de un hábito repite identificador, y el de mañana también se atiende.
+  const unaEntrega = `${id}|${respuesta.notification.date}`;
+  if (atendidas.has(unaEntrega)) return;
+  atendidas.add(unaEntrega);
 
-  const datos = respuesta.notification.request.content.data as { route?: unknown } | null;
+  const datos = respuesta.notification.request.content.data as { route?: unknown; pantalla?: { ruta?: unknown } } | null;
   if (queSePidioEnElAviso(respuesta.actionIdentifier) === 'escribir' && escribirleDesdeElAviso(datos, respuesta.notification.request.content.title)) return;
-  anotarRutaDeAviso(datos?.route);
+  // Spec 062: apagada deslizando, va al registro (o a Entrenar si eran varios); tocada como notificación, como siempre.
+  const apagada = !!datos?.pantalla && pantallaCompleta.seApagoDeslizando(id);
+  anotarRutaDeAviso(apagada ? datos?.pantalla?.ruta : datos?.route);
   atenderLasRepeticionesDelHabito(datos?.route, respuesta.notification.date);
   atenderLasRepeticionesDeObjetivos(datos, respuesta.notification.date);
 }

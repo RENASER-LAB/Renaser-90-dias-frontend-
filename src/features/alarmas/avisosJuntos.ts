@@ -1,6 +1,20 @@
+import { Platform } from 'react-native';
+
+import { ilustracionDeHabito } from '../habits/utils/ilustracionDeHabito';
+import { leerDibujos } from './pantalla/dibujosDeHabito';
 // SOLO tipos: cargar `expo-notifications` de verdad rompe Expo Go (ver `recordatoriosDeHabito.ts`).
 import type * as TipoNotificaciones from 'expo-notifications';
 
+import {
+  DIBUJO_DE_LAS_ACCIONES,
+  pantallaDelGrupo,
+  rutaDeRegistroDeAccion,
+  rutaDeRegistroDeHabito,
+  ultimosAvisos,
+  type AvisoCandidato,
+  type DatosDePantalla,
+  type DuenoDelAviso,
+} from './pantalla/datosDePantalla';
 import { planDeRearmado, type AlarmaProgramada, type PedidoDeRearmado } from './rearmarAlarmas';
 import type { CanalDeAlarma, SonidoDeAlarma, TipoDeAlarma } from './sonidoDeAlarma';
 import {
@@ -58,6 +72,8 @@ export interface MiembroDeAviso {
   combinacion?: CombinacionDeAlarma;
   /** El tono que la persona le puso a ESTE hábito (Horario → Tono, 2026-12-21). El grupo suena con el de quien tenga uno; sin ninguno, con el general. */
   tonoPropio?: SonidoDeAlarma | null;
+  /** Spec 062: con esto el aviso puede ser pantalla completa. Sin esto (diario de acciones, iPhone) sale como siempre. */
+  dueno?: DuenoDelAviso;
 }
 
 interface TextoDelAviso {
@@ -74,6 +90,15 @@ function textoOriginal(content: TipoNotificaciones.NotificationContentInput): Te
 }
 
 const dosCifras = (n: number) => String(n).padStart(2, '0');
+
+/** Spec 062: el aviso con la pantalla que le toca, o sin ninguna. */
+function conPantalla(
+  content: TipoNotificaciones.NotificationContentInput,
+  pantalla: DatosDePantalla | null,
+): TipoNotificaciones.NotificationContentInput {
+  const { pantalla: _anterior, ...datos } = (content.data as Datos | undefined) ?? {};
+  return { ...content, data: pantalla ? { ...datos, pantalla } : datos };
+}
 
 /** Qué avisos suenan juntos, y a qué hora (`HH:mm`). `null` si el disparador no se junta. */
 function momentoDe(trigger: PedidoDeRearmado['trigger']): { clave: string; hora: string } | null {
@@ -143,7 +168,9 @@ function igual(pedido: PedidoDeRearmado, content: TipoNotificaciones.Notificatio
   return (pedido.trigger as Datos).channelId === canal.id
     && pedido.content.title === content.title
     && pedido.content.body === content.body
-    && JSON.stringify(original ?? null) === JSON.stringify(deseado ?? null);
+    && JSON.stringify(original ?? null) === JSON.stringify(deseado ?? null)
+    && JSON.stringify((pedido.content.data as Datos | undefined)?.pantalla ?? null)
+      === JSON.stringify((content.data as Datos | undefined)?.pantalla ?? null);
 }
 
 /**
@@ -167,6 +194,16 @@ export function planDeAvisosJuntos(
     grupos.set(momento.clave, grupo);
   }
 
+  // Spec 062: cuál es el último aviso de cada hábito o acción se mira entre TODOS, antes de repartirlos en grupos.
+  const candidato = (p: PedidoDeRearmado): AvisoCandidato | null => {
+    const dueno = miembros.get(p.identifier)!.dueno;
+    return dueno
+      ? { identifier: p.identifier, titulo: textoOriginal(p.content).title ?? '', trigger: p.trigger as AvisoCandidato['trigger'], dueno }
+      : null;
+  };
+  const candidatos = (lista: PedidoDeRearmado[]) => lista.map(candidato).filter((c): c is AvisoCandidato => c !== null);
+  const ultimos = ultimosAvisos(candidatos([...grupos.values()].flatMap(g => g.pedidos)));
+
   const pedidos: PedidoDeRearmado[] = [];
   const canales = new Map<string, CanalDeAlarma>();
   const pedir = (pedido: PedidoDeRearmado, content: TipoNotificaciones.NotificationContentInput, canal: CanalDeAlarma) => {
@@ -180,7 +217,8 @@ export function planDeAvisosJuntos(
     if (orden.length === 1) {
       const [solo] = orden;
       const canal = miembros.get(solo.identifier)!.canalNormal;
-      pedir(solo, conTexto(solo.content, textoOriginal(solo.content), canal, null), canal);
+      const content = conTexto(solo.content, textoOriginal(solo.content), canal, null);
+      pedir(solo, conPantalla(content, pantallaDelGrupo(candidatos(orden), ultimos)), canal);
       continue;
     }
     const tipos = orden.map(p => miembros.get(p.identifier)!.tipo);
@@ -189,8 +227,10 @@ export function planDeAvisosJuntos(
     const tono = orden.map(p => miembros.get(p.identifier)!.tonoPropio).find(propio => propio != null) ?? sonido;
     const canal = canalDelGrupo(tipos, tono, orden.map(p => miembros.get(p.identifier)!.combinacion));
     const texto = textoDelGrupo(tipos, originales.map(o => o.title ?? ''), hora);
-    pedir(lleva, conTexto(lleva.content, texto, canal, originales[0]), canal);
-    resto.forEach((p, i) => pedir(p, conTexto(p.content, originales[i + 1], CANAL_EN_SILENCIO, null), CANAL_EN_SILENCIO));
+    // Una sola pantalla por grupo, en el aviso que suena.
+    pedir(lleva, conPantalla(conTexto(lleva.content, texto, canal, originales[0]), pantallaDelGrupo(candidatos(orden), ultimos)), canal);
+    resto.forEach((p, i) =>
+      pedir(p, conPantalla(conTexto(p.content, originales[i + 1], CANAL_EN_SILENCIO, null), null), CANAL_EN_SILENCIO));
   }
   return { pedidos, canales: [...canales.values()] };
 }
@@ -230,6 +270,9 @@ async function agruparAhora(userId: string, ahoraMs: number): Promise<number> {
     const porId = new Map(programadas.map(p => [p?.identifier, p]));
     const sonido = (await preferenciasDeAlarmas(userId)).sonido;
     const miembros = new Map<string, MiembroDeAviso>();
+    // Spec 062: la pantalla completa es de Android; en iPhone los avisos quedan como estaban.
+    const conDueno = Platform.OS === 'android';
+    const dibujos: Record<string, string> = conDueno ? await leerDibujos() : {};
     for (const [habitoId, ids] of await habitos.recordatoriosPorHabito(userId)) {
       const tonoPropio = await habitos.sonidoPropioDe(userId, habitoId);
       const sonidoDelHabito = tonoPropio ?? sonido;
@@ -246,17 +289,30 @@ async function agruparAhora(userId: string, ahoraMs: number): Promise<number> {
           canalNormal: canalDeLaCombinacion('habitos', sonidoDelHabito, combinacion ?? COMBINACION_POR_DEFECTO, { id: habitoId, titulo }),
           combinacion,
           tonoPropio,
+          dueno: conDueno
+            ? {
+              clave: `habito:${habitoId}`,
+              dibujo: dibujos[habitoId] ?? ilustracionDeHabito({ titulo }),
+              rutaDeRegistro: rutaDeRegistroDeHabito(habitoId, (alarma.content?.data as Datos | undefined)?.route),
+            }
+            : undefined,
         });
       }
     }
+    const accionDeCadaAviso = conDueno ? await acciones.accionesPorAviso(userId) : new Map<string, string>();
     for (const id of await acciones.idsDeRecordatoriosDeAcciones(userId)) {
       const alarma = porId.get(id);
       if (!alarma) continue;
       // Spec 010: cómo suena esta alarma de las acciones, si no es lo de siempre; sin eso, la de siempre, que sale por el
       // canal `-vib` (el base de objetivos no vibra, E-641).
       const combinacion = combinacionGuardada((alarma.content?.data as Datos | undefined)?.alarma) ?? undefined;
+      const rocaId = accionDeCadaAviso.get(id);
+      const registro = rocaId ? rutaDeRegistroDeAccion(rocaId, (alarma.content?.data as Datos | undefined)?.route) : null;
       miembros.set(id, {
         tipo: 'objetivos',
+        dueno: rocaId && registro
+          ? { clave: `accion:${rocaId}`, dibujo: DIBUJO_DE_LAS_ACCIONES, rutaDeRegistro: registro }
+          : undefined,
         canalNormal: canalDeLaCombinacion('objetivos', sonido, combinacion ?? COMBINACION_POR_DEFECTO),
         combinacion,
       });

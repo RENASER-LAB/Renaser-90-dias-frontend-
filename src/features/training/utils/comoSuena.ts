@@ -1,4 +1,4 @@
-import { SONIDOS, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
+import { sonidosQueSeOfrecen, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { FRASE_GENERICA_DE_HABITOS, vozDelHabito, type HabitoConVoz } from '../../alarmas/vozDeLosHabitos';
 import {
   reglaIncumplida,
@@ -219,13 +219,16 @@ export function resumenDeLaCombinacion(c: CombinacionDeAlarma): string {
 
 /**
  * Los tonos que recorren las flechas ‹ › del Horario («Tono ‹ Amanecer ›», 2026-12-21): los de melodía. «Voz» y «Solo vibrar» no están: en esa
- * pantalla son los botones «Voz», «Sonido» y «Vibración» de al lado.
+ * pantalla son los botones «Voz», «Sonido» y «Vibración» de al lado. Los de temporada, solo en sus fechas o si es el vigente (2026-12-22).
  */
-export const TONOS_DEL_HORARIO: readonly SonidoDeAlarma[] = SONIDOS.map(s => s.clave).filter(clave => clave !== 'voz' && clave !== 'vibrar');
+export function tonosDelHorario(actual: SonidoDeAlarma, ahora: Date = new Date()): readonly SonidoDeAlarma[] {
+  return sonidosQueSeOfrecen(actual, ahora).map(s => s.clave).filter(clave => clave !== 'voz' && clave !== 'vibrar');
+}
 
 /** El tono siguiente (o el anterior), dando la vuelta. Desde uno que no está en la lista se entra por el primero (o por el último). */
-export function tonoVecino(actual: SonidoDeAlarma, sentido: 1 | -1): SonidoDeAlarma {
-  const indice = TONOS_DEL_HORARIO.indexOf(actual);
-  if (indice < 0) return TONOS_DEL_HORARIO[sentido === 1 ? 0 : TONOS_DEL_HORARIO.length - 1];
-  return TONOS_DEL_HORARIO[(indice + sentido + TONOS_DEL_HORARIO.length) % TONOS_DEL_HORARIO.length];
+export function tonoVecino(actual: SonidoDeAlarma, sentido: 1 | -1, ahora: Date = new Date()): SonidoDeAlarma {
+  const tonos = tonosDelHorario(actual, ahora);
+  const indice = tonos.indexOf(actual);
+  if (indice < 0) return tonos[sentido === 1 ? 0 : tonos.length - 1];
+  return tonos[(indice + sentido + tonos.length) % tonos.length];
 }
