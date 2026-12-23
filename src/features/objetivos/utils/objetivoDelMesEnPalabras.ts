@@ -21,6 +21,8 @@ export const TEXTO_DEL_MOTIVO: Readonly<Record<MotivoSinCifra, string>> = {
   RITMO_NO_SALUDABLE: 'Ese ritmo no es saludable; no se propone una cifra.',
 };
 
+/** El servidor no propone (`SIN_TIPO`), pero el eje sí tiene unidad: decir «no se mide con un número» junto al campo en kg se contradecía. */
+export const TEXTO_SIN_PROPUESTA = 'Todavía no hay una cifra propuesta para este mes.';
 export const TEXTO_SIN_CIFRA = 'Este mes no lleva cifra.';
 export const TEXTO_SIN_PLAN = 'Todavía no tenemos el plan de este mes.';
 
@@ -56,7 +58,8 @@ export function objetivoDelMesEnPalabras(mes: MesDelPlan | undefined, plan: Plan
   if (mes.estado === 'SOLO_TITULO' && mes.titulo?.trim()) {
     return { tipo: 'titulo', texto: mes.titulo.trim(), tuyo: mes.editado, ...base };
   }
-  return { tipo: 'sin-cifra', texto: mes.motivo ? TEXTO_DEL_MOTIVO[mes.motivo] : TEXTO_SIN_CIFRA, ...base };
+  const motivo = mes.motivo === 'SIN_TIPO' && puedeCambiar ? TEXTO_SIN_PROPUESTA : mes.motivo ? TEXTO_DEL_MOTIVO[mes.motivo] : TEXTO_SIN_CIFRA;
+  return { tipo: 'sin-cifra', texto: motivo, ...base };
 }
 
 /** Lo que dice el botón de la derecha: «Cambiar» si ya hay cifra, «Escribir la cifra» si no. `null` = no se ofrece. */
