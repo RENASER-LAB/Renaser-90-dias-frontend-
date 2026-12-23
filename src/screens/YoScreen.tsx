@@ -769,7 +769,6 @@ export default function YoScreen() {
     return (
       <SemaforoScreen
         semaforo={miSemaforo}
-        mensaje={resumen?.semaforo?.mensaje ?? null}
         onVolver={() => setEnSemaforo(false)}
         onPausaCambiada={() => void recargarResumen()}
       />

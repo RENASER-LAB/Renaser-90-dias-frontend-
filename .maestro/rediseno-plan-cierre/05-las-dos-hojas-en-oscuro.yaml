@@ -7,6 +7,7 @@ appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "YO"
+- tapOn: "Ajustes"
 - scrollUntilVisible:
     element: "Modo oscuro"
     direction: DOWN
@@ -15,7 +16,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Acciones que mueven la meta"
+    visible: "Planificar"
     timeout: 30000
 - scrollUntilVisible:
     element: "Cierra tu día|Día cerrado"
@@ -43,4 +44,9 @@ appId: com.renaser.app
 - tapOn: "Cerrar"
 # Se deja en claro, como estaba.
 - tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Modo oscuro"
+    direction: DOWN
+    timeout: 60000
 - tapOn: "Modo oscuro"
