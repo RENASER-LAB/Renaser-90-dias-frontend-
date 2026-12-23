@@ -25,7 +25,9 @@ describe('Yo dibuja el récord bajo la Racha', () => {
   });
 
   it('13 px, gris secundario y cifras tabulares, justo después de la Racha', () => {
-    expect(YO).toMatch(/statRecord: \{ fontSize: 13, [^}]*fontVariant: \['tabular-nums'\] \}/);
+    const cifras = fs.readFileSync(path.resolve(__dirname, '../../../yo/components/TresCifras.tsx'), 'utf-8');
+    expect(cifras).toMatch(/nota: \{ fontSize: 13, fontVariant: \['tabular-nums'\] \}/);
+    expect(cifras).toContain('estilos.nota, { color: c.textSoft }');
     expect(YO.indexOf("rotulo: 'Racha'")).toBeLessThan(YO.indexOf('textoDelRecord(resumen.rachaMaxima)'));
   });
 });

@@ -1,0 +1,30 @@
+# Spec 063 FR-015: El Método con sus cuatro fases, abierto en la fase en curso.
+# sin correr
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "Yo"
+- extendedWaitUntil:
+    visible: "Coherencia"
+    timeout: 30000
+- tapOn: ".*Fase . de 4.*"
+- extendedWaitUntil:
+    visible: "El Método"
+    timeout: 15000
+- assertVisible: "Fase . · Actual"
+- takeScreenshot: 063-12a-metodo
+- tapOn: "Fase 4, .*"
+- extendedWaitUntil:
+    visible: "Fase 4.*"
+    timeout: 10000
+- takeScreenshot: 063-12b-fase-4
+- scrollUntilVisible:
+    element: "Siguiente fase|Volver a la fase 1"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: 063-12c-final
+- tapOn: "Volver"
+- extendedWaitUntil:
+    visible: "Coherencia"
+    timeout: 15000

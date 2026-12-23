@@ -10,7 +10,7 @@ appId: com.renaser.app
     point: "90%,95%"
 - tapOn: "Ajustes"
 - scrollUntilVisible:
-    element: "Descansa la vista de noche"
+    element: "Modo oscuro"
     direction: DOWN
     timeout: 60000
 # La fila no se toca: se toca el interruptor, que se llama igual que su título.
@@ -31,7 +31,7 @@ appId: com.renaser.app
     point: "90%,95%"
 - tapOn: "Ajustes"
 - scrollUntilVisible:
-    element: "Descansa la vista de noche"
+    element: "Modo oscuro"
     direction: DOWN
     timeout: 60000
 # La fila no se toca: se toca el interruptor, que se llama igual que su título.

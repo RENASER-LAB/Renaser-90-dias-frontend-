@@ -13,14 +13,13 @@ jest.mock('../../../../theme/ThemeContext', () => {
   return { useTheme: () => ({ mode: 'light', c: tokens.light, t: tokens.type, space: tokens.space }) };
 });
 
+import { FilaDeProceso } from '../../../../components/FilaDeProceso';
 import { light } from '../../../../theme/tokens';
 import {
   ALTO_FILA_AJUSTE,
   FilaDeAjuste,
   GrupoDeAjustes,
-  LADO_BALDOSA,
-  TAMANO_CHEVRON_FILA,
-  TAMANO_ICONO_BALDOSA,
+  LADO_DEL_ICONO,
 } from '../FilasDeAjustes';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -76,15 +75,27 @@ describe('un grupo de Ajustes', () => {
 });
 
 describe('una fila de Ajustes', () => {
-  it('mide 56, con baldosa dorada de 30 e ícono de 18, y «›» de 20 si abre otra pantalla', () => {
+  // spec 063 FR-013
+  it('el ícono va suelto, sin círculo ni fondo detrás, en la tinta fuerte', () => {
     const raiz = dibujar(React.createElement(FilaDeAjuste, { icono: 'bell', titulo: 'Notificaciones', onPress: () => undefined }));
     const fila = raiz.root.findAll(n => (n.type as unknown) === 'View' && plano(n).minHeight === ALTO_FILA_AJUSTE);
     expect(fila.length).toBeGreaterThan(0);
-    const [baldosa] = raiz.root.findAll(n => n.props.testID === 'baldosa-de-ajuste' && (n.type as unknown) === 'View');
-    expect(plano(baldosa)).toMatchObject({ width: LADO_BALDOSA, height: LADO_BALDOSA, backgroundColor: light.gold });
+    const [caja] = raiz.root.findAll(n => n.props.testID === 'icono-de-ajuste' && (n.type as unknown) === 'View');
+    const e = plano(caja) as Record<string, unknown>;
+    expect(e).toMatchObject({ width: LADO_DEL_ICONO, height: LADO_DEL_ICONO });
+    expect(e.backgroundColor).toBeUndefined();
+    expect(e.borderRadius).toBeUndefined();
     const [icono, chevron] = iconos(raiz);
-    expect(icono.props).toMatchObject({ name: 'bell', size: TAMANO_ICONO_BALDOSA, color: light.onGold });
-    expect(chevron.props).toMatchObject({ name: 'chevron', size: TAMANO_CHEVRON_FILA });
+    expect(icono.props).toMatchObject({ name: 'bell', size: 20, color: light.textStrong });
+    expect(chevron.props).toMatchObject({ name: 'chevron', size: 20 });
+  });
+
+  // spec 063 FR-013
+  it('«Mi proceso» tampoco tiene disco detrás del ícono', () => {
+    const raiz = dibujar(React.createElement(FilaDeProceso, { icono: 'compass', titulo: 'Mi Radar', onPress: () => undefined }));
+    const redondos = vistas(raiz).filter(v => (plano(v) as { borderRadius?: number }).borderRadius);
+    expect(redondos).toHaveLength(0);
+    expect(iconos(raiz)[0].props.color).toBe(light.textStrong);
   });
 
   it('una acción en rojo (cerrar sesión) no lleva «›»: no abre otra pantalla', () => {

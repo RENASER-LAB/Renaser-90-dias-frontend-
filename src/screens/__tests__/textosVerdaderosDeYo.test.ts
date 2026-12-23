@@ -33,7 +33,8 @@ describe('los textos del Centro de Perfil y Ajustes de Yo', () => {
   });
 
   it('dice solo lo que se puede editar', () => {
-    expect(codigo).toContain('detalle="Nombre, foto, WhatsApp y departamento"');
+    // Spec 063: la fila ya no lleva bajada (el mockup no la tiene); lo que se edita se ve al abrirla.
+    expect(codigo).toContain('titulo="Editar perfil"');
     // 03/11: se quitó la biografía y la fila «Información»: su campo (el departamento) pasó a «Editar perfil».
     expect(codigo).not.toContain('Biografía');
     expect(codigo).not.toContain('titulo="Información"');
@@ -45,8 +46,7 @@ describe('los textos del Centro de Perfil y Ajustes de Yo', () => {
   it('cuenta las fases del método de su lista, y la fila de onboarding no lleva un número escrito', () => {
     expect(codigo).toContain('titulo="Mis documentos"');
     expect(codigo).not.toMatch(/Mi [Oo]nboarding \(\d/);
-    expect(codigo).toContain('detalle="Tu Pacto de Renacimiento"');
-    expect(codigo).toContain('`${METODO_FASES.length} fases para comprenderte y sostener tu transformación`');
+    expect(codigo).toContain('`${metodoFases.length} fases en ${duracionDelPrograma} días');
     // Spec 026: el Mapa de Renacimiento (la segunda etapa) se retiró; queda el Pacto.
     expect(codigo).toMatch(/ONBOARDING_STAGES = \[\s*\{ id: 'st1'[^\n]*\n\] as const/);
     expect(codigo).not.toContain("id: 'st2'");
