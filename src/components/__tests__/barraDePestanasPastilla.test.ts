@@ -1,6 +1,6 @@
 /**
- * La marca de la pestaña abierta (rediseño del 2026-12-14): una línea dorada arriba y un resplandor, por fuera del flujo. Reemplaza a la pastilla
- * `goldWash` del 2026-10-05. Sigue sin depender solo del color (claro y oscuro tienen el dorado y el gris a brillo parecido).
+ * La marca de la pestaña abierta (rediseño del 2026-12-23): el dorado del botón principal detrás de su ícono, dentro de una barra que es una
+ * píldora flotante. Reemplaza a la línea con resplandor del 2026-12-14. Sigue sin depender solo del color: también cambia la forma.
  */
 import { describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
@@ -65,12 +65,21 @@ describe('la marca de la pestaña abierta', () => {
     expect(estilo(pestana(dibujar(0), 'Hoy'))).toEqual(estilo(pestana(dibujar(1), 'Hoy')));
   });
 
-  it('la línea es dorada y el ícono sigue de línea, sin relleno', () => {
+  // spec 063 FR-002
+  it('es el dorado del botón principal detrás del ícono, que va con la tinta oscura y sigue de línea', () => {
     const raiz = dibujar(0);
-    const linea = pastillas(raiz.root)[0].findAll(n => typeof n.type === 'string' && estilo(n)?.height === 3);
-    expect(linea.map(n => estilo(n).backgroundColor)).toEqual([light.gold]);
+    expect(estilo(pastillas(raiz.root)[0]).backgroundColor).toBe(light.goldGrad[0]);
+    expect(pestana(raiz, 'Hoy').findAll(n => n.type === Icon)[0].props.color).toBe(light.onGold);
+    expect(pestana(raiz, 'Plan').findAll(n => n.type === Icon)[0].props.color).toBe(light.tabInactive);
     const [icono] = pestana(raiz, 'Hoy').findAll(n => n.type === Icon);
     for (const tipo of [Path, Circle, Rect]) for (const trazo of icono.findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
+  });
+
+  // spec 063 FR-001
+  it('la barra es una píldora flotante, la misma en las cinco pestañas', () => {
+    const pildora = (i: number) => estilo(dibujar(i).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string')[0]);
+    expect(pildora(0).borderRadius).toBeGreaterThanOrEqual(30);
+    for (let i = 1; i < RUTAS.length; i++) expect(pildora(i)).toEqual(pildora(0));
   });
 
   it('aparece sin animación (se cambia de pestaña decenas de veces al día)', () => {
