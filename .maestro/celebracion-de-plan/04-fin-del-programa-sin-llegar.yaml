@@ -1,5 +1,5 @@
 # CDP04 — Fin del programa sin llegar al 100 %: barra Inicio · Hoy · Meta y «Anotar mi avance».
-# Precondición: «plan.ruta» prendida; la persona graduada ayer y con su meta por debajo del 100 % (prepararlo en la base local).
+# Precondición: «plan.ruta» prendida; la persona graduada ayer y con su meta principal por debajo del 100 % (prepararlo en la base local).
 # sin correr
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app

@@ -655,11 +655,12 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 * **Qué aprobó:** la celebración animada de `plan-celebracion-animada.html`: una escena en video y, encima, el texto, las cifras y los botones con
   los datos de la persona. Después pidió que lleve música (spec 058 FR-028 a FR-031).
 * **Cuándo sale, y en ningún otro momento:** una sola vez por programa, al abrir Plan con el programa terminado (meta cumplida o sin llegar al
-  100 %); y al guardar el «Cierre de semana», con la hoja ya cerrada (con todas las acciones o a medias). Volver a editar una semana cerrada no la
-  muestra. La del final se vuelve a ver desde «Mi recorrido» → «Ver mi celebración».
+  100 %); y una sola vez por semana, al cerrar la última área que tenía la semana armada, con la hoja ya cerrada: las cifras son de la semana entera
+  (la nota, el promedio de las áreas) y con varias áreas no se nombra ninguna. Volver a editar una semana cerrada no la muestra. La del final se vuelve a ver desde «Mi recorrido» → «Ver mi celebración».
 * **Terminado de verdad:** el servidor gradúa al llegar al último día, que todavía se vive: cuenta desde el día siguiente, o el mismo día si ya no
   queda ninguna acción pendiente. `postProgramDay` hoy no avanza en el servidor.
-* **La meta:** la primera, en el orden de los ejes de la persona, con porcentaje; cumplida = 100 % (el porcentaje del servidor, el mismo de Plan).
+* **La meta:** la escena grande sale solo si TODAS las metas con número de la persona llegaron al 100 % (el porcentaje del servidor, el mismo de
+  Plan); si no, la tranquila, con el avance de la principal. Regla recomendada por la sesión general: el dueño puede cambiarla.
   «Lo que no hay no se dibuja».
-* **Música:** suena a 0,8, se mezcla con lo que la persona escucha, tiene botón para silenciarla (se recuerda en el teléfono) y baja en 300 ms al
+* **Música:** va aparte del video (mudo) para que respete el modo silencio del teléfono; suena a 0,8, se mezcla con lo que la persona escucha, tiene botón para silenciarla (se recuerda en el teléfono) y baja en 300 ms al
   saltar o cerrar. Con «reducir movimiento», sin el módulo nativo o si el video falla: la imagen quieta y el texto, sin música.

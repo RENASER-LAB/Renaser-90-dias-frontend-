@@ -94,7 +94,7 @@ describe('el cierre de semana', () => {
     await act(async () => { raiz = TestRenderer.create(React.createElement(Sonda)); });
     await act(() => semana.alCerrarseLaHoja());
     expect(semana.contenido).toBeNull();
-    act(() => semana.preparar({ numeroSemana: 3, eje: 'CUERPO', nota: 6, correccion: 'Empezar antes' }));
+    act(() => semana.preparar({ numeroSemana: 3, ejes: ['CUERPO'], nota: 6, correccion: 'Empezar antes' }));
     expect(semana.contenido).toBeNull();
     await act(() => semana.alCerrarseLaHoja());
     expect(semana.contenido?.linea).toBe('Cumpliste 3 de 5. La próxima: empezar antes.');

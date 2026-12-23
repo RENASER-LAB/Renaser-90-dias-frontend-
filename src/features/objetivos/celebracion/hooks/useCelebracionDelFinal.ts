@@ -15,6 +15,7 @@ import {
   contenidoDelFinal,
   metaDelFinal,
   terminoElPrograma,
+  todasLasMetasCumplidas,
   type ContenidoDeCelebracion,
   type FinDelPrograma,
 } from '../utils/reglas';
@@ -88,6 +89,7 @@ export function useCelebracionDelFinal({ userId, nombre, resumen, ejes, rocas, r
           duracionDias,
           plazo: plazoDelObjetivo(resumen.duracionDias, resumen.formacion),
           meta,
+          todasCumplidas: todasLasMetasCumplidas(rocas),
           mejorRacha: resumen.rachaMaxima,
           puntos: resumen.puntosLiga,
         })

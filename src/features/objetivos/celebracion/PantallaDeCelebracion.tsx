@@ -18,7 +18,8 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { tacto } from '../../../utils/tacto';
 import { enTemporada } from '../../alarmas/temporadas';
 import { letra } from '../components/hojas/estiloDeHoja';
-import { BAJADA_DE_LA_MUSICA_MS, EscenaEnVideo, hayVideoNativo } from './components/EscenaEnVideo';
+import { EscenaEnVideo, hayVideoNativo } from './components/EscenaEnVideo';
+import { BAJADA_DE_LA_MUSICA_MS } from './components/MusicaDeLaEscena';
 import { CompartirLogro } from './components/CompartirLogro';
 import { escenaDe } from './escenas';
 import { guardarSilenciada, leerSilenciada } from './estado/memoria';
@@ -142,6 +143,7 @@ export function PantallaDeCelebracion({
         {video && silenciada !== null ? (
           <EscenaEnVideo
             fuente={escena.video}
+            musica={escena.musica}
             silenciada={silenciada}
             apagando={saltado || saliendo}
             estilo={marco}

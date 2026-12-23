@@ -1,5 +1,6 @@
 # CDP01 — Al cerrar la semana con todas las acciones cumplidas sale la celebración.
 # Precondición: «plan.ruta» prendida, «plan-ruta/datos.sh semana-con-acciones» y «datos.sh semana-sin-revisar», con las tres acciones de Cuerpo cumplidas.
+# Sale solo al cerrar la ÚLTIMA área armada: la semana debe tener armada únicamente Cuerpo, o las demás ya cerradas.
 # sin correr
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app

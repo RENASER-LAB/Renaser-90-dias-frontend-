@@ -46,7 +46,10 @@ jest.mock('../RecordatoriosDeLasAcciones', () => ({
 jest.mock('../../../../components/Alerta', () => ({ Alert: { alert: jest.fn() } }));
 // Las vistas «Semana» y «Mes» de la hoja «Tu 80/20» (spec 031) tienen su propia prueba (`hojaOchentaVeinte`): acá la lectura nunca llega y la hoja es la de siempre.
 jest.mock('../../../ochenta-veinte/api/ochentaVeinteApi', () => ({
-  obtenerOchentaVeinteDeLaPersona: async () => ({ numero: 3, cifras: { porEje: [{ eje: 'CUERPO', cumplidas: 5, planificadas: 5 }] } }),
+  obtenerOchentaVeinteDeLaPersona: async () => ({
+    numero: 3,
+    cifras: { porEje: [{ eje: 'CUERPO', cumplidas: 3, planificadas: 3 }, { eje: 'TRABAJO', cumplidas: 2, planificadas: 3 }] },
+  }),
 }));
 
 type PropsDeHoja = { visible?: boolean; titulo?: string; children?: React.ReactNode };
@@ -72,6 +75,7 @@ type Semanal = {
   error: string | null;
   guardando: boolean;
   deEje: (eje: string) => { id: string; titulo: string; autoevaluacionFin: number | null } | null;
+  porEje?: { eje: string; roca: { id: string; autoevaluacionFin: number | null } }[];
   planificar: jest.Mock;
   cerrar: jest.Mock;
 };
@@ -162,34 +166,50 @@ afterEach(() => {
 describe('cerrar la semana', () => {
   const celebraciones = () => raiz!.root.findAll(x => (x.type as unknown) === 'Celebracion');
   const cierre = { autoevaluacionFin: 9, bloqueoPrincipal: 'Nada', correccion: 'Seguir igual' };
-  async function cerrar(autoevaluacionPrevia: number | null, ok = true) {
+  /** `otra`: la nota de la semana en Negocio (`null` = sin cerrar); sin ella, solo Cuerpo está armada. */
+  async function cerrar({ previa = null, otra, ok = true }: { previa?: number | null; otra?: number | null; ok?: boolean } = {}) {
     const roca = { id: 's1', titulo: 'Caminar', numeroSemana: 3, autoevaluacionFin: null as number | null };
     mockSemanal = semanal('planificada', 'Caminar', {
       deEje: () => roca,
+      porEje: [{ eje: 'CUERPO', roca }, ...(otra === undefined ? [] : [{ eje: 'TRABAJO', roca: { id: 's2', autoevaluacionFin: otra } }])],
       cerrar: jest.fn(async () => (ok ? { ok: true } : { ok: false, mensaje: 'No se pudo' })) as jest.Mock,
     });
     montar();
     pulsar(botonCon('Cerrar este objetivo con mi revisión'));
     /* Una semana ya cerrada se vuelve a abrir desde el cofre de la ruta: aquí basta con que la roca ya tenga su nota al guardar. */
-    roca.autoevaluacionFin = autoevaluacionPrevia;
+    roca.autoevaluacionFin = previa;
     await act(() => mockRevision.onGuardar(cierre));
     expect(celebraciones()).toHaveLength(0);
     await act(async () => { mockRevision.alTerminarDeCerrar(); });
   }
 
-  it('al guardar bien, con la hoja ya cerrada, sale la celebración', async () => {
-    await cerrar(null);
+  it('con una sola área armada, al cerrarla, con la hoja ya cerrada', async () => {
+    await cerrar();
     expect(celebraciones()).toHaveLength(1);
     expect(celebraciones()[0].props.contenido).toMatchObject({ ceja: 'Semana 3 · Cuerpo', linea: 'Cumpliste todas tus acciones.' });
   });
 
+  it('al cerrar la última área: las cifras son de la semana entera y el título no lleva área', async () => {
+    await cerrar({ otra: 6 });
+    expect(celebraciones()[0].props.contenido).toMatchObject({
+      ceja: 'Semana 3',
+      linea: 'Cumpliste 5 de 6. La próxima: seguir igual.',
+      cifras: [{ valor: '5/6', rotulo: 'Acciones' }, { valor: '7.5/10', rotulo: 'Tu nota' }],
+    });
+  });
+
+  it('mientras falte otra área por cerrar no sale', async () => {
+    await cerrar({ otra: null });
+    expect(celebraciones()).toHaveLength(0);
+  });
+
   it('al volver a editar una semana ya cerrada no sale', async () => {
-    await cerrar(7);
+    await cerrar({ previa: 7 });
     expect(celebraciones()).toHaveLength(0);
   });
 
   it('si no se guardó no sale', async () => {
-    await cerrar(null, false);
+    await cerrar({ ok: false });
     expect(celebraciones()).toHaveLength(0);
   });
 });
