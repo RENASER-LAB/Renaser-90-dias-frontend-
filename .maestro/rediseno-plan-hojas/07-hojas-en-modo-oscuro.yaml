@@ -12,6 +12,7 @@ appId: com.renaser.app
 # spec 058 FR-021
 # El modo se elige en Yo («Modo oscuro»); el contraste lo miden las capturas.
 - tapOn: "YO|Yo"
+- tapOn: "Ajustes"
 - scrollUntilVisible:
     element: "Modo oscuro.*"
     direction: DOWN
@@ -31,8 +32,9 @@ appId: com.renaser.app
 - back
 # Se deja como estaba.
 - tapOn: "YO|Yo"
+- tapOn: "Ajustes"
 - scrollUntilVisible:
     element: "Modo oscuro.*"
-    direction: UP
-    optional: true
+    direction: DOWN
+    timeout: 30000
 - tapOn: "Modo oscuro.*"
