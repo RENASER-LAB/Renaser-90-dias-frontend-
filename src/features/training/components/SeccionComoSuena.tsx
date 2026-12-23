@@ -70,7 +70,7 @@ export function SeccionComoSuena({
    */
   variante?: 'filas' | 'botones';
   /** Solo en `botones`: el tono vigente (el de Yo → Alarmas) y cómo escucharlo. */
-  tono?: { nombre: string; onEscuchar?: () => void; onCambiar?: (sentido: 1 | -1) => void };
+  tono?: { nombre: string; /** Está sonando: ▶ pasa a ⏸ y el toque lo calla. */ suena?: boolean; onEscuchar?: () => void; onCambiar?: (sentido: 1 | -1) => void };
 }) {
   const { c, t } = useTheme();
   const { width: ancho } = useWindowDimensions();
@@ -94,11 +94,11 @@ export function SeccionComoSuena({
               onPress={tono.onEscuchar}
               disabled={!tono.onEscuchar}
               accessibilityRole="button"
-              accessibilityLabel={`Escuchar el tono ${tono.nombre}`}
+              accessibilityLabel={`${tono.suena ? 'Detener' : 'Escuchar'} el tono ${tono.nombre}`}
               style={estilos.escuchar}
             >
               <View style={[estilos.discoDeEscuchar, { backgroundColor: c.discoNeutro }]}>
-                <Icon name="play" size={TAMANO_ICONO.chico} color={c.textStrong} />
+                <Icon name={tono.suena ? 'pause' : 'play'} size={TAMANO_ICONO.chico} color={c.textStrong} />
               </View>
             </Presionable>
             <Text style={[estilos.rotuloDelTono, { color: c.textStrong }]}>Tono</Text>
