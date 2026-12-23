@@ -15,12 +15,14 @@ describe('SER en la cabecera', () => {
     expect(veces).toBe(1);
   });
 
-  it('las tres pestañas rediseñadas lo llevan en TODAS sus cabeceras; Hoy y Plan siguen con el fénix flotante', () => {
+  it('las tres pestañas rediseñadas lo llevan en TODAS sus cabeceras; Hoy en la suya (spec 063) y Plan sigue con el flotante', () => {
     const leer = (n: string) => fs.readFileSync(path.resolve(__dirname, '../../../../screens', `${n}.tsx`), 'utf-8');
     for (const pantalla of ['TrainingScreen', 'ComunidadScreen', 'YoScreen']) {
       const texto = leer(pantalla);
       expect((texto.match(/<ScreenHeader\s+antes=\{<BotonDeSerEnLaCabecera \/>\}/g) ?? []).length).toBe((texto.match(/<ScreenHeader\b/g) ?? []).length);
     }
-    for (const pantalla of ['HoyScreen', 'PlanScreen']) expect(leer(pantalla)).not.toContain('BotonDeSerEnLaCabecera');
+    // spec 063 FR-005
+    expect(fs.readFileSync(path.resolve(__dirname, '../../../home/components/CabeceraDeHoy.tsx'), 'utf-8')).toContain('<BotonDeSerEnLaCabecera />');
+    expect(leer('PlanScreen')).not.toContain('BotonDeSerEnLaCabecera');
   });
 });

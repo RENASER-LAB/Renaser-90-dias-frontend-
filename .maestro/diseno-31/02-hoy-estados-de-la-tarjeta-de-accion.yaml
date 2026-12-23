@@ -1,3 +1,4 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
 # Los estados de la tarjeta de acciones de Hoy (2026-10-31). ESCRITO Y SIN CORRER. Cada estado pide su cuenta/precondición; se
 # corre de a uno cambiando ESTADO (sin-objetivos | por-confirmar | sin-acciones | todo-cumplido).
 # (Spec 026: el estado `mapa` —«Hacer mi Mapa ›»— se fue con el Mapa de Renacimiento; lo reemplazan los dos primeros. Más a fondo:
@@ -13,13 +14,13 @@ appId: com.renaser.app
 - tapOn: "HOY"
 # Hoy del 31/10 (versión final): ya no hay cabecera «Día N de 90»; se espera a que cargue la sección del fénix.
 - extendedWaitUntil:
-    visible: "Tu acompañante"
+    visible: "Frase de hoy"
     timeout: 30000
 - runFlow:
     when:
       true: ${ESTADO == 'sin-objetivos'}
     commands:
-      - assertVisible: "Define tu objetivo de 90 días en Plan"
+      - assertVisible: "Define tu objetivo de 90 días"
       - assertVisible: "Escribir mi objetivo"
       - assertNotVisible: ".*Mapa.*"
       - takeScreenshot: D02a-tarjeta-sin-objetivos
@@ -27,7 +28,7 @@ appId: com.renaser.app
     when:
       true: ${ESTADO == 'por-confirmar'}
     commands:
-      - assertVisible: "Confirma tus objetivos de 90 días"
+      - assertVisible: "Revisa tus objetivos"
       - assertNotVisible: ".*Mapa.*"
       - takeScreenshot: D02a2-tarjeta-por-confirmar
 - runFlow:
@@ -35,7 +36,7 @@ appId: com.renaser.app
       true: ${ESTADO == 'sin-acciones'}
     commands:
       - assertVisible: "Hoy no tienes acciones agendadas"
-      - tapOn: "Agendar en Plan"
+      - tapOn: "Agendar acciones"
       - extendedWaitUntil:
           visible: "Tu dirección en 90 días"
           timeout: 20000
@@ -44,6 +45,6 @@ appId: com.renaser.app
     when:
       true: ${ESTADO == 'todo-cumplido'}
     commands:
-      - assertVisible: "Cumpliste tus acciones de hoy"
+      - assertVisible: "Cumpliste tus acciones"
       - assertNotVisible: "Empezar ahora"
       - takeScreenshot: D02c-tarjeta-todo-cumplido

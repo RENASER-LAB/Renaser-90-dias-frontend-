@@ -1,3 +1,4 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
 # Plan con los objetivos de 90 días que nacieron del diagnóstico, «por confirmar» (spec 026). ESCRITO Y SIN CORRER: pide el backend
 # con la spec 026, un emulador libre y una cuenta sembrada en la base LOCAL (nunca producción).
 # cuenta: aprendiz  (la ranura apunta a un aprendiz con el diagnóstico COMPLETADO y sus tres objetivos `origin = DIAGNOSTICO`,
@@ -52,9 +53,9 @@ appId: com.renaser.app
 # Hoy deja de pedir que los confirme.
 - tapOn: "HOY"
 - extendedWaitUntil:
-    visible: "Tu acompañante"
+    visible: "Frase de hoy"
     timeout: 30000
-- assertNotVisible: "Confirma tus objetivos de 90 días"
+- assertNotVisible: "Revisa tus objetivos"
 # Parte 2 (opcional): la primera acción del diagnóstico se SUGIERE al agendar, en el eje de la prioridad (no se agenda sola).
 - runFlow:
     when:
