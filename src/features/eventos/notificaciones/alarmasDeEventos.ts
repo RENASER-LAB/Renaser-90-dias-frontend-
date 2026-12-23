@@ -63,6 +63,11 @@ async function cancelarIds(ids: string[]): Promise<void> {
   }
 }
 
+/** Los ids de las alarmas de eventos puestas en este teléfono. */
+export async function idsDeAlarmasDeEventos(userId: string): Promise<string[]> {
+  return Object.values(await leerGuardadas(userId)).flatMap(alarma => alarma.ids);
+}
+
 /** Programa las alarmas de UNA ocurrencia. Devuelve los ids, o `null` si no se pudo. */
 async function programarUna(oc: Ocurrencia, ahoraMs: number, userId: string): Promise<string[] | null> {
   const N = cargarNotificaciones();

@@ -60,7 +60,7 @@ describe('el selector de sonido', () => {
   it('muestra los de siempre y después los dos grupos, con palabras simples', () => {
     const { raiz } = dibujar('sistema');
     const t = textos(raiz);
-    const nombres = ['El del teléfono', 'Campana Renaser', 'Voz', 'Solo vibrar', 'Para alertar', 'Amanecer', 'Marimba', 'Campanas', 'Kalimba', 'Para relajar', 'Cuenco', 'Campanitas', 'Lluvia', 'Ruido marrón'];
+    const nombres = ['El del teléfono', 'Campana Renaser', 'Voz', 'Solo vibrar', 'Para alertar', 'Arranque', 'Nuevo día', 'Imparable', 'Para relajar', 'Cuenco', 'Campanitas', 'Lluvia', 'Ruido marrón'];
     expect(t.filter(x => nombres.includes(x))).toEqual(nombres);
     expect(t).toContain('Suaves: empiezan bajito y suben despacio.');
   });
@@ -95,22 +95,22 @@ describe('el selector de sonido', () => {
     const { raiz, elegir, escuchar } = dibujar('sistema');
     act(() => tocable(raiz, 'Cuenco. Un cuenco tibetano que vibra largo').props.onPress());
     expect(elegir).toHaveBeenCalledWith('relajar-cuenco');
-    act(() => tocable(raiz, 'Escuchar Marimba').props.onPress());
-    expect(escuchar).toHaveBeenCalledWith('alertar-marimba');
+    act(() => tocable(raiz, 'Escuchar Imparable').props.onPress());
+    expect(escuchar).toHaveBeenCalledWith('alertar-imparable');
     expect(elegir).toHaveBeenCalledTimes(1);
   });
 
   it('cada opción tiene su ▶ («Solo vibrar» se prueba, no se escucha)', () => {
     const { raiz } = dibujar('sistema', false, DICIEMBRE);
     expect(etiquetasDeEscuchar(raiz)).toEqual(
-      SONIDOS.map(s => `${s.clave === 'vibrar' ? 'Probar' : 'Escuchar'} ${s.nombre}`),
+      SONIDOS.filter(s => !s.retirado).map(s => `${s.clave === 'vibrar' ? 'Probar' : 'Escuchar'} ${s.nombre}`),
     );
   });
 
   it('marca la elegida, y mientras guarda no deja elegir otra (pero sí escuchar)', () => {
     const { raiz } = dibujar('relajar-lluvia', true);
     const radios = raiz.root.findAll(n => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function');
-    expect(radios).toHaveLength(SONIDOS.filter(s => !s.temporada).length);
+    expect(radios).toHaveLength(SONIDOS.filter(s => !s.temporada && !s.retirado).length);
     expect(radios.filter(r => r.props.accessibilityState.checked).map(r => r.props.accessibilityLabel)).toEqual([
       'Lluvia. Lluvia suave que crece despacio',
     ]);

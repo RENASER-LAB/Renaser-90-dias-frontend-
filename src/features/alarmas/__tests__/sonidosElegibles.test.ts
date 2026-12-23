@@ -73,18 +73,19 @@ describe('los sonidos, en sus grupos', () => {
     expect(new Set(nombres).size).toBe(nombres.length);
   });
 
-  it('los de siempre siguen primero, y el sonido por defecto no cambia', () => {
+  it('los de siempre siguen primero, y quien nunca eligió suena con «Nuevo día»', () => {
     expect(SONIDOS.filter(s => s.grupo === 'basicos').map(s => s.clave)).toEqual(['sistema', 'campana', 'voz', 'vibrar']);
-    expect(SONIDO_POR_DEFECTO).toBe('sistema');
-    expect(canalDeAlarma('habitos', SONIDO_POR_DEFECTO)).toMatchObject({ id: 'recordatorios-habitos', sonidoDelAviso: true });
+    expect(SONIDO_POR_DEFECTO).toBe('alertar-nuevo-dia');
+    expect(canalDeAlarma('habitos', SONIDO_POR_DEFECTO).sonidoDelCanal).toBe('alertar_nuevo_dia.mp3');
+    expect(canalDeAlarma('habitos', 'sistema')).toMatchObject({ id: 'recordatorios-habitos', sonidoDelAviso: true });
   });
 
-  it('se guardan y se leen; una elección vieja sigue valiendo y una desconocida vuelve al del teléfono', () => {
+  it('se guardan y se leen; una elección vieja sigue valiendo y una desconocida vuelve al de fábrica', () => {
     for (const { clave } of SONIDOS) {
       expect(esSonido(clave)).toBe(true);
       expect(leerPreferencias(JSON.stringify({ eventosActivas: true, sonido: clave })).sonido).toBe(clave);
     }
-    expect(leerPreferencias('{"eventosActivas":true,"sonido":"relajar-olas"}').sonido).toBe('sistema');
+    expect(leerPreferencias('{"eventosActivas":true,"sonido":"relajar-olas"}').sonido).toBe(SONIDO_POR_DEFECTO);
   });
 
   it('cada sonido tiene su canal por tipo, con su archivo (en Android el sonido es del canal)', () => {
