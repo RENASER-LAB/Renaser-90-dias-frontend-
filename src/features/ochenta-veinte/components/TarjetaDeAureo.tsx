@@ -1,14 +1,12 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
-import { PIEZAS_DE_NAVIDAD } from '../../objetivos/arte/dibujosDePlan';
+import { Aureo } from '../../fenix/components/Aureo';
 import { esNavidadEnPlan } from '../../objetivos/arte/paletaDePlan';
-
-const AUREO = require('../../../../assets/rive/phoenix_alegre.png');
 
 /** El celeste de invierno del mockup: solo de día y en Navidad (spec 058 FR-022). */
 export const TARJETA_DE_INVIERNO = { fondo: '#E3F3FD', texto: '#11354C' } as const;
@@ -44,7 +42,7 @@ export function TarjetaDeAureo({
           {rotulo ? <Text style={[estilos.rotulo, { color: tinta }]}>{rotulo}</Text> : null}
           <Text style={[estilos.dicho, { color: tinta }]}>{texto}</Text>
         </View>
-        <Image source={navidad ? PIEZAS_DE_NAVIDAD.aureo : AUREO} style={estilos.aureo} resizeMode="contain" accessible={false} />
+        <Aureo size={76} />
       </View>
       {boton && alTocarElBoton ? (
         <Presionable onPress={alTocarElBoton} accessibilityRole="button" accessibilityLabel={boton} style={[estilos.boton, { backgroundColor: c.goldGrad[0] }]}>

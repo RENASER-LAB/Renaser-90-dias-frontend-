@@ -174,19 +174,12 @@ describe('el botón flotante y el panel de SER: foto fija', () => {
     expect(queSalta).not.toMatch(/<FenixDeSer[\s>]|<FenixVivo|<PhoenixMascot|rive-react-native/);
   });
 
-  it('la foto sigue al semáforo y no monta Rive', () => {
-    act(() => semaforoVigente.publicar('AMARILLO'));
+  // spec 063 FR-003
+  it('es Áureo dorado en foto fija, sin Rive y sin nombrarse al lector de pantalla', () => {
     const raiz = crear(React.createElement(FenixDeSerQuieto, { size: 64 }));
-    expect(raiz.root.findAll(n => n.props.testID === 'fenix-de-ser-quieto')[0].props.source).toBe(PHOENIX_STATIC_IMAGES.serio);
+    const [foto] = raiz.root.findAll(n => n.props.testID === 'fenix-de-ser-quieto' && typeof n.props.quieto === 'boolean');
+    expect(foto.props.quieto).toBe(true);
+    expect(raiz.root.findAll(n => n.props.accessibilityRole === 'image')).toHaveLength(0);
     expect(raiz.root.findAll(n => n.props.testID === 'rive-del-fenix')).toHaveLength(0);
-  });
-
-  it('sin dato, neutral; con color, el del semáforo, sea cual sea el rol', () => {
-    const foto = () =>
-      crear(React.createElement(FenixDeSerQuieto, { size: 44 })).root.findAll(n => n.props.testID === 'fenix-de-ser-quieto')[0];
-    expect(foto().props.source).toBe(PHOENIX_STATIC_IMAGES.neutral);
-    mockSesion.rol = 'ADMIN';
-    act(() => semaforoVigente.publicar('ROJO'));
-    expect(foto().props.source).toBe(PHOENIX_STATIC_IMAGES.triste);
   });
 });

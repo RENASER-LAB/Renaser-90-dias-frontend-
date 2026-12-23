@@ -59,16 +59,10 @@ export function TarjetaAccionDeHoy({
             accessibilityRole="button"
             accessibilityLabel={contenido.boton}
             contenedorStyle={estilos.mitad}
-            style={[estilos.boton, { backgroundColor: c.goldWash }]}
+            style={[estilos.boton, { backgroundColor: c.goldGrad[0] }]}
           >
-            <Text style={[letraDeHoy.boton, { color: c.textStrong }]}>{contenido.boton}</Text>
-            <View style={estilos.adorno}>
-              {/* Dos tarjetas dobladas, como en el mockup: la de atrás es solo adorno. */}
-              <View style={[estilos.cuadro, estilos.cuadroDeAtras, { backgroundColor: c.goldGrad[0] }]} />
-              <View style={[estilos.cuadro, estilos.cuadroDeAdelante, { backgroundColor: c.goldInk }]}>
-                <Icon name={esAccion ? 'play' : 'arrow'} size={TAMANO_ICONO.grande} color={c.bg} />
-              </View>
-            </View>
+            <Icon name={esAccion ? 'play' : 'arrow'} size={TAMANO_ICONO.normal} color={c.onGold} />
+            <Text style={[letraDeHoy.boton, estilos.rotuloDelBoton, { color: c.onGold }]}>{contenido.boton}</Text>
           </Presionable>
           {voz ? (
             <Presionable
@@ -82,12 +76,8 @@ export function TarjetaAccionDeHoy({
               contenedorStyle={estilos.mitad}
               style={[estilos.boton, { backgroundColor: c.discoNeutro, opacity: voz.apagado ? 0.5 : 1 }]}
             >
-              <Text style={[letraDeHoy.boton, { color: c.textStrong }]}>Hablar con SER</Text>
-              <View style={estilos.adorno}>
-                <View style={[estilos.disco, { backgroundColor: c.bg }]}>
-                  <Icon name="audioLines" size={TAMANO_ICONO.grande} color={c.goldInk} />
-                </View>
-              </View>
+              <Icon name="audioLines" size={TAMANO_ICONO.normal} color={c.goldInk} />
+              <Text style={[letraDeHoy.boton, estilos.rotuloDelBoton, { color: c.textStrong }]}>Hablar con SER</Text>
             </Presionable>
           ) : null}
         </View>
@@ -106,10 +96,7 @@ const estilos = StyleSheet.create({
   meta: { paddingHorizontal: 8 },
   botones: { flexDirection: 'row', gap: 7 },
   mitad: { flex: 1 },
-  boton: { flexGrow: 1, minHeight: 88, borderRadius: 18, padding: 13, gap: 8, justifyContent: 'space-between' },
-  adorno: { alignItems: 'flex-end' },
-  cuadro: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  cuadroDeAtras: { position: 'absolute', right: 20, top: -1, transform: [{ rotate: '-9deg' }] },
-  cuadroDeAdelante: { transform: [{ rotate: '9deg' }] },
-  disco: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  /* Bajitos y con su ícono al lado (pedido del dueño, 2026-12-23): los mosaicos de 88 del mockup se comían la pantalla. */
+  boton: { flexGrow: 1, minHeight: 48, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 8, gap: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  rotuloDelBoton: { flexShrink: 1 },
 });
