@@ -13,7 +13,7 @@ appId: com.renaser.app
     timeout: 30000
 - tapOn: "Agendar mis acciones"
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
 - tapOn:
     text: "Escribe otra acción tuya"
@@ -47,10 +47,10 @@ appId: com.renaser.app
 # Al volver a abrirla: la lista de acciones, no la rueda de la acción descartada.
 - tapOn: "Agendar mis acciones"
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
 - assertNotVisible: "Elegir hora"
 - assertNotVisible: "Dejarla sin hora"
 - assertNotVisible: "Hora · .*"
-- assertNotVisible: "Guardar el día \\(1\\)"
+- assertNotVisible: ".*1/3.*"
 - takeScreenshot: 05b-reabre-en-la-lista

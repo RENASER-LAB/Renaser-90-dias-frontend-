@@ -4,7 +4,6 @@ import path from 'node:path';
 
 import { lineaDeAvance, lineaDeLasVerdes, lineaDelVeintePorCiento, lineaDeUnEje, lineaDeUnaSemana } from '../../features/ochenta-veinte/utils/textosDelOchentaVeinte';
 import { recomendacionDeLaSemana } from '../../features/ochenta-veinte/utils/recomendacionesDelFenix';
-import { textoCortoDeLaFilaDeDias } from '../../features/objetivos/utils/ventanasDePlanificacion';
 
 const RAIZ = path.resolve(__dirname, '../..');
 const leer = (ruta: string) => fs.readFileSync(path.join(RAIZ, ruta), 'utf8');
@@ -29,13 +28,15 @@ describe('C. el engranaje de Plan dice qué hace', () => {
 
 describe('D. «Agendar mis acciones» más simple', () => {
   const modal = leer('features/objetivos/components/AgendarAccionesModal.tsx');
-  it('el pie dice el día en palabras («domingo 29»), nunca la fecha cruda del servidor (#281)', () => {
-    expect(modal).toContain('Se agenda para el {diaYNumero(fechaAGuardar)}');
+  // spec 058 FR-025
+  it('el día que se guarda está escrito una sola vez, en el título, y nunca es la fecha cruda del servidor (#281)', () => {
+    expect(modal).toContain('{tituloDelDia(fechaAGuardar)}');
+    expect(modal).not.toContain('Se agenda para');
     expect(modal).not.toMatch(/\{fechaAGuardar\}\s*</);
   });
 
-  it('el subtítulo es una línea y ya no repite las reglas', () => {
-    expect(modal).toContain("'Elige el día y las acciones.'");
+  it('no lleva subtítulo ni repite las reglas (mockup del 2026-12-22)', () => {
+    expect(modal).not.toContain('Elige el día y las acciones');
     expect(modal).not.toContain('Elige hasta tres por eje. La hora es opcional.');
     expect(modal).not.toContain('textoDeLaFilaDeDias()');
     expect(modal).not.toContain('Ponerle hora (opcional)');
@@ -46,9 +47,6 @@ describe('D. «Agendar mis acciones» más simple', () => {
     expect(modal).toContain("'Pasos'");
     expect(modal).toMatch(/chipDeOpcion: \{ minHeight: 48/);
     expect(modal).toContain('pasosAbiertos.includes(clave)');
-  });
-  it('el texto de la fila de días es de una línea', () => {
-    expect(textoCortoDeLaFilaDeDias().length).toBeLessThan(60);
   });
 });
 

@@ -1071,3 +1071,12 @@ cálido. Eligió la **opción 1: blanco puro en toda la app**. Lo que cambia y n
 * **Interruptores** (`Interruptor`): riel verde al prenderlos, gris neutro apagados, y tres tamaños (normal, mediano y chico).
 
 **No cambian**: textos, funciones ni medidas de las demás pantallas; solo toman los colores. **Pruebas:** `fuenteUnica`, `goldButtonTipoOracion`, `interruptoresDeLaApp`. Hace falta un APK nuevo (dos fuentes).
+
+## Cambio por pedido del dueño — 2026-12-23 — los cinco tabs: la barra flotante
+
+* **Pedido del dueño:** la barra en píldora del mockup de Yo, «esto para toda la app, pero no ese sombreado». Igual en las cinco pestañas.
+* **La forma** salió de la barra de Uber que mostró: una píldora blanca más angosta que la pantalla, y el contenido se desvanece detrás.
+* **La marca de la abierta** la eligió entre cinco: dorado oscuro, nombre en negrita y un punto dorado debajo. Descartó el resplandor y todo
+  fondo detrás del ícono.
+* **No cambia:** al final de cada pantalla nada queda tapado (se monta 28 dp, menos que el relleno de 36), se esconde al desplazar, los nombres se ven siempre y no se anima.
+* **Áureo dorado** (`aureo-dorado.html`) es el pájaro de la app, con seis gestos y su gorro en Navidad (`features/fenix/components/Aureo.tsx`).

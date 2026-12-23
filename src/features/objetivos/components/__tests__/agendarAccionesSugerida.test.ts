@@ -78,7 +78,6 @@ describe('la primera acción del diagnóstico al agendar', () => {
 
   it('no se agenda sola: nada viene marcado y el botón sigue apagado hasta tocarla', () => {
     montar(sugerencia);
-    expect(textos().some(t => t.startsWith('Guardar el día ('))).toBe(false);
     expect(textos()).toContain('Guardar el día');
     expect(textos()).toContain('Negocio y dinero  ·  0/3');
     expect(textos()).toContain('Cuerpo  ·  0/3');
@@ -90,7 +89,6 @@ describe('la primera acción del diagnóstico al agendar', () => {
     expect(fila).toBeDefined();
     act(() => fila!.props.onPress());
     expect(textos()).toContain('Negocio y dinero  ·  1/3');
-    expect(textos()).toContain('Guardar el día (1)');
   });
 
   it('solo aparece en SU eje: el otro eje con semana armada no ofrece nada sugerido', () => {

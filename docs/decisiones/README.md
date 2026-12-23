@@ -49,6 +49,8 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Cambio | los cinco tabs: la barra flotante y Áureo dorado | [transversal.md](transversal.md) |  |
+| 2026-12-23 | Plan | Corrección | tab `Plan`: las hojas, sin nada que el mockup no tenga | [plan.md](plan.md) |  |
 | 2026-12-22 | Plan | Cambio | tab `Plan`: la ruta con la piel del mockup `renaser-inicio.html` | [plan.md](plan.md) |  |
 | 2026-12-22 | Training, Plan, Yo | Cambio | La alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062) | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada | [alarmas.md](alarmas.md) |  |

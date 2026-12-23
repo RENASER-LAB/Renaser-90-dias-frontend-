@@ -9,11 +9,9 @@ import type { EjeObjetivo, RocaDiariaApi } from '../types/objetivos.types';
 import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
 import { dibujoDeLaAccion } from '../arte/dibujoDeLaAccion';
 import { diasDeLaAgenda } from '../utils/rutaDelPlan';
-import { rangoDeFechas } from '../utils/mesDelPrograma';
+import { rangoDeLaHoja } from '../utils/mesDelPrograma';
 import { letra } from './hojas/estiloDeHoja';
 import { FilaDeHoja, RangoDeFechas, RotuloDeSeccion, TiraDeDias, type DiaDeLaTira } from './hojas/PiezasDeHoja';
-import { TarjetaDeAureo } from '../../ochenta-veinte/components/TarjetaDeAureo';
-import { recomendacionDeLaPlanificacion } from '../../ochenta-veinte/utils/recomendacionesDelFenix';
 import { RecordatoriosDeLasAcciones } from './RecordatoriosDeLasAcciones';
 import { diaYNumero } from '../../eventos/utils/textosDeFecha';
 
@@ -28,7 +26,7 @@ export function HojaPlanificaTusObjetivos({
   tituloDeLaSemanaDe,
   acciones,
   hoy,
-  etiquetaDelMes,
+  ejeAbierto,
   alEditarLaSemana,
   alAgendar,
   alPlanificarElMes,
@@ -42,7 +40,7 @@ export function HojaPlanificaTusObjetivos({
   /** Todas las acciones agendadas (de los tres ejes): de ellas salen los puntos de la agenda. */
   acciones: readonly RocaDiariaApi[];
   hoy: Date;
-  etiquetaDelMes: string | null;
+  ejeAbierto: string;
   alEditarLaSemana: () => void;
   alAgendar: () => void;
   alPlanificarElMes: () => void;
@@ -56,13 +54,7 @@ export function HojaPlanificaTusObjetivos({
   }, visible);
   const dias = diasDeLaAgenda(hoy, acciones);
   const armadas = EJES.filter(eje => tituloDeLaSemanaDe(eje) !== null).length;
-  const indiceDeHoy = dias.findIndex(d => d.esHoy);
-  const porVenir = dias.filter((_, i) => i >= indiceDeHoy);
   const diasConAcciones = dias.filter(d => d.tieneAcciones).length;
-  const recomendacion = recomendacionDeLaPlanificacion({
-    ejesSinSemana: EJES.filter(eje => tituloDeLaSemanaDe(eje) === null),
-    diasSinAccionesPorVenir: porVenir.filter(d => !d.tieneAcciones).length,
-  });
   const abrirOtra = (abrir: () => void) => () => {
     alCerrar();
     abrir();
@@ -83,7 +75,7 @@ export function HojaPlanificaTusObjetivos({
     <HojaDesdeAbajo visible={visible} alCerrar={alCerrar} titulo="Planificar" tamano="completa" redondeada>
       {/* Un solo scroll: con las filas, los tres ejes y Áureo no siempre cabe. */}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={estilos.cuerpo} showsVerticalScrollIndicator={false}>
-        <RangoDeFechas texto={rangoDeFechas({ desde: lunes, hasta: fechaDe(dias[6].iso) })} />
+        <RangoDeFechas texto={rangoDeLaHoja({ desde: lunes, hasta: fechaDe(dias[6].iso) })} />
         <View accessible accessibilityLabel={`${diasConAcciones} de 7 días con acciones`}>
           <TiraDeDias dias={tira} />
         </View>
@@ -112,14 +104,12 @@ export function HojaPlanificaTusObjetivos({
           <FilaDeHoja
             icono="calendarRange"
             titulo="Plan del mes"
-            detalle={etiquetaDelMes}
+            detalle={ejeAbierto}
             onPress={abrirOtra(alPlanificarElMes)}
           />
           {/* La misma fila de siempre (con su hoja y su resumen). Las alarmas se ponen al día aparte, con la hoja cerrada (`PlanDelEje`). */}
           {hayPlanSemanal && user?.id && visible ? <RecordatoriosDeLasAcciones userId={user.id} rocas={rocasParaAlarmas} variante="hoja" sincronizar={false} /> : null}
         </View>
-
-        <TarjetaDeAureo texto={recomendacion} />
       </ScrollView>
     </HojaDesdeAbajo>
   );

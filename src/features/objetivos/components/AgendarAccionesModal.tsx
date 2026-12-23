@@ -12,11 +12,11 @@ import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
 import { DiasDeLaAgenda } from './hojas/DiasDeLaAgenda';
 import { letra } from './hojas/estiloDeHoja';
 import { RangoDeFechas } from './hojas/PiezasDeHoja';
-import { rangoDeFechas } from '../utils/mesDelPrograma';
+import { rangoDeLaHoja } from '../utils/mesDelPrograma';
 import { iconoDelEje } from '../utils/iconoDelEje';
 import { tituloDelDia } from '../../training/utils/semanaDeTraining';
 import { DIAS_DEL_PLAN, fechasIsoDeLaSemana, type DiaDelPlan } from '../../habits/utils/semanaDelPlan';
-import { diaAgendable, diaInicialDelPlanificador, textoCortoDeLaFilaDeDias } from '../utils/ventanasDePlanificacion';
+import { diaAgendable, diaInicialDelPlanificador } from '../utils/ventanasDePlanificacion';
 import { diaYNumero } from '../../eventos/utils/textosDeFecha';
 import { lineaDelEje } from '../utils/lineaDelEjeAlAgendar';
 import { posicionarPorEje } from '../hooks/useRocasDiarias';
@@ -383,7 +383,7 @@ export function AgendarAccionesModal({
       visible={visible}
       alCerrar={onCerrar}
       titulo={eligiendoHoraDe ? 'Elegir hora' : 'Mi agenda'}
-      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : 'Elige el día y las acciones.'}
+      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : undefined}
       tamano="completa"
       redondeada
       pie={
@@ -394,28 +394,7 @@ export function AgendarAccionesModal({
               <Text style={[letra.detalle, { color: c.textSoft }]}>Cancelar</Text>
             </Presionable>
           </View>
-        ) : (
-          <View style={{ gap: 6 }}>
-            <GoldButton
-              label={guardando ? 'Agendando…' : elegidas.length === 0 && quitadasDelDia > 0 ? 'Guardar cambios' : `Guardar el día ${elegidas.length > 0 ? `(${elegidas.length})` : ''}`.trim()}
-              onPress={guardar}
-              disabled={!puedeGuardar}
-              icon="check"
-              textStyle={letra.boton}
-            />
-            {/* Se muestra la fecha exacta que se va a mandar, en vez de decir "hoy": el
-                dispositivo puede estar en otro día que el participante. */}
-            <Text style={[letra.detalle, { color: c.textSoft, textAlign: 'center' }]}>
-              Se agenda para el {diaYNumero(fechaAGuardar)}
-            </Text>
-            {sinNingunaAccion && (
-              <Text style={[letra.detalle, { color: c.textSoft, textAlign: 'center' }]}>
-                Un día tiene que quedar con al menos una acción: agrega otra o deshaz el cambio.
-              </Text>
-            )}
-            {recordatorios}
-          </View>
-        )
+        ) : undefined
       }
     >
       {eligiendoHoraDe ? (
@@ -436,14 +415,13 @@ export function AgendarAccionesModal({
         <ScrollView contentContainerStyle={estilos.cuerpo} keyboardShouldPersistTaps="handled">
           {/* QUÉ DÍA. Hoy SÍ se agenda mientras la ventana nocturna no haya abierto (`diaAgendable`); lo demás lleva candado. */}
           <View style={{ gap: 8 }}>
-            <RangoDeFechas texto={rangoDeFechas({ desde: aFecha(fechasIso.LUN), hasta: aFecha(fechasIso.DOM) })} />
+            <RangoDeFechas texto={rangoDeLaHoja({ desde: aFecha(fechasIso.LUN), hasta: aFecha(fechasIso.DOM) })} />
             <DiasDeLaAgenda
               elegido={diaElegido}
               planificable={dia => diaAgendable(dia)}
               onAlternarDia={elegirDia}
               acciones={accionesDeLaSemana ?? [...(delServidor ?? []), ...(enEspera ?? [])]}
             />
-            <Text style={[letra.detalle, { color: c.textSoft }]}>{textoCortoDeLaFilaDeDias()}</Text>
           </View>
           <Text style={[letra.grande, { color: c.textStrong }]}>{tituloDelDia(fechaAGuardar)}</Text>
 
@@ -683,6 +661,22 @@ export function AgendarAccionesModal({
             </View>
             );
           })}
+          {/* El botón va después de la lista, no pegado al borde (mockup). El día que se guarda es el del título de arriba. */}
+          <View style={{ gap: 6 }}>
+            <GoldButton
+              label={guardando ? 'Agendando…' : elegidas.length === 0 && quitadasDelDia > 0 ? 'Guardar cambios' : 'Guardar el día'}
+              onPress={guardar}
+              disabled={!puedeGuardar}
+              icon="check"
+              textStyle={letra.boton}
+            />
+            {sinNingunaAccion && (
+              <Text style={[letra.detalle, { color: c.textSoft, textAlign: 'center' }]}>
+                Un día tiene que quedar con al menos una acción: agrega otra o deshaz el cambio.
+              </Text>
+            )}
+            {recordatorios}
+          </View>
         </ScrollView>
       )}
 
