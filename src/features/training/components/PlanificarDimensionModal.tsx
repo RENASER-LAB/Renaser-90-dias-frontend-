@@ -45,7 +45,7 @@ import {
 } from '../../habits/utils/ilustracionDeHabito';
 import { escucharSonido } from '../../alarmas/probarSonido';
 import { cambiarSonidoDeUnHabito } from '../../alarmas/cambioDeSonido';
-import { SONIDOS, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
+import { SONIDO_POR_DEFECTO, SONIDOS, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { dimensionesDeTraining, nombreDeLaDimension } from '../data/dimensiones';
 import {
   estadoDeLaFila as textoDelEstado,
@@ -542,7 +542,7 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
   const [alarmaGeneral, setAlarmaGeneral] = useState<CombinacionDeAlarma | null>(null);
   const [alarmaTocada, setAlarmaTocada] = useState<Tocados>({});
   /** El tono de Yo → Alarmas: manda sobre «Sonido» y explica la fila de «Voz» (ver `combinacionDeAlarma`). */
-  const [tonoDeYo, setTonoDeYo] = useState<SonidoDeAlarma>('sistema');
+  const [tonoDeYo, setTonoDeYo] = useState<SonidoDeAlarma>(SONIDO_POR_DEFECTO);
   /** El scroll de la hoja, para llevar a la vista la regla que impide guardar. */
   const desplazableRef = useRef<ScrollView>(null);
   /** Los minutos en que arrancó la rueda de la hora: moverla es lo que hace que se guarde la hora de los días. */

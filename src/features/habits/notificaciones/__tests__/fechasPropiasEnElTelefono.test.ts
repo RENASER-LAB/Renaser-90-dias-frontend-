@@ -66,6 +66,7 @@ import type { DiaDelHabitoApi, FechaDelHabitoApi, PreferenciaHabitoApi } from '.
 import * as recordatorios from '../recordatoriosDeHabito';
 import * as repeticiones from '../repeticiones';
 import { fechasPropiasDe } from '../utils/alarmasPorDia';
+import { guardarPreferenciasDeAlarmas } from '../../../alarmas/preferenciasDeAlarmas';
 
 const USUARIO = 'u-1';
 const HABITO = 'h-gym';
@@ -154,6 +155,8 @@ beforeEach(async () => {
   programar().mockClear();
   cancelar().mockClear();
   await AsyncStorage.clear();
+  // Eligió «El del teléfono» (desde el 2026-12-23 ya no es el de fábrica): estas pruebas comprueban los canales de ese tono.
+  await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
   ponerElReloj(MARTES_5AM);
 });
 

@@ -557,3 +557,19 @@ guarda solo en el teléfono: el servidor no conoce los tonos, y una clave que la
 
 **Exige una versión nativa nueva** (los archivos van dentro de la app; el `fingerprint` impide que llegue por aire a una versión anterior). **Pruebas:**
 `temporadas`, `selectorDeSonido`, `sonidosElegibles`, `sonidosDeIos`, `redisenoDeEntrenarHabitos`. Sin probar en un teléfono.
+
+## Cambio por pedido del dueño — 2026-12-23 — tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos
+
+El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegirlos, y que los cuatro primeros dejen de ofrecerse. Lo que cambia y nada más:
+
+* **El tono de fábrica es «Nuevo día»** (antes «El del teléfono»): hábitos, acciones de los objetivos y eventos de quien nunca eligió (spec 062 FR-025).
+  Una clave guardada que la app no conoce también cae en «Nuevo día».
+* **Lo ya programado pasa al tono nuevo al abrir la app**, con los mismos ids y las mismas horas. Hábitos y acciones los pasa la puesta al día que junta
+  avisos; los eventos no se rehacían solos y tienen su paso (`ponerLasAlarmasDeEventosEnSuCanal`). En iPhone lo ya programado no se comprobó.
+* **«Amanecer», «Marimba», «Campanas» y «Kalimba» ya no se ofrecen** (spec 062 FR-026). Sus archivos y canales siguen: a quien eligió uno le suena igual y lo ve marcado.
+* **No cambian:** quien eligió «El del teléfono» u otro tono, el repaso de los domingos, el Código Renaser, los pagos y los avisos del servidor.
+* **Límite:** el teléfono guarda todas las preferencias juntas. Quien prendió o apagó «alarmas de eventos» antes de hoy quedó con «El del teléfono» guardado
+  y cuenta como si lo hubiera elegido.
+
+**Pruebas:** `tonoDeFabrica`, `temporadas`, `selectorDeSonido`, `sonidosElegibles`. Las de vibración, días y agrupación parten de quien eligió «El del teléfono».
+El flujo `rediseno-entrenar-habitos/08` quedó sin correr. Sin probar en un teléfono.

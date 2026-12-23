@@ -68,6 +68,7 @@ import {
   repeticionDe,
   type EntradaDeRepeticiones,
 } from '../utils/repeticionesDeAlarma';
+import { guardarPreferenciasDeAlarmas } from '../../../alarmas/preferenciasDeAlarmas';
 
 const USUARIO = 'u-1';
 const GYM = 'h-gym';
@@ -267,6 +268,8 @@ beforeEach(async () => {
   mockEstado.siguiente = 1;
   mockEstado.permiso = true;
   await AsyncStorage.clear();
+  // Eligió «El del teléfono» (desde el 2026-12-23 ya no es el de fábrica): estas pruebas comprueban los canales de ese tono.
+  await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
   ponerElReloj(MARTES_6AM);
 });
 

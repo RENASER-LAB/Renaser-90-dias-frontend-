@@ -96,6 +96,8 @@ beforeEach(async () => {
   mockEstado.siguienteId = 1;
   mockEstado.permiso = true;
   await AsyncStorage.clear();
+  // Eligió «El del teléfono» (desde el 2026-12-23 ya no es el de fábrica): estas pruebas comprueban los canales de ese tono.
+  await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
 });
 
 describe('preferencias (en el teléfono)', () => {

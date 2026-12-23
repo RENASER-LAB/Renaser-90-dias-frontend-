@@ -151,10 +151,11 @@ describe('cambiar la hora de un hábito desde Plan', () => {
     expect(mockProgramadas[0].content.sound).toBe('campana_renaser.wav');
   });
 
-  it('sin sonido elegido sale por el canal de siempre, el que vibra (E-641)', async () => {
+  it('sin sonido elegido sale con «Nuevo día» por el canal que vibra (E-641)', async () => {
     await recordatorios.programar(USUARIO, HABITO, 'Despertar', '06:30', [0]);
-    expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-vib');
-    expect(mockProgramadas[0].content.sound).toBe(true);
+    expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-alertar-nuevo-dia-vib');
+    // Jest arranca como iPhone: el aviso nombra el CAF (issue #340).
+    expect(mockProgramadas[0].content.sound).toBe('alertar_nuevo_dia.caf');
   });
 });
 

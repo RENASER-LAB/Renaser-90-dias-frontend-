@@ -188,9 +188,9 @@ const MINUTO_REPASO = 0;
  * desde la voz rige para todos los hábitos (ver `sonidoDe`)—, y en Android el sonido es del canal. El de siempre conserva este id; los otros salen de
  * `canalDeAlarma` (`features/alarmas/sonidoDeAlarma.ts`).
  */
-const CANAL_ANDROID = canalDeAlarma('habitos', SONIDO_POR_DEFECTO);
+const CANAL_ANDROID = canalDeAlarma('habitos', 'sistema');
 
-/** El sonido elegido para un hábito. Sin elegir = el del teléfono, como siempre. */
+/** El sonido elegido para un hábito. Sin elegir = `SONIDO_POR_DEFECTO`. */
 const CLAVE_SONIDO = 'renaser.habitos.sonido.';
 
 const MINUTOS_POR_DIA = 24 * 60;
@@ -356,7 +356,7 @@ export async function sonidoPropioDe(userId: string, habitoId: string): Promise<
  * > **Cambiado 2026-09-26 (voz).** Sin sonido fijado devolvía siempre el del teléfono: el sonido de
  * > Yo → Alarmas solo llegaba a Despertar y a los eventos. El dueño pidió la voz «Tu hábito está por
  * > empezar» como sonido del recordatorio de hábito, y la única forma de elegirla es esa sección, así
- * > que ahora rige para todos los hábitos. Quien nunca tocó Alarmas sigue en «El del teléfono».
+ * > que ahora rige para todos los hábitos. Quien nunca tocó Alarmas suena con `SONIDO_POR_DEFECTO` («Nuevo día» desde el 2026-12-23).
  */
 export async function sonidoDe(userId: string, habitoId: string): Promise<SonidoDeAlarma> {
   return sinRomper(
