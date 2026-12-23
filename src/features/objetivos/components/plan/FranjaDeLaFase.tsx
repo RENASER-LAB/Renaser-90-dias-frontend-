@@ -49,7 +49,7 @@ export function FranjaDeLaFase({
           <Text style={[estilos.linea, { color: tinta.rotulo }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
             {linea}
           </Text>
-          <Text style={[estilos.nombre, { color: tinta.titulo }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
+          <Text style={[estilos.nombre, nombre.length > 20 && estilos.nombreLargo, { color: tinta.titulo }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}>
             {nombre}
           </Text>
         </View>
@@ -75,6 +75,8 @@ const estilos = StyleSheet.create({
   textos: { flex: 1, minWidth: 0 },
   linea: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 18 },
   nombre: { fontFamily: fuentes.redondaFuerte, fontSize: 18.5, lineHeight: 22, letterSpacing: -0.5 },
+  /* Dos renglones («Sistema de Alto Rendimiento») sin que la primera línea suba hasta las luces. */
+  nombreLargo: { fontSize: 16, lineHeight: 18 },
   /* El margen va en la flecha: con `paddingRight` en el contenedor, la imagen de fondo se encogía y no llegaba al borde. */
   flecha: { marginRight: 12, width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });
