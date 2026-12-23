@@ -1,3 +1,4 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
 # Spec 020 (backend), US2: un APRENDIZ con el semáforo en AMARILLO no ve la Mentoría del Alquimista en ninguna parte: ni en Hoy
 # («Próximo evento» es el siguiente que sí le toca), ni en Comunidad → Eventos (tarjetas y calendario). Los demás tipos de evento
 # los sigue viendo.
@@ -8,7 +9,7 @@ appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - scrollUntilVisible:
-    element: "Próximo evento"
+    element: ".*Próximo evento.*"
     direction: DOWN
     centerElement: true
     timeout: 40000

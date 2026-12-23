@@ -1,3 +1,4 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
 # La frase del día siempre y la fila compacta del programa propio, en Hoy y en Plan (2026-11-01, issue #72). ESCRITO Y SIN CORRER.
 # Se corre de a uno cambiando ESTADO; cada estado pide su cuenta/precondición:
 #  - sin-programa: personal SIN fila en el programa (un administrador que nunca empezó su programa) y sin «Ahora no» guardado.
@@ -26,7 +27,7 @@ appId: com.renaser.app
       - assertVisible: "Empieza mañana"
       # Sube: justo debajo de la frase y antes del fénix, sin hueco vacío (la fila está arriba de «Tu acompañante»).
       - assertVisible:
-          text: "Tu acompañante"
+          text: "Frase de hoy"
           below: ".*Haz tu programa de 90 días.*"
       - takeScreenshot: H01a-sin-programa-en-hoy
       # Toda la fila abre «Tu programa empieza mañana» (la misma pantalla del onboarding) y volver no activa nada.
@@ -49,7 +50,7 @@ appId: com.renaser.app
       - assertVisible: "Empieza mañana"
       - assertNotVisible: "Ahora no. No se borra nada."
       - assertVisible:
-          text: "Tu acompañante"
+          text: "Frase de hoy"
           below: ".*Todavía no empezaste tu programa.*"
       - takeScreenshot: H01c-sin-dia-1-en-hoy
       # Plan sin Día 1 (issues #82 y #85): una tarjeta arriba, pegada a la cabecera, «Tu plan empieza con tu programa» con «Elegir mi Día 1»
@@ -69,7 +70,7 @@ appId: com.renaser.app
       - assertNotVisible: "Ahora no. No se borra nada."
       - assertNotVisible: "Empezar mañana"
       - assertVisible:
-          text: "Tu acompañante"
+          text: "Frase de hoy"
           below: ".*Tu programa empieza el .* de .*"
       - takeScreenshot: H01e-esperando-en-hoy
       - tapOn: "PLAN"

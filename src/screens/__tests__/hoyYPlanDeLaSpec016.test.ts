@@ -18,22 +18,23 @@ const leer = (relativo: string) => sinComentarios(fs.readFileSync(path.join(RAIZ
 describe('Hoy: hábitos y Radar en una tarjeta', () => {
   const HOY = leer('screens/HoyScreen.tsx');
 
-  it('una sola tarjeta con las dos mitades, después de la del diagnóstico pendiente; ya no hay tarjeta aparte del Código Renaser', () => {
+  it('hábitos y Radar juntos en «Mi día», antes del diagnóstico pendiente (spec 063); ya no hay tarjeta aparte del Código Renaser', () => {
     expect(HOY).toMatch(/<TarjetaHabitoYRadar\b/);
     expect(HOY).not.toContain('TarjetaCodigoRenaser');
-    expect(HOY.indexOf('<TarjetaHabitoYRadar')).toBeGreaterThan(HOY.indexOf('<TarjetaDelDiagnosticoPendiente'));
+    expect(HOY.indexOf('<TarjetaHabitoYRadar')).toBeLessThan(HOY.indexOf('<TarjetaDelDiagnosticoPendiente'));
     // La tarjeta de hábitos de antes ya no está suelta en la pantalla.
     expect(HOY).not.toMatch(/<MicroLabel>Hábitos de hoy<\/MicroLabel>/);
   });
 
   it('la mitad de hábitos lleva a Training y la del Radar a Yo → Mi Radar', () => {
-    expect(HOY).toMatch(/onAbrirTraining=\{\(\) => \(navigation as any\)\.navigate\('Training'\)\}/);
-    expect(HOY).toMatch(/onAbrirMiRadar=\{\(\) => \(navigation as any\)\.navigate\('Yo', \{ abrirMiRadar: true \}\)\}/);
+    expect(HOY).toContain("const abrirEntrenar = () => irA('Training');");
+    expect(HOY).toContain('onAbrirTraining={abrirEntrenar}');
+    expect(HOY).toContain("onAbrirMiRadar={() => irA('Yo', { abrirMiRadar: true })}");
   });
 
   it('le pasa el día y la inscripción de /home, los mismos que Hoy ya lee', () => {
     expect(HOY).toMatch(/diaPrograma=\{resumen\?\.diaPrograma\}/);
-    expect(HOY).toMatch(/inscrito=\{resumen\?\.inscrito\}/);
+    expect(HOY).toContain('inscrito={programaEnOtraFormacion || !dibujarHabitos ? false : resumen?.inscrito}');
   });
 
   it('el formulario de los días 1 a 7 sigue siendo el de RadarContext: Hoy no lo toca', () => {
@@ -47,9 +48,9 @@ describe('Hoy: hábitos y Radar en una tarjeta', () => {
     expect(tarjeta).toMatch(/obligatorio=\{false\}/);
   });
 
-  it('las mitades miden 48 o más y responden al dedo con el fondo, sin escalar', () => {
+  it('los mosaicos miden 48 o más y responden al dedo con el fondo, sin escalar', () => {
     const tarjeta = leer('features/home/components/TarjetaHabitoYRadar.tsx');
-    expect(tarjeta).toMatch(/minHeight: 48/);
+    expect(leer('features/home/components/MosaicoDeHoy.tsx')).toMatch(/minHeight: 100/);
     expect(tarjeta).toMatch(/fontScale > 1\.15/);
     expect(tarjeta).not.toContain('Animated');
   });

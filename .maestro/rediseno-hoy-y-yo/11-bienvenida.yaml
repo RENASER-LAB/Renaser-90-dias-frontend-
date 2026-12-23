@@ -1,0 +1,38 @@
+# Spec 063 FR-004: la Bienvenida sale una vez al día, se cierra deslizando y vuelve a mano desde «Bienvenida». Sin correr.
+# Precondición: aprendiz sin capas pendientes (Código Renaser, guía de SER, recorrido). `correr.sh` entra con la app limpia, así que sale.
+# bienvenida: se-queda
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+# spec 063 FR-004
+- extendedWaitUntil:
+    visible: "Desliza para empezar"
+    timeout: 40000
+- assertVisible: "Hablar con SER"
+- assertNotVisible: "ENTRENAR"
+- takeScreenshot: H11a-bienvenida
+- swipe:
+    start: 15%,88%
+    end: 92%,88%
+- extendedWaitUntil:
+    visible: "Frase de hoy|Siguiente acción|Mi día"
+    timeout: 20000
+# No vuelve al reabrir el mismo día.
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "ENTRENAR"
+    timeout: 60000
+- assertNotVisible: "Desliza para empezar"
+# A mano, y el gesto de volver la cierra.
+- scrollUntilVisible:
+    element: "Bienvenida"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Bienvenida"
+- extendedWaitUntil:
+    visible: "Desliza para empezar"
+    timeout: 15000
+- back
+- assertNotVisible: "Desliza para empezar"

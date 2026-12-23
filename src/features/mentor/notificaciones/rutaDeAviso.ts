@@ -41,6 +41,12 @@ import { HAY_PUSH_NATIVO } from './pushNativo';
  */
 
 let pendiente: DestinoDeAviso | null = null;
+/** Cuándo se anotó la última ruta de un aviso, del widget o de un enlace (spec 063 FR-004: la Bienvenida de Hoy no sale encima). */
+let anotadaEn: number | null = null;
+
+export function momentoDeLaUltimaRutaDeAviso(): number | null {
+  return anotadaEn;
+}
 const oyentes = new Set<(ruta: DestinoDeAviso) => void>();
 
 /**
@@ -51,6 +57,7 @@ export function anotarRutaDeAviso(ruta: unknown): boolean {
   const destino = destinoDeRuta(ruta);
   if (!destino) return false;
   pendiente = destino;
+  anotadaEn = Date.now();
   oyentes.forEach(oyente => oyente(destino));
   return true;
 }

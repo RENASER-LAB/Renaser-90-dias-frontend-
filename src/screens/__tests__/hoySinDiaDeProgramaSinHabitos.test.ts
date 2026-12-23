@@ -43,17 +43,17 @@ describe('Hoy: el cableado de la tarjeta', () => {
     expect(HOY).toContain('const dibujarHabitos = dibujarLaTarjetaDeHabitos({ resumen, error: errorResumen });');
   });
 
-  it('el aviso de programa en otra formación sigue primero; después, la regla; si no, la tarjeta de siempre', () => {
+  it('el aviso de programa en otra formación sigue primero; sin día no hay mosaico de hábitos ni Radar', () => {
     const aviso = HOY.indexOf('<AvisoDeProgramaEnOtraFormacion nombre={programaEnOtraFormacion.nombre} />');
-    const regla = HOY.indexOf(') : !dibujarHabitos ? null : (', aviso);
-    const tarjeta = HOY.indexOf('<TarjetaHabitoYRadar', regla);
+    const tarjeta = HOY.indexOf('<TarjetaHabitoYRadar', aviso);
     expect(aviso).toBeGreaterThan(0);
-    expect(regla).toBeGreaterThan(aviso);
-    expect(tarjeta).toBeGreaterThan(regla);
+    expect(tarjeta).toBeGreaterThan(aviso);
+    expect(HOY).toMatch(/sinHabitos=\{\s*Boolean\(programaEnOtraFormacion\) \|\|\s*!dibujarHabitos \|\|/);
+    expect(HOY).toContain('inscrito={programaEnOtraFormacion || !dibujarHabitos ? false : resumen?.inscrito}');
+    expect(HOY).toContain('const cifraDeHoy = programaEnOtraFormacion || !dibujarHabitos ? null : cifrasDeHabitos(resumen?.habitosHoy);');
   });
 
   it('no deja margen suelto: el contenedor separa con `gap` y no con márgenes de cada hijo', () => {
-    const bloque = HOY.slice(HOY.indexOf('<Aparicion retardo={210}'), HOY.indexOf('<TarjetaDelDiagnosticoPendiente'));
-    expect(bloque).toContain('<View style={{ gap: space.gap }}>');
+    expect(HOY).toMatch(/content: \{[^}]*gap: 16/);
   });
 });

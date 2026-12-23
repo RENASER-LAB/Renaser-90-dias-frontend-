@@ -1,7 +1,5 @@
 import { fuentes } from '../../theme/fuentes';
 import { describe, expect, it, jest } from '@jest/globals';
-import * as fs from 'fs';
-import * as path from 'path';
 import React from 'react';
 import { StyleSheet, Text, type TextStyle } from 'react-native';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
@@ -72,36 +70,5 @@ describe('MicroLabel sin espaciado', () => {
     const estilo = estiloDe(raiz, 'Cómo lo vas a llamar');
     expect(estilo.letterSpacing).toBe(0);
     expect(estilo.fontFamily).toBe(fuentes.negrita);
-  });
-});
-
-/**
- * En las tarjetas de Hoy la cifra que acompaña al rótulo («0/15», «Hace 5 días») va con la misma
- * letra: a 10,5 y espaciada quedaba más chica y corrida al lado de un rótulo de 13.
- */
-describe('Hoy: la cifra de la cabecera de cada tarjeta va con la letra del rótulo', () => {
-  const HOY = fs
-    .readFileSync(path.resolve(__dirname, '..', '..', 'screens', 'HoyScreen.tsx'), 'utf-8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1');
-
-  // «Acciones y objetivos» se fue de este grupo el 2026-10-31: su tarjeta (`TarjetaAccionDeHoy`) no lleva rótulo ni cifra.
-  it.each(['Última evidencia del muro'])('«%s»', rotulo => {
-    const desde = HOY.indexOf(`<MicroLabel>${rotulo}</MicroLabel>`);
-    expect(desde).toBeGreaterThan(-1);
-    const cabecera = HOY.slice(desde, HOY.indexOf('</Text>', desde));
-    expect(cabecera).not.toContain('t.micro');
-    expect(cabecera).toMatch(/<Text style=\{\[t\.small,[^\]]*fontFamily: fuentes.negrita/);
-  });
-
-  /* Spec 016: «Hábitos de hoy» pasó a la mitad de `TarjetaHabitoYRadar`; su cifra («0/15») es la línea de estado. */
-  it('«Hábitos de hoy» (la mitad de la tarjeta con el Radar)', () => {
-    const MITAD = fs
-      .readFileSync(path.resolve(__dirname, '..', '..', 'features', 'home', 'components', 'TarjetaHabitoYRadar.tsx'), 'utf-8')
-      .replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(MITAD).toContain('<MicroLabel>{etiqueta}</MicroLabel>');
-    const estado = MITAD.slice(MITAD.indexOf('{estado ? ('), MITAD.indexOf('{titulo ? ('));
-    expect(estado).not.toContain('t.micro');
-    expect(estado).toMatch(/<Text style=\{\[t\.small,[^\]]*fontFamily: fuentes.negrita/);
   });
 });

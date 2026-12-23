@@ -89,6 +89,21 @@ entrar() { # entrar <correo> <clave>: un reintento si no entró (la causa típic
   return 1
 }
 
+# Spec 063: al entrar en Hoy sale la Bienvenida una vez al día y taparía el flujo. Se cierra por adb (se toca «Desliza para empezar»). Los flujos
+# que la prueban a propósito llevan `# bienvenida: se-queda` arriba.
+cerrar_bienvenida() {
+  local donde
+  for _ in 1 2 3; do
+    donde=$(centro "Desliza para empezar")
+    if [ "$donde" != "None" ] && [ -n "$donde" ]; then
+      adb shell input tap $donde
+      sleep 2
+      return 0
+    fi
+    sleep 2
+  done
+}
+
 tapar() {
   local soporte=${E2E_SOPORTE_PASSWORD:-}
   sed -u -e "s/${E2E_APRENDIZ_PASSWORD//\//\\/}/••••/g" -e "s/${E2E_ADMIN_PASSWORD//\//\\/}/••••/g" \
@@ -127,6 +142,7 @@ for f in "${flujos[@]}"; do
   "$(dirname "$0")/comun/antes-del-flujo.sh" "$f"
   estado=1
   if entrar "$correo" "$clave"; then
+    grep -q '^# bienvenida: se-queda' "$f" || cerrar_bienvenida
     ~/.maestro/bin/maestro test "${extra[@]}" "$f" --test-output-dir "$SALIDA" 2>&1 | tapar | grep -E "COMPLETED|FAILED|Flow "
     estado=${PIPESTATUS[0]}
   fi

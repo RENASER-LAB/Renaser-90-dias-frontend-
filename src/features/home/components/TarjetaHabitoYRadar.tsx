@@ -1,10 +1,6 @@
-import { fuentes } from '../../../theme/fuentes';
 import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { Icon, TAMANO_ICONO, type IconName } from '../../../components/Icon';
-import { MicroLabel } from '../../../components/ui';
-import { useTheme } from '../../../theme/ThemeContext';
 import { CodigoRenaserModal } from '../../radar/components/CodigoRenaserModal';
 import { HojaDeTuRadarDeHoy } from '../../radar/components/HojaDeTuRadarDeHoy';
 import { HojaDelRegistroDeEstaHora } from '../../radar/components/HojaDelRegistroDeEstaHora';
@@ -12,28 +8,20 @@ import { useRadarEnHoy } from '../../radar/hooks/useRadarEnHoy';
 import { FUERA_DE_HORARIO, HOY_SIN_RADAR, miRadarCorresponde, resumenDeMiRadarHoy, TEXTO_DEL_PIE_DE_MI_RADAR } from '../../radar/utils/miRadar';
 import { etiquetaDeLaMitad, filasDeLasHorasDeHoy, resumenDelDiaDeHoy } from '../../radar/utils/mitadDelRadar';
 import { horaEnPunto, type SlotRadar } from '../../radar/utils/slotsDelRadar';
+import { MosaicoDeHoy } from './MosaicoDeHoy';
+import { TituloDeSeccionDeHoy } from './TituloDeSeccionDeHoy';
 
 /**
- * «Hábitos de hoy» y el Radar en una sola tarjeta, en dos mitades iguales y centradas (spec 016, opción A «Lado a lado»,
- * pedido del dueño del 2026-10-29: «así, pero más centrado, para que sea CX/UX»).
+ * «Mi día» (spec 063 FR-008, mockup `hoy-fenix.html`): los hábitos, Mi Radar o el Código Renaser y, en `otros`, la clase diaria y el próximo
+ * evento, en mosaicos de dos columnas. El que no aplica no deja hueco, y sin ninguno no se dibuja ni el título.
  *
- *  - **Izquierda:** el hábito de esta hora (cifra, título y lo que queda). Lleva a Training, como la tarjeta de antes.
- *  - **Derecha:** el Radar. Qué dice y qué hace en cada caso está en `radar/utils/mitadDelRadar.ts`; acá solo se dibuja y se
- *    abre lo que pide: el formulario de siempre (los días 1 a 7, el obligatorio de `RadarContext`; desde el día 8, el mismo
- *    formulario pero que se puede cerrar), la hoja de lo respondido, la hoja «Tu Radar de hoy» o Yo → Mi Radar.
- *  - **Sin Radar** (sin Día 1, backend sin Mi Radar, o mientras no se sabe) la tarjeta es solo la mitad de los hábitos, a todo el
- *    ancho: no hay una mitad vacía ni un «cargando».
- *  - **Letra grande** (`fontScale` > 1,15): las mitades pasan una debajo de la otra y nada se corta.
+ *  - **Hábitos:** cuántos van de cuántos y el que toca ahora. Lleva a Entrenar.
+ *  - **Radar:** qué dice y qué hace en cada caso está en `radar/utils/mitadDelRadar.ts`; aquí solo se dibuja y se abre lo que pide: el
+ *    formulario (los días 1 a 7, el obligatorio de `RadarContext`; desde el día 8, el mismo pero que se puede cerrar), la hoja de lo
+ *    respondido, la hoja «Tu Radar de hoy» o Yo → Mi Radar.
+ *  - **Letra grande** (`fontScale` > 1,15): un mosaico debajo del otro y nada se corta.
  *
- * Las dos mitades miden lo mismo (la fila las estira a la más alta) y su contenido va **alineado a la izquierda y arriba**, como
- * la tarjeta «Hábitos de hoy» de antes. > Corregido 2026-10-29 (el dueño, sobre la captura de la mitad de hábitos: «esto alineado
- * como estaba antes, que se vea mejor»). Iba centrado a lo ancho y a lo alto: con títulos de largo distinto, cada renglón de una
- * mitad quedaba a otra altura que el de la otra, y un título en mayúsculas de tres renglones se leía en zigzag. Alineado a la
- * izquierda y arriba, rótulo con rótulo, estado con estado y título con título quedan a la misma altura, y se lee de un tirón.
- *
- * **Movimiento** (`emil-design-eng`, `animate-expo`): ninguno. Es lo más visto de Hoy y lo que cambia (la hora, «Registrado») tiene
- * que leerse en el acto. El toque responde con el fondo lavado de oro (no con la escala de `Presionable`: una mitad que se
- * hundiera dentro de una tarjeta de bordes comunes se vería rota) y con «reducir movimiento» no cambia nada.
+ * El nombre del archivo es el de la tarjeta de dos mitades de la spec 016, que esto reemplaza (2026-12-23); la lógica del Radar es la misma.
  */
 export interface DatosDeLaMitadDeHabitos {
   /** `8/18`, o `null` si no hay cifra (sin datos). */
@@ -49,6 +37,7 @@ export function TarjetaHabitoYRadar({
   inscrito,
   onAbrirMiRadar,
   sinHabitos = false,
+  otros,
 }: {
   habitos: DatosDeLaMitadDeHabitos;
   onAbrirTraining: () => void;
@@ -62,8 +51,9 @@ export function TarjetaHabitoYRadar({
    * el ancho; sin Radar, ninguna). Por defecto `false`: la tarjeta es la de siempre.
    */
   sinHabitos?: boolean;
+  /** Los demás mosaicos (clase diaria, próximo evento). Con `false` o `null` no cuentan. */
+  otros?: React.ReactNode[];
 }) {
-  const { c } = useTheme();
   const { fontScale } = useWindowDimensions();
   const apilar = fontScale > 1.15;
 
@@ -124,42 +114,38 @@ export function TarjetaHabitoYRadar({
 
   return (
     <>
-      {sinHabitos && !mitad ? null : (
-      <View style={[estilos.tarjeta, { borderColor: c.border, backgroundColor: c.cardBg }]}>
-        <View style={{ flexDirection: apilar ? 'column' : 'row' }}>
-          {sinHabitos ? null : (
-            <Mitad
-              apilada={apilar}
-              icono="listChecks"
-              etiqueta="Hábitos de hoy"
-              estado={habitos.cifra}
-              tono="dorado"
-              titulo={habitos.titulo}
-              destacada={false}
-              onPress={onAbrirTraining}
-              accesibilidad={habitos.etiquetaAccesible}
-            />
-          )}
-          {mitad ? (
-            <>
-              {sinHabitos ? null : (
-                <View style={apilar ? [estilos.divisorHorizontal, { backgroundColor: c.border }] : [estilos.divisorVertical, { backgroundColor: c.border }]} />
-              )}
-              <Mitad
-                apilada={apilar}
+      {sinHabitos && !mitad && !otros?.some(Boolean) ? null : (
+        <View style={estilos.bloque}>
+          <TituloDeSeccionDeHoy titulo="Mi día" enlace="Entrenar" onPress={onAbrirTraining} />
+          <View style={estilos.mosaicos}>
+            {sinHabitos ? null : (
+              <MosaicoDeHoy
+                apilado={apilar}
+                icono="listChecks"
+                rotulo="Hábitos"
+                valor={habitos.cifra ? habitos.cifra.split('/')[0] : null}
+                sobre={habitos.cifra ? `de ${habitos.cifra.split('/')[1]}` : null}
+                linea={habitos.titulo}
+                onPress={onAbrirTraining}
+                accesibilidad={habitos.etiquetaAccesible}
+              />
+            )}
+            {mitad ? (
+              <MosaicoDeHoy
+                apilado={apilar}
                 icono={mitad.icono}
-                etiqueta={mitad.nombre}
-                estado={`${mitad.hora ? `${mitad.hora} · ` : ''}${mitad.estado}`}
+                rotulo={mitad.nombre}
+                valor={mitad.hora ?? mitad.estado}
+                linea={[mitad.hora ? mitad.estado : null, mitad.titulo].filter(Boolean).join(' · ') || null}
                 tono={mitad.tono}
-                titulo={mitad.titulo}
-                destacada={mitad.destacada}
+                destacado={mitad.destacada}
                 onPress={mitad.accion === 'ninguna' ? undefined : alTocarElRadar}
                 accesibilidad={etiquetaDeLaMitad(mitad)}
               />
-            </>
-          ) : null}
+            ) : null}
+            {otros}
+          </View>
         </View>
-      </View>
       )}
 
       <HojaDelRegistroDeEstaHora
@@ -202,84 +188,7 @@ export function TarjetaHabitoYRadar({
   );
 }
 
-/**
- * Una mitad: el ícono con el rótulo (y el chevron si se toca), una línea de estado y el título, a la izquierda. **Sin línea de detalle**
- * (2026-10-31, pedido del dueño: «desaparece la información no relevante»): lo de más está en la hoja de cada mitad y en Training.
- */
-function Mitad({
-  apilada,
-  icono,
-  etiqueta,
-  estado,
-  tono,
-  titulo,
-  destacada,
-  onPress,
-  accesibilidad,
-}: {
-  apilada: boolean;
-  icono: IconName;
-  etiqueta: string;
-  estado: string | null;
-  tono: 'dorado' | 'ok' | 'suave';
-  titulo: string | null;
-  destacada: boolean;
-  onPress?: () => void;
-  accesibilidad: string;
-}) {
-  const { c, t } = useTheme();
-  const colorDelEstado = tono === 'ok' ? c.success : tono === 'suave' ? c.textSoft : c.goldInk;
-  const contenido = (
-    <>
-      <View style={estilos.rotulo}>
-        <Icon name={icono} size={TAMANO_ICONO.normal} color={tono === 'ok' ? c.success : c.goldInk} />
-        <View style={{ flexShrink: 1 }}>
-          <MicroLabel>{etiqueta}</MicroLabel>
-        </View>
-        {onPress ? <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} /> : null}
-      </View>
-      {estado ? (
-        <Text style={[t.small, estilos.texto, estilos.cifras, { color: colorDelEstado, fontFamily: fuentes.negrita }]}>{estado}</Text>
-      ) : null}
-      {titulo ? (
-        <Text style={[t.cardTitle, estilos.texto, { color: c.text, lineHeight: 21 }]} numberOfLines={3}>
-          {titulo}
-        </Text>
-      ) : null}
-    </>
-  );
-  const base = [estilos.mitad, apilada ? null : estilos.mitadEnFila];
-  if (!onPress) {
-    return (
-      <View accessible accessibilityLabel={accesibilidad} style={[base, destacada ? { backgroundColor: c.goldWash } : null]}>
-        {contenido}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accesibilidad}
-      style={({ pressed }) => [base, { backgroundColor: pressed || destacada ? c.goldWash : 'transparent' }]}
-    >
-      {contenido}
-    </Pressable>
-  );
-}
-
 const estilos = StyleSheet.create({
-  tarjeta: { borderWidth: 1, borderRadius: 16, overflow: 'hidden' },
-  /* 48 de alto como mínimo; el contenido va a la izquierda y arriba (renglones parejos entre mitades), y la fila estira las dos
-     mitades a la más alta. 16 a los lados, como el `Card` de las demás tarjetas de Hoy. */
-  mitad: { minHeight: 48, paddingVertical: 16, paddingHorizontal: 16, alignItems: 'stretch', justifyContent: 'flex-start', gap: 6 },
-  /* Reparto parejo del ancho solo en fila: apiladas, un `flex: 1` en una columna sin alto fijo colapsa la mitad. */
-  mitadEnFila: { flex: 1 },
-  divisorVertical: { width: 1 },
-  divisorHorizontal: { height: 1 },
-  rotulo: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-  /* Un padding mínimo en todo texto: el reciclado de vistas de Android con Fabric arrastra el de otro (E-419, `Legible`). */
-  texto: { textAlign: 'left', alignSelf: 'stretch', paddingHorizontal: 1 },
-  /** Cifras que cambian en pantalla: ancho de dígito fijo (regla §4 de .arnes/AGENTS.md). */
-  cifras: { fontVariant: ['tabular-nums'] },
+  bloque: { gap: 4 },
+  mosaicos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });
