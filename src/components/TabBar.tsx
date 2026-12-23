@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
@@ -61,6 +61,11 @@ const LABELS: Record<string, string> = { Hoy: 'Hoy', Plan: 'Plan', Training: 'En
  * > **Cambiado el 2026-12-14** (rediseño del aprendiz, mockup `aprendiz.html` del dueño). Entrenar ya no es un círculo dorado que asoma: las
  * > cinco pestañas son iguales, con su nombre en tipo oración. La abierta lleva una **marca dorada arriba** y un resplandor suave, además del
  * > color; reemplaza a la pastilla. Sin animación, por lo mismo que decía la pastilla.
+ *
+ * > **Cambiado el 2026-12-23** (rediseño de Hoy y Yo, pedido del dueño: «esto para toda la app, pero no ese sombreado»). La barra es una
+ * > **píldora flotante**, igual en las cinco pestañas. La abierta lleva su ícono sobre el dorado del botón principal, con tinta oscura, y el
+ * > nombre en negrita: la marca de siempre de la app, no un resplandor. La caja sigue reservando su lugar (nada queda tapado) y arriba se
+ * > funde con la pantalla para que el contenido no se corte en seco. Sin animación, por lo mismo que la pastilla.
  *
  * El lector de pantalla no lee este texto sino el `accessibilityLabel` del `Pressable`, que se
  * mantiene en las cinco y es de donde las pruebas E2E toman la pestaña
@@ -148,10 +153,14 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         pointerEvents={escondidaEnJs ? 'none' : 'auto'}
         importantForAccessibility={escondidaEnJs ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={escondidaEnJs}
-        style={[styles.barOuter, pegadaAlFondo, { backgroundColor: c.bg, borderTopColor: c.divider, paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
+        style={[styles.barOuter, pegadaAlFondo, { backgroundColor: c.bg, paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
       >
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.cardBg }]} />
-        <View style={[styles.bar, { maxWidth: maxBarWidth, alignSelf: 'center', width: '100%' }]}>
+        <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, c.bg]} style={styles.fundido} />
+        <View
+          testID="pildora-de-la-barra"
+          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: c.divider }, mode === 'light' && styles.sombra]}
+        >
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: c.cardBg }]} />
           {state.routes.map((route, i) => {
             const focused = state.index === i;
             const color = focused ? c.goldInk : c.tabInactive;
@@ -159,21 +168,12 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
               <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} style={styles.item} hitSlop={8}
                 ref={boton => registrarBotonDePestana(route.name, boton)} onLayout={avisarQueLaBarraSeMovio}
                 accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={LABELS[route.name]}>
-                {focused ? (
-                  <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={styles.marcaYResplandor}>
-                    <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-                      <Defs>
-                        <RadialGradient id="resplandorDeLaPestana" cx="50%" cy="0%" rx="50%" ry="95%">
-                          <Stop offset="0" stopColor={c.gold} stopOpacity={0.18} />
-                          <Stop offset="1" stopColor={c.gold} stopOpacity={0} />
-                        </RadialGradient>
-                      </Defs>
-                      <Rect width="100%" height="100%" fill="url(#resplandorDeLaPestana)" />
-                    </Svg>
-                    <View style={[styles.marca, { backgroundColor: c.gold }]} />
-                  </View>
-                ) : null}
-                <Icon name={ICONS[route.name]} size={iconSize} color={color} />
+                <View style={styles.cajaDelIcono}>
+                  {focused ? (
+                    <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.marca, { backgroundColor: c.goldGrad[0] }]} />
+                  ) : null}
+                  <Icon name={ICONS[route.name]} size={iconSize} color={focused ? c.onGold : color} />
+                </View>
                 <Text style={[t.tab, { color, fontFamily: focused ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1} adjustsFontSizeToFit>
                   {LABELS[route.name]}
                 </Text>
@@ -188,24 +188,27 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
 
 const sinSuscripcion = () => () => undefined;
 
-/** Un margen para que al esconderse no quede a la vista ni la línea de arriba. Hasta el 2026-12-14 cubría el botón dorado que asomaba. */
-const SOBRESALE = 4;
+/** Un margen para que al esconderse no quede a la vista ni la línea de arriba. Hasta el 2026-12-14 cubría el botón dorado que asomaba; ahora, el fundido. */
+const SOBRESALE = 22;
+
 
 const styles = StyleSheet.create({
-  /* 10 y no 14: con cinco pestanas, cada 4px de padding le quita ~0.8px de ancho util a
-     cada etiqueta, y "COMUNIDAD" es la que va justa. */
-  barOuter: { borderTopWidth: 1, paddingHorizontal: 9 },
+  barOuter: { paddingHorizontal: 10, paddingTop: 6 },
+  /* El contenido se funde con la barra en vez de cortarse en seco. */
+  fundido: { position: 'absolute', left: 0, right: 0, top: -18, height: 18 },
   /* Al fondo de la caja: cuando la caja se achica, la barra no se corre, solo la tapa el
      deslizamiento (`transform`). */
   pegadaAlFondo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  bar: { flexDirection: 'row', alignItems: 'flex-end' },
+  bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', borderRadius: 32, borderWidth: 1, paddingHorizontal: 6 },
+  relleno: { borderRadius: 32 },
+  sombra: { shadowColor: '#3B2A10', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 5 },
   /* 48px minimos de zona pulsable por pestana (regla §4 de .arnes/AGENTS.md); antes el alto lo definia el
      contenido (icono 20 + gap + etiqueta) y se quedaba en ~38. */
   /* Issue #152: 3px a cada lado para que dos etiquetas vecinas nunca se toquen. Con la letra del sistema grande, «ENTRENAR»
      (más larga que el «TRAINING» de antes) y «COMUNIDAD» llenaban su caja entera y quedaban pegadas; con este aire,
      `adjustsFontSizeToFit` las achica un poco antes. */
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 5, paddingHorizontal: 3 },
-  /* La marca va por fuera del flujo: ni cambia el alto de la barra ni corre el nombre. −1: se apoya sobre la línea de arriba. */
-  marcaYResplandor: { position: 'absolute', top: -1, left: 0, right: 0, height: 52, alignItems: 'center' },
-  marca: { width: 29, height: 3, borderBottomLeftRadius: 10, borderBottomRightRadius: 10 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 62, gap: 3, paddingHorizontal: 3 },
+  /* El mismo hueco en las cinco: la marca no cambia el alto ni corre el nombre. */
+  cajaDelIcono: { width: 50, height: 30, alignItems: 'center', justifyContent: 'center' },
+  marca: { borderRadius: 15 },
 });
