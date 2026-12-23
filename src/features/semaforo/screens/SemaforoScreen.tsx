@@ -14,14 +14,12 @@ import { ESPACIO_PARA_LANZADOR } from '../../renasia/components/RenasiaLauncher'
 import { Aureo, type GestoDeAureo } from '../../fenix/components/Aureo';
 import { CabeceraDeVista } from '../../yo/components/CabeceraDeYo';
 import { ControlDePausa } from '../components/ControlDePausa';
-import { MensajeDelSemaforo } from '../components/MensajeDelSemaforo';
 import { SieteBarras } from '../components/SieteBarras';
 import type { EstadoMiSemaforo } from '../hooks/useMiSemaforo';
 import type {
   ColorSemaforo,
   DetalleDelSemaforo,
   DiaDelSemaforo,
-  MensajeDelSemaforo as MensajeDelDia,
   SemanaCerrada,
 } from '../types/semaforo.types';
 import { coloresDelSemaforo } from '../utils/coloresDelSemaforo';
@@ -39,7 +37,7 @@ import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar
 
 /**
  * El detalle del semáforo propio (spec 063 FR-014, mockup «Pasos»): la franja con el rango, el porcentaje, el color con su palabra y Áureo;
- * el mensaje del día; los siete días en barras que se tocan con el detalle del elegido; «¿Cómo se calcula?»; las semanas cerradas y, solo
+ * los siete días en barras que se tocan con el detalle del elegido; «¿Cómo se calcula?»; las semanas cerradas y, solo
  * para el staff con programa propio, la pausa.
  *
  * Se abre desde la tarjeta de Yo o desde el aviso del sábado (ruta `/semaforo`). Es estado de Yo y no una ruta del navegador: los cinco tabs
@@ -49,13 +47,10 @@ import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar
  */
 export function SemaforoScreen({
   semaforo,
-  mensaje = null,
   onVolver,
   onPausaCambiada,
 }: {
   semaforo: EstadoMiSemaforo;
-  /** El mensaje del día de `/home` (spec 006); `null` si no vino. */
-  mensaje?: MensajeDelDia | null;
   onVolver: () => void;
   /** Pausar o volver a medir cambia el resumen de `/home`: Yo lo relee con esto. */
   onPausaCambiada?: () => void;
@@ -90,7 +85,7 @@ export function SemaforoScreen({
         ]}
       >
         {detalle ? (
-          <Detalle detalle={detalle} mensaje={mensaje} semaforo={semaforo} onPausaCambiada={onPausaCambiada} />
+          <Detalle detalle={detalle} semaforo={semaforo} onPausaCambiada={onPausaCambiada} />
         ) : semaforo.fallo ? (
           <Fallo semaforo={semaforo} />
         ) : (
@@ -120,12 +115,10 @@ export function rangoCorto(desde: string, hasta: string): string {
 
 function Detalle({
   detalle,
-  mensaje,
   semaforo,
   onPausaCambiada,
 }: {
   detalle: DetalleDelSemaforo;
-  mensaje: MensajeDelDia | null;
   semaforo: EstadoMiSemaforo;
   onPausaCambiada?: () => void;
 }) {
@@ -183,8 +176,6 @@ function Detalle({
         </View>
         <Aureo gesto={GESTO_DEL_COLOR[color]} size={width < 360 ? 104 : 133} testID="aureo-del-semaforo" />
       </View>
-
-      {mensaje ? <MensajeDelSemaforo key={mensaje.id} mensaje={mensaje} /> : null}
 
       {elegido ? (
         <View style={{ gap: 12 }}>

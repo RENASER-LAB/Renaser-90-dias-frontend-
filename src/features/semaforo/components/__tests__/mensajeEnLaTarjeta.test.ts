@@ -40,7 +40,6 @@ jest.mock('react-native-reanimated', () => {
 
 import { formatearPorcentaje } from '../../utils/lecturaDelSemaforo';
 import { TarjetaSemaforoHoy } from '../TarjetaSemaforoHoy';
-import { MensajeDelSemaforo } from '../MensajeDelSemaforo';
 import type { MensajeDelSemaforo as MensajeDto, SemaforoDeHoy } from '../../types/semaforo.types';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -88,7 +87,7 @@ afterEach(() => {
 });
 
 // spec 063 FR-014
-describe('el mensaje del día, en la tarjeta de Yo y en el detalle', () => {
+describe('el mensaje del día no se dibuja (pedido del dueño, 2026-12-23: «no la leen, quítala»)', () => {
   /* Spec 063 (2026-12-23): el mockup de Yo no lleva el mensaje en la fila; pasó al detalle, como cita y sin el búho. */
   it('la tarjeta de Yo no lo dibuja: con o sin mensaje dice lo mismo', () => {
     const conMensaje = textos(tarjeta({ ...SEMAFORO, mensaje: MENSAJE }));
@@ -99,33 +98,5 @@ describe('el mensaje del día, en la tarjeta de Yo y en el detalle', () => {
     expect(etiquetaDeLaTarjeta(raiz!)).toBe(
       `Abrir tu semáforo de los últimos 7 días. Requiere atención, ${formatearPorcentaje(71.4)}. 6 de 7 días con datos.`,
     );
-  });
-});
-
-describe('MensajeDelSemaforo', () => {
-  it('dice el texto del servidor tal cual, sin imagen de búho', () => {
-    const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
-    expect(textos(r)).toEqual([MENSAJE.texto]);
-    expect(r.root.findAll(n => n.type === Image)).toHaveLength(0);
-  });
-
-  it('es de tamaño de lectura y va en el color de texto del tema', () => {
-    const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
-    const texto = r.root.findAll(n => (n.type as unknown) === 'Text')[0];
-    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.redonda, fontSize: 16, color: '#242321' });
-  });
-
-  /* > Corregido 2026-10-19 (E2E en el emulador): el fundido con un valor compartido en un `useEffect` dejaba el
-     > mensaje montado e invisible en Android. Ahora la entrada es la animación de montaje de Reanimated: la vista
-     > nunca lleva una opacidad propia que pueda quedarse en 0. */
-  it('entra con la animación de montaje (`entering`), sin opacidad propia que pueda quedarse en 0', () => {
-    const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
-    const conEntrada = r.root.findAll((n: ReactTestInstance) => n.props.entering !== undefined);
-    expect(conEntrada.length).toBeGreaterThan(0);
-    const conOpacidad = r.root.findAll((n: ReactTestInstance) => {
-      const e = StyleSheet.flatten(n.props.style) as { opacity?: number } | undefined;
-      return e?.opacity !== undefined;
-    });
-    expect(conOpacidad).toHaveLength(0);
   });
 });

@@ -383,3 +383,4 @@ del búho y sin círculos detrás de los íconos. Ninguna función ni destino se
   (fechas, punto y porcentaje), solo las que tienen datos y las cuatro últimas, con «Ver todas»; «¿Cómo se calcula?» es una frase y los tres
   colores. Se quitaron la nota del cierre, los días con datos, la hora del cálculo y la palabra repetida junto a cada cifra (el lector de
   pantalla la sigue diciendo).
+* **Sin el mensaje del día** en Yo ni en Tu semáforo («no la leen, quítala»). El servidor lo sigue mandando y la app lo ignora.

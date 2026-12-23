@@ -128,9 +128,9 @@ describe('el semáforo en Yo', () => {
 
 describe('Tu semáforo', () => {
   // spec 063 FR-014
-  it('rango, porcentaje, color con su palabra, Áureo y el mensaje del día', () => {
+  it('rango, porcentaje, color con su palabra, Áureo, sin el mensaje del día', () => {
     const t = textos(detalle());
-    expect(t).toEqual(expect.arrayContaining(['16 – 22 de diciembre', 'Al día', 'Camila, hoy vas bien.', 'Últimos siete días', 'Semanas cerradas']));
+    expect(t).toEqual(expect.arrayContaining(['16 – 22 de diciembre', 'Al día', 'Últimos siete días', 'Semanas cerradas']));
     expect(detalle().root.findAll(n => n.props.testID === 'aureo-del-semaforo').length).toBeGreaterThan(0);
   });
 
