@@ -83,10 +83,9 @@ function montarDetalle(): ReactTestRenderer {
 }
 
 describe('el detalle del semáforo', () => {
-  it('«Cómo se calcula» llega plegado y se abre con «Más detalles»', () => {
+  it('«¿Cómo se calcula?» llega plegado y se abre al tocarlo', () => {
     const r = montarDetalle();
-    expect(textos(r)).toContain('Cómo se calcula');
-    expect(textos(r)).toContain('Más detalles');
+    expect(textos(r)).toContain('¿Cómo se calcula?');
     for (const linea of LINEAS_DE_COMO_SE_CALCULA) expect(textos(r)).not.toContain(linea);
 
     const plegable = r.root.findAll(
@@ -94,7 +93,6 @@ describe('el detalle del semáforo', () => {
     )[0];
     act(() => plegable.props.onPress());
     for (const linea of LINEAS_DE_COMO_SE_CALCULA) expect(textos(r)).toContain(linea);
-    expect(textos(r)).toContain('Ver menos');
     expect(textos(r)).toContain('80 % o más');
   });
 
