@@ -1,6 +1,6 @@
 # RPH04 — Cumplir desde Plan con la hoja «Registrar evidencia»: los cuatro tipos, texto y «Completar acción».
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`. Necesita que Plan pida la piel de Plan (`useCumplirUnaAccion({ variante: 'plan' })`).
-# sin correr
+# corrido: 2026-12-23
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---

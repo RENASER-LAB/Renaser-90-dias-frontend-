@@ -1,6 +1,6 @@
 # RP05 — Con «Modo oscuro» prendido en Yo, las dos hojas salen oscuras, sin fondos blancos sueltos.
 # spec 058 FR-021 — las hojas siguen el modo elegido en Yo.
-# sin correr. Precondición: la app en modo claro. Las capturas se miran a ojo: Maestro no comprueba colores.
+# corrido: 2026-12-23
 # Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/05-las-dos-hojas-en-oscuro.yaml
 # cuenta: aprendiz
 appId: com.renaser.app

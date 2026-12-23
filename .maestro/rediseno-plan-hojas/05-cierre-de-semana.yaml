@@ -1,6 +1,6 @@
 # RPH05 — «Cierre de semana»: nota, lo que frenó con una respuesta de un toque, lo que hará escrito.
 # Precondición: `plan.ruta` prendida, `plan-ruta/datos.sh semana-con-acciones` y `datos.sh semana-sin-revisar`.
-# sin correr
+# corrido: 2026-12-23
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---

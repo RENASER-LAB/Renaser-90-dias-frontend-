@@ -1,6 +1,6 @@
 # RP04 — «Tu 80/20» con el diseño nuevo: Hoy (dona, eje, orden de impacto, Áureo), Semana (mapa) y Mes.
 # spec 058 FR-024 — conserva Hoy, Semana y Mes, y cada color va con su nombre.
-# sin correr. Precondición: acciones de hoy en Cuerpo y al menos una esta semana.
+# corrido: 2026-12-23
 # Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/04-ochenta-veinte-tres-pestanas.yaml
 # cuenta: aprendiz
 appId: com.renaser.app

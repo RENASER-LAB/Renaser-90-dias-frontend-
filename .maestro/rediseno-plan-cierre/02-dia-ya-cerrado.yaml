@@ -1,6 +1,6 @@
 # RP02 — Un día ya cerrado abre con lo guardado, se puede cambiar y el botón dice «Guardar cambios».
 # spec 058 FR-023 — el cierre se sigue pudiendo cambiar mientras el día no termine.
-# sin correr. Precondición: el flujo 01 recién corrido (el día de hoy está cerrado con una respuesta y su nota).
+# corrido: 2026-12-23
 # Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/02-dia-ya-cerrado.yaml
 # cuenta: aprendiz
 appId: com.renaser.app

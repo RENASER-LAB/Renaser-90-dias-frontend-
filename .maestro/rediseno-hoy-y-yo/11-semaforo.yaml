@@ -1,6 +1,6 @@
 # Spec 063 FR-014: Tu semáforo: franja con Áureo, barras que se tocan, «¿Cómo se calcula?» y semanas cerradas.
 # Precondición: aprendiz que se mide (el servidor manda `semaforo` en /home) con al menos un día medido.
-# sin correr
+# corrido: 2026-12-23
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

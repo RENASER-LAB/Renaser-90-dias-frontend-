@@ -1,6 +1,6 @@
 # T04 — El ✓ de la fila marca sin abrir nada: DESPERTAR (sin hora) y DORMIR registran la hora y salen de la lista.
 # Precondición: Despertar y Dormir PENDIENTES (los deja la línea `# antes:`: este flujo los cumple; training-por-hora/01 pide Despertar pendiente).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE WAKE_UP SLEEP
 # cuenta: aprendiz
 appId: com.renaser.app

@@ -1,6 +1,6 @@
 # RP03 — Un día anterior se consulta en «Tus cierres de la semana» y nunca ofrece cerrarlo.
 # spec 058 FR-023 — los días pasados se consultan y los futuros no se tocan.
-# sin correr. Precondición: la cuenta está al menos en el día 3 del programa y hoy no es lunes.
+# corrido: 2026-12-23
 # Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/03-dia-anterior-solo-lectura.yaml
 # cuenta: aprendiz
 appId: com.renaser.app
