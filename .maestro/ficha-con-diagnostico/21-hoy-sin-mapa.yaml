@@ -1,3 +1,4 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
 # Hoy sin el Mapa de Renacimiento y con el diagnóstico (spec 026). ESCRITO Y SIN CORRER: pide el backend con la spec 026, un
 # emulador libre y una cuenta sembrada en la base LOCAL (nunca producción). Se corre de a uno cambiando ESTADO:
 #  - sin-objetivos: aprendiz sin sus tres objetivos de 90 días y sin acciones hoy → «Define tu objetivo de 90 días en Plan» /
@@ -12,7 +13,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "HOY"
 - extendedWaitUntil:
-    visible: "Tu acompañante"
+    visible: "Frase de hoy"
     timeout: 30000
 # Lo que ya no existe en Hoy: la tarjeta del Mapa y todo lo que lo nombra.
 - assertNotVisible: "Mapa de renacimiento"
@@ -25,7 +26,7 @@ appId: com.renaser.app
     when:
       true: ${ESTADO == 'sin-objetivos'}
     commands:
-      - assertVisible: "Define tu objetivo de 90 días en Plan"
+      - assertVisible: "Define tu objetivo de 90 días"
       - assertVisible: "Escribir mi objetivo"
       - takeScreenshot: H21a-hoy-sin-objetivos
       - tapOn: "Escribir mi objetivo"
@@ -38,7 +39,7 @@ appId: com.renaser.app
     when:
       true: ${ESTADO == 'por-confirmar'}
     commands:
-      - assertVisible: "Confirma tus objetivos de 90 días"
+      - assertVisible: "Revisa tus objetivos"
       - takeScreenshot: H21b-hoy-por-confirmar
       - tapOn: "Confirmar"
       - extendedWaitUntil:
@@ -58,7 +59,7 @@ appId: com.renaser.app
       # El recorrido se abre como un estado de Hoy; el atrás del sistema lo cierra y vuelve a Hoy.
       - pressKey: back
       - extendedWaitUntil:
-          visible: "Tu acompañante"
+          visible: "Frase de hoy"
           timeout: 20000
       # En Yo, la fila lo ofrece también; y en «Mi onboarding» ya no hay etapa del Mapa.
       - tapOn: "YO"

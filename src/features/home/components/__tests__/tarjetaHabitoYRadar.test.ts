@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 /**
- * «Hábitos de hoy» y el Radar en una tarjeta (spec 016, opción A): dos mitades iguales, alineadas a la izquierda (29/10), la de hábitos lleva a
+ * «Mi día» (spec 063 FR-008; la lógica del Radar es la de la spec 016): mosaicos de dos columnas alineados a la izquierda; el de hábitos lleva a
  * Training y la del Radar hace lo de cada caso de la spec (formulario, lo respondido, «Tu Radar de hoy», Yo → Mi Radar). Con la
  * letra grande se apilan. Sin Radar queda solo la de hábitos. La lectura (`useRadarEnHoy`) se reemplaza: lo que decide cada
  * caso se prueba en `mitadDelRadar.test.ts`.
@@ -107,6 +107,8 @@ const textosDeNodos = (nodos: ReactTestInstance[]): string =>
     .join(' | ');
 const textos = () => textosDeNodos(raiz!.root.findAll(() => true));
 const botones = () => raiz!.root.findAll(x => x.props.accessibilityRole === 'button' && typeof x.props.onPress === 'function' && (x.type as unknown) !== 'View');
+/** Los mosaicos, sin el enlace «Entrenar» del título. */
+const mosaicos = () => botones().filter(b => b.props.accessibilityLabel !== 'Entrenar');
 const mitadDe = (empieza: string) => botones().find(b => String(b.props.accessibilityLabel).startsWith(empieza));
 const pulsar = (b: ReactTestInstance) => act(() => b.props.onPress());
 const hojaActual = (titulo: string) => [...mockHojas].reverse().find(h => h.titulo === titulo)!;
@@ -128,7 +130,7 @@ describe('sin línea de detalle (2026-10-31, pedido del dueño: «desaparece la 
     mockRadar.actual = crearRadar();
     montar();
     const t = textos();
-    for (const queda of ['Hábitos de hoy', '8/18', 'RITUAL TIERRA - AGUA - FUEGO (mediodía)', 'Código Renaser', '13:00 · Innegociable', '¿Dónde estás ahora mismo?']) {
+    for (const queda of ['Hábitos', '8', ' de 18', 'RITUAL TIERRA - AGUA - FUEGO (mediodía)', 'Código Renaser', '13:00', 'Innegociable · ¿Dónde estás ahora mismo?', '¿Dónde estás ahora mismo?']) {
       expect(t).toContain(queda);
     }
     for (const sobra of ['Te toca ahora', 'quedan', 'Cinco preguntas', 'Cierra a las', 'Responde hasta']) {
@@ -143,15 +145,16 @@ describe('sin línea de detalle (2026-10-31, pedido del dueño: «desaparece la 
     for (const sobra of ['Cada hora entre', 'La siguiente a las', 'veces', 'Responde hasta', 'Toca para ver']) {
       expect({ sobra, esta: t.includes(sobra) }).toEqual({ sobra, esta: false });
     }
-    expect(botones()).toHaveLength(2);
+    expect(mosaicos()).toHaveLength(2);
   });
 
   it('las dos mitades siguen siendo botones con el mismo alto mínimo y sin hueco propio abajo (sin un renglón vacío)', () => {
     mockRadar.actual = crearRadar();
     montar();
-    for (const b of botones()) {
+    for (const b of mosaicos()) {
       const estilo = StyleSheet.flatten(b.props.style({ pressed: false }));
-      expect(estilo).toMatchObject({ minHeight: 48, justifyContent: 'flex-start' });
+      expect(estilo).toMatchObject({ justifyContent: 'flex-start' });
+      expect(estilo.minHeight).toBeGreaterThanOrEqual(48);
       // El último hijo de cada mitad es el título o el estado: ningún `Text` vacío al final.
       const textosDeLaMitad = b.findAll(x => (x.type as unknown) === 'Text');
       expect(textosDeLaMitad.length).toBeGreaterThan(0);
@@ -165,57 +168,68 @@ describe('las dos mitades', () => {
     mockRadar.actual = crearRadar();
     montar();
     const t = textos();
-    for (const esperado of ['Hábitos de hoy', '8/18', 'RITUAL TIERRA - AGUA - FUEGO (mediodía)', 'Código Renaser', '13:00 · Innegociable', '¿Dónde estás ahora mismo?']) {
+    for (const esperado of ['Hábitos', '8', ' de 18', 'RITUAL TIERRA - AGUA - FUEGO (mediodía)', 'Código Renaser', '13:00', 'Innegociable · ¿Dónde estás ahora mismo?', '¿Dónde estás ahora mismo?']) {
       expect(t).toContain(esperado);
     }
-    expect(botones()).toHaveLength(2);
+    expect(mosaicos()).toHaveLength(2);
     pulsar(mitadDe('Abrir Training')!);
     expect(onAbrirTraining).toHaveBeenCalledTimes(1);
   });
 
-  it('miden lo mismo (reparto parejo del ancho) y su contenido va a la izquierda y arriba, como antes (dueño, 29/10)', () => {
+  // spec 063 FR-008
+  it('dos columnas iguales que se reparten el ancho; el que queda solo lo ocupa entero (sin hueco)', () => {
     mockRadar.actual = crearRadar();
     montar();
-    for (const b of botones()) {
-      const e = StyleSheet.flatten(b.props.style({ pressed: false }));
-      expect(e).toMatchObject({ flex: 1, alignItems: 'stretch', justifyContent: 'flex-start' });
+    for (const b of mosaicos()) {
+      expect(StyleSheet.flatten(b.props.style({ pressed: false }))).toMatchObject({ flexBasis: '47%', flexGrow: 1, alignItems: 'stretch', justifyContent: 'flex-start' });
     }
     const textos = raiz!.root.findAll(x => (x.type as unknown) === 'Text' && StyleSheet.flatten(x.props.style)?.textAlign != null);
     expect(textos.length).toBeGreaterThanOrEqual(4);
     expect(textos.every(x => StyleSheet.flatten(x.props.style)?.textAlign === 'left')).toBe(true);
-    expect(raiz!.root.findAll(x => StyleSheet.flatten(x.props.style)?.flexDirection === 'row' && x.props.accessibilityRole === undefined).length).toBeGreaterThan(0);
   });
 
-  it('con la letra grande las mitades pasan una debajo de la otra y ninguna pide ancho repartido', () => {
+  // spec 063 FR-017
+  it('con la letra grande cada mosaico ocupa todo el ancho', () => {
     ventana.fontScale = 1.3;
     mockRadar.actual = crearRadar();
     montar();
-    for (const b of botones()) expect(StyleSheet.flatten(b.props.style({ pressed: false })).flex).toBeUndefined();
-    const contenedor = raiz!.root.findAll(x => StyleSheet.flatten(x.props.style)?.flexDirection === 'column' && x.findAll(h => h.props.accessibilityRole === 'button').length >= 2);
-    expect(contenedor.length).toBeGreaterThan(0);
-    expect(botones()).toHaveLength(2);
+    for (const b of mosaicos()) expect(StyleSheet.flatten(b.props.style({ pressed: false })).width).toBe('100%');
+    expect(mosaicos()).toHaveLength(2);
+  });
+
+  // spec 063 FR-008
+  it('el título «Mi día» lleva a Entrenar, y sin ningún mosaico no se dibuja nada', () => {
+    mockRadar.actual = crearRadar({ inscrito: false });
+    montar(3, true);
+    expect(textos()).not.toContain('Mi día');
+    act(() => raiz?.unmount());
+    mockRadar.actual = crearRadar();
+    montar();
+    expect(textos()).toContain('Mi día');
+    pulsar(botones().find(b => b.props.accessibilityLabel === 'Entrenar')!);
+    expect(onAbrirTraining).toHaveBeenCalledTimes(1);
   });
 
   it('sin Radar (sin Día 1, backend sin Mi Radar o aún sin saber) queda solo la mitad de hábitos', () => {
     mockRadar.actual = crearRadar({ inscrito: false });
     montar();
-    expect(textos()).toContain('Hábitos de hoy');
+    expect(textos()).toContain('Hábitos');
     expect(textos()).not.toContain('Código Renaser');
-    expect(botones()).toHaveLength(1);
+    expect(mosaicos()).toHaveLength(1);
   });
 
   it('la hora que no es botón (En espera) se lee pero no se toca', () => {
     mockRadar.actual = crearRadar({ estadoDelDia: { tipo: 'fuera-de-ventana', proximaHora: 8 } });
     montar();
     expect(textos()).toContain('En espera');
-    expect(botones()).toHaveLength(1);
+    expect(mosaicos()).toHaveLength(1);
   });
 
   it('el fondo lavado de oro es de la mitad que pide una respuesta', () => {
     mockRadar.actual = crearRadar();
     montar();
     expect(StyleSheet.flatten(mitadDe('Código Renaser')!.props.style({ pressed: false })).backgroundColor).not.toBe('transparent');
-    expect(StyleSheet.flatten(mitadDe('Abrir Training')!.props.style({ pressed: false })).backgroundColor).toBe('transparent');
+    expect(StyleSheet.flatten(mitadDe('Abrir Training')!.props.style({ pressed: false })).backgroundColor).not.toBe(StyleSheet.flatten(mitadDe('Código Renaser')!.props.style({ pressed: false })).backgroundColor);
   });
 });
 
@@ -231,7 +245,7 @@ describe('la mitad del Radar, días 1 a 7', () => {
   it('hora registrada: abre una hoja con lo respondido y cuándo es el siguiente', () => {
     mockRadar.actual = crearRadar({ estadoDelDia: { tipo: 'respondido', slot: slot(13), proximaHora: 14 }, registros: [registro('r', 13)] });
     montar();
-    expect(textos()).toContain('13:00 · Registrado');
+    expect(textos()).toContain('13:00 | Registrado');
     expect(mockArgs[mockArgs.length - 1].hojaAbierta).toBe(false);
     pulsar(mitadDe('Código Renaser')!);
     expect(visible('Ya lo registraste')).toBe(true);
@@ -346,10 +360,10 @@ describe('una formación sin hábitos (spec 023, FR-014)', () => {
     mockRadar.actual = crearRadar();
     montar(3, true);
     const t = textos();
-    expect(t).not.toContain('Hábitos de hoy');
+    expect(t).not.toContain('Hábitos');
     expect(t).not.toContain('8/18');
     expect(t).toContain('Código Renaser');
-    expect(botones()).toHaveLength(1);
+    expect(mosaicos()).toHaveLength(1);
     expect(mitadDe('Abrir Training')).toBeUndefined();
   });
 
@@ -357,13 +371,13 @@ describe('una formación sin hábitos (spec 023, FR-014)', () => {
     mockRadar.actual = crearRadar({ inscrito: false });
     montar(3, true);
     expect(textos()).toBe('');
-    expect(botones()).toHaveLength(0);
+    expect(mosaicos()).toHaveLength(0);
   });
 
   it('por defecto la tarjeta es la de siempre', () => {
     mockRadar.actual = crearRadar();
     montar();
-    expect(textos()).toContain('Hábitos de hoy');
-    expect(botones()).toHaveLength(2);
+    expect(textos()).toContain('Hábitos');
+    expect(mosaicos()).toHaveLength(2);
   });
 });

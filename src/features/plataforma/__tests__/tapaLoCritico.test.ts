@@ -144,11 +144,11 @@ describe('las pantallas grandes tapan con el aviso (código)', () => {
     expect(panel).toMatch(/<AvisoDeMantenimiento aviso=\{chatDeSer\.aviso\} \/>/);
   });
 
-  it('el orbe de Hoy: quieto con SER apagada, y sin voz en vivo con «IA → voz» apagada', () => {
-    expect(leer('src/features/renasia/components/OrbeAcompanante.tsx')).toMatch(/const apagado = deshabilitado \|\| !chatDeSer\.prendida \|\| sinSer;/);
-    expect(leer('src/features/renasia/hooks/useVozDelOrbe.ts')).toMatch(/const usarEnVivo = enVivo\.disponible && !enPausa && vozDeSer\.prendida && vozDeSer\.disponible && !enModoSoloLectura\(\);/);
+  it('la voz de Hoy: los botones quedan apagados con SER apagada, y sin voz en vivo con «IA → voz» apagada', () => {
     const hoy = leer('src/screens/HoyScreen.tsx');
-    expect(hoy).toMatch(/\{chatDeSer\.disponible && !chatDeSer\.prendida \? <AvisoDeMantenimiento aviso=\{chatDeSer\.aviso\} \/> : null\}/);
+    expect(hoy).toContain('const botonDeVoz = chatDeSer.disponible ? { apagado: !chatDeSer.prendida,');
+    expect(leer('src/features/home/components/BloqueDeVoz.tsx')).toContain('<AvisoDeMantenimiento aviso={chatDeSer.aviso} />');
+    expect(leer('src/features/renasia/hooks/useVozDelOrbe.ts')).toMatch(/useFuncionalidad\(CLAVES\.iaVoz\)/);
   });
 
   it('Comunidad: el Muro, «Publicar», las secciones, la lista de chats, la sala y sus adjuntos', () => {

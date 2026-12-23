@@ -16,12 +16,14 @@ const sinComentarios = (codigo: string) => codigo.replace(/\/\*[\s\S]*?\*\//g, '
 const HOY = sinComentarios(fs.readFileSync(path.join(RAIZ, 'screens/HoyScreen.tsx'), 'utf-8'));
 const pos = (texto: string) => HOY.indexOf(texto);
 
-describe('Hoy: el orden de arriba abajo', () => {
-  it('frase → fila del programa → tarjeta de acciones → fénix → diagnóstico → hábitos y Radar', () => {
-    const orden = ['<TarjetaConfrontacion', '<FilaDelProgramaPropio', '<TarjetaAccionDeHoy', '<OrbeAcompanante', '<TarjetaDelDiagnosticoPendiente', '<TarjetaHabitoYRadar'];
-    const posiciones = orden.map(pos);
-    expect(posiciones.every(p => p > -1)).toBe(true);
-    expect([...posiciones].sort((a, b) => a - b)).toEqual(posiciones);
+// spec 063 FR-010
+describe('Hoy: el orden de arriba abajo (mockup de la spec 063)', () => {
+  it('cabecera → semana → fila del programa → siguiente acción → Mi día → frase → diagnóstico → Comunidad', () => {
+    const render = HOY.slice(pos('<ScrollView'));
+    const orden = ['<CabeceraDeHoy', '<TiraDeLaSemana', '<FilaDelProgramaPropio', '<TarjetaAccionDeHoy', '<TarjetaHabitoYRadar', '<TarjetaConfrontacion', '<TarjetaDelDiagnosticoPendiente', '<ComunidadEnHoy'];
+    const posiciones = orden.map(t => render.indexOf(t));
+    expect(posiciones.every(x => x > -1)).toBe(true);
+    expect([...posiciones].sort((x, y) => x - y)).toEqual(posiciones);
   });
 
   it('la tarjeta grande de antes ya no está (Yo la conserva)', () => {
@@ -34,10 +36,10 @@ describe('Hoy: el orden de arriba abajo', () => {
   });
 });
 
-describe('Hoy: sin hueco vacío antes del fénix', () => {
-  it('el bloque de la fila y la acción solo existe si tiene algo que dibujar', () => {
-    expect(HOY).toMatch(/\{programaPropio\.visible \|\| filaDelSobrenombre \|\| hayTarjetaDeAccion \|\| errorResumen \? \(\s*<Aparicion retardo=\{70\}/);
-    expect(HOY).toContain('const hayTarjetaDeAccion = Boolean(vistaDeLaAccion && metaDeLaAccion.lista);');
+describe('Hoy: sin huecos vacíos', () => {
+  it('el bloque de la fila solo existe si tiene algo que dibujar', () => {
+    expect(HOY).toMatch(/const hayFilas = programaPropio\.visible \|\| filaDelSobrenombre \|\| Boolean\(errorResumen\);/);
+    expect(HOY).toMatch(/\{hayFilas \? \(\s*<Aparicion retardo=\{70\}/);
   });
 
   it('el hook del programa propio vive en Hoy (para saberlo antes de dibujar) y el pull-to-refresh sigue releyendo las capacidades', () => {
@@ -49,7 +51,7 @@ describe('Hoy: sin hueco vacío antes del fénix', () => {
 
 describe('Hoy: la frase del día sale siempre', () => {
   it('recibe la fecha de hoy, pero solo cuando ya se sabe si hay día de programa (sin parpadeo)', () => {
-    expect(HOY).toContain('<TarjetaConfrontacion diaPrograma={diaConocido} fechaDeHoy={fechaDeHoy} />');
+    expect(HOY).toMatch(/<TarjetaConfrontacion\s+diaPrograma=\{diaConocido\}\s+fechaDeHoy=\{fechaDeHoy\}/);
     expect(HOY).toContain('const fechaDeHoy = resumen || errorResumen ? fechaLocalISO(new Date()) : null;');
   });
 });

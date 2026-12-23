@@ -296,3 +296,25 @@ eligió su Día 1: «¿y por qué no le salió cuándo empezar? eso es un bug».
   ajustaron `hoyIconosYTextos`, `panelesDeRolEnYo` y `hoySinMapaConDiagnostico`. Maestro, escrito y sin correr: `.maestro/hoy-programa-propio/01-fila-del-programa-en-hoy-y-plan.yaml`
   (`ESTADO` = `sin-programa` | `sin-dia-1` | `esperando`).
 * **Hace falta un APK nuevo** (solo JavaScript: la app no se actualiza por aire). Sin backend nuevo.
+
+## Excepción autorizada por el dueño del producto — 2026-12-23 — tabs `Hoy` y celebración: Bienvenida, Hoy como el mockup `hoy-fenix.html`, con Áureo (spec 063)
+
+* **Excepción autorizada por el dueño del producto — 2026-12-23 — tabs `Hoy` y celebración: Bienvenida, Hoy como el mockup `hoy-fenix.html`, con Áureo (spec 063).** El dueño dio el HTML y pidió las pantallas «tal cual», con los
+  datos y funciones reales y sin agregar textos que el mockup no lleva. Alcance: la pestaña `Hoy`, la Bienvenida y la pantalla de celebración.
+* **Orden de Hoy:** cabecera (Áureo, «Hoy», fecha, hábitos registrados sobre el total, chat de SER), tira de la semana, programa propio /
+  sobrenombre / aviso de error, «Siguiente acción», «Mi día» en mosaicos, «Frase de hoy», diagnóstico pendiente, «Comunidad» con el próximo evento.
+* **Cambia respecto de antes:** el orbe con el fénix se reemplaza por Áureo (quieto salvo con la voz o al tocarlo) y por los botones «Hablar con SER»
+  (tocar y mantener, como el orbe); el chat de SER está en la cabecera y en Hoy ya no flota el botón; la frase del día bajó a su bloque; se quitan
+  «Tu acompañante» y «Toca y háblame»; los textos de las acciones sin agendar son los del mockup («Tu día está libre», «Revisa tus objetivos»,
+  «Empiezas mañana», «Cumpliste tus acciones»). Áureo no tiene los ánimos del semáforo: en Hoy ya no se ve el color del semáforo en el dibujo.
+* **Semana:** un día pasado se marca completo solo si `semaforo.dias` de `GET /home` lo trae medido al 100 %. Tocar un día abre Entrenar (Entrenar
+  todavía no admite abrir un día concreto).
+* **Bienvenida:** una vez al día por persona (`hoy.bienvenida.<id>` con la fecha del teléfono); no sale si la app la abrió un aviso, una alarma, el
+  widget o un enlace, ni con el Código Renaser, el arranque guiado o el recorrido delante. «Desliza para empezar» usa `PanResponder` (Gesture Handler
+  no está instalado). La suite de Maestro la cierra al entrar (`.maestro/correr.sh`, `comun/cerrar-bienvenida.yaml`).
+* **Celebración:** sale cuando ya salía; cambia la piel (Áureo que celebra, casillas con «4 de 12» hábitos y «1 de 3» acciones además de puntos y
+  racha) y en Hoy el botón dice «Volver a Hoy» (en otra pestaña, «Seguir»).
+* **No están del mockup:** la etiqueta de categoría sobre la foto del Muro y los tres puntos de la publicación (la app no tiene esos datos o esa
+  acción en Hoy).
+* Sin backend nuevo, sin paquetes ni código nativo. Flujos nuevos en `.maestro/rediseno-hoy-y-yo/`, sin correr.
+

@@ -33,8 +33,8 @@ export type TextosDeLaPantalla = {
   bajada: string | null;
   /** Los otros hitos que coincidieron hoy, uno por línea. */
   lineas: string[];
-  /** Los contadores que suben. Solo con datos del servidor. */
-  contadores: Array<{ clave: 'puntos' | 'racha'; valor: number; rotulo: string }>;
+  /** Los contadores que suben. Solo con datos del servidor. `de` = el total de hoy («4 de 12»). */
+  contadores: Array<{ clave: 'habitos' | 'acciones' | 'puntos' | 'racha'; valor: number; de?: number; rotulo: string }>;
   /** Lo que anuncia el lector de pantalla al aparecer. */
   anuncio: string;
 };
@@ -66,6 +66,13 @@ function principal(m: MomentoGrande): Pick<TextosDeLaPantalla, 'titulo' | 'numer
 function contadores(m: MomentoGrande): TextosDeLaPantalla['contadores'] {
   const lista: TextosDeLaPantalla['contadores'] = [];
   if (m.principal === 'primerPost') return lista;
+  /* Spec 063 FR-011: lo de hoy, solo si de verdad había algo programado. */
+  if (m.habitosHoy && m.habitosHoy.total > 0) {
+    lista.push({ clave: 'habitos', valor: m.habitosHoy.completados, de: m.habitosHoy.total, rotulo: 'Hábitos' });
+  }
+  if (m.accionesHoy && m.accionesHoy.total > 0) {
+    lista.push({ clave: 'acciones', valor: m.accionesHoy.completados, de: m.accionesHoy.total, rotulo: 'Acciones' });
+  }
   if (m.puntosHoy !== null && m.puntosHoy > 0) lista.push({ clave: 'puntos', valor: m.puntosHoy, rotulo: 'puntos hoy' });
   const esRacha = m.principal === 'racha7' || m.principal === 'racha30';
   if (!esRacha && m.rachaActual !== null && m.rachaActual > 0) {
@@ -79,17 +86,17 @@ export function textosDeLaPantalla(m: MomentoGrande): TextosDeLaPantalla {
   const lineas = m.otros.map(h => LINEA[h]);
   const cuentas = contadores(m);
   const titular = base.numeroGrande === null ? base.titulo : `${base.numeroGrande} ${base.titulo}`;
-  const anuncio = [titular, base.bajada, ...lineas, ...cuentas.map(c => `${c.valor} ${c.rotulo}`)].filter(Boolean).join('. ');
+  const anuncio = [titular, base.bajada, ...lineas, ...cuentas.map(c => (c.de === undefined ? `${c.valor} ${c.rotulo}` : `${c.rotulo}: ${c.valor} de ${c.de}`))].filter(Boolean).join('. ');
   return { ...base, lineas, contadores: cuentas, anuncio };
 }
 
-/** Con «reducir movimiento»: fénix quieto en su imagen, solo fundidos, sin partículas y los números ya puestos. */
-export type PlanDeLaPantalla = { fenix: 'rive' | 'imagen'; entrada: 'resorte' | 'fundido'; brasas: boolean; contadoresSuben: boolean };
+/** Con «reducir movimiento»: Áureo quieto en su foto, solo fundidos, sin partículas y los números ya puestos. */
+export type PlanDeLaPantalla = { fenix: 'animado' | 'quieto'; entrada: 'resorte' | 'fundido'; brasas: boolean; contadoresSuben: boolean };
 
 export function planDeLaPantalla(reducido: boolean): PlanDeLaPantalla {
   return reducido
-    ? { fenix: 'imagen', entrada: 'fundido', brasas: false, contadoresSuben: false }
-    : { fenix: 'rive', entrada: 'resorte', brasas: true, contadoresSuben: true };
+    ? { fenix: 'quieto', entrada: 'fundido', brasas: false, contadoresSuben: false }
+    : { fenix: 'animado', entrada: 'resorte', brasas: true, contadoresSuben: true };
 }
 
 /** Spec 045 FR-007 (D7): confeti solo en el primer post, y nunca con «reducir movimiento». */
