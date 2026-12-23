@@ -210,15 +210,15 @@ export function CabeceraDeLaSemana({
 
 /**
  * El texto sobre el paisaje, sin recuadro: un halo del color del fondo, como los tres `text-shadow` del mockup. Android pinta una sola sombra
- * por texto, así que el halo se refuerza con dos copias detrás, que el lector de pantalla no lee.
+ * por texto, así que el halo se refuerza con tres copias detrás, que el lector de pantalla no lee.
  */
 function TextoConHalo({ halo, style, numberOfLines, children }: { halo: string; style: StyleProp<TextStyle>; numberOfLines: number; children: string }) {
   const sombra = { textShadowColor: halo, textShadowOffset: { width: 0, height: 0 } };
   return (
-    <View>
-      {[12, 6].map(radio => (
+    <View style={estilos.textoConHalo}>
+      {[16, 11, 7].map((radio, i) => (
         <Text
-          key={radio}
+          key={i}
           accessible={false}
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -602,7 +602,9 @@ const estilos = StyleSheet.create({
   halo: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -3, borderRadius: 48 },
   brillo: { position: 'absolute', left: -14, right: -14, top: -14, bottom: -9, borderRadius: 48 },
   etiqueta: { position: 'absolute', justifyContent: 'center' },
-  cajaDeEtiqueta: { paddingHorizontal: 4, paddingVertical: 3, maxWidth: '100%' },
+  cajaDeEtiqueta: { width: '100%', paddingHorizontal: 4, paddingVertical: 3 },
+  /* A todo el ancho: medido a la justa, Android bajaba la última palabra a un segundo renglón que no se veía («Aparecen» sin «aquí»). */
+  textoConHalo: { alignSelf: 'stretch' },
   copiaDelHalo: { position: 'absolute', left: 0, right: 0, top: 0 },
   tituloNivel: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 19, letterSpacing: -0.3 },
   tituloGrande: { fontSize: 18, lineHeight: 21 },
