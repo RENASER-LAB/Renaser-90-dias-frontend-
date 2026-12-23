@@ -518,7 +518,7 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
     const libre = i.etiquetaALaIzquierda ? ancho - centro - i.ancho / 2 : centro - i.ancho / 2;
     const tamano = Math.round(Math.max(TAMANO_MINIMO_DEL_FENIX, Math.min(TAMANO_MAXIMO_DEL_FENIX, libre)));
     const x = i.etiquetaALaIzquierda ? centro + i.ancho / 2 + 2 : centro - i.ancho / 2 - tamano - 2;
-    return { x: Math.max(0, Math.min(ancho - tamano, x)), y: i.y + i.alto / 2 - tamano / 2, tamano };
+    return { x: Math.max(0, Math.min(ancho - tamano, x)), y: Math.max(2, i.y + i.alto / 2 - tamano / 2), tamano };
   };
   useEffect(() => {
     const salto = disparo.efectos.saltoDelFenix;
