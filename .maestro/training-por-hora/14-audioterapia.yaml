@@ -4,6 +4,7 @@
 # desaparece. (El nombre es 14 y no 06 porque `06-clase-diaria` ya existe.)
 # Precondición: `GET /api/v1/audio-therapy/status` trae la semana con su `url` y el archivo existe en el S3 LOCAL (si el bucket no lo
 # tiene, la URL firmada responde 403 y el reproductor queda en «cargando…»: se sube cualquier MP3 corto con esa clave).
+# El título es el de la semana en que está la persona: «Despierta tu potencial infinito» (1) o «Supera tu frustración» (2).
 # cuenta: aprendiz
 # corrido: 2026-12-22
 appId: com.renaser.app
@@ -36,14 +37,14 @@ appId: com.renaser.app
     end: "50%,70%"
     duration: 600
 - extendedWaitUntil:
-    visible: "Supera tu frustración|.*Escuela Renaser.*|.*Renaser.*"
+    visible: ".*Escuela Renaser.*|.*Renaser.*"
     timeout: 15000
 - takeScreenshot: T14c-controles-multimedia
 - assertVisible: "(?i)pause|pausa|pausar"
 - tapOn: "(?i)pause|pausa|pausar"
 - takeScreenshot: T14d-pausado-desde-la-notificacion
 # De vuelta en la hoja (tocando el título) y cerrar: se pausa y los controles desaparecen.
-- tapOn: "Supera tu frustración"
+- tapOn: "Supera tu frustración|Despierta tu potencial infinito"
 - extendedWaitUntil:
     visible: ".*Semana .*"
     timeout: 15000
@@ -58,6 +59,6 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Clear all|Borrar todo|Silent|Silenciosas|Silenciadas"
     timeout: 10000
-- assertNotVisible: "Supera tu frustración"
+- assertNotVisible: "Supera tu frustración|Despierta tu potencial infinito"
 - takeScreenshot: T14e-sin-controles-tras-cerrar
 - pressKey: back
