@@ -141,25 +141,26 @@ describe('Tu semáforo', () => {
     const barras = r.root.findAll(n => n.props.accessibilityState?.selected !== undefined && typeof n.props.onPress === 'function' && n.props.pressRetentionOffset !== undefined);
     expect(barras).toHaveLength(7);
     act(() => barras[2].props.onPress());
-    expect(textos(r)).toEqual(expect.arrayContaining(['Viernes 18', '3 de 8 hábitos · 2 de 2 objetivos', 'Requiere atención']));
+    expect(textos(r)).toEqual(expect.arrayContaining(['Viernes 18', '3 de 8 hábitos · 2 de 2 objetivos']));
   });
 
   // spec 063 FR-014
-  it('las semanas cerradas, de la más nueva a la más vieja, cada una con su palabra', () => {
-    const t = textos(detalle());
+  it('las semanas cerradas van en una línea, de la más nueva a la más vieja; su palabra la oye el lector de pantalla', () => {
+    const r = detalle();
+    const t = textos(r);
     expect(t.indexOf('12 – 18 de diciembre')).toBeGreaterThan(-1);
     expect(t.indexOf('12 – 18 de diciembre')).toBeLessThan(t.indexOf('5 – 11 de diciembre'));
-    expect(t).toContain('Requiere atención');
+    expect(t).not.toContain('Requiere atención');
+    expect(r.root.findAll(n => /Requiere atención/.test(String(n.props.accessibilityLabel ?? ''))).length).toBeGreaterThan(0);
   });
 
   // spec 063 FR-014
-  it('lo calculado y los días con datos están en «¿Cómo se calcula?»', () => {
+  it('«¿Cómo se calcula?» es una línea y los tres colores, sin párrafos (pedido del dueño, 2026-12-23)', () => {
     const r = detalle();
+    const antes = textos(r).length;
     const plegable = r.root.findAll(n => n.props.accessibilityLabel === 'Ver cómo se calcula tu semáforo' && typeof n.props.onPress === 'function')[0];
     act(() => plegable.props.onPress());
-    const t = textos(r).join('|');
-    expect(t).toContain('7 de 7 días con datos');
-    expect(t).toContain('Todavía no se calculó ningún día');
+    expect(textos(r).length - antes).toBe(4);
   });
 
   // spec 063 FR-014

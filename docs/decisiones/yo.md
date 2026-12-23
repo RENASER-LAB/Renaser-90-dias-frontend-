@@ -379,4 +379,7 @@ del búho y sin círculos detrás de los íconos. Ninguna función ni destino se
   detalle, sin el sticker del búho.**
 * **El Método**: cabecera «El Método», un mosaico por fase con su animal, abre en la fase en curso y «Siguiente fase» con el botón dorado. Se
   conservan las frases, los resúmenes, los puntos y los días de cada fase; la ayuda «Desliza para pasar de fase…» se quitó.
-
+* **Tu semáforo, directo** (pedido del dueño al verlo, 2026-12-23: «mucho texto no le gusta a la gente»): las semanas cerradas van en una línea
+  (fechas, punto y porcentaje), solo las que tienen datos y las cuatro últimas, con «Ver todas»; «¿Cómo se calcula?» es una frase y los tres
+  colores. Se quitaron la nota del cierre, los días con datos, la hora del cálculo y la palabra repetida junto a cada cifra (el lector de
+  pantalla la sigue diciendo).
