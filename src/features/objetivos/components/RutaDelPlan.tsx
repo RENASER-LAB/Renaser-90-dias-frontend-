@@ -13,6 +13,7 @@ import Animated, {
 
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
+import { Aureo } from '../../fenix/components/Aureo';
 import { fuentes } from '../../../theme/fuentes';
 import { CURVA_SALIDA } from '../../../theme/movimiento';
 import { useResponsive } from '../../../theme/responsive';
@@ -51,7 +52,6 @@ import { FilaDePlan } from './plan/FilaDePlan';
 
 const TAMANO_MAXIMO_DEL_FENIX = 98;
 const TAMANO_MINIMO_DEL_FENIX = 44;
-const FENIX = require('../../../../assets/rive/phoenix_alegre.png');
 
 export type DisparoDeEfectos = { n: number; efectos: EfectosDeLaRuta };
 
@@ -544,7 +544,7 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
   const { x, y, tamano } = posicion(destino);
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: tamano, height: tamano }, estilo]}>
-      <Image source={esNavidadEnPlan() ? PIEZAS_DE_NAVIDAD.aureo : FENIX} style={{ width: tamano, height: tamano }} resizeMode="contain" accessible={false} />
+      <Aureo size={tamano} />
     </Animated.View>
   );
 }

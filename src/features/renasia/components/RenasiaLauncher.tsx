@@ -122,8 +122,8 @@ export function RenasiaLauncher() {
  */
 export { ESPACIO_PARA_LANZADOR } from './lugarDelLanzador';
 
-/** El fénix es más grande que el disco: el dibujo deja aire alrededor (sombra, brasas) y así el ave se lee a 52 px. */
-const TAMANO_FENIX = Math.round(DIAMETRO * 1.25);
+/** Áureo entero dentro del disco, con un poco de aire. */
+const TAMANO_FENIX = Math.round(DIAMETRO * 0.8);
 
 const styles = StyleSheet.create({
   posicion: { position: 'absolute', right: MARGEN_DERECHO },
@@ -136,5 +136,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 5,
   },
-  fenix: { position: 'absolute', left: (DIAMETRO - TAMANO_FENIX) / 2 - 1.5, top: (DIAMETRO - TAMANO_FENIX) / 2 - 5 },
+  fenix: { position: 'absolute', left: (DIAMETRO - TAMANO_FENIX) / 2 - 1, top: (DIAMETRO - TAMANO_FENIX) / 2 - 1 },
 });

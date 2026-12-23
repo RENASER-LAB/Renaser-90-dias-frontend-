@@ -61,7 +61,9 @@ export function MetodoEnPaginas({ fases, margenLateral, faseActual }: { fases: F
   const paginaActual = useSharedValue(inicial);
 
   const anchoPagina = Math.max(0, anchoVisible - margenLateral * 2);
-  const paso = anchoPagina + SEPARACION_PAGINAS;
+  /* La separación no baja de los dos márgenes: así la fase vecina empieza fuera de la pantalla y no se asoma por el borde. */
+  const separacion = Math.max(SEPARACION_PAGINAS, margenLateral * 2);
+  const paso = anchoPagina + separacion;
   const ultima = pagina === total - 1;
 
   const alDesplazar = useAnimatedScrollHandler({
@@ -106,7 +108,7 @@ export function MetodoEnPaginas({ fases, margenLateral, faseActual }: { fases: F
             onScroll={alDesplazar}
             scrollEventThrottle={16}
             style={Platform.OS === 'web' ? (ENGANCHE_WEB as object) : undefined}
-            contentContainerStyle={{ paddingHorizontal: margenLateral, gap: SEPARACION_PAGINAS }}
+            contentContainerStyle={{ paddingHorizontal: margenLateral, gap: separacion }}
           >
             {fases.map(fase => (
               <PaginaDeFase key={fase.numero} fase={fase} ancho={anchoPagina} actual={fase.numero === faseActual} />
