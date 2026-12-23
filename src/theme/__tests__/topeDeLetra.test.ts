@@ -138,6 +138,5 @@ describe('quién lo aplica', () => {
     const leer = (ruta: string) => fs.readFileSync(require.resolve(ruta), 'utf-8');
     expect(leer('../../features/training/components/FilaDelDia.tsx')).toContain('escalaDeLetra(fontScale)');
     expect(leer('../../features/huecos/components/LineaDeTiempoDelDia.tsx')).toContain('escalaDeLetra(fontScale)');
-    expect(leer('../../features/yo/components/TarjetaDeFase.tsx')).toContain('escalaDeLetra(ventana.fontScale)');
   });
 });

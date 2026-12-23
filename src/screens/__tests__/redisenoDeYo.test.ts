@@ -36,7 +36,7 @@ describe('una sola de cada cosa (decisión 10)', () => {
     );
     expect(yo).not.toContain("textDecorationLine: 'underline'");
     // Va en el último grupo de Ajustes, junto a cerrar sesión.
-    const ultimoGrupo = yo.slice(yo.lastIndexOf('<GrupoDeAjustes>'));
+    const ultimoGrupo = yo.slice(yo.lastIndexOf('<GrupoDeAjustes titulo="Legal y cuenta">'));
     expect(ultimoGrupo).toContain('titulo="Eliminar mi cuenta"');
     expect(ultimoGrupo).toContain('titulo="Cerrar sesión"');
   });
@@ -45,9 +45,9 @@ describe('una sola de cada cosa (decisión 10)', () => {
 describe('Ajustes estilo iOS', () => {
   /* > **Corregido 2026-10-06 (D-245).** Esperaba solo Perfil, Tu proceso, Herramientas y
      > Preferencias. Se suma «Legal», con la Política de Privacidad, antes del grupo rojo. */
-  it('los grupos se llaman Perfil, Tu proceso, Herramientas, Preferencias y Legal (decisión 14, D-245)', () => {
+  it('los grupos se llaman Perfil, Tu proceso, Herramientas, Preferencias y «Legal y cuenta» (decisión 14, D-245; spec 063)', () => {
     const titulos = [...yo.matchAll(/<GrupoDeAjustes titulo="([^"]+)">/g)].map(m => m[1]);
-    expect(titulos).toEqual(['Perfil', 'Tu proceso', 'Herramientas', 'Preferencias', 'Legal']);
+    expect(titulos).toEqual(['Perfil', 'Tu proceso', 'Herramientas', 'Preferencias', 'Legal y cuenta']);
     expect(yo).not.toMatch(/FASE \d:/);
   });
 
@@ -61,12 +61,13 @@ describe('Ajustes estilo iOS', () => {
      > `unaSolaEntradaAlOnboarding.test.ts`). El ícono queda en `Icon.tsx`, sin uso. */
   it('cada fila con su ícono del inventario', () => {
     // 03/11: «Información» se quitó (su campo pasó a «Editar perfil»), así que `idCard` ya no se dibuja en Yo.
-    for (const icono of ['user', 'listChecks', 'images', 'compass', 'bell', 'alarmClock', 'trash', 'logout', 'package', 'lifeBuoy']) {
+    for (const icono of ['user', 'fileText', 'images', 'bookOpen', 'bell', 'alarmClock', 'trash', 'logout', 'package', 'lifeBuoy']) {
       expect(yo).toContain(`icono="${icono}"`);
     }
     // «Lo que SER recuerda» con la cara de SER, no con el cerebro de «Mente». Corregido 2026-10-06: era el orbe
     // (`OrbeQuieto`); ahora el fénix de SER (pedido del dueño).
-    expect(yo).toMatch(/baldosa=\{<FenixDeSerQuieto /);
+    // Spec 063 (2026-12-23): el único pájaro de la app es Áureo.
+    expect(yo).toMatch(/dibujo=\{<Aureo size=\{LADO_DEL_ICONO\} quieto \/>\}/);
     for (const viejo of ['"stack"', '"brain"', '"heart"', '"clock"', '"spark"']) expect(yo).not.toContain(`name=${viejo}`);
   });
 
@@ -81,16 +82,16 @@ describe('Ajustes estilo iOS', () => {
 });
 
 describe('Política de privacidad (D-245)', () => {
-  it('es una fila de Ajustes en «Legal», con «›», que abre la página pública', () => {
-    const legal = yo.slice(yo.indexOf('<GrupoDeAjustes titulo="Legal">'), yo.lastIndexOf('<GrupoDeAjustes>'));
-    expect(legal).toMatch(/icono="lock"\s+titulo="Política de privacidad"\s+detalle="Qué datos guardamos y para qué"\s+onPress=\{\(\) => void abrirPoliticaDePrivacidad\(\)\}/);
+  it('es una fila de Ajustes en «Legal y cuenta», con «›», que abre la página pública', () => {
+    const legal = yo.slice(yo.indexOf('<GrupoDeAjustes titulo="Legal y cuenta">'), yo.indexOf('titulo="Eliminar mi cuenta"'));
+    expect(legal).toMatch(/icono="lock"\s+titulo="Política de privacidad"\s+onPress=\{\(\) => void abrirPoliticaDePrivacidad\(\)\}/);
     expect(legal).not.toContain('sinChevron');
   });
 });
 
 describe('volver: una sola forma', () => {
-  it('las sub-vistas usan la cabecera «‹ título» de `CabeceraAdmin`, y Yo, el engranaje', () => {
-    expect(yo).toMatch(/<CabeceraAdmin titulo=\{TITULO_DE_VISTA\[activeView\]\} onVolver=\{volver\} \/>/);
+  it('las sub-vistas usan `CabeceraDeVista` (flecha, o X en Ajustes), y Yo, el engranaje', () => {
+    expect(yo).toMatch(/<CabeceraDeVista titulo=\{TITULO_DE_VISTA\[activeView\]\} onVolver=\{volver\} cerrar=\{activeView === 'hub'\}/);
     expect(yo).not.toMatch(/VOLVER A/);
     expect(yo).not.toContain('detailTopBar');
     expect(yo).not.toContain('categoryPillBadge');
@@ -134,12 +135,12 @@ describe('el Pacto ya firmado (decisión 12)', () => {
 
 describe('El Método', () => {
   it('se desliza con el dedo, sin el giro 3D del `Animated` de React Native', () => {
-    expect(yo).toContain('<MetodoEnPaginas fases={metodoFases} margenLateral={horizontalPadding} />');
+    expect(yo).toContain('<MetodoEnPaginas fases={metodoFases} margenLateral={horizontalPadding} faseActual={faseActual?.numero ?? null} />');
     expect(yo).not.toMatch(/Animated\.(timing|sequence|Value)|rotateY|useNativeDriver/);
   });
 
   it('sin colores pastel a mano', () => {
-    const contenido = yo.slice(yo.indexOf('const CONTENIDO_DEL_METODO'), yo.indexOf('const METODO_FASES'));
+    const contenido = yo.slice(yo.indexOf('const CONTENIDO_DEL_METODO'), yo.indexOf('function metodoFasesDe'));
     expect(contenido).not.toMatch(/#[0-9A-Fa-f]{6}/);
     expect(contenido).not.toContain("'heart'");
   });

@@ -1,0 +1,38 @@
+# Spec 063 FR-012, FR-013: Yo con el diseño «Pasos»: persona, cifras, franja de la fase, semáforo, «Mi proceso» y Ajustes.
+# sin correr
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "Yo"
+- extendedWaitUntil:
+    visible: "Coherencia"
+    timeout: 30000
+- assertVisible: "Puntos de liga"
+- assertVisible: "Racha"
+- assertVisible: "Editar perfil"
+- assertVisible: ".*Fase . de 4.*"
+- takeScreenshot: 063-10a-yo
+- scrollUntilVisible:
+    element: "Documentos, evidencias y preferencias"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Mi proceso"
+- takeScreenshot: 063-10b-mi-proceso
+- tapOn: "Documentos, evidencias y preferencias"
+- extendedWaitUntil:
+    visible: "Perfil"
+    timeout: 15000
+- assertVisible: "Editar perfil"
+- takeScreenshot: 063-10c-ajustes
+- scrollUntilVisible:
+    element: "Cerrar sesión"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "Legal y cuenta"
+- assertVisible: "Eliminar mi cuenta"
+- takeScreenshot: 063-10d-ajustes-final
+- tapOn: "Volver"
+- extendedWaitUntil:
+    visible: "Coherencia"
+    timeout: 15000

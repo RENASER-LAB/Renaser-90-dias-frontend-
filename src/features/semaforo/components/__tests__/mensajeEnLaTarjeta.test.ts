@@ -8,10 +8,8 @@ import { Image } from 'expo-image';
 /**
  * El mensaje del día en la tarjeta del semáforo de Hoy (spec 006 del backend, T026–T027).
  *
- * Lo que se fija: con mensaje, el sticker y el texto se ven y el texto entra en lo que lee el lector de
- * pantalla; SIN mensaje, la tarjeta es exactamente la de siempre (mismo texto, misma etiqueta, sin el
- * componente); un sticker desconocido o que no carga deja solo el texto; con «reducir movimiento» no hay
- * fundido.
+ * Lo que se fija (spec 063): la tarjeta de Yo no dibuja el mensaje (está en el detalle del semáforo); el
+ * mensaje es el texto del servidor, sin el sticker del búho; con «reducir movimiento» no hay fundido.
  */
 
 let mockReducido = false;
@@ -83,77 +81,38 @@ const textos = (r: ReactTestRenderer) =>
 const etiquetaDeLaTarjeta = (r: ReactTestRenderer): string =>
   r.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')[0].props.accessibilityLabel;
 
-const stickers = (r: ReactTestRenderer) => r.root.findAll(n => n.type === Image);
-
 afterEach(() => {
   act(() => raiz?.unmount());
   raiz = null;
   mockReducido = false;
 });
 
-describe('la tarjeta del semáforo con el mensaje del día', () => {
-  it('con mensaje, pinta el texto y el sticker del búho', () => {
-    const r = tarjeta({ ...SEMAFORO, mensaje: MENSAJE });
-    expect(textos(r)).toContain(MENSAJE.texto);
-    expect(stickers(r)).toHaveLength(1);
-    expect(stickers(r)[0].props.contentFit).toBe('contain');
-    /* Es decorativo: el lector de pantalla lee el texto, no el nombre de un archivo. */
-    expect(stickers(r)[0].props.accessible).toBe(false);
-  });
-
-  it('el texto del mensaje se agrega a lo que lee el lector de pantalla, después del resumen de siempre', () => {
-    const conMensaje = etiquetaDeLaTarjeta(tarjeta({ ...SEMAFORO, mensaje: MENSAJE }));
+// spec 063 FR-014
+describe('el mensaje del día, en la tarjeta de Yo y en el detalle', () => {
+  /* Spec 063 (2026-12-23): el mockup de Yo no lleva el mensaje en la fila; pasó al detalle, como cita y sin el búho. */
+  it('la tarjeta de Yo no lo dibuja: con o sin mensaje dice lo mismo', () => {
+    const conMensaje = textos(tarjeta({ ...SEMAFORO, mensaje: MENSAJE }));
     act(() => raiz?.unmount());
-    const sinMensaje = etiquetaDeLaTarjeta(tarjeta(SEMAFORO));
-    expect(conMensaje).toBe(`${sinMensaje} ${MENSAJE.texto}`);
-    expect(sinMensaje).toBe(
+    const sinMensaje = textos(tarjeta(SEMAFORO));
+    expect(conMensaje).toEqual(sinMensaje);
+    expect(sinMensaje).toEqual(expect.arrayContaining(['Tu semáforo', 'Requiere atención', formatearPorcentaje(71.4)]));
+    expect(etiquetaDeLaTarjeta(raiz!)).toBe(
       `Abrir tu semáforo de los últimos 7 días. Requiere atención, ${formatearPorcentaje(71.4)}. 6 de 7 días con datos.`,
     );
-  });
-
-  it('SIN mensaje, la tarjeta queda idéntica: ni sticker ni texto extra ni el componente', () => {
-    const r = tarjeta(SEMAFORO);
-    expect(r.root.findAll(n => n.type === MensajeDelSemaforo)).toHaveLength(0);
-    expect(stickers(r)).toHaveLength(0);
-    expect(textos(r)).toEqual(expect.arrayContaining(['Tu semáforo', 'Últimos 7 días']));
-    expect(textos(r).some(x => x.startsWith('Requiere atención · '))).toBe(true);
-    // «6 de 7 días con datos» lo sigue diciendo la etiqueta (y el detalle); en la fila ya no se dibuja (2026-12-14).
-    expect(r.root.findAll(n => /6 de 7 días con datos/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
-    /* Lo único que suma el mensaje es SU texto: con él, la tarjeta dice lo mismo más una línea. */
-    const sinMensaje = textos(r);
-    act(() => raiz?.unmount());
-    const conMensaje = textos(tarjeta({ ...SEMAFORO, mensaje: MENSAJE }));
-    expect(conMensaje.filter(t => t !== MENSAJE.texto)).toEqual(sinMensaje);
-  });
-
-  it('un sticker que esta versión no conoce deja solo el texto, sin hueco', () => {
-    const r = tarjeta({ ...SEMAFORO, mensaje: { ...MENSAJE, sticker: 'violeta-bailando' } });
-    expect(stickers(r)).toHaveLength(0);
-    expect(textos(r)).toContain(MENSAJE.texto);
-  });
-
-  it('sin sticker (`null`) también queda solo el texto', () => {
-    const r = tarjeta({ ...SEMAFORO, mensaje: { ...MENSAJE, sticker: null } });
-    expect(stickers(r)).toHaveLength(0);
-    expect(textos(r)).toContain(MENSAJE.texto);
-  });
-
-  it('si la imagen del sticker no carga, se saca y queda el texto', () => {
-    const r = tarjeta({ ...SEMAFORO, mensaje: MENSAJE });
-    expect(stickers(r)).toHaveLength(1);
-    act(() => {
-      (stickers(r)[0].props.onError as () => void)();
-    });
-    expect(stickers(r)).toHaveLength(0);
-    expect(textos(r)).toContain(MENSAJE.texto);
   });
 });
 
 describe('MensajeDelSemaforo', () => {
-  it('el texto es de tamaño de lectura (15, regular) y va en el color de texto del tema', () => {
+  it('dice el texto del servidor tal cual, sin imagen de búho', () => {
+    const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
+    expect(textos(r)).toEqual([MENSAJE.texto]);
+    expect(r.root.findAll(n => n.type === Image)).toHaveLength(0);
+  });
+
+  it('es de tamaño de lectura y va en el color de texto del tema', () => {
     const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
     const texto = r.root.findAll(n => (n.type as unknown) === 'Text')[0];
-    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.regular, fontSize: 15, color: '#242321' });
+    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.redonda, fontSize: 16, color: '#242321' });
   });
 
   /* > Corregido 2026-10-19 (E2E en el emulador): el fundido con un valor compartido en un `useEffect` dejaba el
