@@ -279,7 +279,7 @@ function FilaDeSemana({ semana }: { semana: SemanaCerrada }) {
     <View accessible accessibilityLabel={dichoDeLaSemana(semana)} style={[estilos.semana, { borderBottomColor: c.divider }]}>
       <Text style={[estilos.semanaRango, { color: c.textStrong }]}>{rangoCorto(semana.desde, semana.hasta)}</Text>
       <View style={[estilos.puntoGrande, { backgroundColor: coloresDelSemaforo(semana.color, c).relleno }]} />
-      <Text style={[estilos.semanaCifra, { color: c.textStrong }]}>{formatearPorcentaje(semana.porcentaje as number)}</Text>
+      <Text style={[estilos.semanaCifra, estilos.columnaDeLaCifra, { color: c.textStrong }]}>{formatearPorcentaje(semana.porcentaje as number)}</Text>
     </View>
   );
 }
@@ -393,6 +393,7 @@ const estilos = StyleSheet.create({
   plegable: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pregunta: { fontFamily: fuentes.redondaFuerte, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5, flexShrink: 1 },
   semana: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8, borderBottomWidth: 1 },
+  columnaDeLaCifra: { minWidth: 52, textAlign: 'right' },
   verTodas: { minHeight: 48, justifyContent: 'center' },
   umbrales: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, rowGap: 8 },
   semanaRango: { flex: 1, minWidth: 0, fontFamily: fuentes.redonda, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5 },
