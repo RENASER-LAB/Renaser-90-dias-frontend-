@@ -80,6 +80,6 @@ describe('alarmas: sonido y canales (E-9, E-10)', () => {
   it('lo guardado raro vuelve al valor por defecto', () => {
     expect(leerPreferencias(null)).toEqual(PREFERENCIAS_POR_DEFECTO);
     expect(leerPreferencias('{roto')).toEqual(PREFERENCIAS_POR_DEFECTO);
-    expect(leerPreferencias('{"eventosActivas":false,"sonido":"trompeta"}')).toEqual({ eventosActivas: false, sonido: 'sistema' });
+    expect(leerPreferencias('{"eventosActivas":false,"sonido":"trompeta"}')).toEqual({ eventosActivas: false, sonido: 'alertar-nuevo-dia' });
   });
 });

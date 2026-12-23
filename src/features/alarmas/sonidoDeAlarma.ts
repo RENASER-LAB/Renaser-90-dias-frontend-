@@ -97,6 +97,11 @@ interface EntradaDelCatalogo {
   archivo?: string;
   /** Solo se ofrece en esas fechas (`temporadas.ts`). */
   temporada?: ClaveDeTemporada;
+  /**
+   * Ya no se ofrece (2026-12-23: al dueño no le gustaban los cuatro primeros), pero su archivo y su canal siguen: a quien lo eligió le suena
+   * igual y lo sigue viendo marcado.
+   */
+  retirado?: true;
 }
 
 /**
@@ -108,10 +113,10 @@ const CATALOGO = [
   { clave: 'campana', nombre: 'Campana Renaser', detalle: 'Una campana suave', grupo: 'basicos' },
   { clave: 'voz', nombre: 'Voz', detalle: 'Una campanita y una voz que dice el nombre de tu hábito', grupo: 'basicos' },
   { clave: 'vibrar', nombre: 'Solo vibrar', detalle: 'Sin sonido', grupo: 'basicos' },
-  { clave: 'alertar-amanecer', nombre: 'Amanecer', detalle: 'Notas que suben de a poco, como un amanecer', grupo: 'alertar', archivo: 'alertar_amanecer.mp3' },
-  { clave: 'alertar-marimba', nombre: 'Marimba', detalle: 'Una melodía alegre de madera', grupo: 'alertar', archivo: 'alertar_marimba.mp3' },
-  { clave: 'alertar-campana', nombre: 'Campanas', detalle: 'Tres campanas claras que suben', grupo: 'alertar', archivo: 'alertar_campana.mp3' },
-  { clave: 'alertar-kalimba', nombre: 'Kalimba', detalle: 'Una melodía corta y juguetona', grupo: 'alertar', archivo: 'alertar_kalimba.mp3' },
+  { clave: 'alertar-amanecer', nombre: 'Amanecer', detalle: 'Notas que suben de a poco, como un amanecer', grupo: 'alertar', archivo: 'alertar_amanecer.mp3', retirado: true },
+  { clave: 'alertar-marimba', nombre: 'Marimba', detalle: 'Una melodía alegre de madera', grupo: 'alertar', archivo: 'alertar_marimba.mp3', retirado: true },
+  { clave: 'alertar-campana', nombre: 'Campanas', detalle: 'Tres campanas claras que suben', grupo: 'alertar', archivo: 'alertar_campana.mp3', retirado: true },
+  { clave: 'alertar-kalimba', nombre: 'Kalimba', detalle: 'Una melodía corta y juguetona', grupo: 'alertar', archivo: 'alertar_kalimba.mp3', retirado: true },
   { clave: 'alertar-arranque', nombre: 'Arranque', detalle: 'Piano con ritmo de baile', grupo: 'alertar', archivo: 'alertar_arranque.mp3' },
   { clave: 'alertar-nuevo-dia', nombre: 'Nuevo día', detalle: 'Marimba y campanas que van sumando ritmo', grupo: 'alertar', archivo: 'alertar_nuevo_dia.mp3' },
   { clave: 'alertar-imparable', nombre: 'Imparable', detalle: 'Sintetizadores con ritmo marcado', grupo: 'alertar', archivo: 'alertar_imparable.mp3' },
@@ -132,11 +137,11 @@ export interface OpcionDeSonido extends EntradaDelCatalogo {
 export const SONIDOS: ReadonlyArray<OpcionDeSonido> = CATALOGO;
 
 /**
- * Los sonidos que se ofrecen para elegir hoy: los de siempre y los de las temporadas en curso. `elegido` se incluye
+ * Los sonidos que se ofrecen para elegir hoy: los de siempre, sin los retirados, y los de las temporadas en curso. `elegido` se incluye
  * aunque esté fuera de fecha, para que quien lo eligió lo siga viendo marcado. No decide qué suena.
  */
 export function sonidosQueSeOfrecen(elegido: SonidoDeAlarma, ahora: Date = new Date()): ReadonlyArray<OpcionDeSonido> {
-  return SONIDOS.filter(s => s.clave === elegido || !s.temporada || enTemporada(s.temporada, ahora));
+  return SONIDOS.filter(s => s.clave === elegido || (!s.retirado && (!s.temporada || enTemporada(s.temporada, ahora))));
 }
 
 /** Cómo se agrupan en Yo → Alarmas. Los básicos van primero y sin título, como antes. */
@@ -153,7 +158,8 @@ export const ARCHIVO_CAMPANA = 'campana_renaser.wav';
 /** La frase genérica de cada tipo (hábitos propios, eventos, objetivos). Ver «Voz» arriba. */
 export const ARCHIVO_VOZ: Record<TipoDeAlarma, string> = ARCHIVO_VOZ_GENERICA;
 
-export const SONIDO_POR_DEFECTO: SonidoDeAlarma = 'sistema';
+/** El de quien nunca eligió. «Nuevo día» desde el 2026-12-23 (decisión del dueño); antes, el del teléfono. */
+export const SONIDO_POR_DEFECTO: SonidoDeAlarma = 'alertar-nuevo-dia';
 
 const CLAVES = new Set<string>(SONIDOS.map(s => s.clave));
 

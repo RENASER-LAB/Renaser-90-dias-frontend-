@@ -10,7 +10,11 @@ import {
 } from '../habits/notificaciones/recordatoriosDeHabito';
 import { confirmarAlarmasAlServidor, type ResultadoDeConfirmacion } from './confirmacionDeAlarmas';
 import { agruparAvisosQueCoinciden } from './avisosJuntos';
-import { ponerLasAlarmasDeAccionesEnSuCanal, ponerLasAlarmasDeHabitosEnSuCanal } from './cambioDeSonido';
+import {
+  ponerLasAlarmasDeAccionesEnSuCanal,
+  ponerLasAlarmasDeEventosEnSuCanal,
+  ponerLasAlarmasDeHabitosEnSuCanal,
+} from './cambioDeSonido';
 import { agregarRutaALasAlarmasDeHabitos, rearmarAlarmasProgramadas, tocaRearmar } from './rearmarAlarmas';
 
 /**
@@ -27,7 +31,8 @@ import { agregarRutaALasAlarmasDeHabitos, rearmarAlarmasProgramadas, tocaRearmar
  * 4. **La ruta** en las alarmas de hábitos de antes de D-218, para que tocarlas abra Training.
  *    4 bis (E-641): las alarmas de hábitos que siguen en un canal de antes, que no vibra, pasan al canal `-vib`
  *    (`ponerLasAlarmasDeHabitosEnSuCanal`), con la misma hora y el mismo identificador. Spec 010: y lo mismo con las de las
- *    acciones de los objetivos (`ponerLasAlarmasDeAccionesEnSuCanal`).
+ *    acciones de los objetivos (`ponerLasAlarmasDeAccionesEnSuCanal`). Spec 062 FR-025: y las de eventos de quien nunca
+ *    eligió un tono dejan «El del teléfono» (`ponerLasAlarmasDeEventosEnSuCanal`).
  * 5. **Confirmar** al servidor: con esto el push de inicio deja de ir también a este teléfono.
  *
  * El paso 3 también deja al día cómo suena cada hábito (spec 009) y RENUEVA la ventana de 7 días de las repeticiones
@@ -73,8 +78,11 @@ const porDefecto: DependenciasDePuestaAlDia = {
   confirmar: () => confirmarAlarmasAlServidor(),
   agrupar: (userId, ahoraMs) => agruparAvisosQueCoinciden(userId, ahoraMs),
   // E-641: hábitos y, desde la spec 010, las acciones de los objetivos (el recordatorio diario y el aviso de cada acción).
+  // Spec 062 FR-025: y los eventos.
   canales: async (userId, ahoraMs) =>
-    (await ponerLasAlarmasDeHabitosEnSuCanal(userId, ahoraMs)) + (await ponerLasAlarmasDeAccionesEnSuCanal(userId, ahoraMs)),
+    (await ponerLasAlarmasDeHabitosEnSuCanal(userId, ahoraMs)) +
+    (await ponerLasAlarmasDeAccionesEnSuCanal(userId, ahoraMs)) +
+    (await ponerLasAlarmasDeEventosEnSuCanal(userId, ahoraMs)),
 };
 
 let ultima: number | null = null;

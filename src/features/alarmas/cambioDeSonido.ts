@@ -8,11 +8,14 @@ import {
   sonidoPropioDe,
 } from '../habits/notificaciones/recordatoriosDeHabito';
 import { idsDeRecordatoriosDeAcciones } from '../objetivos/notificaciones/recordatoriosDeAcciones';
+import { idsDeAlarmasDeEventos } from '../eventos/notificaciones/alarmasDeEventos';
 import { idsDeRepeticionesDeAcciones } from '../objetivos/notificaciones/repeticionesDeAcciones';
 import { agruparAvisosQueCoinciden } from './avisosJuntos';
 import { preferenciasDeAlarmas } from './preferenciasDeAlarmas';
 import { planDeRearmado, type AlarmaProgramada, type PedidoDeRearmado } from './rearmarAlarmas';
 import {
+  canalDeAlarma,
+  SONIDO_POR_DEFECTO,
   SUFIJO_CON_VIBRACION,
   SUFIJO_SIN_VIBRACION,
   type CanalDeAlarma,
@@ -202,7 +205,7 @@ export async function ponerLasAlarmasDeHabitosEnSuCanal(userId: string, ahoraMs:
     }
     return await cambiarSonidoDeLasProgramadas(
       ids,
-      canalDelHabitoProgramado(habitoDeLaAlarma, habitoId => (habitoId && tonos.get(habitoId)) || 'sistema'),
+      canalDelHabitoProgramado(habitoDeLaAlarma, habitoId => (habitoId && tonos.get(habitoId)) || SONIDO_POR_DEFECTO),
       ahoraMs,
     );
   } catch {
@@ -235,6 +238,32 @@ export async function ponerLasAlarmasDeAccionesEnSuCanal(userId: string, ahoraMs
     if (ids.length === 0) return 0;
     const tono = (await preferenciasDeAlarmas(userId)).sonido;
     return await cambiarSonidoDeLasProgramadas(ids, canalDelObjetivoProgramado(tono), ahoraMs);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Las alarmas de eventos que siguen con «El del teléfono» sin que la persona lo haya elegido (2026-12-23, spec 062 FR-025) pasan a su tono, con la
+ * misma fecha y el mismo texto. Las de hábitos y acciones ya las pasa `agruparAvisosQueCoinciden` en cada puesta al día; las de eventos no se
+ * rehacen solas (`planDeSincronizacion` solo mira la fecha), así que sin esto seguirían con el de antes. A quien eligió «El del teléfono» no se
+ * le toca nada. Devuelve cuántas pasó.
+ */
+export async function ponerLasAlarmasDeEventosEnSuCanal(userId: string, ahoraMs: number = Date.now()): Promise<number> {
+  const N = cargarNotificaciones();
+  if (!N) return 0;
+  try {
+    const tono = (await preferenciasDeAlarmas(userId)).sonido;
+    const delTelefono = canalDeAlarma('eventos', 'sistema').id;
+    const nuevo = canalDeAlarma('eventos', tono);
+    if (nuevo.id === delTelefono) return 0;
+    const guardados = new Set(await idsDeAlarmasDeEventos(userId));
+    if (guardados.size === 0) return 0;
+    const programadas = (await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[];
+    const ids = programadas
+      .filter(p => guardados.has(p?.identifier) && (p.trigger as { channelId?: unknown } | null)?.channelId === delTelefono)
+      .map(p => p.identifier);
+    return await cambiarSonidoDeLasProgramadas(ids, nuevo, ahoraMs);
   } catch {
     return 0;
   }

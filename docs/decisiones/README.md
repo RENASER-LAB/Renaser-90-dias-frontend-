@@ -55,6 +55,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | 2026-12-23 | Hoy | Excepción | tabs `Hoy` y celebración: Bienvenida, Hoy como el mockup `hoy-fenix.html`, con Áureo (spec 063) | [hoy.md](hoy.md) |  |
 | 2026-12-22 | Plan | Cambio | tab `Plan`: la ruta con la piel del mockup `renaser-inicio.html` | [plan.md](plan.md) |  |
 | 2026-12-22 | Training, Plan, Yo | Cambio | La alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062) | [alarmas.md](alarmas.md) |  |
+| 2026-12-23 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Corrección | Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340) | [alarmas.md](alarmas.md) |  |
 | 2026-12-21 | Training, Yo | Corrección | tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335) | [alarmas.md](alarmas.md) |  |

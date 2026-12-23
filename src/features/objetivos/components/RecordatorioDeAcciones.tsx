@@ -13,7 +13,7 @@ import { MicroLabel } from '../../../components/ui';
 import { useTheme } from '../../../theme/ThemeContext';
 import { tacto } from '../../../utils/tacto';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
-import type { SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
+import { SONIDO_POR_DEFECTO, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { FilaDeDiasDelPlan } from '../../habits/components/FilaDeDiasDelPlan';
 import { HoraPickerModal } from '../../habits/components/HoraPickerModal';
 import { HAY_RECORDATORIOS_LOCALES } from '../../habits/notificaciones/recordatoriosDeHabito';
@@ -131,7 +131,7 @@ export function RecordatorioDeAcciones({
   const [eligiendoHora, setEligiendoHora] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [confirmacion, setConfirmacion] = useState<{ clave: number; texto: string } | null>(null);
-  const [tonoLeido, setTonoLeido] = useState<SonidoDeAlarma>('sistema');
+  const [tonoLeido, setTonoLeido] = useState<SonidoDeAlarma>(SONIDO_POR_DEFECTO);
   const tonoDeYo = tonoQueLlega ?? tonoLeido;
 
   useEffect(() => {

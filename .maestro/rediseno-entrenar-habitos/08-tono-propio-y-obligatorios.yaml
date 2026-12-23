@@ -1,7 +1,7 @@
 # El tono de cada hábito y los obligatorios (rediseño del 2026-12-21). «Tono ‹ › » cambia solo el de ESE hábito, sin «Guardar», y se recuerda; los demás siguen con
 # el de Yo → Alarmas. Un obligatorio (la Pastilla) no se puede pausar ni sacar, pero sí ponerle alarma y cambiarle la hora.
-# Precondición: aprendiz con «Gimnasio», «Jugo verde» y la Pastilla sin avisos (lo deja la línea `# antes:`) y los dos primeros sin tono propio en este teléfono.
-# corrido: 2026-12-22
+# Precondición: aprendiz con «Gimnasio», «Jugo verde» y la Pastilla sin avisos (lo deja la línea `# antes:`) y los dos primeros sin tono propio en este teléfono, y sin tono elegido en Yo → Alarmas (suena el de fábrica).
+# sin correr (cambiado el 2026-12-23: el tono de fábrica es «Nuevo día»)
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM GREEN_JUICE PASTILLA_RENACER
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -23,11 +23,11 @@ appId: com.renaser.app
     timeout: 15000
 - tapOn: "Avisos"
 - extendedWaitUntil:
-    visible: "Escuchar el tono El del teléfono"
+    visible: "Escuchar el tono Nuevo día"
     timeout: 10000
 - tapOn: "Tono siguiente"
 - extendedWaitUntil:
-    visible: "Escuchar el tono Campana Renaser"
+    visible: "Escuchar el tono Imparable"
     timeout: 10000
 - takeScreenshot: E08a-otro-tono
 # Se guardó sin tocar «Guardar»: al volver sigue ahí, y otro hábito no cambió.
@@ -41,7 +41,7 @@ appId: com.renaser.app
     timeout: 15000
 - tapOn: "Avisos"
 - extendedWaitUntil:
-    visible: "Escuchar el tono El del teléfono"
+    visible: "Escuchar el tono Nuevo día"
     timeout: 10000
 - tapOn: "Volver a la lista"
 - tapOn: "Gimnasio, a las .*"
@@ -50,12 +50,12 @@ appId: com.renaser.app
     timeout: 15000
 - tapOn: "Avisos"
 - extendedWaitUntil:
-    visible: "Escuchar el tono Campana Renaser"
+    visible: "Escuchar el tono Imparable"
     timeout: 10000
 # Se repone.
 - tapOn: "Tono anterior"
 - extendedWaitUntil:
-    visible: "Escuchar el tono El del teléfono"
+    visible: "Escuchar el tono Nuevo día"
     timeout: 10000
 - back
 - back
