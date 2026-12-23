@@ -22,11 +22,13 @@ interface Props {
   ocupado: boolean;
   onElegir: (sonido: SonidoDeAlarma) => void;
   onEscuchar: (sonido: SonidoDeAlarma) => void;
+  /** El que está sonando ahora: su botón pasa de ▶ a ⏸. */
+  sonando?: SonidoDeAlarma | null;
   /** Para las pruebas: la fecha con que se decide qué temporada se ofrece. */
   ahora?: Date;
 }
 
-export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar, ahora }: Props) {
+export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar, sonando = null, ahora }: Props) {
   const { c } = useTheme();
   const ofrecidos = sonidosQueSeOfrecen(elegido, ahora);
   // Un grupo sin nada que ofrecer (la temporada fuera de fecha) no deja su título suelto.
@@ -49,6 +51,7 @@ export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar, ahora
               ocupado={ocupado}
               onElegir={onElegir}
               onEscuchar={onEscuchar}
+              suena={sonando === s.clave}
             />
           ))}
         </View>
@@ -57,16 +60,17 @@ export function SelectorDeSonido({ elegido, ocupado, onElegir, onEscuchar, ahora
   );
 }
 
-function FilaDeSonido({ opcion, elegida, ocupado, onElegir, onEscuchar }: {
+function FilaDeSonido({ opcion, elegida, ocupado, onElegir, onEscuchar, suena }: {
   opcion: OpcionDeSonido;
   elegida: boolean;
   ocupado: boolean;
   onElegir: (sonido: SonidoDeAlarma) => void;
   onEscuchar: (sonido: SonidoDeAlarma) => void;
+  suena: boolean;
 }) {
   const { c } = useTheme();
   // «Solo vibrar» no se escucha: se prueba.
-  const accion = opcion.clave === 'vibrar' ? 'Probar' : 'Escuchar';
+  const accion = suena ? 'Detener' : opcion.clave === 'vibrar' ? 'Probar' : 'Escuchar';
   return (
     <View style={[estilos.opcion, { borderColor: elegida ? c.gold : c.border, backgroundColor: elegida ? c.goldWash : c.cardBg }]}>
       <Pressable
@@ -96,7 +100,7 @@ function FilaDeSonido({ opcion, elegida, ocupado, onElegir, onEscuchar }: {
         hitSlop={6}
         style={[estilos.escuchar, { borderColor: c.borderStrong }]}
       >
-        <Icon name="play" size={18} color={c.textStrong} />
+        <Icon name={suena ? 'pause' : 'play'} size={18} color={c.textStrong} />
       </Pressable>
     </View>
   );

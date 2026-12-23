@@ -161,6 +161,34 @@ export const ARCHIVO_VOZ: Record<TipoDeAlarma, string> = ARCHIVO_VOZ_GENERICA;
 /** El de quien nunca eligió. «Nuevo día» desde el 2026-12-23 (decisión del dueño); antes, el del teléfono. */
 export const SONIDO_POR_DEFECTO: SonidoDeAlarma = 'alertar-nuevo-dia';
 
+/**
+ * Lo que dura cada tono, en milisegundos (medido con `ffprobe` sobre `assets/sonidos/`, redondeado hacia arriba): el sistema no avisa cuándo termina de
+ * sonar un aviso. El del teléfono no se puede saber: se usa un valor corto típico.
+ */
+const DURACION: Record<SonidoDeAlarma, number> = {
+  sistema: 2500,
+  campana: 2500,
+  voz: 1900,
+  vibrar: 1000,
+  'alertar-amanecer': 8200,
+  'alertar-marimba': 5400,
+  'alertar-campana': 7200,
+  'alertar-kalimba': 5700,
+  'alertar-arranque': 28200,
+  'alertar-nuevo-dia': 27400,
+  'alertar-imparable': 27500,
+  'relajar-cuenco': 12000,
+  'relajar-campanitas': 11200,
+  'relajar-lluvia': 12000,
+  'relajar-ruido-marron': 12000,
+  'navidad-cascabeles': 28100,
+  'navidad-noche-de-paz': 27500,
+};
+
+export function duracionDelTono(sonido: SonidoDeAlarma): number {
+  return DURACION[sonido];
+}
+
 const CLAVES = new Set<string>(SONIDOS.map(s => s.clave));
 
 export function esSonido(valor: unknown): valor is SonidoDeAlarma {
