@@ -1075,8 +1075,8 @@ cálido. Eligió la **opción 1: blanco puro en toda la app**. Lo que cambia y n
 ## Cambio por pedido del dueño — 2026-12-23 — los cinco tabs: la barra flotante
 
 * **Pedido del dueño:** la barra en píldora del mockup de Yo, «esto para toda la app, pero no ese sombreado». Igual en las cinco pestañas.
-* **Su referencia final fue la barra de Uber** («no está tanto, es limpio y el sombreado es acorde, pero en nuestros colores»): una píldora
-  blanca más angosta que la pantalla; el contenido se desvanece detrás. La abierta lleva un fondo dorado suave tras ícono **y** nombre, el
-  ícono relleno y el nombre en negrita. Descartó el resplandor, la pastilla dorada solo tras el ícono y el punto.
+* **La forma** salió de la barra de Uber que mostró: una píldora blanca más angosta que la pantalla, y el contenido se desvanece detrás.
+* **La marca de la abierta** la eligió entre cinco: dorado oscuro, nombre en negrita y un punto dorado debajo. Descartó el resplandor y todo
+  fondo detrás del ícono.
 * **No cambia:** al final de cada pantalla nada queda tapado (se monta 28 dp, menos que el relleno de 36), se esconde al desplazar, los nombres se ven siempre y no se anima.
 * **Áureo dorado** (`aureo-dorado.html`) es el pájaro de la app, con seis gestos y su gorro en Navidad (`features/fenix/components/Aureo.tsx`).

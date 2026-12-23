@@ -7,8 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { fuentes } from '../theme/fuentes';
 import { useResponsive } from '../theme/responsive';
-import type { IconName } from './Icon';
-import { IconoDePestana } from './IconoDePestana';
+import { Icon, type IconName } from './Icon';
 import { pestanasOcultas } from '../navigation/pestanasOcultas';
 import { useBarraInferior } from '../navigation/barraAlDesplazar/BarraInferior';
 import { esNavidadEnPlan, paletaDePlan } from '../features/objetivos/arte/paletaDePlan';
@@ -65,8 +64,8 @@ const LABELS: Record<string, string> = { Hoy: 'Hoy', Plan: 'Plan', Training: 'En
  *
  * > **Cambiado el 2026-12-23** (rediseño de Hoy y Yo; el dueño dio de referencia la barra de Uber: «limpio y el sombreado es acorde, pero en
  * > nuestros colores»). Una **píldora blanca que flota**, más angosta que la pantalla: el contenido pasa por detrás de su mitad de arriba y se
- * > desvanece (`SOLAPE`). La abierta lleva un fondo dorado suave (`goldWash`) que abraza **ícono y nombre**, el ícono relleno y el nombre en
- * > negrita. Descartó antes el resplandor, la pastilla dorada solo tras el ícono y el punto. Sin animación, por lo mismo que la pastilla.
+ * > desvanece (`SOLAPE`). La abierta va en dorado oscuro, con el nombre en negrita y un **punto dorado** debajo: la que eligió entre cinco.
+ * > Descartó el resplandor y todo fondo detrás del ícono. Sin animación, por lo mismo que la pastilla.
  *
  * El lector de pantalla no lee este texto sino el `accessibilityLabel` del `Pressable`, que se
  * mantiene en las cinco y es de donde las pruebas E2E toman la pestaña
@@ -170,11 +169,11 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
               <Pressable key={route.key} onPress={() => navigation.navigate(route.name)} style={styles.item} hitSlop={8}
                 ref={boton => registrarBotonDePestana(route.name, boton)} onLayout={avisarQueLaBarraSeMovio}
                 accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={LABELS[route.name]}>
-                {focused ? <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={[StyleSheet.absoluteFill, styles.marca, { backgroundColor: c.goldWash }]} /> : null}
-                <IconoDePestana nombre={ICONS[route.name]} tamano={iconSize} color={color} relleno={focused} hueco={c.goldWash} />
+                <Icon name={ICONS[route.name]} size={iconSize} color={color} />
                 <Text style={[t.tab, { color, fontFamily: focused ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1} adjustsFontSizeToFit>
                   {LABELS[route.name]}
                 </Text>
+                {focused ? <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={[styles.marca, { backgroundColor: c.gold }]} /> : null}
               </Pressable>
             );
           })}
@@ -206,7 +205,7 @@ const styles = StyleSheet.create({
   /* Issue #152: 3px a cada lado para que dos etiquetas vecinas nunca se toquen. Con la letra del sistema grande, «ENTRENAR»
      (más larga que el «TRAINING» de antes) y «COMUNIDAD» llenaban su caja entera y quedaban pegadas; con este aire,
      `adjustsFontSizeToFit` las achica un poco antes. */
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3, paddingHorizontal: 3 },
-  /* Va por fuera del flujo: no cambia el alto de la barra ni corre el nombre. */
-  marca: { borderRadius: 27 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3, paddingHorizontal: 3, paddingBottom: 7 },
+  /* Va por fuera del flujo, en el aire que dejan las cinco abajo: no cambia el alto de la barra ni corre el nombre. */
+  marca: { position: 'absolute', bottom: 1, width: 5, height: 5, borderRadius: 3 },
 });

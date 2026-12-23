@@ -634,3 +634,18 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
   plegado. «Ver acción» y las filas pendientes abren lo mismo que la semana; «Actualizar mi avance» abre «Mi meta» si hay avance que anotar.
   Los cálculos y las fichas de mentor y líder no cambian.
 * **Recordatorios:** en la ruta hay un solo sincronizador de alarmas; las filas de «Planificar» y «Mi agenda» solo muestran y abren.
+
+## Corrección del dueño — 2026-12-23 — tab `Plan`: las hojas, sin nada que el mockup no tenga
+
+* **Lo que dijo:** sobre la hoja del mes, «así estaba en el html creo que revisa bien, ah te dije tal cual al html».
+* **El mes:** sin el selector «Mes 1 · 2 · 3», sin fechas ni textos de más; la semana de ahora lleva dibujo y se toca («Semana 1 · Actual»), las
+  otras son una línea con candado, su objetivo o «Sin objetivo». Los otros meses se abren desde «Lo que viene». Con `plan.ruta` apagada el
+  selector sigue, porque ahí es el único camino. «Guardar mi meta» sin cambios solo cierra: es opcional.
+* **Planificar:** el mes dice su eje y los recordatorios van sin resumen; se quitó la tarjeta de Áureo (las filas ya dicen «Sin armar»).
+* **Mi agenda, Registrar evidencia y Cierre de semana:** el botón va después del contenido, no pegado al borde; fuera «Elige el día y las
+  acciones», «Los días con candado…», «Se agenda para…», «Con una forma alcanza…» y «Vale solo…»; del 1 al 10 en una sola fila desde 360 dp.
+  «Empezaste en N» pasa al detalle de la semana. Las hojas de Entrenar no cambian.
+* **No cambia:** validaciones, plazos, pedidos al servidor ni lo que oye el lector de pantalla (fechas y estado de cada semana).
+* **Los animales de las fases, en grabado a tinta** (mono, gorila, caballo y águila; el dueño lo eligió entre tres estilos y descartó unos parecidos
+  a Áureo): en la franja, «Mi recorrido», Yo y El Método. Sin gorro en Navidad: la escena ya es navideña. Si Administración puso una imagen
+  propia para una fase, manda la suya (FR-020).

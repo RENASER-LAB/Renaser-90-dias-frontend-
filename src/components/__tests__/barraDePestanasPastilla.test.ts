@@ -1,5 +1,5 @@
 /**
- * La marca de la pestaña abierta (rediseño del 2026-12-23): un fondo dorado suave tras el ícono relleno y el nombre, dentro de una
+ * La marca de la pestaña abierta (rediseño del 2026-12-23): un punto dorado bajo su nombre, dentro de una
  * píldora que flota. Reemplaza a la línea con resplandor del 2026-12-14. Sigue sin depender solo del color: también cambia la forma.
  */
 import { describe, expect, it, jest } from '@jest/globals';
@@ -66,18 +66,13 @@ describe('la marca de la pestaña abierta', () => {
   });
 
   // spec 063 FR-002
-  it('es un fondo dorado suave que abraza ícono y nombre, con el ícono relleno; las demás siguen de línea', () => {
+  it('es un punto dorado; el ícono y el nombre van en dorado oscuro, sin fondo detrás y de línea', () => {
     const raiz = dibujar(0);
-    expect(estilo(pastillas(raiz.root)[0]).backgroundColor).toBe(light.goldWash);
-    const rellenos = (nombre: string) => pestana(raiz, nombre).findAll(n => n.props.testID === 'icono-relleno').length;
-    expect(rellenos('Hoy')).toBeGreaterThan(0);
-    for (const otra of ['Plan', 'Entrenar', 'Comunidad', 'Yo']) expect(rellenos(otra)).toBe(0);
-    const [icono] = pestana(raiz, 'Plan').findAll(n => n.type === Icon);
-    for (const tipo of [Path, Circle, Rect]) for (const trazo of icono.findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
-  });
-
-  it('las cinco tienen su ícono relleno: ninguna abierta se queda de línea', () => {
-    for (let i = 0; i < RUTAS.length; i++) expect(pestana(dibujar(i), NOMBRES[i]).findAll(n => n.props.testID === 'icono-relleno').length).toBeGreaterThan(0);
+    expect(estilo(pastillas(raiz.root)[0])).toMatchObject({ backgroundColor: light.gold, width: 5, height: 5 });
+    const icono = (nombre: string) => pestana(raiz, nombre).findAll(n => n.type === Icon)[0];
+    expect(icono('Hoy').props.color).toBe(light.goldInk);
+    expect(icono('Plan').props.color).toBe(light.tabInactive);
+    for (const tipo of [Path, Circle, Rect]) for (const trazo of icono('Hoy').findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
   });
 
   it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {

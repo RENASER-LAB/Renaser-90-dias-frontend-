@@ -11,7 +11,7 @@ appId: com.renaser.app
     timeout: 30000
 # spec 058 FR-025
 - tapOn: "Cuerpo"
-- tapOn: "Meta de .*"
+- tapOn: "Tu meta\\..*"
 - extendedWaitUntil:
     visible: "Mi avance hoy"
     timeout: 20000

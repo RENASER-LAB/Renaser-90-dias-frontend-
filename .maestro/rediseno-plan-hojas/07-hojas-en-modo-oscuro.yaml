@@ -25,7 +25,7 @@ appId: com.renaser.app
 - takeScreenshot: rph07-planificar-oscuro
 - tapOn: "Mi agenda"
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
 - takeScreenshot: rph07-agenda-oscura
 - back

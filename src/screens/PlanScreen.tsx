@@ -624,7 +624,6 @@ export default function PlanScreen() {
                 ? {
                     numeroMes: numeroMesDeLaRuta,
                     planDelEje: planDelEjeAbierto,
-                    etiquetaDelMes: resumen ? etiquetaDelMes(numeroMesDeLaRuta, resumen?.duracionDias) : null,
                     onPlanificarMes: () => planificarElMes(),
                     onVerElMes: planificarElMes,
                     onVerLaMeta: alTocarLaMeta,

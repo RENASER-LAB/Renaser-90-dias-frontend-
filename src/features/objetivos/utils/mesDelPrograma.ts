@@ -96,6 +96,13 @@ export function fechaCorta(fecha: Date): string {
   return `${fecha.getDate()} ${MESES_CORTOS[fecha.getMonth()]}`;
 }
 
+/** `21 – 27 de diciembre` dentro de un mes; `28 dic – 3 ene` si cruza: el de las hojas de Plan (mockup del 2026-12-22). */
+export function rangoDeLaHoja({ desde, hasta }: FechasDeUnPeriodo): string {
+  return desde.getMonth() === hasta.getMonth()
+    ? `${desde.getDate()} – ${hasta.getDate()} de ${hasta.toLocaleDateString('es-PE', { month: 'long' })}`
+    : `${fechaCorta(desde)} – ${fechaCorta(hasta)}`;
+}
+
 /** `3 a 9 nov` dentro de un mes; `26 oct a 1 nov` si cruza. */
 export function rangoDeFechas({ desde, hasta }: FechasDeUnPeriodo): string {
   if (desde.getFullYear() === hasta.getFullYear() && desde.getMonth() === hasta.getMonth()) {

@@ -80,7 +80,6 @@ export function RecordatoriosDeLasAcciones({
         <FilaDeHoja
           icono="bell"
           titulo="Recordatorios"
-          detalle={resumen}
           onPress={() => setAbierta(true)}
           accessibilityLabel={`Recordatorios de tus acciones. ${resumen}`}
         />
