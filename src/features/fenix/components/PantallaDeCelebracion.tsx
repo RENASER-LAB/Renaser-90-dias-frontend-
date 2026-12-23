@@ -1,17 +1,18 @@
 import { fuentes } from '../../../theme/fuentes';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Image as ImagenRN, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldButton } from '../../../components/GoldButton';
+import { Icon, TAMANO_ICONO, type IconName } from '../../../components/Icon';
+import { navegacionRef } from '../../../navigation/navegacionRef';
+import { useResponsive } from '../../../theme/responsive';
 import { useTheme } from '../../../theme/ThemeContext';
 import { CURVA_SALIDA } from '../../../theme/movimiento';
 import { tacto } from '../../../utils/tacto';
 import type { MomentoGrande } from '../estado/momentoGrande';
-import PhoenixMascot, { PHOENIX_STATIC_IMAGES, type PhoenixMascotHandle } from '../rive/PhoenixMascot';
-import type { PhoenixMood } from '../rive/phoenixMaster';
 import {
   AMORTIGUACION_DE_ENTRADA,
   ESCALA_DE_ENTRADA,
@@ -19,157 +20,135 @@ import {
   llevaConfeti,
   planDeLaPantalla,
   textosDeLaPantalla,
+  type TextosDeLaPantalla,
 } from '../utils/pantallaDeCelebracion';
+import { Aureo } from './Aureo';
 import { BrasasDoradas } from './BrasasDoradas';
 import { Confeti } from './Confeti';
 import { ContadorQueSube } from './ContadorQueSube';
 
-const TAMANO_FENIX = 220;
-const TAMANO_FENIX_CON_ANIMAL = 176;
+const TAMANO_AUREO = 277;
+const TAMANO_AUREO_CON_ANIMAL = 176;
 const TAMANO_ANIMAL = 150;
+
+const ICONO_DEL_CONTADOR: Record<TextosDeLaPantalla['contadores'][number]['clave'], IconName> = {
+  habitos: 'checkCheck',
+  acciones: 'target',
+  puntos: 'star',
+  racha: 'flame',
+};
+
+/** En Hoy el botón dice a dónde vuelve; sobre otra pestaña la pantalla solo se cierra («Seguir»). */
+function textoDelBoton(): string {
+  return navegacionRef.isReady() && (navegacionRef.getCurrentRoute() as { name?: string } | undefined)?.name === 'Hoy' ? 'Volver a Hoy' : 'Seguir';
+}
 
 /**
  * La pantalla completa de los momentos grandes (pedido del dueño, 2026-10-07): todos los hábitos del día, rachas de 7
- * y 30 y fase nueva. El fénix grande al centro celebrando (`trgCelebrate`, el clip largo: salto, alas, vuelo corto y
- * aterrizaje), el mensaje, los contadores que suben, brasas doradas sutiles, «Seguir». Se cierra sola, tocando en
- * cualquier lado, con «Seguir» o con «atrás». Sin sonido; una vibración de logro al aparecer.
+ * y 30 y fase nueva. Con la piel del mockup `hoy-fenix.html` (spec 063 FR-011, 2026-12-23): Áureo grande celebrando, el
+ * mensaje, las cifras de hoy en sus casillas, brasas doradas sutiles y el botón. Se cierra sola, tocando en cualquier
+ * lado, con el botón o con «atrás». Sin sonido; una vibración de logro al aparecer. Cuándo sale no cambió.
  *
  * Movimiento (emil-design-eng, animate-expo): velo con fundido de 220 ms; el contenido entra desde escala 0.96 y
  * opacidad 0 con un resorte; sale en 180 ms. Todo `transform`/`opacity` en el hilo de la interfaz; los números los
- * escribe un worklet. Con «reducir movimiento»: el fénix quieto en su imagen, solo fundidos, sin brasas.
+ * escribe un worklet. Con «reducir movimiento»: Áureo quieto, solo fundidos, sin brasas.
  *
- * Es el ÚNICO lienzo Rive mientras está: el fénix del centro de Hoy pasa a su foto fija (`OrbeAcompanante`).
+ * Es lo único que se mueve mientras está: Áureo de Hoy pasa a su foto fija.
  */
-export function PantallaDeCelebracion({
-  momento,
-  animo,
-  onCerrar,
-}: {
-  momento: MomentoGrande;
-  animo: PhoenixMood;
-  onCerrar: () => void;
-}) {
-  const { c, t, mode } = useTheme();
+export function PantallaDeCelebracion({ momento, onCerrar }: { momento: MomentoGrande; onCerrar: () => void }) {
+  const { c, t } = useTheme();
   const insets = useSafeAreaInsets();
+  const { rs, isShort } = useResponsive();
   const reducido = useReducedMotion();
   const [plan] = useState(() => planDeLaPantalla(reducido));
+  const [boton] = useState(textoDelBoton);
   const textos = textosDeLaPantalla(momento);
   const cerrar = useCierre(onCerrar, plan.entrada === 'fundido');
   const conAnimal = momento.principal === 'fase' && momento.fase !== null;
+  const ladoDeAureo = Math.round(rs(conAnimal ? TAMANO_AUREO_CON_ANIMAL : TAMANO_AUREO) * (isShort ? 0.75 : 1));
 
   useAparicion(textos.anuncio, cerrar.cerrar);
 
   return (
     <Animated.View style={[estilos.capa, cerrar.estiloVelo]} testID="pantalla-de-celebracion" accessibilityViewIsModal>
-      <View style={[estilos.capa, { backgroundColor: c.bg, opacity: 0.97 }]} />
-      <Pressable
-        style={estilos.capa}
-        onPress={cerrar.cerrar}
-        accessibilityRole="button"
-        accessibilityLabel={`${textos.anuncio}. Tocar para cerrar`}
-      />
-      <Animated.View
-        pointerEvents="box-none"
-        style={[estilos.contenido, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }, cerrar.estiloContenido]}
-      >
-        <View pointerEvents="none" style={estilos.escena}>
-          <View style={[estilos.halo, { backgroundColor: c.goldWash }]} />
-          {plan.brasas && !llevaConfeti(momento, plan) ? <BrasasDoradas color={c.gold} /> : null}
-          <View style={estilos.fila}>
-            {conAnimal ? (
-              <Image
-                source={momento.fase!.animal.imagen}
-                placeholder={momento.fase!.animal.imagenDeRespaldo}
-                contentFit="contain"
-                style={{ width: TAMANO_ANIMAL, height: TAMANO_ANIMAL, marginRight: -18 }}
-                accessibilityIgnoresInvertColors
-                testID="animal-de-la-fase"
-              />
-            ) : null}
-            <FenixQueCelebra
-              size={conAnimal ? TAMANO_FENIX_CON_ANIMAL : TAMANO_FENIX}
-              animo={animo}
-              oscuro={mode === 'dark'}
-              enImagen={plan.fenix === 'imagen'}
-            />
-          </View>
-        </View>
-
-        <View pointerEvents="none" style={estilos.textos}>
-          {textos.numeroGrande !== null ? (
-            <ContadorQueSube
-              valor={textos.numeroGrande}
-              sube={plan.contadoresSuben}
-              esperaMs={PANTALLA_MS.esperaContadores}
-              duracionMs={PANTALLA_MS.contadores}
-              style={[estilos.numeroGrande, { color: c.goldInk }]}
-              testID="numero-grande"
-            />
-          ) : null}
-          <Text style={[t.screenTitle, estilos.titulo, { color: c.textStrong }]}>{textos.titulo}</Text>
-          {textos.bajada ? <Text style={[t.body, estilos.centrado, { color: c.textSoft, fontSize: 17 }]}>{textos.bajada}</Text> : null}
-          {textos.lineas.map(linea => (
-            <Text key={linea} style={[t.body, estilos.centrado, { color: c.goldInk, fontFamily: fuentes.media }]}>
-              {linea}
-            </Text>
-          ))}
-          {textos.contadores.length > 0 ? (
-            <View style={estilos.contadores}>
-              {textos.contadores.map(cuenta => (
-                <View key={cuenta.clave} style={[estilos.contador, { backgroundColor: c.cardBg, borderColor: c.border }]}>
-                  <ContadorQueSube
-                    valor={cuenta.valor}
-                    prefijo={cuenta.clave === 'puntos' ? '+' : ''}
-                    sube={plan.contadoresSuben}
-                    esperaMs={PANTALLA_MS.esperaContadores}
-                    duracionMs={PANTALLA_MS.contadores}
-                    style={[estilos.cifra, { color: c.textStrong }]}
-                    testID={`contador-${cuenta.clave}`}
+      <View style={[estilos.capa, { backgroundColor: c.bg }]} />
+      <Animated.View style={[estilos.capa, cerrar.estiloContenido]}>
+        <ScrollView
+          contentContainerStyle={[estilos.contenido, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
+          showsVerticalScrollIndicator={false}
+        >
+          <Pressable
+            style={estilos.cuerpo}
+            onPress={cerrar.cerrar}
+            accessibilityRole="button"
+            accessibilityLabel={`${textos.anuncio}. Tocar para cerrar`}
+          >
+            <View pointerEvents="none" style={estilos.escena}>
+              <View style={[estilos.halo, { backgroundColor: c.goldWash }]} />
+              {plan.brasas && !llevaConfeti(momento, plan) ? <BrasasDoradas color={c.gold} /> : null}
+              <View style={estilos.fila}>
+                {conAnimal ? (
+                  <Image
+                    source={momento.fase!.animal.imagen}
+                    placeholder={momento.fase!.animal.imagenDeRespaldo}
+                    contentFit="contain"
+                    style={{ width: TAMANO_ANIMAL, height: TAMANO_ANIMAL, marginRight: -18 }}
+                    accessibilityIgnoresInvertColors
+                    testID="animal-de-la-fase"
                   />
-                  <Text style={[t.small, { color: c.textSoft }]}>{cuenta.rotulo}</Text>
-                </View>
-              ))}
+                ) : null}
+                <Aureo gesto="celebra" size={ladoDeAureo} quieto={plan.fenix === 'quieto'} testID="aureo-celebrando" />
+              </View>
             </View>
-          ) : null}
-        </View>
 
-        <GoldButton label="Seguir" onPress={cerrar.cerrar} style={estilos.boton} />
+            <View pointerEvents="none" style={estilos.textos}>
+              {textos.numeroGrande !== null ? (
+                <ContadorQueSube
+                  valor={textos.numeroGrande}
+                  sube={plan.contadoresSuben}
+                  esperaMs={PANTALLA_MS.esperaContadores}
+                  duracionMs={PANTALLA_MS.contadores}
+                  style={[estilos.numeroGrande, { color: c.goldInk }]}
+                  testID="numero-grande"
+                />
+              ) : null}
+              <Text style={[estilos.titulo, { color: c.textStrong }]}>{textos.titulo}</Text>
+              {textos.bajada ? <Text style={[estilos.bajada, { color: c.textSoft }]}>{textos.bajada}</Text> : null}
+              {textos.lineas.map(linea => (
+                <Text key={linea} style={[t.body, estilos.centrado, { color: c.goldInk, fontFamily: fuentes.media }]}>
+                  {linea}
+                </Text>
+              ))}
+              {textos.contadores.length > 0 ? (
+                <View style={estilos.contadores}>
+                  {textos.contadores.map(cuenta => (
+                    <View key={cuenta.clave} style={[estilos.contador, { borderColor: c.goldInk, backgroundColor: c.goldWash }]}>
+                      <View style={[estilos.cara, { backgroundColor: c.bg }]}>
+                        <Icon name={ICONO_DEL_CONTADOR[cuenta.clave]} size={TAMANO_ICONO.normal} color={c.goldInk} />
+                        <ContadorQueSube
+                          valor={cuenta.valor}
+                          prefijo={cuenta.clave === 'puntos' ? '+' : ''}
+                          sube={plan.contadoresSuben}
+                          esperaMs={PANTALLA_MS.esperaContadores}
+                          duracionMs={PANTALLA_MS.contadores}
+                          style={[estilos.cifra, { color: c.goldInk }]}
+                          testID={`contador-${cuenta.clave}`}
+                        />
+                        {cuenta.de !== undefined ? <Text style={[estilos.cifra, { color: c.goldInk }]}>{`de ${cuenta.de}`}</Text> : null}
+                      </View>
+                      <Text style={[estilos.rotulo, { color: c.textStrong }]}>{cuenta.rotulo}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </View>
+          </Pressable>
+
+          <GoldButton label={boton} icon="arrow" onPress={cerrar.cerrar} style={estilos.boton} />
+        </ScrollView>
       </Animated.View>
       {llevaConfeti(momento, plan) ? <Confeti /> : null}
     </Animated.View>
-  );
-}
-
-/** El fénix de la pantalla: el rig con `trgCelebrate` en cuanto está listo; con «reducir movimiento», su imagen. */
-function FenixQueCelebra({ size, animo, oscuro, enImagen }: { size: number; animo: PhoenixMood; oscuro: boolean; enImagen: boolean }) {
-  const fenix = useRef<PhoenixMascotHandle>(null);
-  const alEstarListo = useCallback(() => {
-    void fenix.current?.react('celebrate');
-  }, []);
-  if (enImagen) {
-    return (
-      <ImagenRN
-        source={PHOENIX_STATIC_IMAGES[animo]}
-        style={{ width: size, height: size }}
-        resizeMode="contain"
-        accessibilityLabel="Fénix"
-        testID="fenix-celebrando-quieto"
-      />
-    );
-  }
-  return (
-    <PhoenixMascot
-      ref={fenix}
-      size={size}
-      mood={animo}
-      life={1}
-      onDarkBackground={oscuro}
-      interactive={false}
-      reduceMotion={false}
-      onReady={alEstarListo}
-      accessibilityLabel="Fénix celebrando"
-      testID="fenix-celebrando"
-    />
   );
 }
 
@@ -234,16 +213,20 @@ function useAparicion(anuncio: string, cerrar: () => void) {
 
 const estilos = StyleSheet.create({
   capa: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  contenido: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 20 },
-  escena: { alignItems: 'center', justifyContent: 'center', minHeight: TAMANO_FENIX + 20 },
+  contenido: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 24, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  cuerpo: { flexGrow: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 16 },
+  escena: { alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: 260, height: 260, borderRadius: 130 },
   fila: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
-  textos: { alignSelf: 'stretch', alignItems: 'stretch', gap: 8 },
-  numeroGrande: { fontFamily: fuentes.display, fontSize: 88, lineHeight: 96, letterSpacing: -2, textAlign: 'center' },
-  titulo: { textAlign: 'center', fontSize: 30, lineHeight: 36 },
+  textos: { alignSelf: 'stretch', alignItems: 'stretch', gap: 10 },
+  numeroGrande: { fontFamily: fuentes.redondaFuerte, fontSize: 88, lineHeight: 96, letterSpacing: -2, textAlign: 'center' },
+  titulo: { fontFamily: fuentes.redondaFuerte, fontSize: 29, lineHeight: 33, letterSpacing: -1.3, textAlign: 'center' },
+  bajada: { fontFamily: fuentes.redonda, fontSize: 16, lineHeight: 21, letterSpacing: -0.4, textAlign: 'center' },
   centrado: { textAlign: 'center' },
-  contadores: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 10 },
-  contador: { alignItems: 'center', minWidth: 112, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1 },
-  cifra: { fontFamily: fuentes.negrita, fontSize: 28, lineHeight: 34, textAlign: 'center' },
-  boton: { alignSelf: 'stretch', maxWidth: 420, marginTop: 8 },
+  contadores: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginTop: 16 },
+  contador: { flexBasis: '45%', flexGrow: 1, borderRadius: 18, borderWidth: 3, overflow: 'hidden', alignItems: 'stretch' },
+  cara: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 52, borderRadius: 15, paddingHorizontal: 6 },
+  cifra: { fontFamily: fuentes.redondaFuerte, fontSize: 18, lineHeight: 23, letterSpacing: -0.6, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  rotulo: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 17, textAlign: 'center', paddingVertical: 6 },
+  boton: { alignSelf: 'stretch' },
 });

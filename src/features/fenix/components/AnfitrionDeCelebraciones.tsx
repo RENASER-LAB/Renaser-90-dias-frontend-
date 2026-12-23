@@ -5,7 +5,6 @@ import { alCumplirUnHabito } from '../../habits/eventos/habitoCumplido';
 import { obtenerResumenHome } from '../../home/api/homeApi';
 import { cerrarMomentoGrande, useMomentoGrande } from '../estado/momentoGrande';
 import { ESPERA_TRAS_UN_HABITO_MS, revisarHitosDelDia } from '../estado/revisarHitosDelDia';
-import { useAnimoDeSer } from '../hooks/useAnimoDeSer';
 import { PantallaDeCelebracion } from './PantallaDeCelebracion';
 
 /**
@@ -21,7 +20,6 @@ export function AnfitrionDeCelebraciones() {
   const { user, isAuthenticated, isOnboardingCompleted } = useAuth();
   const usuarioId = isAuthenticated && isOnboardingCompleted ? (user?.id ?? null) : null;
   const momento = useMomentoGrande();
-  const animo = useAnimoDeSer();
 
   useEffect(() => {
     if (!usuarioId) return;
@@ -31,7 +29,7 @@ export function AnfitrionDeCelebraciones() {
       espera = setTimeout(() => {
         espera = null;
         obtenerResumenHome()
-          .then(r => revisarHitosDelDia(usuarioId, { rachaActual: r.rachaActual, habitosHoy: r.habitosHoy, fase: r.fase }))
+          .then(r => revisarHitosDelDia(usuarioId, { rachaActual: r.rachaActual, habitosHoy: r.habitosHoy, rocasHoy: r.rocasHoy, fase: r.fase }))
           .catch(() => undefined);
       }, ESPERA_TRAS_UN_HABITO_MS);
     });
@@ -42,5 +40,5 @@ export function AnfitrionDeCelebraciones() {
   }, [usuarioId]);
 
   if (!momento || !usuarioId) return null;
-  return <PantallaDeCelebracion momento={momento} animo={animo} onCerrar={cerrarMomentoGrande} />;
+  return <PantallaDeCelebracion momento={momento} onCerrar={cerrarMomentoGrande} />;
 }

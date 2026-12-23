@@ -1,7 +1,6 @@
 /**
  * La pantalla completa de los momentos grandes (2026-10-07): qué hito dispara qué pantalla, que un hábito suelto nunca
- * la abra, «reducir movimiento» (fénix quieto en su imagen, sin brasas), que haya UN solo lienzo Rive (el fénix del
- * centro de Hoy pasa a su foto mientras está) y cómo se cierra.
+ * la abra, «reducir movimiento» (Áureo quieto, sin brasas), las cifras de hoy (spec 063 FR-011) y cómo se cierra.
  */
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,13 +8,12 @@ import React from 'react';
 import { act } from 'react-test-renderer';
 
 import { avisarHabitoCumplido } from '../../habits/eventos/habitoCumplido';
-import { OrbeAcompanante } from '../../renasia/components/OrbeAcompanante';
 import { AnfitrionDeCelebraciones } from '../components/AnfitrionDeCelebraciones';
 import { PantallaDeCelebracion } from '../components/PantallaDeCelebracion';
 import { momentoGrandeActual, reiniciarMomentoGrandeParaPruebas, type MomentoGrande } from '../estado/momentoGrande';
 import { reiniciarRevisionParaPruebas, revisarHitosDelDia } from '../estado/revisarHitosDelDia';
 import { PANTALLA_MS, planDeLaPantalla, textosDeLaPantalla } from '../utils/pantallaDeCelebracion';
-import { crear, desmontarTodo, disparos, emitir, ultimaVistaRive, vistasRive } from './ayudasDePrueba';
+import { crear, desmontarTodo } from './ayudasDePrueba';
 
 const mockSesion = { reducido: false };
 const mockServidor = {
@@ -53,7 +51,7 @@ jest.mock('../../../utils/tacto', () => ({
 jest.mock('../../auth/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', role: 'TRAINEE' }, isAuthenticated: true, isOnboardingCompleted: true }),
 }));
-jest.mock('../../renasia/hooks/useOrbeALaVista', () => ({ useOrbeALaVista: () => true }));
+jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('../../home/api/homeApi', () => ({ obtenerResumenHome: () => Promise.resolve(mockServidor.home) }));
 jest.mock('../../habits/api/habitsApi', () => ({ obtenerTracksDeHoy: () => Promise.resolve(mockServidor.tracks) }));
 jest.mock('../../yo/api/animalesDeFaseApi', () => ({ leerAnimalesDeFase: () => Promise.resolve([]) }));
@@ -119,43 +117,48 @@ describe('qué dice cada pantalla', () => {
     expect(textosDeLaPantalla(momento({ puntosHoy: null, rachaActual: null })).contadores).toEqual([]);
   });
   it('«reducir movimiento»: imagen quieta, fundido, sin brasas y los números ya puestos', () => {
-    expect(planDeLaPantalla(true)).toEqual({ fenix: 'imagen', entrada: 'fundido', brasas: false, contadoresSuben: false });
-    expect(planDeLaPantalla(false)).toEqual({ fenix: 'rive', entrada: 'resorte', brasas: true, contadoresSuben: true });
+    expect(planDeLaPantalla(true)).toEqual({ fenix: 'quieto', entrada: 'fundido', brasas: false, contadoresSuben: false });
+    expect(planDeLaPantalla(false)).toEqual({ fenix: 'animado', entrada: 'resorte', brasas: true, contadoresSuben: true });
   });
 });
 
 const porTestID = (raiz: ReturnType<typeof crear>, id: string) => raiz.root.findAll(n => n.props.testID === id && typeof n.type !== 'string');
 
 describe('PantallaDeCelebracion', () => {
-  it('el fénix grande celebra con trgCelebrate, hay brasas y vibra una vez al aparecer', async () => {
+  // spec 063 FR-011
+  it('Áureo grande celebra, hay brasas y vibra una vez al aparecer', () => {
     jest.useFakeTimers();
-    const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), animo: 'alegre', onCerrar: () => undefined }));
-    expect(vistasRive(raiz)).toHaveLength(1);
-    const rive = ultimaVistaRive();
-    act(() => emitir(vistasRive(raiz)[0], 'PHOENIX_READY'));
-    /* El Director anticipa 160 ms (ojos, agacharse) antes del salto. */
-    await act(async () => {
-      jest.advanceTimersByTime(400);
-      await vaciarPromesas();
-    });
-    expect(disparos(rive)).toContain('trgCelebrate');
+    const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), onCerrar: () => undefined }));
+    const aureo = raiz.root.findAll(n => n.props.testID === 'aureo-celebrando' && typeof n.type !== 'string')[0];
+    expect(aureo.props).toMatchObject({ gesto: 'celebra', quieto: false });
     expect(porTestID(raiz, 'brasas-doradas').length).toBeGreaterThan(0);
     expect(mockTacto.hito).toHaveBeenCalledTimes(1);
   });
 
-  it('con «reducir movimiento»: el fénix es su imagen, sin Rive y sin brasas', () => {
+  it('con «reducir movimiento»: Áureo quieto y sin brasas', () => {
     mockSesion.reducido = true;
-    const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), animo: 'alegre', onCerrar: () => undefined }));
-    expect(raiz.root.findAll(n => n.props.testID === 'rive-del-fenix')).toHaveLength(0);
-    expect(porTestID(raiz, 'fenix-celebrando-quieto').length).toBeGreaterThan(0);
+    const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), onCerrar: () => undefined }));
+    const aureo = raiz.root.findAll(n => n.props.testID === 'aureo-celebrando' && typeof n.type !== 'string')[0];
+    expect(aureo.props.quieto).toBe(true);
     expect(porTestID(raiz, 'brasas-doradas')).toHaveLength(0);
+  });
+
+  // spec 063 FR-011
+  it('las cifras reales de hoy: «4 de 12» hábitos y «1 de 3» acciones; sin nada programado no se inventa', () => {
+    const conCifras = textosDeLaPantalla(momento({ habitosHoy: { completados: 4, total: 12 }, accionesHoy: { completados: 1, total: 3 } }));
+    expect(conCifras.contadores.slice(0, 2)).toEqual([
+      { clave: 'habitos', valor: 4, de: 12, rotulo: 'Hábitos' },
+      { clave: 'acciones', valor: 1, de: 3, rotulo: 'Acciones' },
+    ]);
+    expect(conCifras.anuncio).toContain('Hábitos: 4 de 12');
+    const sinNada = textosDeLaPantalla(momento({ habitosHoy: { completados: 0, total: 0 }, accionesHoy: null }));
+    expect(sinNada.contadores.map(c => c.clave)).toEqual(['puntos', 'racha']);
   });
 
   it('fase nueva: el animal junto al fénix', () => {
     const raiz = crear(
       React.createElement(PantallaDeCelebracion, {
         momento: momento({ principal: 'fase', fase: { numero: 2, nombre: 'El Ciclo Alquímico', animal } }),
-        animo: 'neutral',
         onCerrar: () => undefined,
       }),
     );
@@ -165,8 +168,9 @@ describe('PantallaDeCelebracion', () => {
   it('«Seguir» cierra después de la salida corta, una sola vez', () => {
     jest.useFakeTimers();
     const onCerrar = jest.fn();
-    const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), animo: 'alegre', onCerrar }));
+    const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), onCerrar }));
     const seguir = raiz.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function' && n.props.accessibilityLabel === undefined);
+    expect(seguir.length).toBeGreaterThan(0);
     act(() => {
       seguir[0].props.onPress();
       seguir[0].props.onPress();
@@ -180,7 +184,7 @@ describe('PantallaDeCelebracion', () => {
   it('se cierra sola', async () => {
     jest.useFakeTimers();
     const onCerrar = jest.fn();
-    crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), animo: 'alegre', onCerrar }));
+    crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), onCerrar }));
     await act(async () => {
       await vaciarPromesas();
       jest.advanceTimersByTime(PANTALLA_MS.autocierre + PANTALLA_MS.salida);
@@ -225,18 +229,5 @@ describe('dónde y cuándo aparece', () => {
     reiniciarMomentoGrandeParaPruebas();
     await revisarHitosDelDia('u1', resumen, new Date(2026, 9, 7, 21, 0));
     expect(momentoGrandeActual()).toBeNull();
-  });
-
-  it('un solo lienzo Rive: con la pantalla a la vista, el fénix del centro de Hoy pasa a su foto', async () => {
-    jest.useFakeTimers();
-    await AsyncStorage.setItem('yo.faseVista.u1', '2');
-    const hoy = crear(React.createElement(OrbeAcompanante, { fase: 'reposo', diametro: 140, onTocar: () => undefined }));
-    expect(vistasRive(hoy)).toHaveLength(1);
-    mockServidor.home = { rachaActual: 3, habitosHoy: { completados: 3, total: 3 }, fase: 'PHASE_2_DEVELOPMENT' };
-    const anfitrion = crear(React.createElement(AnfitrionDeCelebraciones));
-    await cumplirUnHabito();
-    expect(vistasRive(hoy)).toHaveLength(0);
-    expect(hoy.root.findAll(n => n.props.testID === 'fenix-de-ser-quieto').length).toBeGreaterThan(0);
-    expect(vistasRive(anfitrion)).toHaveLength(1);
   });
 });
