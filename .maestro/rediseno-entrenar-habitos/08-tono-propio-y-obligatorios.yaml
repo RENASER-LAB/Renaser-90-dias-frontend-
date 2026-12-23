@@ -1,7 +1,7 @@
 # El tono de cada hábito y los obligatorios (rediseño del 2026-12-21). «Tono ‹ › » cambia solo el de ESE hábito, sin «Guardar», y se recuerda; los demás siguen con
 # el de Yo → Alarmas. Un obligatorio (la Pastilla) no se puede pausar ni sacar, pero sí ponerle alarma y cambiarle la hora.
 # Precondición: aprendiz con «Gimnasio», «Jugo verde» y la Pastilla sin avisos (lo deja la línea `# antes:`) y los dos primeros sin tono propio en este teléfono, y sin tono elegido en Yo → Alarmas (suena el de fábrica).
-# sin correr (cambiado el 2026-12-23: el tono de fábrica es «Nuevo día»)
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM GREEN_JUICE PASTILLA_RENACER
 # cuenta: aprendiz
 appId: com.renaser.app
