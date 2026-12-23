@@ -31,10 +31,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Colores, medidas y letra del mockup `alarma-pantalla-completa.html`. Claro u oscuro según el teléfono. */
+/**
+ * Colores, medidas y letra del mockup `alarma-pantalla-completa.html`. Claro u oscuro según lo elegido en Yo; si la app todavía no lo dijo,
+ * según el teléfono.
+ */
 class Estilo(val contexto: Context) {
-  private val oscuro =
-    (contexto.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+  private val oscuro = Tema.elegido(contexto) ?:
+    ((contexto.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
 
   val claro = !oscuro
   val fondo = Color.parseColor(if (oscuro) "#181714" else "#FFFFFF")
@@ -105,6 +108,50 @@ class Estilo(val contexto: Context) {
   /** «Quitar animaciones» del teléfono: nada de resortes. */
   fun sinMovimiento(): Boolean =
     Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+}
+
+/** El modo elegido en Yo. La app lo escribe cada vez que cambia: la alarma se dibuja sin la app abierta y no puede preguntárselo. */
+object Tema {
+  private const val ARCHIVO = "renaser-tema"
+  private const val OSCURO = "oscuro"
+
+  fun guardar(contexto: Context, oscuro: Boolean) =
+    contexto.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE).edit().putBoolean(OSCURO, oscuro).apply()
+
+  fun elegido(contexto: Context): Boolean? {
+    val guardado = contexto.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
+    return if (guardado.contains(OSCURO)) guardado.getBoolean(OSCURO, false) else null
+  }
+}
+
+/**
+ * Lo de arriba de la pantalla (hora, dial y nombre). Ocupa el alto que dejan los botones y, si no cabe, se achica entero. Así «Posponer» y
+ * «Desliza para apagar» quedan siempre a la vista, también en un teléfono bajo, con la letra grande o en pantalla dividida (E2E del 2026-12-23:
+ * a 320 x 568 el deslizador quedaba cortado).
+ */
+class Encaje(contexto: Context, private val contenido: View) : FrameLayout(contexto) {
+  init {
+    addView(contenido, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+  }
+
+  override fun onMeasure(ancho: Int, alto: Int) {
+    val lado = MeasureSpec.getSize(ancho)
+    val libre = MeasureSpec.getSize(alto)
+    contenido.measure(
+      MeasureSpec.makeMeasureSpec(lado, MeasureSpec.EXACTLY),
+      MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+    )
+    setMeasuredDimension(lado, libre)
+  }
+
+  override fun onLayout(cambio: Boolean, izquierda: Int, arriba: Int, derecha: Int, abajo: Int) {
+    contenido.layout(0, 0, contenido.measuredWidth, contenido.measuredHeight)
+    val escala = if (contenido.measuredHeight > height) height.toFloat() / contenido.measuredHeight else 1f
+    contenido.pivotX = contenido.measuredWidth / 2f
+    contenido.pivotY = 0f
+    contenido.scaleX = escala
+    contenido.scaleY = escala
+  }
 }
 
 /** El dial de 24 horas (96 rayas, una por cuarto de hora) con el dibujo del hábito al centro. Se achica en un teléfono bajo. */

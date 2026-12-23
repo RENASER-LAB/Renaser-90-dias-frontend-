@@ -75,3 +75,16 @@ describe('la pospuesta se cancela', () => {
     expect(modulo.quitarPantalla).not.toHaveBeenCalled();
   });
 });
+
+describe('el modo de la pantalla de alarma', () => {
+  // spec 062 FR-002
+  it('le pasa el modo elegido en Yo, y un APK sin esa función no rompe nada', () => {
+    const usarTemaEnLaPantalla = jest.fn((_oscuro: boolean) => undefined);
+    usarModuloDePantalla({ usarTemaEnLaPantalla });
+    pantallaCompleta.usarTema(true);
+    pantallaCompleta.usarTema(false);
+    expect(usarTemaEnLaPantalla.mock.calls).toEqual([[true], [false]]);
+    usarModuloDePantalla({});
+    expect(() => pantallaCompleta.usarTema(true)).not.toThrow();
+  });
+});
