@@ -29,9 +29,9 @@ export function fechaLarga(fecha: Date): string {
   return `${NOMBRES[diaDesdeElLunes(fecha)]}, ${fecha.getDate()} de ${MESES[fecha.getMonth()]}`;
 }
 
-/** «Mié 23 de dic.», para un teléfono angosto: la larga se partía en tres renglones al lado de la cifra del día. */
+/** «Mié 23 dic», para un teléfono angosto: la larga se partía en tres renglones al lado de la cifra del día. */
 export function fechaCorta(fecha: Date): string {
-  return `${ROTULOS[diaDesdeElLunes(fecha)]} ${fecha.getDate()} de ${MESES[fecha.getMonth()].slice(0, 3)}.`;
+  return `${ROTULOS[diaDesdeElLunes(fecha)]} ${fecha.getDate()} ${MESES[fecha.getMonth()].slice(0, 3)}`;
 }
 
 export function semanaDeHoy(

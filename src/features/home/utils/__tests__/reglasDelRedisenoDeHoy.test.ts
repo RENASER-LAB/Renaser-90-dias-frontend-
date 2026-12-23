@@ -44,7 +44,7 @@ describe('la tira de la semana', () => {
   it('la fecha se escribe en español', () => {
     expect(fechaLarga(new Date(2026, 11, 14))).toBe('Lunes, 14 de diciembre');
     // En un teléfono angosto, la larga se partía en tres renglones.
-    expect(fechaCorta(new Date(2026, 11, 23))).toBe('Mié 23 de dic.');
+    expect(fechaCorta(new Date(2026, 11, 23))).toBe('Mié 23 dic');
   });
 });
 
