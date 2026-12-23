@@ -18,6 +18,8 @@ appId: com.renaser.app
     direction: DOWN
     timeout: 30000
 - tapOn: "Modo oscuro.*"
+# Al bajar, la barra se escondió: se vuelve a abrir la app para tenerla.
+- runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - tapOn: "Planificar"
 - extendedWaitUntil:
