@@ -198,8 +198,8 @@ export const SOLAPE = 28;
 const styles = StyleSheet.create({
   barOuter: { paddingHorizontal: 12, paddingTop: 4 },
   /* Android dibuja la pantalla por encima de lo que se le monta si esto no sube de capa: sin él se veía solo la píldora (que tiene elevación) y
-     no el desvanecido, y quedaba un corte recto detrás. */
-  encima: { zIndex: 1, elevation: 1 },
+     no el desvanecido, y quedaba un corte recto detrás. Sin color de sombra: esa capa dejaba una raya gris de lado a lado encima de la barra. */
+  encima: { zIndex: 1, elevation: 1, shadowColor: 'transparent' },
   desvanecido: { position: 'absolute', left: 0, right: 0, top: 0, height: SOLAPE },
   fondo: { position: 'absolute', left: 0, right: 0, top: SOLAPE, bottom: 0 },
   /* Al fondo de la caja: cuando la caja se achica, la barra no se corre, solo la tapa el
