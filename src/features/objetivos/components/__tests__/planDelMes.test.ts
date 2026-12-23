@@ -236,7 +236,9 @@ describe('PlanDelMesModal: lo que se ve', () => {
   it('sin cifra dice el motivo y no inventa un número', async () => {
     const sinCifra = mesDelPlan(2, { estado: 'SIN_CIFRA', cifra: null, motivo: 'SIN_TIPO' });
     await dibujar({ planMensual: planMensual(planDeCuerpo('kg', [mesDelPlan(1), sinCifra, mesDelPlan(3)])) });
-    expect(todoElTexto()).toContain('Tu objetivo no se mide con un número.');
+    // Con unidad (kg) y el campo a la vista, «no se mide con un número» se contradecía.
+    expect(todoElTexto()).toContain('Todavía no hay una cifra propuesta para este mes.');
+    expect(todoElTexto()).not.toContain('no se mide con un número');
     expect(campoDeLaCifra().props.value).toBe('');
     expect(botonGuardar().props.disabled).toBe(true);
   });

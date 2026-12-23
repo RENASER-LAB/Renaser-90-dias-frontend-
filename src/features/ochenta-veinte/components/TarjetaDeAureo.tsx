@@ -47,7 +47,7 @@ export function TarjetaDeAureo({
         <Image source={navidad ? PIEZAS_DE_NAVIDAD.aureo : AUREO} style={estilos.aureo} resizeMode="contain" accessible={false} />
       </View>
       {boton && alTocarElBoton ? (
-        <Presionable onPress={alTocarElBoton} accessibilityRole="button" accessibilityLabel={boton} style={[estilos.boton, { backgroundColor: c.gold }]}>
+        <Presionable onPress={alTocarElBoton} accessibilityRole="button" accessibilityLabel={boton} style={[estilos.boton, { backgroundColor: c.goldGrad[0] }]}>
           <Text style={[estilos.textoDelBoton, { color: c.onGold }]}>{boton}</Text>
           <Icon name="arrow" size={TAMANO_ICONO.chico} color={c.onGold} />
         </Presionable>

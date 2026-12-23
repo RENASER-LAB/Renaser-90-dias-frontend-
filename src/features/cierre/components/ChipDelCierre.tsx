@@ -44,6 +44,7 @@ export function ChipDelCierre({
       accessibilityRole="radio"
       accessibilityState={{ selected: elegido }}
       accessibilityLabel={etiqueta}
+      contenedorStyle={estilos.celda}
       style={[
         estilos.chip,
         { backgroundColor: elegido ? c.goldWash : c.cardBg, borderColor: elegido ? c.gold : c.border },
@@ -58,11 +59,10 @@ export function ChipDelCierre({
 }
 
 const estilos = StyleSheet.create({
+  /* Dos por fila; con la letra grande en un teléfono angosto el texto baja de renglón dentro del chip. Va en el contenedor de `Presionable`,
+     que es quien reparte la fila: en `style` no hacía efecto y salían tres y uno. */
+  celda: { flexBasis: '47%', flexGrow: 1, minWidth: 0 },
   chip: {
-    /* Dos por fila; con la letra grande en un teléfono angosto el texto baja de renglón dentro del chip. */
-    flexBasis: '47%',
-    flexGrow: 1,
-    minWidth: 0,
     minHeight: 48,
     paddingVertical: 8,
     flexDirection: 'row',

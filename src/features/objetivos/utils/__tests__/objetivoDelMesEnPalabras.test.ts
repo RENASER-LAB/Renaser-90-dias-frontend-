@@ -85,6 +85,9 @@ describe('el objetivo de un mes en palabras', () => {
     const sinUnidad = objetivoDelMesEnPalabras(mes({ estado: 'SIN_CIFRA', cifra: null, motivo: 'SIN_TIPO' }), plan({ unidad: '  ' }));
     expect(sinUnidad).toMatchObject({ tipo: 'sin-cifra', puedeCambiar: false });
     expect(textoDelBotonDelMes(sinUnidad)).toBeNull();
+    expect(sinUnidad).toMatchObject({ texto: TEXTO_DEL_MOTIVO.SIN_TIPO });
+    const conUnidad = objetivoDelMesEnPalabras(mes({ estado: 'SIN_CIFRA', cifra: null, motivo: 'SIN_TIPO' }), plan());
+    expect(conUnidad).toMatchObject({ texto: 'Todavía no hay una cifra propuesta para este mes.', puedeCambiar: true });
   });
 
   it('sin el plan o sin ese mes todavía no hay nada que decir ni que cambiar', () => {
