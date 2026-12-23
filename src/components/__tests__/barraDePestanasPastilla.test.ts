@@ -79,6 +79,9 @@ describe('la marca de la pestaña abierta', () => {
     const [d] = dibujar(0).root.findAll(n => n.props.testID === 'desvanecido-de-la-barra');
     expect(estilo(d)).toMatchObject({ top: 0, height: SOLAPE });
     expect(d.props.colors).toEqual([`${light.bg}00`, light.bg]);
+    // Y por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
+    const [caja] = dibujar(0).root.findAll(n => n.props.testID === 'caja-de-la-barra');
+    expect(estilo(caja)).toMatchObject({ zIndex: 1, elevation: 1 });
   });
 
   it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {
