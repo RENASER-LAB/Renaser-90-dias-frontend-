@@ -14,7 +14,6 @@ import { ESPACIO_PARA_LANZADOR } from '../../renasia/components/RenasiaLauncher'
 import { Aureo, type GestoDeAureo } from '../../fenix/components/Aureo';
 import { CabeceraDeVista } from '../../yo/components/CabeceraDeYo';
 import { ControlDePausa } from '../components/ControlDePausa';
-import { EtiquetaSemaforo } from '../components/EtiquetaSemaforo';
 import { MensajeDelSemaforo } from '../components/MensajeDelSemaforo';
 import { SieteBarras } from '../components/SieteBarras';
 import type { EstadoMiSemaforo } from '../hooks/useMiSemaforo';
@@ -32,12 +31,10 @@ import {
   fechaLarga,
   formatearPorcentaje,
   hoyDeLaPersona,
-  momentoDeCalculo,
   palabraDelSemaforo,
   primeraEnMayuscula,
   textoDiasConDatos,
 } from '../utils/lecturaDelSemaforo';
-import { notaDelCierreSemanal } from '../utils/ayudaDelSemaforo';
 import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar/BarraInferior';
 
 /**
@@ -151,11 +148,6 @@ function Detalle({
   const color: ColorSemaforo = vigente?.color ?? 'SIN_DATOS';
   const { tinta, relleno } = coloresDelSemaforo(color, c);
   const hoy = hoyDeLaPersona(detalle, ahoraConfiable());
-  const notaDelCierre = notaDelCierreSemanal(
-    detalle.semanas.length > 0 ? detalle.semanas[detalle.semanas.length - 1] : null,
-    vigente?.hasta ?? null,
-    'propia',
-  );
   const palabra = palabraDelSemaforo(color, vigente?.etiqueta);
   const dias = vigente?.dias ?? [];
   const elegido = dias.find(d => d.fecha === fechaElegida) ?? dias[dias.length - 1] ?? null;
@@ -204,23 +196,9 @@ function Detalle({
         </View>
       ) : null}
 
-      <ComoSeCalcula
-        calculado={momentoDeCalculo(detalle.calculadoEn)}
-        diasConDatos={vigente?.diasConDatos ?? null}
-      />
+      <ComoSeCalcula />
 
-      <View>
-        <Text accessibilityRole="header" style={[estilos.seccion, { color: c.textStrong }]}>
-          Semanas cerradas
-        </Text>
-        {detalle.semanas.length > 0 ? (
-          [...detalle.semanas].reverse().map(semana => <FilaDeSemana key={semana.desde} semana={semana} />)
-        ) : (
-          <Text style={[cuerpo, { color: c.textSoft, marginTop: 8 }]}>Todavía no se cerró ninguna semana.</Text>
-        )}
-        {/* S-6 (26/09): el cierre del sábado, dicho siempre igual acá y en la ficha del mentor. */}
-        {notaDelCierre ? <Text style={[cuerpo, { marginTop: 10 }]}>{notaDelCierre}</Text> : null}
-      </View>
+      <SemanasCerradas semanas={detalle.semanas} />
 
       {/* La pausa: solo el staff con programa propio. El aprendiz no puede apagarlo. */}
       {detalle.obligatorio ? null : (
@@ -242,7 +220,7 @@ function Detalle({
   );
 }
 
-/** El día tocado: «Martes 22», su desglose y su porcentaje con la palabra del color. */
+/** El día tocado: «Martes 22», su desglose y su porcentaje. La palabra del color la oye el lector de pantalla. */
 function DiaElegido({ dia }: { dia: DiaDelSemaforo }) {
   const { c } = useTheme();
   const medido = dia.estado === 'MEDIDO' && dia.porcentaje !== null;
@@ -257,10 +235,39 @@ function DiaElegido({ dia }: { dia: DiaDelSemaforo }) {
         {desglose ? <Text style={[estilos.desglose, { color: c.textSoft }]}>{desglose}</Text> : null}
       </View>
       {medido ? (
-        <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[estilos.diaCifra, { color: tinta }]}>{formatearPorcentaje(dia.porcentaje as number)}</Text>
-          <Text style={[estilos.desglose, { color: tinta }]}>{palabraDelSemaforo(dia.color)}</Text>
-        </View>
+        <Text accessibilityLabel={`${formatearPorcentaje(dia.porcentaje as number)}, ${palabraDelSemaforo(dia.color)}`} style={[estilos.diaCifra, { color: tinta }]}>
+          {formatearPorcentaje(dia.porcentaje as number)}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Cuántas semanas se ven sin pedirlo. */
+const SEMANAS_A_LA_VISTA = 4;
+
+/**
+ * Las semanas ya cerradas, una línea cada una (pedido del dueño, 2026-12-23: «mucho texto no le gusta a la gente, directo»): fechas, punto de
+ * color y porcentaje. Las que no tienen datos no se listan; las más viejas, detrás de «Ver todas».
+ */
+function SemanasCerradas({ semanas }: { semanas: readonly SemanaCerrada[] }) {
+  const { c } = useTheme();
+  const [todas, setTodas] = useState(false);
+  const conDatos = [...semanas].reverse().filter(s => s.porcentaje !== null);
+  if (conDatos.length === 0) return null;
+  const visibles = todas ? conDatos : conDatos.slice(0, SEMANAS_A_LA_VISTA);
+  return (
+    <View>
+      <Text accessibilityRole="header" style={[estilos.seccion, { color: c.textStrong }]}>
+        Semanas cerradas
+      </Text>
+      {visibles.map(semana => (
+        <FilaDeSemana key={semana.desde} semana={semana} />
+      ))}
+      {visibles.length < conDatos.length ? (
+        <Pressable onPress={() => setTodas(true)} accessibilityRole="button" style={({ pressed }) => [estilos.verTodas, { opacity: pressed ? 0.6 : 1 }]}>
+          <Text style={[estilos.semanaCifra, { color: c.goldInk }]}>Ver todas</Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -270,48 +277,30 @@ function FilaDeSemana({ semana }: { semana: SemanaCerrada }) {
   const { c } = useTheme();
   return (
     <View accessible accessibilityLabel={dichoDeLaSemana(semana)} style={[estilos.semana, { borderBottomColor: c.divider }]}>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[estilos.semanaRango, { color: c.textStrong }]}>{rangoCorto(semana.desde, semana.hasta)}</Text>
-        <EtiquetaSemaforo color={semana.color} etiqueta={semana.etiqueta} />
-      </View>
-      {semana.porcentaje !== null ? (
-        <Text style={[estilos.semanaCifra, { color: c.textStrong }]}>{formatearPorcentaje(semana.porcentaje)}</Text>
-      ) : null}
+      <Text style={[estilos.semanaRango, { color: c.textStrong }]}>{rangoCorto(semana.desde, semana.hasta)}</Text>
+      <View style={[estilos.puntoGrande, { backgroundColor: coloresDelSemaforo(semana.color, c).relleno }]} />
+      <Text style={[estilos.semanaCifra, { color: c.textStrong }]}>{formatearPorcentaje(semana.porcentaje as number)}</Text>
     </View>
   );
 }
 
 /**
- * Cómo se calcula, plegado (rediseño de Hoy aprobado por el dueño el 2026-10-05: «se pliega y se
- * acortan textos largos»). Cerrado se ve el título y «Más detalles», como el encabezado de Objetivos;
- * abierto, cuatro líneas cortas y los umbrales. Los umbrales se escriben con las palabras del
- * contrato (§1) y dicen lo mismo que antes; solo se acortaron las frases.
+ * Cómo se calcula, plegado: una línea y los tres colores. El dueño pidió dos veces acortarlo (2026-10-05 y 2026-12-23): antes eran cuatro
+ * párrafos, los días con datos y la hora del cálculo.
  *
- * > **Antes:** cuatro párrafos siempre abiertos al pie del detalle («Cada día se mide lo que
- * > cumpliste de lo que tenías: tus hábitos y los objetivos que planificaste para ese día.» …), más
- * > la lista de umbrales: una pantalla entera de texto que se leía una vez.
- *
- * Es texto fijo de la app: si el dueño cambiara un umbral en el servidor, esto habría que publicarlo
- * de nuevo (la app no se actualiza por aire).
+ * Es texto fijo de la app: si el dueño cambiara un umbral en el servidor, esto habría que publicarlo de nuevo.
  */
-export const LINEAS_DE_COMO_SE_CALCULA = [
-  'Cada día se mide lo que cumpliste de tus hábitos y de los objetivos que planificaste para ese día.',
-  'Un hábito opcional sin hacer no te baja el porcentaje; un objetivo planificado sin cumplir, sí.',
-  'Es el promedio de los últimos 7 días con algo programado.',
-  'La semana va de sábado a viernes y cierra el sábado a las 00:00.',
-] as const;
+export const LINEA_DE_COMO_SE_CALCULA = 'Lo que cumpliste de tus hábitos y objetivos en los últimos 7 días.';
 
-function ComoSeCalcula({ calculado, diasConDatos }: { calculado: string | null; diasConDatos: number | null }) {
-  const { c, t } = useTheme();
+const UMBRALES: ReadonlyArray<{ color: ColorSemaforo; texto: string }> = [
+  { color: 'VERDE', texto: '80 % o más' },
+  { color: 'AMARILLO', texto: '60 a 79.9 %' },
+  { color: 'ROJO', texto: 'Menos de 60 %' },
+];
+
+function ComoSeCalcula() {
+  const { c } = useTheme();
   const [abierto, setAbierto] = useState(false);
-  const cuerpo = [t.body, { color: c.text, fontSize: 16, lineHeight: 23 }];
-  const umbrales: Array<{ color: ColorSemaforo; texto: string }> = [
-    { color: 'VERDE', texto: '80 % o más' },
-    { color: 'AMARILLO', texto: 'de 60 a 79.9 %' },
-    { color: 'ROJO', texto: 'menos de 60 %' },
-    { color: 'SIN_DATOS', texto: 'ningún día con algo programado' },
-  ];
-
   return (
     <View style={[estilos.como, { borderBottomColor: c.divider }]}>
       <Pressable
@@ -328,22 +317,16 @@ function ComoSeCalcula({ calculado, diasConDatos }: { calculado: string | null; 
         </View>
       </Pressable>
       {abierto ? (
-        <Aparicion desplazamiento={6} style={{ gap: 10, paddingBottom: 12 }}>
-          {LINEAS_DE_COMO_SE_CALCULA.map(linea => (
-            <Text key={linea} style={cuerpo}>
-              {linea}
-            </Text>
-          ))}
-          <View style={{ gap: 8, marginTop: 4 }}>
-            {umbrales.map(u => (
-              <View key={u.color} style={estilos.umbral}>
-                <EtiquetaSemaforo color={u.color} />
-                <Text style={[cuerpo, { color: c.textSoft, flexShrink: 1 }]}>· {u.texto}</Text>
+        <Aparicion desplazamiento={6} style={{ gap: 12, paddingBottom: 14 }}>
+          <Text style={[estilos.semanaCifra, { color: c.textSoft }]}>{LINEA_DE_COMO_SE_CALCULA}</Text>
+          <View style={estilos.umbrales}>
+            {UMBRALES.map(u => (
+              <View key={u.color} accessible accessibilityLabel={`${palabraDelSemaforo(u.color)}: ${u.texto}`} style={estilos.umbral}>
+                <View style={[estilos.puntoGrande, { backgroundColor: coloresDelSemaforo(u.color, c).relleno }]} />
+                <Text style={[estilos.desglose, { color: c.textStrong }]}>{u.texto}</Text>
               </View>
             ))}
           </View>
-          {diasConDatos !== null ? <Text style={[cuerpo, { color: c.textSoft }]}>{textoDiasConDatos(diasConDatos)}.</Text> : null}
-          <Text style={[cuerpo, { color: c.textSoft }]}>{calculado ? `Calculado el ${calculado}.` : 'Todavía no se calculó ningún día.'}</Text>
         </Aparicion>
       ) : null}
     </View>
@@ -410,7 +393,9 @@ const estilos = StyleSheet.create({
   plegable: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pregunta: { fontFamily: fuentes.redondaFuerte, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5, flexShrink: 1 },
   semana: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8, borderBottomWidth: 1 },
-  semanaRango: { fontFamily: fuentes.redonda, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5 },
+  verTodas: { minHeight: 48, justifyContent: 'center' },
+  umbrales: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, rowGap: 8 },
+  semanaRango: { flex: 1, minWidth: 0, fontFamily: fuentes.redonda, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5 },
   semanaCifra: { fontFamily: fuentes.redonda, fontSize: 15, lineHeight: 19, fontVariant: ['tabular-nums'] },
   umbral: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   caja: { alignItems: 'center', justifyContent: 'center', paddingVertical: 34, paddingHorizontal: 18 },

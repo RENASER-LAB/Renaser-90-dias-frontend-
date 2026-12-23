@@ -145,13 +145,14 @@ describe('los adornos de Navidad', () => {
   const dibujos = () => raiz.root.findAll(n => (n.type as unknown) === Image).map(n => (n.props.source as { uri?: string }).uri);
 
   // spec 058 FR-022 — la escena del cierre y Áureo llevan adornos solo en Navidad.
-  it.each([true, false])('navidad=%s: la escena del cierre y Áureo son los que corresponden', async navidad => {
+  it.each([true, false])('navidad=%s: la escena del cierre es la que corresponde, y en «Tu 80/20» está Áureo', async navidad => {
     mockNavidad = navidad;
     await montar(cierre());
     expect(dibujos()).toContain(navidad ? 'cierre-navidad' : 'cierre-sin-adornos');
     expect(dibujos()).not.toContain(navidad ? 'cierre-sin-adornos' : 'cierre-navidad');
     act(() => raiz.unmount());
     await montar(ochentaVeinte());
-    expect(dibujos().includes('aureo-con-gorro')).toBe(navidad);
+    // Su gorro lo decide el propio `Aureo` (`aureo.test.ts`).
+    expect(raiz.root.findAll(n => n.props.testID === 'aureo').length).toBeGreaterThan(0);
   });
 });

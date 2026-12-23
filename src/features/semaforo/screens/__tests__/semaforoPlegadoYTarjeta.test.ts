@@ -38,7 +38,7 @@ jest.mock('../../../../components/Aparicion', () => {
 import { Icon } from '../../../../components/Icon';
 import { BotonTerminarConversacion } from '../../../renasia/components/BotonTerminarConversacion';
 import { TarjetaSemaforoHoy } from '../../components/TarjetaSemaforoHoy';
-import { LINEAS_DE_COMO_SE_CALCULA, SemaforoScreen } from '../SemaforoScreen';
+import { LINEA_DE_COMO_SE_CALCULA, SemaforoScreen } from '../SemaforoScreen';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -86,18 +86,18 @@ describe('el detalle del semáforo', () => {
   it('«¿Cómo se calcula?» llega plegado y se abre al tocarlo', () => {
     const r = montarDetalle();
     expect(textos(r)).toContain('¿Cómo se calcula?');
-    for (const linea of LINEAS_DE_COMO_SE_CALCULA) expect(textos(r)).not.toContain(linea);
+    expect(textos(r)).not.toContain(LINEA_DE_COMO_SE_CALCULA);
 
     const plegable = r.root.findAll(
       n => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Ver cómo se calcula tu semáforo',
     )[0];
     act(() => plegable.props.onPress());
-    for (const linea of LINEAS_DE_COMO_SE_CALCULA) expect(textos(r)).toContain(linea);
+    expect(textos(r)).toContain(LINEA_DE_COMO_SE_CALCULA);
     expect(textos(r)).toContain('80 % o más');
   });
 
-  it('las frases son cortas: ninguna pasa de 100 caracteres (antes había de 120)', () => {
-    for (const linea of LINEAS_DE_COMO_SE_CALCULA) expect(linea.length).toBeLessThanOrEqual(100);
+  it('es una sola frase corta y los tres umbrales (antes, cuatro párrafos)', () => {
+    expect(LINEA_DE_COMO_SE_CALCULA.length).toBeLessThanOrEqual(70);
   });
 
   it('volver es la flecha sola de 24 en 48, con nombre para el lector de pantalla', () => {

@@ -20,8 +20,8 @@ describe('Yo dibuja el récord bajo la Racha', () => {
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
-  it('con el dato de /home (`rachaMaxima`) y sin él no se dibuja nada', () => {
-    expect(YO).toMatch(/nota: typeof resumen\?\.rachaMaxima === 'number' \? textoDelRecord\(resumen\.rachaMaxima\) : null/);
+  it('con el dato de /home (`rachaMaxima`) y sin él, o en cero, no se dibuja nada', () => {
+    expect(YO).toMatch(/nota: typeof resumen\?\.rachaMaxima === 'number' && resumen\.rachaMaxima > 0 \? textoDelRecord\(resumen\.rachaMaxima\) : null/);
   });
 
   it('13 px, gris secundario y cifras tabulares, justo después de la Racha', () => {
