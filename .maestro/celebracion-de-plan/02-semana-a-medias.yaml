@@ -1,7 +1,7 @@
 # CDP02 — Al cerrar la semana a medias, sin reproche.
 # Precondición: «plan.ruta» prendida, «plan-ruta/datos.sh semana-con-acciones» y «datos.sh semana-sin-revisar», con alguna acción sin cumplir.
 # Sale solo al cerrar la ÚLTIMA área armada: la semana debe tener armada únicamente Cuerpo, o las demás ya cerradas.
-# sin correr
+# corrido: 2026-12-23
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---

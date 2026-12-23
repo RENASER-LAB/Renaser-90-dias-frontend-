@@ -1,6 +1,6 @@
 # CDP03 — Fin del programa con la meta cumplida: sale una vez al abrir Plan y se vuelve a ver desde «Mi recorrido».
 # Precondición: «plan.ruta» prendida; la persona graduada ayer y con TODAS sus metas con número al 100 % (no hay comando en datos.sh: prepararlo en la base local).
-# sin correr
+# corrido: 2026-12-23
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---
