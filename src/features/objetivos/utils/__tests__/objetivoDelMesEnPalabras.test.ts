@@ -63,7 +63,8 @@ describe('el objetivo de un mes en palabras', () => {
     expect(o).toEqual({ tipo: 'titulo', texto: 'Recuperar el hábito de cocinar', tuyo: true, diaDeCierre: 60, puedeCambiar: true });
   });
 
-  it.each(MOTIVOS_SIN_CIFRA.map(m => [m]))('sin cifra por %s: una línea con el motivo y la opción de escribirla', motivo => {
+  // `SIN_TIPO` con unidad tiene su propio texto: lo cubre la prueba de abajo.
+  it.each(MOTIVOS_SIN_CIFRA.filter(m => m !== 'SIN_TIPO').map(m => [m]))('sin cifra por %s: una línea con el motivo y la opción de escribirla', motivo => {
     const o = objetivoDelMesEnPalabras(mes({ estado: 'SIN_CIFRA', cifra: null, motivo }), plan());
     expect(o).toEqual({ tipo: 'sin-cifra', texto: TEXTO_DEL_MOTIVO[motivo], diaDeCierre: 60, puedeCambiar: true });
     expect(textoDelBotonDelMes(o)).toBe('Escribir la cifra');
