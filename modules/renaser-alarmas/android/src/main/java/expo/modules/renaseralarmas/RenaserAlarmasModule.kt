@@ -14,6 +14,7 @@ import android.provider.Settings
 import android.util.Log
 import expo.modules.renaseralarmas.pantalla.Estados
 import expo.modules.renaseralarmas.pantalla.PantallaDeAlarma
+import expo.modules.renaseralarmas.pantalla.Tema
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.Locale
@@ -122,6 +123,12 @@ class RenaserAlarmasModule : Module() {
 
     Function("quitarPantalla") { clave: String ->
       appContext.reactContext?.let { PantallaDeAlarma.quitarClave(it, clave) }
+      Unit
+    }
+
+    /** El modo elegido en Yo (`HojaPantallaCompleta`). */
+    Function("usarTemaEnLaPantalla") { oscuro: Boolean ->
+      appContext.reactContext?.let { Tema.guardar(it, oscuro) }
       Unit
     }
 
