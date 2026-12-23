@@ -81,7 +81,7 @@ describe('la marca de la pestaña abierta', () => {
     expect(d.props.colors).toEqual([`${light.bg}00`, light.bg]);
     // Y por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
     const [caja] = dibujar(0).root.findAll(n => n.props.testID === 'caja-de-la-barra');
-    expect(estilo(caja)).toMatchObject({ zIndex: 1, elevation: 1 });
+    expect(estilo(caja)).toMatchObject({ zIndex: 1, elevation: 1, shadowColor: 'transparent' });
   });
 
   it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {

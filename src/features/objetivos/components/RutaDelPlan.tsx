@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
+import { Image, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import Animated, {
   useAnimatedStyle,
@@ -466,6 +466,8 @@ export function RutaDelPlan({
 }) {
   const reducido = useReducedMotion();
   const { horizontalPadding } = useResponsive();
+  /** En tableta el paisaje no llega a los bordes de la pantalla: con esquinas redondas se lee como una lámina, no como un corte. */
+  const esTableta = useWindowDimensions().width >= 768;
   const [ancho, setAncho] = useState(0);
   const [tocado, setTocado] = useState<string | null>(null);
   const { items, alto } = posicionarLosNiveles(niveles);
@@ -480,7 +482,7 @@ export function RutaDelPlan({
   };
 
   return (
-    <View style={{ marginHorizontal: -horizontalPadding, paddingHorizontal: horizontalPadding, paddingBottom: 18, overflow: 'hidden' }}>
+    <View style={{ marginHorizontal: -horizontalPadding, paddingHorizontal: horizontalPadding, paddingBottom: 18, overflow: 'hidden', borderRadius: esTableta ? 24 : 0 }}>
       <PaisajeDelCamino ancho={anchoTotal} alto={alto + 18} />
       <PinosDelCamino items={items} ancho={anchoTotal} />
       <View style={{ height: alto, width: '100%' }} onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}>

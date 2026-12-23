@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import type { RocaDiariaApi } from '../../../objetivos/types/objetivos.types';
 import { adornoDeLaHora, alSoltarElDeslizador, esUnaLlegadaPorEnlace, tocaLaBienvenida } from '../bienvenida';
 import { contenidoDeSiguienteAccion } from '../contenidoDeSiguienteAccion';
-import { fechaLarga, semanaDeHoy } from '../semanaDeHoy';
+import { fechaCorta, fechaLarga, semanaDeHoy } from '../semanaDeHoy';
 import { gestoDeLaVoz } from '../vozEnHoy';
 
 const accion = (extra: Partial<RocaDiariaApi> = {}): RocaDiariaApi => ({
@@ -43,6 +43,8 @@ describe('la tira de la semana', () => {
 
   it('la fecha se escribe en español', () => {
     expect(fechaLarga(new Date(2026, 11, 14))).toBe('Lunes, 14 de diciembre');
+    // En un teléfono angosto, la larga se partía en tres renglones.
+    expect(fechaCorta(new Date(2026, 11, 23))).toBe('Mié 23 dic');
   });
 });
 

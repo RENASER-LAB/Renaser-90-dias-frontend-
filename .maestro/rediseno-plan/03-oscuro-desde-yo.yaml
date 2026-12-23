@@ -2,7 +2,7 @@
 # Precondición: `plan.ruta` prendida; la app en modo claro.
 # spec 058 FR-021
 # cuenta: e2e-ap-web@renaser.test
-# sin correr
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

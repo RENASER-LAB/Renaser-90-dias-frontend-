@@ -33,7 +33,7 @@ import { BotonHablarConSer } from '../features/home/components/BotonHablarConSer
 import { BienvenidaDeHoy } from '../features/home/components/BienvenidaDeHoy';
 import { ComunidadEnHoy, separarCuando } from '../features/home/components/ComunidadEnHoy';
 import { useBienvenidaDelDia } from '../features/home/hooks/useBienvenidaDelDia';
-import { fechaLarga, semanaDeHoy } from '../features/home/utils/semanaDeHoy';
+import { fechaCorta, fechaLarga, semanaDeHoy } from '../features/home/utils/semanaDeHoy';
 import { contenidoDeSiguienteAccion } from '../features/home/utils/contenidoDeSiguienteAccion';
 import { useMinutoActual } from '../hooks/useMinutoActual';
 import { useMomentoGrande } from '../features/fenix/estado/momentoGrande';
@@ -312,6 +312,9 @@ export default function HoyScreen() {
   const botonDeVoz = chatDeSer.disponible ? { apagado: !chatDeSer.prendida, onTocar: hablarConSer, onMantener: mantenerOrbe } : null;
 
   const ahora = useMinutoActual();
+  const { width: anchoDeLaVentana, fontScale } = useWindowDimensions();
+  /** La fecha larga va en un solo renglón al lado de la cifra; en un teléfono angosto o con la letra grande, la corta. */
+  const cabeLaFechaLarga = anchoDeLaVentana / Math.min(fontScale, 1.2) >= 340;
   const semana = semanaDeHoy(ahora, resumen?.semaforo?.dias);
   const cifraDeHoy = programaEnOtraFormacion || !dibujarHabitos ? null : cifrasDeHabitos(resumen?.habitosHoy);
   const hayFilas = programaPropio.visible || filaDelSobrenombre || Boolean(errorResumen);
@@ -406,7 +409,7 @@ export default function HoyScreen() {
       >
         <Aparicion style={styles.bloque}>
           <CabeceraDeHoy
-            fecha={fechaLarga(ahora)}
+            fecha={cabeLaFechaLarga ? fechaLarga(ahora) : fechaCorta(ahora)}
             cifra={cifraDeHoy}
             onAbrirHabitos={abrirEntrenar}
             fase={voz.fase}

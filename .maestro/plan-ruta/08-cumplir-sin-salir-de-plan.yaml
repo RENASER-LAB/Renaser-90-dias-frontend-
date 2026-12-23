@@ -3,7 +3,7 @@
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones` («Caminar» y «Leer» de hoy; «Leer» con candado).
 # spec 058 FR-005 — el destino final es Plan (y Hoy), nunca Entrenar.
 # cuenta: e2e-ap-web@renaser.test
-# sin correr desde el 2026-12-22 (textos de la evidencia en Plan); antes corrido: 2026-11-28
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

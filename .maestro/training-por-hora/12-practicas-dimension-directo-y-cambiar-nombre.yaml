@@ -4,7 +4,7 @@
 # editor → lista de la hoja → «Tus prácticas» → Training. Cambio del dueño del 2026-10-31 (solo visual y de navegación).
 # Precondición: un aprendiz con «Jugo verde» en Cuerpo y SIN nombre propio (el flujo lo cambia y lo deja como estaba; si se
 # corta a la mitad, «Volver al nombre original» en el editor lo repone). Textos cortos a propósito (ver ../README.md).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

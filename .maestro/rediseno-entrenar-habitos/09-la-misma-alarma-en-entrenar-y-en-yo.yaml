@@ -1,7 +1,7 @@
 # Rediseño de Entrenar → hábitos (2026-12-21). La alarma de Despertar se prende y se apaga desde la lista de Cuerpo y desde Yo → Alarmas, y las dos pantallas
 # dicen siempre lo mismo. Antes escribían en lugares distintos: apagarla en una no se veía en la otra, y una alarma prendida en Yo se callaba sola.
 # Precondición: aprendiz con Despertar a las 06:00 y sin avisos (línea `# antes:`), y el permiso de notificaciones dado.
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh A_LAS_0600 WAKE_UP
 # cuenta: aprendiz
 appId: com.renaser.app

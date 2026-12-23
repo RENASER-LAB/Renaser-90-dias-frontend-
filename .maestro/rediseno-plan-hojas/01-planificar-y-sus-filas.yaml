@@ -1,6 +1,6 @@
 # RPH01 — «Planificar» y sus filas: la semana, «Mi semana», «Editar mi semana», «Mi agenda», «Plan del mes» y «Recordatorios».
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
-# sin correr
+# corrido: 2026-12-23
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---

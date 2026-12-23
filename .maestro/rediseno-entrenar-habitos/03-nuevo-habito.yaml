@@ -2,7 +2,7 @@
 # «Repetir» (las dos hojas son un borrador: valen con «Aplicar»), la validación del nombre, y después de crear la fila «Hábito creado · Ver en Entrenar», que
 # lleva a su primer día con el hábito a la vista.
 # Precondición: aprendiz con la dimensión Cuerpo y sin un hábito propio «Nadar» (lo borra la línea `# antes:`; el flujo lo crea).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Nadar"
 # cuenta: aprendiz
 appId: com.renaser.app

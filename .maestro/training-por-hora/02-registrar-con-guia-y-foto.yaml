@@ -3,7 +3,7 @@
 # marcar nada; el botón abre «¿Cómo te sientes después de realizar el ritual?» y, al enviar, el ritual sale de la lista y sube a
 # «hechos hoy». El nombre se ve en tipo oración (viene en mayúsculas del servidor).
 # Precondición: el ritual de la mañana PENDIENTE (lo deja la línea `# antes:`: este flujo lo cumple).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE RITUAL_MORNING
 # cuenta: aprendiz
 appId: com.renaser.app

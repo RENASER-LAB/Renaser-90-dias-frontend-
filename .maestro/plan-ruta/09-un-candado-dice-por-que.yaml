@@ -2,7 +2,7 @@
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`; para la segunda parte `datos.sh semana-sin-armar` (cerrar y abrir la app antes: guarda el plan en caché).
 # spec 058 FR-006 — todo nivel que se ve tocable responde.
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

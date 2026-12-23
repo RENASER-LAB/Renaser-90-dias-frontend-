@@ -1,6 +1,6 @@
 # RP01 — La hoja «Cierra tu día» con el diseño nuevo: cabecera con «N de M cumplidas», un motivo por pendiente, la nota y «Resumen del día».
 # spec 058 FR-023 — sin las dos respuestas no se guarda; la nota sigue siendo opcional y el cierre no da puntos.
-# sin correr. Precondición: el día SIN cerrar y UNA sola acción de hoy sin cumplir cuya hora ya pasó (o sin hora).
+# corrido: 2026-12-23
 # Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/01-cerrar-con-motivo-y-nota.yaml
 # cuenta: aprendiz
 appId: com.renaser.app
