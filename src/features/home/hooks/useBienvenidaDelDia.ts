@@ -12,9 +12,13 @@ export const CLAVE_DE_LA_BIENVENIDA = 'hoy.bienvenida.';
 /** Lo que se espera a que un aviso tocado llegue a anotarse antes de decidir. */
 export const ESPERA_A_LOS_AVISOS_MS = 700;
 
+/** Cuándo arrancó la app. Al abrirla, la espera cuenta desde acá y no desde que se dibuja Hoy: así Hoy no se ve un instante antes de la Bienvenida. */
+const ARRANQUE = Date.now();
+
 /** ¿La app se abrió por un aviso, una alarma, el widget o un enlace? `desde` = a partir de cuándo cuenta una ruta anotada. */
 async function llegoPorOtroLado(desde: number): Promise<boolean> {
-  await new Promise(r => setTimeout(r, ESPERA_A_LOS_AVISOS_MS));
+  const falta = desde > 0 ? ESPERA_A_LOS_AVISOS_MS : ESPERA_A_LOS_AVISOS_MS - (Date.now() - ARRANQUE);
+  if (falta > 0) await new Promise(r => setTimeout(r, falta));
   const ruta = momentoDeLaUltimaRutaDeAviso();
   if (ruta !== null && ruta >= desde) return true;
   if (desde > 0) return false; // Al volver del fondo, la URL de arranque ya no dice nada.

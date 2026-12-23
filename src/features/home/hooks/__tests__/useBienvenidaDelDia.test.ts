@@ -61,6 +61,15 @@ describe('la Bienvenida, una vez al día por persona', () => {
     expect(ultimo.visible).toBe(false);
   });
 
+  it('la espera de los avisos cuenta desde que arrancó la app: si ya pasó, no se ve Hoy antes de la Bienvenida', async () => {
+    jest.setSystemTime(Date.now() + 60_000);
+    const espera = jest.spyOn(globalThis, 'setTimeout');
+    await abrirLaApp();
+    expect(ultimo.visible).toBe(true);
+    expect(espera.mock.calls.some(([, ms]) => typeof ms === 'number' && ms > 0 && ms <= 700)).toBe(false);
+    espera.mockRestore();
+  });
+
   it('se puede volver a ver a mano desde «Bienvenida»', async () => {
     await AsyncStorage.setItem(CLAVE_DE_LA_BIENVENIDA + 'u1', claveDelDia(new Date()));
     await abrirLaApp();
