@@ -649,3 +649,17 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 * **Los animales de las fases, en grabado a tinta** (mono, gorila, caballo y águila; el dueño lo eligió entre tres estilos y descartó unos parecidos
   a Áureo): en la franja, «Mi recorrido», Yo y El Método. Sin gorro en Navidad: la escena ya es navideña. Si Administración puso una imagen
   propia para una fase, manda la suya (FR-020).
+
+## Cambio por pedido del dueño — 2026-12-23 — tab `Plan`: la celebración animada
+
+* **Qué aprobó:** la celebración animada de `plan-celebracion-animada.html`: una escena en video y, encima, el texto, las cifras y los botones con
+  los datos de la persona. Después pidió que lleve música (spec 058 FR-028 a FR-031).
+* **Cuándo sale, y en ningún otro momento:** una sola vez por programa, al abrir Plan con el programa terminado (meta cumplida o sin llegar al
+  100 %); y al guardar el «Cierre de semana», con la hoja ya cerrada (con todas las acciones o a medias). Volver a editar una semana cerrada no la
+  muestra. La del final se vuelve a ver desde «Mi recorrido» → «Ver mi celebración».
+* **Terminado de verdad:** el servidor gradúa al llegar al último día, que todavía se vive: cuenta desde el día siguiente, o el mismo día si ya no
+  queda ninguna acción pendiente. `postProgramDay` hoy no avanza en el servidor.
+* **La meta:** la primera, en el orden de los ejes de la persona, con porcentaje; cumplida = 100 % (el porcentaje del servidor, el mismo de Plan).
+  «Lo que no hay no se dibuja».
+* **Música:** suena a 0,8, se mezcla con lo que la persona escucha, tiene botón para silenciarla (se recuerda en el teléfono) y baja en 300 ms al
+  saltar o cerrar. Con «reducir movimiento», sin el módulo nativo o si el video falla: la imagen quieta y el texto, sin música.

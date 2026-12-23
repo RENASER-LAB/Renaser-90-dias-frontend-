@@ -1,0 +1,33 @@
+# CDP03 — Fin del programa con la meta cumplida: sale una vez al abrir Plan y se vuelve a ver desde «Mi recorrido».
+# Precondición: «plan.ruta» prendida; la persona graduada ayer y con su meta al 100 % (no hay comando en datos.sh: prepararlo en la base local).
+# sin correr
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+# spec 058 FR-028
+- extendedWaitUntil:
+    visible: "Llegaste a tu meta.*"
+    timeout: 40000
+# spec 058 FR-031
+- assertVisible: "Silenciar la música|Activar la música"
+- takeScreenshot: cdp03-meta-cumplida
+- tapOn: "Ver mi recorrido"
+- extendedWaitUntil:
+    visible: "Mi recorrido"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Ver mi celebración"
+    direction: DOWN
+- tapOn: "Ver mi celebración"
+- tapOn:
+    text: "Saltar al final"
+    optional: true
+- extendedWaitUntil:
+    visible: "Llegaste a tu meta.*"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    notVisible: "Llegaste a tu meta.*"
+    timeout: 10000

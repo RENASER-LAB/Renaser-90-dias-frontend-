@@ -6,7 +6,7 @@ export type IconName =
   | 'body' | 'brain' | 'heart' | 'spark' | 'briefcase' | 'chevron' | 'arrow' | 'arrowLeft' | 'clock' | 'stack'
   | 'mail' | 'lock' | 'eye' | 'eyeOff' | 'check' | 'logout' | 'google' | 'apple' | 'key' | 'trophy' | 'zap'
   | 'fire' | 'play' | 'pause' | 'plus' | 'minus' | 'chat' | 'send' | 'calendar' | 'award' | 'share' | 'filter'
-  | 'dumbbell' | 'volume' | 'star' | 'checkCircle' | 'camera' | 'image'
+  | 'dumbbell' | 'volume' | 'volumeOff' | 'star' | 'checkCircle' | 'camera' | 'image'
   | 'close' | 'target' | 'thumbsUp' | 'mic' | 'search'
   | 'forward' | 'imagePlus'
   | 'smile' | 'trash' | 'checkCheck' | 'reply' | 'copy'
@@ -451,6 +451,13 @@ export function Icon({ name, size = 20, color, strokeWidth }: Props) {
        metáforas equivocadas de Comunidad (inventario del 2026-10-05): el Muro con el mismo globo de
        «Comentar», Cursos con un cilindro de base de datos, Testimonios con la estrella de «favorito». */
     /* Spec 048: sin conexión. Forma de Lucide `cloud-off` (licencia ISC), caja de 24 y trazo `s24`. */
+    /* La celebración de Plan sin música. Forma de Lucide `volume-x` (licencia ISC), caja de 24 y trazo `s24`. */
+    case 'volumeOff':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6" />
+        </Svg>
+      );
     case 'cloudOff':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">

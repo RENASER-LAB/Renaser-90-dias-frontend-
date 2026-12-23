@@ -40,6 +40,8 @@ interface RevisionSemanalModalProps {
   guardando: boolean;
   onGuardar: (cierre: CierreRocaSemanal) => void;
   onCerrar: () => void;
+  /** La hoja ya se fue del todo. */
+  alTerminarDeCerrar?: () => void;
   /** «21 a 27 de diciembre»: la semana que se cierra. Sin dato no se dibuja. */
   rango?: string | null;
   /** Las acciones de la semana en este eje. Sin dato (o sin acciones) solo se dice el eje. */
@@ -53,6 +55,7 @@ export function RevisionSemanalModal({
   guardando,
   onGuardar,
   onCerrar,
+  alTerminarDeCerrar,
   rango = null,
   avance = null,
 }: RevisionSemanalModalProps) {
@@ -128,6 +131,7 @@ export function RevisionSemanalModal({
     <HojaDesdeAbajo
       visible={visible}
       alCerrar={onCerrar}
+      alTerminarDeCerrar={alTerminarDeCerrar}
       titulo="Cierre de semana"
       tamano="completa"
       redondeada

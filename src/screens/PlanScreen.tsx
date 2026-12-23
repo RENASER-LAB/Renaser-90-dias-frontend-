@@ -58,6 +58,8 @@ import { vistaDelPlanSegunLaRuta } from '../features/objetivos/utils/vistaDelPla
 import { EsqueletoDeLaRuta } from '../features/objetivos/components/EsqueletoDeLaRuta';
 import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
 import { accionQueAbreElToque } from '../features/widget/utils/accionQueAbreElToque';
+import { PantallaDeCelebracion } from '../features/objetivos/celebracion/PantallaDeCelebracion';
+import { useCelebracionDelFinal } from '../features/objetivos/celebracion/hooks/useCelebracionDelFinal';
 import { LineaDeLaMeta } from '../features/objetivos/components/RutaDelPlan';
 
 // =========================================================================
@@ -403,6 +405,17 @@ export default function PlanScreen() {
     if (accion) setAccionACumplir({ accion, n: Date.now() });
   }, [completarPedido, accionesLeidasEn, falloLasAccionesDeHoy, rocasDeHoy]);
 
+  /* Spec 058 FR-028: la celebración del fin del programa, una sola vez; desde «Mi recorrido» se vuelve a ver. */
+  const celebracion = useCelebracionDelFinal({
+    userId: user?.id,
+    nombre: user?.name,
+    resumen,
+    ejes: ejesOrdenados,
+    rocas: objetivos.rocas,
+    rocasListas: !objetivos.cargando && !objetivos.error,
+    accionesDeHoy: { leidas: accionesLeidasEn > 0 && !falloLasAccionesDeHoy && rocasDeHoy !== null, rocas: rocasDeHoy ?? [] },
+  });
+
   // =========================================================================
   // GESTOS TÁCTILES DEL SISTEMA (BACKHANDLER)
   // =========================================================================
@@ -510,7 +523,7 @@ export default function PlanScreen() {
       )}
 
       {enRecorrido && rutaActiva ? (
-        <MiRecorrido fase={resumen?.fase} dia={diaPrograma} duracionDias={duracionDelPrograma} numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)} alVolver={() => setEnRecorrido(false)} />
+        <MiRecorrido fase={resumen?.fase} dia={diaPrograma} duracionDias={duracionDelPrograma} numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)} alVolver={() => setEnRecorrido(false)} alVerCelebracion={celebracion.terminado ? celebracion.abrir : undefined} />
       ) : null}
 
       {/* Plan sigue montado detrás de «Mi recorrido»: al volver está como se dejó y no se relee. */}
@@ -638,6 +651,27 @@ export default function PlanScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {celebracion.contenido ? (
+        <PantallaDeCelebracion
+          contenido={celebracion.contenido}
+          alCerrar={celebracion.cerrar}
+          acciones={{
+            compartir: celebracion.contenido.escena === 'final',
+            alVerMiRecorrido: rutaActiva ? () => { celebracion.cerrar(); setEnRecorrido(true); } : undefined,
+            alAnotarMiAvance:
+              celebracion.contenido.escena === 'casi' && celebracion.meta && !estaPorConfirmar(celebracion.meta)
+                ? () => {
+                    const eje = celebracion.meta?.eje;
+                    celebracion.cerrar();
+                    if (!eje) return;
+                    cambiarEje(eje);
+                    openEditGoalModal(eje);
+                  }
+                : undefined,
+          }}
+        />
+      ) : null}
 
       {/* HOJA: REVISAR Y CONFIRMAR LOS OBJETIVOS QUE NACIERON DEL DIAGNÓSTICO (spec 026) */}
       <HojaConfirmarObjetivos
