@@ -161,19 +161,30 @@ afterEach(() => {
   raiz = null;
   mockLeer.mockReset();
   mockGuardarMes.mockReset();
+  alCerrar.mockClear();
+  onOrganizarSemana.mockClear();
 });
 
 describe('PlanDelMesModal: lo que se ve', () => {
   it('abre en el mes de hoy, con los tres meses para elegir', async () => {
-    await dibujar();
+    await dibujar({ conSelector: true });
     expect(mockHoja).toMatchObject({ visible: true, titulo: 'Mes 2', tamano: 'completa' });
     expect(mockControl!.opciones.map(o => o.etiqueta)).toEqual(['Mes 1', 'Mes 2', 'Mes 3']);
     expect(mockControl!.valor).toBe('2');
     const texto = todoElTexto();
     expect(texto).toContain('Cuerpo');
     expect(texto).toContain('Semanas 5 a 8');
-    expect(texto).toContain('5 oct a 1 nov');
-    expect(texto).toContain('El mes en curso');
+  });
+
+  // spec 058 FR-025
+  it('en el diseño nuevo no hay selector ni textos de más: los otros meses se abren desde «Lo que viene»', async () => {
+    await dibujar({ mesInicial: 3 });
+    expect(mockHoja).toMatchObject({ titulo: 'Mes 3' });
+    expect(mockControl).toBeNull();
+    const texto = todoElTexto();
+    expect(texto).toContain('Semanas 9 a 13');
+    expect(texto).toContain('Cada semana se abre el domingo anterior.');
+    expect(texto).not.toMatch(/El mes en curso|Todavía no llega|Al Día/);
   });
 
   it('dice el objetivo del mes del eje abierto: la cifra, el día de cierre y que la propone el sistema', async () => {
@@ -181,26 +192,26 @@ describe('PlanDelMesModal: lo que se ve', () => {
     const texto = todoElTexto();
     expect(texto).toContain('Mi meta para el día 60 · kg');
     expect(campoDeLaCifra().props.value).toBe('84');
-    expect(texto).toContain('Al Día 60 · Propuesta');
+    expect(texto).toContain('Propuesta · Puedes cambiarla');
   });
 
   it('una cifra que escribió la persona se lee como suya', async () => {
     await dibujar({ planMensual: planMensual(planDeCuerpo('kg', [mesDelPlan(1), mesDelPlan(2, { editado: true }), mesDelPlan(3)])) });
-    expect(todoElTexto()).toContain('Al Día 60 · Tu cifra');
+    expect(todoElTexto()).toContain('Tu cifra · Puedes cambiarla');
   });
 
   it('las semanas del mes: número, fechas, estado y el objetivo semanal del eje cuando ya existe', async () => {
     await dibujar();
     const texto = todoElTexto();
     expect(texto).toContain('Semana 5');
-    expect(texto).toContain('5 a 11 oct');
-    expect(texto).toContain('Revisada');
     expect(texto).toContain('Llegar a 85 kg');
-    expect(texto).toContain('Esta semana');
+    expect(texto).toContain('Semana 6 · Actual');
     expect(texto).toContain('Llegar a 84 kg');
-    expect(texto).toContain('Se arma el domingo');
-    expect(texto).toContain('Todavía no llega');
-    expect(texto).toContain('El objetivo de cada semana se arma el domingo.');
+    // Las que no llegan llevan candado; el estado completo lo oye el lector de pantalla.
+    const oidas = raiz!.root.findAll(n => typeof n.props.accessibilityLabel === 'string').map(n => String(n.props.accessibilityLabel));
+    expect(oidas.some(o => /^Semana 5\. 5 a 11 oct\. Revisada\. Objetivo: Llegar a 85 kg$/.test(o))).toBe(true);
+    expect(oidas.some(o => /^Semana 7\..*Se arma el domingo$/.test(o))).toBe(true);
+    expect(oidas.some(o => /^Semana 8\..*Todavía no llega$/.test(o))).toBe(true);
   });
 
   it('solo lee las semanas que pasaron y la de ahora: la 7 y la 8 no llegaron', async () => {
@@ -211,19 +222,17 @@ describe('PlanDelMesModal: lo que se ve', () => {
   it('el domingo también lee la que se arma hoy', async () => {
     await dibujar({ hoy: DOMINGO, diaPrograma: DIA_DOMINGO });
     expect(mockLeer.mock.calls.map(([n]) => n).sort()).toEqual([5, 6, 7]);
-    expect(todoElTexto()).toContain('Se arma hoy');
+    expect(todoElTexto()).toContain('Preparar la próxima semana');
   });
 
   it('elegir otro mes muestra el suyo y lee sus semanas (las del mes 1 ya pasaron)', async () => {
-    await dibujar();
+    await dibujar({ conSelector: true });
     await act(async () => mockControl!.onCambiar('1'));
     const texto = todoElTexto();
     expect(mockHoja!.titulo).toBe('Mes 1');
     expect(texto).toContain('Semanas 1 a 4');
-    expect(texto).toContain('7 sep a 4 oct');
-    expect(texto).not.toContain('El mes en curso');
     expect(campoDeLaCifra().props.value).toBe('87');
-    expect(texto).toContain('Al Día 30');
+    expect(texto).toContain('Mi meta para el día 30');
     expect(mockLeer.mock.calls.map(([n]) => n).sort()).toEqual([1, 2, 3, 4, 5, 6]);
     // Un mes que todavía no llega: ninguna semana se lee y todas dicen que no llegan.
     mockLeer.mockClear();
@@ -237,10 +246,13 @@ describe('PlanDelMesModal: lo que se ve', () => {
     const sinCifra = mesDelPlan(2, { estado: 'SIN_CIFRA', cifra: null, motivo: 'SIN_TIPO' });
     await dibujar({ planMensual: planMensual(planDeCuerpo('kg', [mesDelPlan(1), sinCifra, mesDelPlan(3)])) });
     // Con unidad (kg) y el campo a la vista, «no se mide con un número» se contradecía.
-    expect(todoElTexto()).toContain('Todavía no hay una cifra propuesta para este mes.');
+    expect(todoElTexto()).toContain('Opcional. Puedes definirla después.');
     expect(todoElTexto()).not.toContain('no se mide con un número');
     expect(campoDeLaCifra().props.value).toBe('');
-    expect(botonGuardar().props.disabled).toBe(true);
+    // Es opcional: sin nada escrito el botón solo cierra, no manda nada.
+    await guardar();
+    expect(alCerrar).toHaveBeenCalled();
+    expect(mockGuardarMes).not.toHaveBeenCalled();
   });
 
   it('sin unidad en el eje no se ofrece cambiar nada; sin el plan, tampoco', async () => {
@@ -263,7 +275,7 @@ describe('PlanDelMesModal: lo que se ve', () => {
 // spec 058 FR-025
 describe('PlanDelMesModal: lo que se escribe', () => {
   it('guardar escribe el objetivo del mes ELEGIDO (no el del mes en curso) y lo confirma en línea', async () => {
-    await dibujar();
+    await dibujar({ conSelector: true });
     await act(async () => mockControl!.onCambiar('3'));
     escribir('79,5');
     await guardar();
@@ -276,10 +288,13 @@ describe('PlanDelMesModal: lo que se escribe', () => {
 
   it('la propuesta se puede guardar tal cual (pasa a ser suya); la que ya es suya, sin cambios, no', async () => {
     await dibujar();
-    expect(botonGuardar().props.disabled).toBe(false);
+    await guardar();
+    expect(mockGuardarMes).toHaveBeenCalledTimes(1);
+    mockGuardarMes.mockClear();
     act(() => raiz?.unmount());
     await dibujar({ planMensual: planMensual(planDeCuerpo('kg', [mesDelPlan(1), mesDelPlan(2, { editado: true }), mesDelPlan(3)])) });
-    expect(botonGuardar().props.disabled).toBe(true);
+    await guardar();
+    expect(mockGuardarMes).not.toHaveBeenCalled();
   });
 
   it('cero o un texto no se mandan y se dice por qué', async () => {

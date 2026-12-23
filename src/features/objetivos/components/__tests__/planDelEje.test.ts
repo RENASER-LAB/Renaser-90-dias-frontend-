@@ -487,7 +487,7 @@ describe('Plan como ruta: un solo sincronizador de alarmas (spec 058)', () => {
 describe('Plan como ruta: mientras las metas viajan', () => {
   const ruta = { numeroMes: 1, etiquetaDelMes: null, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
 // El camino no se dibuja sin ancho: se mira qué estado recibe, que es lo que decide entre el esqueleto y «Escribe tus metas».
-  const estado = () => raiz!.root.find(n => typeof n.type !== 'string' && 'estadoDeLaSemana' in n.props).props.estadoDeLaSemana;
+  const estado = () => raiz!.root.findAll(n => typeof n.type !== 'string' && n.props?.estadoDeLaSemana !== undefined)[0]?.props.estadoDeLaSemana;
 
   // spec 058 FR-018
   it('no dice «Escribe tus metas» a quien quizá ya las tiene; al terminar de leer, sí si faltan', () => {

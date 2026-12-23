@@ -10,10 +10,10 @@ import type { EjeObjetivo } from '../../types/objetivos.types';
  * claro y en oscuro, porque el dibujo de fondo es el mismo).
  */
 export const letra = {
-  seccion: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 22, letterSpacing: 0 },
+  seccion: { fontFamily: fuentes.redondaFuerte, fontSize: 15, lineHeight: 20, letterSpacing: -0.2 },
   grande: { fontFamily: fuentes.redondaFuerte, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
   cifra: { fontFamily: fuentes.redondaFuerte, fontSize: 32, lineHeight: 38, letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-  fila: { fontFamily: fuentes.redondaFuerte, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
+  fila: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 20, letterSpacing: -0.3 },
   texto: { fontFamily: fuentes.redonda, fontSize: 15, lineHeight: 21, letterSpacing: 0 },
   detalle: { fontFamily: fuentes.redonda, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
   boton: { fontFamily: fuentes.redondaFuerte, fontSize: 16, letterSpacing: 0 },

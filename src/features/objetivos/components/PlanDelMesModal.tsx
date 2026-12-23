@@ -22,7 +22,6 @@ import {
   estadoDeLaSemana,
   mesAlAbrir,
   mesesDeLaHoja,
-  rangoDelMes,
   sePuedeOrganizar,
   semanasDeLaHoja,
   type EstadoDeLaSemanaDelMes,
@@ -51,7 +50,7 @@ import { semanasDelMes } from '../utils/periodoDelPrograma';
  * contenido, no un valor animado.
  */
 
-export const NOTA_DE_LAS_SEMANAS = 'El objetivo de cada semana se arma el domingo.';
+export const NOTA_DE_LAS_SEMANAS = 'Cada semana se abre el domingo anterior.';
 
 type PlanMensual = Pick<ReturnType<typeof usePlanMensual>, 'porEje' | 'guardando' | 'guardarMes'>;
 
@@ -72,11 +71,13 @@ interface Props {
   onVerLaMeta?: () => void;
   /** El mes con el que se abre (una fila de «Lo que viene»); sin él, el de ahora. */
   mesInicial?: number;
+  /** Con `plan.ruta` apagada no hay «Lo que viene»: el selector es el único camino a los otros meses. En el diseño nuevo no va. */
+  conSelector?: boolean;
   /** Solo para probar. */
   hoy?: Date;
 }
 
-export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionDias, maestras, planMensual, onOrganizarSemana, onVerLaMeta, mesInicial, hoy: hoyDePrueba }: Props) {
+export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionDias, maestras, planMensual, onOrganizarSemana, onVerLaMeta, mesInicial, conSelector = false, hoy: hoyDePrueba }: Props) {
   const { c } = useTheme();
   /* «Hoy» se fija al abrir: si el reloj cruza la medianoche con la hoja abierta, las semanas no se corren a mitad de una lectura. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +112,6 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
   const plan = planMensual.porEje.get(eje);
   const mesDelPlan: MesDelPlan | undefined = plan?.meses.find(m => m.numeroMes === mes);
   const objetivo = objetivoDelMesEnPalabras(mesDelPlan, plan);
-  const rango = rangoDelMes(mes, diaPrograma, hoy, duracionDias);
 
   /* La cifra del mes: el campo trae la del servidor; vacío la quita; cero o texto no se mandan (el servidor los rechaza). */
   const puedeCambiar = textoDelBotonDelMes(objetivo) !== null;
@@ -124,7 +124,12 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
   const hayQueGuardar = cambio || (objetivo.tipo === 'cifra' && !objetivo.tuyo);
 
   const guardar = async () => {
-    if (enviando.current || invalido || !hayQueGuardar) return;
+    if (enviando.current || invalido) return;
+    /* Es opcional: sin nada que guardar, el botón solo cierra (no se escribe nada). */
+    if (!hayQueGuardar) {
+      alCerrar();
+      return;
+    }
     enviando.current = true;
     const cifra = limpio === '' ? null : Number(limpio);
     const resultado = await planMensual.guardarMes(eje, mes, {
@@ -163,7 +168,7 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
       titulo={`Mes ${mes}`}
       tamano="completa"
       redondeada
-      bajoElTitulo={
+      bajoElTitulo={conSelector ? (
         <SelectorDeMes
           meses={meses}
           mes={mes}
@@ -173,13 +178,13 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
             setConfirmacion(null);
           }}
         />
-      }
+      ) : undefined}
       pie={
         puedeCambiar ? (
           <GoldButton
             label={planMensual.guardando ? 'Guardando…' : 'Guardar mi meta'}
             onPress={() => void guardar()}
-            disabled={planMensual.guardando || invalido || !hayQueGuardar}
+            disabled={planMensual.guardando || invalido}
             icon="check"
             textStyle={letra.boton}
           />
@@ -187,12 +192,7 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
       }
     >
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={estilos.cuerpo} showsVerticalScrollIndicator={false}>
-        <View style={{ gap: 8 }}>
-          <FranjaDeHoja escena="mes" rotulo={ETIQUETA_EJE[eje]} titulo={`Semanas ${delMes[0]} a ${delMes[delMes.length - 1]}`} />
-          <Text style={[letra.detalle, estilos.cifras, { color: c.textSoft }]}>
-            {[rango, mes === mesDeAhora ? 'El mes en curso' : null].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
+        <FranjaDeHoja escena="mes" rotulo={ETIQUETA_EJE[eje]} titulo={`Semanas ${delMes[0]} a ${delMes[delMes.length - 1]}`} />
 
         {confirmacion ? (
           <ConfirmacionEnLinea key={confirmacion.clave} texto={confirmacion.texto} onTerminar={() => setConfirmacion(null)} />
@@ -221,7 +221,7 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
             />
           ))}
         </View>
-        <Text style={[letra.detalle, { color: c.textSoft }]}>{NOTA_DE_LAS_SEMANAS}</Text>
+        {mes > mesDeAhora ? <Text style={[letra.detalle, estilos.nota, { color: c.textSoft }]}>{NOTA_DE_LAS_SEMANAS}</Text> : null}
       </ScrollView>
     </HojaDesdeAbajo>
   );
@@ -307,12 +307,16 @@ function CifraDelMes({
 }) {
   const { c } = useTheme();
   if (objetivo.tipo === 'sin-plan') return <Text style={[letra.texto, { color: c.textSoft }]}>Todavía no tenemos el plan de este mes.</Text>;
-  const linea =
-    objetivo.tipo === 'cifra'
-      ? [`Al Día ${objetivo.diaDeCierre}`, objetivo.tuyo ? 'Tu cifra' : 'Propuesta', objetivo.yaAlcanzado ? 'Ya la alcanzaste' : null].filter(Boolean).join(' · ')
-      : objetivo.tipo === 'titulo'
-        ? `${objetivo.texto} · ${objetivo.tuyo ? 'Tu objetivo' : 'Propuesto'}`
-        : objetivo.texto;
+  /* Una sola línea, como en el mockup. Si la cifra ya está puesta, dice de quién es: la propuesta no pasa por suya. */
+  const linea = !objetivo.puedeCambiar
+    ? objetivo.tipo === 'titulo'
+      ? objetivo.texto
+      : objetivo.tipo === 'cifra'
+        ? 'Tu avance se mide con las acciones que completes.'
+        : objetivo.texto
+    : objetivo.tipo === 'cifra'
+      ? [objetivo.tuyo ? 'Tu cifra' : 'Propuesta', objetivo.yaAlcanzado ? 'Ya la alcanzaste' : 'Puedes cambiarla'].join(' · ')
+      : 'Opcional. Puedes definirla después.';
   const rotulo = `Mi meta para el día ${objetivo.diaDeCierre}${unidad ? ` · ${unidad}` : ''}`;
   return (
     <View style={{ gap: 8 }}>
@@ -330,7 +334,6 @@ function CifraDelMes({
       ) : null}
       {invalido ? <Text style={[letra.detalle, { color: c.danger }]}>Tiene que ser un número mayor que cero.</Text> : null}
       <Text style={[letra.detalle, { color: c.textSoft }]}>{linea}</Text>
-      {objetivo.puedeCambiar ? <Text style={[letra.detalle, { color: c.textSoft }]}>Opcional. Puedes definirla después.</Text> : null}
     </View>
   );
 }
@@ -351,35 +354,40 @@ function FilaDeLaSemana({
   const { c } = useTheme();
   const etiqueta = ETIQUETA_DEL_ESTADO[estado];
   const dicho = [`Semana ${semana.numero}`, semana.rango, etiqueta, titulo ? `Objetivo: ${titulo}` : null].filter(Boolean).join('. ');
-  /* Las que no llegaron van con candado; las demás dicen en qué están y su objetivo. */
+  /* La de ahora (y el domingo, la que se arma) lleva dibujo y se toca; las demás son una sola línea: candado, su objetivo o «Sin objetivo». */
+  if (organizable) {
+    const esLaDeAhora = estado !== 'se-arma-hoy';
+    return (
+      <FilaDeHoja
+        pieza="semana"
+        titulo={`Semana ${semana.numero}${esLaDeAhora ? ' · Actual' : ''}`}
+        detalle={titulo ?? (esLaDeAhora ? 'Armar mi semana' : 'Preparar la próxima semana')}
+        onPress={alOrganizar}
+        accessibilityLabel={`${dicho}. Toca para organizar tu semana.`}
+      />
+    );
+  }
   const cerrada = estado === 'no-llega' || estado === 'se-arma-el-domingo';
   return (
-    <FilaDeHoja
-      titulo={`Semana ${semana.numero}`}
-      detalle={[semana.rango, etiqueta, titulo].filter(Boolean).join(' · ')}
-      derecha={
-        organizable ? (
-          <View style={estilos.organizar}>
-            <Text style={[letra.fila, { color: c.goldInk }]}>Organizar</Text>
-            <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
-          </View>
-        ) : cerrada ? (
-          <Icon name="lock" size={TAMANO_ICONO.chico} color={c.textSoft} />
-        ) : estado === 'revisada' ? (
-          <Icon name="checkCircle" size={TAMANO_ICONO.normal} color={c.success} />
-        ) : undefined
-      }
-      onPress={organizable ? alOrganizar : undefined}
-      accessibilityLabel={organizable ? `${dicho}. Toca para organizar tu semana.` : dicho}
-    />
+    <View accessible accessibilityLabel={dicho} style={[estilos.semana, { borderBottomColor: c.divider }]}>
+      <Text style={[letra.fila, estilos.nombreDeLaSemana, { color: c.textStrong }]}>{`Semana ${semana.numero}`}</Text>
+      {cerrada ? (
+        <Icon name="lock" size={TAMANO_ICONO.chico} color={c.textSoft} />
+      ) : (
+        <Text numberOfLines={2} style={[letra.detalle, estilos.objetivoDeLaSemana, { color: c.textSoft }]}>{titulo ?? etiqueta}</Text>
+      )}
+      {estado === 'revisada' ? <Icon name="checkCircle" size={TAMANO_ICONO.chico} color={c.success} /> : null}
+    </View>
   );
 }
 
 const estilos = StyleSheet.create({
   cuerpo: { gap: 16, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 24 },
-  cifras: { fontVariant: ['tabular-nums'] },
+  nota: { marginTop: -8 },
   campo: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, minHeight: 52, fontSize: 16, fontFamily: letra.texto.fontFamily },
-  organizar: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  semana: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 43, paddingVertical: 10, borderBottomWidth: 1 },
+  nombreDeLaSemana: { fontSize: 14, flexShrink: 0 },
+  objetivoDeLaSemana: { flex: 1, textAlign: 'right' },
   carrilDeMeses: { flexGrow: 0, marginHorizontal: -20 },
   chipsDeMeses: { gap: 8, paddingHorizontal: 20, paddingVertical: 2 },
   chipDeMes: { width: ANCHO_DE_UN_CHIP_DE_MES - 8, minHeight: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

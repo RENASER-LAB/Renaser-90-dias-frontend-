@@ -674,6 +674,7 @@ export default function PlanScreen() {
         planMensual={planMensual}
         onOrganizarSemana={() => setPedidoDeOrganizar(n => n + 1)}
         mesInicial={mesPedido}
+        conSelector={!rutaActiva}
         onVerLaMeta={rutaActiva ? alTocarLaMeta : undefined}
       />
 
