@@ -75,6 +75,12 @@ describe('la marca de la pestaña abierta', () => {
     for (const tipo of [Path, Circle, Rect]) for (const trazo of icono('Hoy').findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
   });
 
+  it('el desvanecido es opaco justo donde termina la pantalla: si no, en oscuro se ve el corte detrás de la píldora', () => {
+    const [d] = dibujar(0).root.findAll(n => n.props.testID === 'desvanecido-de-la-barra');
+    expect(estilo(d)).toMatchObject({ top: 0, height: SOLAPE });
+    expect(d.props.colors).toEqual([`${light.bg}00`, light.bg]);
+  });
+
   it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {
     expect(SOLAPE).toBeLessThan(36);
   });

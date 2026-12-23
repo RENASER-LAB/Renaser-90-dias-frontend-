@@ -156,7 +156,10 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         accessibilityElementsHidden={escondidaEnJs}
         style={[styles.barOuter, pegadaAlFondo, { paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
       >
-        <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, c.bg, c.bg]} locations={[0, 0.62, 1]} style={StyleSheet.absoluteFill} />
+        {/* La pantalla termina `SOLAPE` por debajo del borde de la barra: el desvanecido tiene que ser opaco justo ahí. Si llega después, en modo
+            oscuro se ve el corte como un rectángulo detrás de la píldora (reporte del dueño, 2026-12-23). */}
+        <LinearGradient testID="desvanecido-de-la-barra" pointerEvents="none" colors={[`${c.bg}00`, c.bg]} style={styles.desvanecido} />
+        <View pointerEvents="none" style={[styles.fondo, { backgroundColor: c.bg }]} />
         <View
           testID="pildora-de-la-barra"
           style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: c.divider }, mode === 'light' && styles.sombra]}
@@ -194,6 +197,8 @@ export const SOLAPE = 28;
 
 const styles = StyleSheet.create({
   barOuter: { paddingHorizontal: 12, paddingTop: 4 },
+  desvanecido: { position: 'absolute', left: 0, right: 0, top: 0, height: SOLAPE },
+  fondo: { position: 'absolute', left: 0, right: 0, top: SOLAPE, bottom: 0 },
   /* Al fondo de la caja: cuando la caja se achica, la barra no se corre, solo la tapa el
      deslizamiento (`transform`). */
   pegadaAlFondo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
