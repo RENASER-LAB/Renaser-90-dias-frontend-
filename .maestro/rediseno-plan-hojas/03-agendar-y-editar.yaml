@@ -13,9 +13,8 @@ appId: com.renaser.app
 - tapOn: "Planificar"
 - tapOn: "Mi agenda"
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
-- assertVisible: "Se agenda para el .*"
 - tapOn:
     text: "Escribe otra acción tuya"
     index: 0
@@ -25,9 +24,9 @@ appId: com.renaser.app
     text: "Agregar"
     index: 0
 - takeScreenshot: rph03-agenda-con-una-elegida
-- tapOn: "Guardar el día \\(1\\)"
+- tapOn: "Guardar el día"
 - extendedWaitUntil:
-    notVisible: "Elige el día y las acciones."
+    notVisible: "Guardar el día"
     timeout: 20000
 - extendedWaitUntil:
     visible: "Caminar.*"

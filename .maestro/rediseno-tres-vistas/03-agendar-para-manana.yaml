@@ -13,10 +13,9 @@ appId: com.renaser.app
     timeout: 30000
 - tapOn: "Agendar, .*"
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
 - tapOn: "${DIA_MANANA}.*"
-- assertVisible: "Se agenda para el .*"
 - tapOn:
     text: "Escribe otra acción tuya"
     index: 0
@@ -38,9 +37,9 @@ appId: com.renaser.app
     visible: "Hora · [0-9]{2}:00"
     timeout: 10000
 - takeScreenshot: R03a-estirar-para-manana
-- tapOn: "Guardar el día \\(1\\)"
+- tapOn: "Guardar el día"
 - extendedWaitUntil:
-    notVisible: "Elige el día y las acciones."
+    notVisible: "Guardar el día"
     timeout: 20000
 # En Entrenar: mañana tiene la acción a su hora, con «Acción · Cuerpo», y los hábitos planificados; nada para registrar.
 - tapOn: "Entrenar"

@@ -54,7 +54,7 @@ const HOJAS: Record<string, () => React.ReactElement> = {
   Planificar: () =>
     React.createElement(HojaPlanificaTusObjetivos, {
       visible: true, alCerrar: nada, tituloDeLaSemanaDe: eje => (eje === 'CUERPO' ? 'Moverme' : null), acciones: [], hoy: new Date(2026, 11, 23, 12),
-      etiquetaDelMes: 'Mes 1', alEditarLaSemana: nada, alAgendar: nada, alPlanificarElMes: nada, hayPlanSemanal: false,
+      ejeAbierto: 'Cuerpo', alEditarLaSemana: nada, alAgendar: nada, alPlanificarElMes: nada, hayPlanSemanal: false,
     }),
   'Mi meta': () =>
     React.createElement(HojaDelObjetivo, {

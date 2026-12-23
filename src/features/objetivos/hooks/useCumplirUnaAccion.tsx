@@ -79,9 +79,9 @@ function AccionEnLaEvidencia({ accion }: { accion: AccionParaCumplir }) {
   const { c } = useTheme();
   return (
     <View style={estilos.accion}>
-      <Pieza pieza={dibujoDeLaAccion(accion.titulo, accion.eje)} lado={56} />
+      <Pieza pieza={dibujoDeLaAccion(accion.titulo, accion.eje)} lado={62} />
       <View style={estilos.textos}>
-        <Text style={[letra.grande, { fontSize: 19, lineHeight: 25, color: c.textStrong }]}>{accion.titulo}</Text>
+        <Text style={[letra.grande, { fontSize: 21, lineHeight: 25, color: c.textStrong }]}>{accion.titulo}</Text>
         <Text style={[letra.detalle, { color: c.textSoft }]}>{detalleDeLaAccionEnPlan(accion)}</Text>
       </View>
     </View>

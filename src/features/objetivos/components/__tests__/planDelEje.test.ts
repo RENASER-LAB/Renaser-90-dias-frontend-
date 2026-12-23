@@ -467,7 +467,7 @@ describe('Plan como ruta: un solo sincronizador de alarmas (spec 058)', () => {
   // spec 058 FR-010
   it('con «Planificar» y «Mi agenda» abiertas hay un solo sincronizador y las filas no escriben alarmas', () => {
     mockDiaria = diaria({ hoy: [accion()] });
-    const ruta = { numeroMes: 1, etiquetaDelMes: null, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
+    const ruta = { numeroMes: 1, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
     montar({ ruta });
     expect(mockSincronizadores).toBe(1);
     mockLlamadas = 0;
@@ -485,7 +485,7 @@ describe('Plan como ruta: un solo sincronizador de alarmas (spec 058)', () => {
 });
 
 describe('Plan como ruta: mientras las metas viajan', () => {
-  const ruta = { numeroMes: 1, etiquetaDelMes: null, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
+  const ruta = { numeroMes: 1, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
 // El camino no se dibuja sin ancho: se mira qué estado recibe, que es lo que decide entre el esqueleto y «Escribe tus metas».
   const estado = () => raiz!.root.findAll(n => typeof n.type !== 'string' && n.props?.estadoDeLaSemana !== undefined)[0]?.props.estadoDeLaSemana;
 

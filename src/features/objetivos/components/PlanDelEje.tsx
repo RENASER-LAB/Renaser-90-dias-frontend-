@@ -24,15 +24,13 @@ import { useVistaDeLaSemana } from '../preferencias/vistaDeLaSemana';
 import { HojaPlanificaTusObjetivos } from './HojaPlanificaTusObjetivos';
 import type { PlanMensualDelEje } from '../api/planMensualApi';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
-import { fechasDeLaSemanaDelPrograma, rangoDeFechas } from '../utils/mesDelPrograma';
+import { fechasDeLaSemanaDelPrograma, rangoDeFechas, rangoDeLaHoja } from '../utils/mesDelPrograma';
 import { loQueViene, metaEnPocasPalabras, motivoDelCandado, objetivoCortoDelMes, type ItemDeLoQueViene, type NivelDeLaRuta } from '../utils/rutaDelPlan';
 
 /** Lo que `PlanScreen` le da a `PlanDelEje` solo cuando Plan se dibuja como ruta (spec 058). */
 export interface DatosDeLaRuta {
   numeroMes: number;
   planDelEje?: PlanMensualDelEje;
-  /** «Mes 1 · Semanas 1 a 4», lo de la fila «Planificar mi mes» de la hoja del engranaje. */
-  etiquetaDelMes: string | null;
   onPlanificarMes: () => void;
   /** El plan del mes abierto en ese mes (una fila de «Lo que viene»). */
   onVerElMes: (mes: number) => void;
@@ -268,6 +266,11 @@ export function PlanDelEje({
     const fechas = fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
     return fechas ? rangoDeFechas(fechas) : null;
   }, [numeroSemana, diaPrograma, hoy, duracionDias]);
+  /* El de la hoja del cierre va escrito como en el mockup: «21 – 27 de diciembre». */
+  const rangoDelCierre = useMemo(() => {
+    const fechas = fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
+    return fechas ? rangoDeLaHoja(fechas) : null;
+  }, [numeroSemana, diaPrograma, hoy, duracionDias]);
   const itemsDeLoQueViene: ItemDeLoQueViene[] = useMemo(() => {
     if (!ruta) return [];
     const maestra = maestras.find(m => m.eje === ejeAbierto);
@@ -448,7 +451,7 @@ export function PlanDelEje({
             tituloDeLaSemanaDe={eje => semanal.deEje(eje)?.titulo ?? null}
             acciones={todas}
             hoy={hoy}
-            etiquetaDelMes={ruta.etiquetaDelMes}
+            ejeAbierto={ETIQUETA_EJE[ejeAbierto]}
             alEditarLaSemana={editarMiSemana}
             alAgendar={() => abrirAgendar()}
             alPlanificarElMes={ruta.onPlanificarMes}
@@ -492,7 +495,7 @@ export function PlanDelEje({
         eje={revisando}
         roca={revisando ? semanal.deEje(revisando) : null}
         guardando={semanal.guardando}
-        rango={ruta ? rangoDeLaSemana : null}
+        rango={ruta ? rangoDelCierre : null}
         onGuardar={guardarRevision}
         onCerrar={() => setRevisando(null)}
       />

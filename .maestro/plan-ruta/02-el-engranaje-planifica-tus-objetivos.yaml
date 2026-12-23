@@ -31,6 +31,6 @@ appId: com.renaser.app
 - tapOn: "Mi agenda"
 # Destino final: la hoja de agendar (su subtítulo nuevo), no solo que algo se abrió.
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
 - takeScreenshot: pr02-agendar-desde-el-engranaje

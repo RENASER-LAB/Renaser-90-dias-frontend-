@@ -264,6 +264,24 @@ export function EvidenciaHabitoModal({
 
   const iconoAdjunto = archivo ? ICONO_DEL_ADJUNTO[archivo.tipo] ?? 'checkCircle' : null;
 
+  const boton = (
+    <View style={{ gap: 8 }}>
+      {!puedeSellar && medicion && (archivo !== null || textoUtil.length > 0) ? (
+        <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
+          Escribe los km de hoy (más que cero).
+        </Text>
+      ) : null}
+      <GoldButton
+        label={enviando ? 'Entregando…' : presentacion?.etiquetaDelBoton ?? 'Entregar evidencia'}
+        icon={presentacion ? 'check' : undefined}
+        onPress={() => void sellar()}
+        loading={enviando}
+        disabled={!puedeSellar || enviando}
+        textStyle={TEXTO_DE_BOTON}
+      />
+    </View>
+  );
+
   return (
     <HojaDesdeAbajo
       visible={visible}
@@ -273,23 +291,7 @@ export function EvidenciaHabitoModal({
       tamano={presentacion ? 'completa' : 'contenido'}
       redondeada={presentacion !== null}
       etiquetaCerrar="Cerrar la evidencia"
-      pie={
-        <View style={{ gap: 8 }}>
-          {!puedeSellar && medicion && (archivo !== null || textoUtil.length > 0) ? (
-            <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
-              Escribe los km de hoy (más que cero).
-            </Text>
-          ) : null}
-          <GoldButton
-            label={enviando ? 'Entregando…' : presentacion?.etiquetaDelBoton ?? 'Entregar evidencia'}
-            icon={presentacion ? 'check' : undefined}
-            onPress={() => void sellar()}
-            loading={enviando}
-            disabled={!puedeSellar || enviando}
-            textStyle={TEXTO_DE_BOTON}
-          />
-        </View>
-      }
+      pie={presentacion ? undefined : boton}
     >
       {/* Un ÚNICO contenedor de scroll (regla §2 de .arnes/AGENTS.md): nada de scrolls anidados adentro. Con tope
           de alto, para que el teclado no empuje el botón fuera de la hoja. */}
@@ -301,10 +303,12 @@ export function EvidenciaHabitoModal({
       >
         {presentacion?.encabezado}
         {presentacion ? <Text style={[estilos.rotuloDePlan, { color: c.textStrong }]}>Tu evidencia</Text> : null}
-        {/* «Con uno alcanza» se dice UNA vez, acá (antes, también debajo del botón). */}
-        <Text style={[t.small, { color: c.textSoft }]}>
-          Con una forma alcanza: foto, texto, audio o video.
-        </Text>
+        {/* «Con uno alcanza» se dice UNA vez, acá (antes, también debajo del botón). En Plan no va: el mockup no lo lleva. */}
+        {presentacion ? null : (
+          <Text style={[t.small, { color: c.textSoft }]}>
+            Con una forma alcanza: foto, texto, audio o video.
+          </Text>
+        )}
 
         {presentacion ? (
           <View style={estilos.casillas} accessibilityRole="radiogroup" accessibilityLabel="Forma de la evidencia">
@@ -385,9 +389,11 @@ export function EvidenciaHabitoModal({
                 { color: c.textStrong, borderColor: c.border, backgroundColor: c.cardBgAlt },
               ]}
             />
-            <Text style={[t.small, { color: c.textSoft }]}>
-              Vale solo, o junto a la foto, el audio o el video.
-            </Text>
+            {presentacion ? null : (
+              <Text style={[t.small, { color: c.textSoft }]}>
+                Vale solo, o junto a la foto, el audio o el video.
+              </Text>
+            )}
           </View>
         ) : null}
 
@@ -438,6 +444,7 @@ export function EvidenciaHabitoModal({
             <Text style={[t.small, { color: c.danger }]}>{error}</Text>
           </View>
         ) : null}
+        {presentacion ? boton : null}
       </ScrollView>
     </HojaDesdeAbajo>
   );

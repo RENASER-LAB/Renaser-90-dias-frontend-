@@ -29,7 +29,7 @@ import { RangoDeFechas } from './hojas/PiezasDeHoja';
 
 const AUTOEVALUACION_MAXIMA = 10;
 /** Desde este ancho los diez números caben en una fila con 44 de toque; más angosto van cinco y cinco. */
-const ANCHO_PARA_UNA_FILA = 480;
+const ANCHO_PARA_UNA_FILA = 360;
 export const RESPUESTAS_DE_LO_QUE_FRENO = ['Tiempo', 'Cansancio', 'Distracciones', 'Nada'] as const;
 export const RESPUESTAS_DE_LO_QUE_HARAS = ['Empezar antes', 'Hacer menos', 'Seguir igual'] as const;
 
@@ -82,7 +82,7 @@ export function RevisionSemanalModal({
   const porFila = width >= ANCHO_PARA_UNA_FILA ? AUTOEVALUACION_MAXIMA : AUTOEVALUACION_MAXIMA / 2;
   const filas = Array.from({ length: AUTOEVALUACION_MAXIMA / porFila }, (_, f) => Array.from({ length: porFila }, (_, i) => f * porFila + i + 1));
   const nombreDelEje = eje ? ETIQUETA_EJE[eje] : null;
-  const detalle = [avance && avance.total > 0 ? `${avance.hechas} de ${avance.total} ${avance.total === 1 ? 'acción' : 'acciones'}` : null, nombreDelEje]
+  const detalle = [avance && avance.total > 0 ? `${avance.hechas} de ${avance.total} ${avance.total === 1 ? 'acción' : 'acciones'}` : null, nombreDelEje, roca?.autoevaluacionInicio != null ? `Empezaste en ${roca.autoevaluacionInicio}` : null]
     .filter(Boolean)
     .join(' · ');
 
@@ -131,19 +131,6 @@ export function RevisionSemanalModal({
       titulo="Cierre de semana"
       tamano="completa"
       redondeada
-      pie={
-        <GoldButton
-          label={guardando ? 'Guardando…' : 'Cerrar mi semana'}
-          onPress={() => autoevaluacion != null && onGuardar({
-            autoevaluacionFin: autoevaluacion,
-            bloqueoPrincipal: bloqueo.trim(),
-            correccion: correccion.trim(),
-          })}
-          disabled={!listo || guardando}
-          icon="check"
-          textStyle={letra.boton}
-        />
-      }
     >
       <ScrollView contentContainerStyle={estilos.cuerpo} keyboardShouldPersistTaps="handled">
         {rango ? <RangoDeFechas texto={rango} /> : null}
@@ -160,9 +147,6 @@ export function RevisionSemanalModal({
 
         <View style={estilos.bloque}>
           <Text style={[letra.seccion, { color: c.textStrong }]}>¿Cómo te fue?</Text>
-          {roca?.autoevaluacionInicio != null && (
-            <Text style={[letra.detalle, { color: c.textSoft }]}>Al empezar te habías puesto {roca.autoevaluacionInicio}.</Text>
-          )}
           <View style={estilos.escala} accessibilityRole="radiogroup" accessibilityLabel="¿Cómo te fue, del 1 al 10?">
             {filas.map(fila => (
               <View key={fila[0]} style={estilos.filaDeEscala}>
@@ -189,6 +173,17 @@ export function RevisionSemanalModal({
 
         {pregunta('¿Qué te frenó?', RESPUESTAS_DE_LO_QUE_FRENO, bloqueo, setBloqueo)}
         {pregunta('¿Qué harás la próxima semana?', RESPUESTAS_DE_LO_QUE_HARAS, correccion, setCorreccion)}
+        <GoldButton
+          label={guardando ? 'Guardando…' : 'Cerrar mi semana'}
+          onPress={() => autoevaluacion != null && onGuardar({
+            autoevaluacionFin: autoevaluacion,
+            bloqueoPrincipal: bloqueo.trim(),
+            correccion: correccion.trim(),
+          })}
+          disabled={!listo || guardando}
+          icon="check"
+          textStyle={letra.boton}
+        />
       </ScrollView>
     </HojaDesdeAbajo>
   );
