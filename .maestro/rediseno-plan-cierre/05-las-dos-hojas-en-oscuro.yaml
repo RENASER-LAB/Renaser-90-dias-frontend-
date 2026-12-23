@@ -42,7 +42,8 @@ appId: com.renaser.app
 - tapOn: "Mes"
 - takeScreenshot: RP05d-mes-oscuro
 - tapOn: "Cerrar"
-# Se deja en claro, como estaba.
+# Se deja en claro, como estaba. Al bajar, la barra se escondió: se vuelve a abrir la app para tenerla.
+- runFlow: ../comun/ya-adentro.yaml
 - tapOn: "YO"
 - tapOn: "Ajustes"
 - scrollUntilVisible:
