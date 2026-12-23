@@ -27,15 +27,12 @@ appId: com.renaser.app
 - assertVisible: "Mes 1"
 - assertVisible: "Mes 2"
 - assertVisible: "Mes 3"
-- assertVisible: "El mes en curso"
 - assertVisible: "Semanas del mes"
-- assertVisible: "El objetivo de cada semana se arma el domingo\\."
 - takeScreenshot: PM02-hoja-del-mes-en-curso
 # Cambiar de mes: el rótulo y las semanas son las del mes elegido; las que no llegaron lo dicen.
 - tapOn: "Mes 3"
 - assertVisible: ".*Semanas 9 a 13"
 - assertVisible: ".*Todavía no llega.*"
-- assertNotVisible: "El mes en curso"
 - takeScreenshot: PM03-mes-3
 - tapOn: "Mes 1"
 - assertVisible: ".*Semanas 1 a 4"
@@ -54,7 +51,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Tu objetivo del mes 3 quedó guardado\\."
     timeout: 15000
-- assertVisible: ".*Al Día 90 · Tu cifra"
+- assertVisible: "Tu cifra · Puedes cambiarla"
 - takeScreenshot: PM06-mes-3-guardado
 # Tocar la semana de ahora cierra la hoja y abre «Organizar mi semana» (el asistente o «Agendar»), recién cuando la hoja se fue.
 - back
@@ -63,7 +60,7 @@ appId: com.renaser.app
     timeout: 15000
 - tapOn: "Planificar mi mes"
 - extendedWaitUntil:
-    visible: "El mes en curso"
+    visible: "Semanas del mes"
     timeout: 15000
 - tapOn: ".*Esta semana.*Toca para organizar tu semana\\.|.*Se arma hoy.*Toca para organizar tu semana\\."
 - extendedWaitUntil:

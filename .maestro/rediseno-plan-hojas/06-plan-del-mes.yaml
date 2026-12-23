@@ -20,14 +20,24 @@ appId: com.renaser.app
     timeout: 15000
 - assertVisible: "Mes 1"
 - takeScreenshot: rph06-mes-en-curso
-- tapOn: "Mes 2"
-- assertVisible: "Mi meta para el día 60.*"
+- assertVisible: "Semana 1 · Actual"
+- assertNotVisible: "Mes 2"   # el mockup no lleva selector
+- back
+- scrollUntilVisible:
+    element: "Mes 2.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Mes 2.*"
+- extendedWaitUntil:
+    visible: "Mi meta para el día 60.*"
+    timeout: 15000
+- assertVisible: "Cada semana se abre el domingo anterior\\."
 - tapOn: "Cifra del mes"
 - eraseText: 10
 - inputText: "79"
 - hideKeyboard
 - tapOn: "Guardar mi meta"
 - extendedWaitUntil:
-    visible: ".*Al Día 60 · Tu cifra"
+    visible: "Tu cifra · Puedes cambiarla"
     timeout: 20000
 - takeScreenshot: rph06-mes-2-con-mi-cifra

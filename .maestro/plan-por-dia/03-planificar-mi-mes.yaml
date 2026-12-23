@@ -20,7 +20,6 @@ appId: com.renaser.app
 - assertVisible: "Mes 1"
 - assertVisible: "Mes 2"
 - assertVisible: "Mes 3"
-- assertVisible: ".*El mes en curso"
 - assertVisible: "Semanas del mes"
 - takeScreenshot: 03a-hoja-mes-1-en-curso
 - tapOn: "Mes 2"
@@ -43,7 +42,7 @@ appId: com.renaser.app
     visible: "Tu objetivo del mes 2 quedó guardado\\.*"
     timeout: 15000
     optional: true   # el aviso en línea dura ~3 s
-- assertVisible: ".*Al Día 60 · Tu cifra"
+- assertVisible: "Tu cifra · Puedes cambiarla"
 - takeScreenshot: 03e-mes-2-corregido
 - back
 - extendedWaitUntil:
