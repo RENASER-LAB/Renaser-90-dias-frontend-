@@ -11,6 +11,7 @@ import {
   fechasDelMes,
   mesAlAbrir,
   rangoDeFechas,
+  rangoDeLaHoja,
   rangoDelMes,
   rocaDelEje,
   sePuedeOrganizar,
@@ -253,5 +254,13 @@ describe('el objetivo semanal del eje', () => {
     expect(rocaDelEje([semanal('m-trabajo', 'x')], maestras, 'CUERPO')).toBeNull();
     expect(rocaDelEje([semanal('m-cuerpo', 'x')], maestras, 'RELACIONES')).toBeNull();
     expect(rocaDelEje([], maestras, 'CUERPO')).toBeNull();
+  });
+});
+
+// spec 058 FR-025
+describe('rangoDeLaHoja', () => {
+  it('«21 – 27 de diciembre» dentro de un mes, en minúscula en cualquier teléfono; «28 dic – 3 ene» si cruza', () => {
+    expect(rangoDeLaHoja({ desde: new Date(2026, 11, 21, 12), hasta: new Date(2026, 11, 27, 12) })).toBe('21 – 27 de diciembre');
+    expect(rangoDeLaHoja({ desde: new Date(2026, 11, 28, 12), hasta: new Date(2027, 0, 3, 12) })).toBe('28 dic – 3 ene');
   });
 });

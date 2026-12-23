@@ -12,11 +12,14 @@ appId: com.renaser.app
 # spec 058 FR-021
 # El modo se elige en Yo («Modo oscuro»); el contraste lo miden las capturas.
 - tapOn: "YO|Yo"
+- tapOn: "Ajustes"
 - scrollUntilVisible:
     element: "Modo oscuro.*"
     direction: DOWN
     timeout: 30000
 - tapOn: "Modo oscuro.*"
+# Al bajar, la barra se escondió: se vuelve a abrir la app para tenerla.
+- runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - tapOn: "Planificar"
 - extendedWaitUntil:
@@ -31,8 +34,9 @@ appId: com.renaser.app
 - back
 # Se deja como estaba.
 - tapOn: "YO|Yo"
+- tapOn: "Ajustes"
 - scrollUntilVisible:
     element: "Modo oscuro.*"
-    direction: UP
-    optional: true
+    direction: DOWN
+    timeout: 30000
 - tapOn: "Modo oscuro.*"

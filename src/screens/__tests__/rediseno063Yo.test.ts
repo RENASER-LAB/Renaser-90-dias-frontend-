@@ -82,7 +82,6 @@ function detalle(extra: object = {}): ReactTestRenderer {
   return crear(
     React.createElement(SemaforoScreen, {
       semaforo: semaforo as never,
-      mensaje: { id: 'm1', texto: 'Camila, hoy vas bien.', sticker: null },
       onVolver: () => undefined,
     }),
   );

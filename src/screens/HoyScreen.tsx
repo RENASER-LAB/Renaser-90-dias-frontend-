@@ -396,7 +396,8 @@ export default function HoyScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing || cargandoResumen}
+            // La rueda, solo mientras no hay nada que mostrar o si la persona tiró: al volver a Hoy se relee por detrás.
+            refreshing={refreshing || (cargandoResumen && !resumen)}
             onRefresh={recargarTodo}
             tintColor={c.goldInk}
             colors={[c.goldInk]}

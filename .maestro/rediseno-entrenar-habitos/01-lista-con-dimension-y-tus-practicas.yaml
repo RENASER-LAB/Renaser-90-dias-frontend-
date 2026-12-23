@@ -14,6 +14,11 @@ appId: com.renaser.app
     direction: DOWN
     timeout: 30000
 - takeScreenshot: E01a-lista-con-dimension
+# «Tus prácticas» va arriba, junto a «Por hora»: si la lista bajó, se vuelve al inicio.
+- scrollUntilVisible:
+    element: "Abrir tus prácticas"
+    direction: UP
+    timeout: 20000
 - tapOn: "Abrir tus prácticas"
 - extendedWaitUntil:
     visible: "Cuerpo: .* de .* cumplidos hoy"

@@ -38,6 +38,8 @@ import {
 import type { ResultadoLoginSocial, User } from '../types/auth.types';
 import { fijarCuentaDeLaGuarda } from '../../programa/utils/guardaDelProgramaPropio';
 
+type EstadoDeIngreso = Awaited<ReturnType<typeof onboardingApi.obtenerEstado>>;
+
 /**
  * Resuelve si el onboarding ya está completo consultando `GET /onboarding/state` — la fuente de
  * verdad real, no un booleano fijo. Las dos formas de fallo se tratan distinto a propósito:
@@ -53,9 +55,9 @@ import { fijarCuentaDeLaGuarda } from '../../programa/utils/guardaDelProgramaPro
  *   (datos obligatorios) a una cuenta que en realidad nunca la completó — un daño mayor y
  *   silencioso, justo el tipo de bug que esto viene a corregir.
  */
-async function resolverOnboardingCompletado(conLoGuardado: boolean): Promise<boolean> {
+async function resolverOnboardingCompletado(conLoGuardado: boolean, adelantado?: Promise<EstadoDeIngreso>): Promise<boolean> {
   try {
-    const estado = await onboardingApi.obtenerEstado();
+    const estado = await (adelantado ?? onboardingApi.obtenerEstado());
     return estado.completed;
   } catch (e) {
     if (e instanceof ApiError && e.esProhibido) {
@@ -101,8 +103,8 @@ function noDiceNadaDeLaSesion(e: unknown): boolean {
 }
 
 /** Onboarding completo, o exento de completarlo. `conLoGuardado`: se abre la app con una sesión guardada (issue #297). */
-async function resolverGateDeIngreso(conLoGuardado = false): Promise<boolean> {
-  if (await resolverOnboardingCompletado(conLoGuardado)) {
+async function resolverGateDeIngreso(conLoGuardado = false, adelantado?: Promise<EstadoDeIngreso>): Promise<boolean> {
+  if (await resolverOnboardingCompletado(conLoGuardado, adelantado)) {
     return true;
   }
   return resolverPuedeEntrarSinOnboarding();
@@ -233,6 +235,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (vigente) setSesionCargando(false);
         return;
       }
+      /* 2026-12-23: el estado de ingreso se pide junto con el perfil, no después: es una ida y vuelta menos antes de ver la app. Quién decide
+         sigue siendo la respuesta del perfil; si esa falla, esta no se mira (el `catch` vacío evita un aviso de promesa sin atender). */
+      const estadoAdelantado = (async () => onboardingApi.obtenerEstado())();
+      estadoAdelantado.catch(() => undefined);
       try {
         const api = await authApi.perfilActual();
         if (!vigente) return;
@@ -242,7 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(aUsuario(api));
         setOnboardingResuelto(false);
         try {
-          const completado = await resolverGateDeIngreso(true);
+          const completado = await resolverGateDeIngreso(true, estadoAdelantado);
           if (!vigente) return;
           setIsOnboardingCompleted(completado);
           setOnboardingResuelto(true);

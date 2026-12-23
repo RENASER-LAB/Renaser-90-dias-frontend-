@@ -222,4 +222,22 @@ describe('sesión sin señal (spec 048)', () => {
     await abrirLaApp();
     expect(mockRed.token).toBe('token-de-la-sesion-de-ana-0001');
   });
+
+  // Velocidad (2026-12-23): una ida y vuelta menos antes de ver la app.
+  it('al abrir, el estado de ingreso se pide junto con el perfil, sin esperarlo, y una sola vez', async () => {
+    const auth = jest.requireMock('../../auth/api/authApi') as { perfilActual: jest.Mock<() => Promise<unknown>> };
+    const onboarding = jest.requireMock('../../onboarding/api/onboardingApi') as { obtenerEstado: jest.Mock<() => Promise<unknown>> };
+    onboarding.obtenerEstado.mockClear();
+    let llega!: (perfil: unknown) => void;
+    auth.perfilActual.mockImplementationOnce(() => new Promise(r => { llega = r; }));
+
+    const sesion = await abrirLaApp();
+    expect(onboarding.obtenerEstado).toHaveBeenCalledTimes(1);
+    expect(sesion().user).toBeNull();
+
+    await act(async () => llega(ANA));
+    expect(sesion().user?.id).toBe('u-ana');
+    expect(sesion().onboardingResuelto).toBe(true);
+    expect(onboarding.obtenerEstado).toHaveBeenCalledTimes(1);
+  });
 });

@@ -7,6 +7,7 @@ appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "YO"
+- tapOn: "Ajustes"
 - scrollUntilVisible:
     element: "Modo oscuro"
     direction: DOWN
@@ -15,7 +16,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "PLAN"
 - extendedWaitUntil:
-    visible: "Acciones que mueven la meta"
+    visible: "Planificar"
     timeout: 30000
 - scrollUntilVisible:
     element: "Cierra tu día|Día cerrado"
@@ -41,6 +42,12 @@ appId: com.renaser.app
 - tapOn: "Mes"
 - takeScreenshot: RP05d-mes-oscuro
 - tapOn: "Cerrar"
-# Se deja en claro, como estaba.
+# Se deja en claro, como estaba. Al bajar, la barra se escondió: se vuelve a abrir la app para tenerla.
+- runFlow: ../comun/ya-adentro.yaml
 - tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Modo oscuro"
+    direction: DOWN
+    timeout: 60000
 - tapOn: "Modo oscuro"
