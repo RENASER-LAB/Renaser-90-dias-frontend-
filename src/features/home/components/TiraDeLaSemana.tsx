@@ -6,6 +6,7 @@ import { Presionable } from '../../../components/Presionable';
 import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
 import type { DiaDeLaSemana } from '../utils/semanaDeHoy';
+import { LlamaDeHoy } from './LlamaDeHoy';
 import { letraDeHoy } from './estiloDeHoy';
 
 /**
@@ -31,7 +32,10 @@ export function TiraDeLaSemana({ semana, onElegir }: { semana: DiaDeLaSemana[]; 
           </Text>
           <View style={[estilos.disco, { backgroundColor: dia.esHoy || dia.completo ? c.goldWash : c.discoNeutro }]}>
             {dia.esHoy ? (
-              <Icon name="flame" size={TAMANO_ICONO.grande} color={c.goldInk} />
+              /* Asoma por arriba del disco, como en el mockup. */
+              <View style={estilos.llama}>
+                <LlamaDeHoy />
+              </View>
             ) : dia.completo ? (
               <Icon name="check" size={TAMANO_ICONO.normal} color={c.goldInk} />
             ) : (
@@ -55,6 +59,7 @@ const estilos = StyleSheet.create({
   dia: { alignItems: 'center', gap: 8, minHeight: 72 },
   rotulo: { fontFamily: fuentes.redondaFuerte, fontSize: 14, lineHeight: 18, letterSpacing: -0.2 },
   disco: { width: '82%', maxWidth: 40, aspectRatio: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  llama: { position: 'absolute', bottom: 0 },
   numero: { fontFamily: fuentes.redondaFuerte, fontSize: 14 },
   punto: { width: 6, height: 6, borderRadius: 3, marginTop: -4 },
 });
