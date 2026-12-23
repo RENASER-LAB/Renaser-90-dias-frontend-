@@ -2,7 +2,7 @@
 # hábitos por semana (la primera versión fallaba en la cuarta) y no toca la hora. Se prenden CINCO, se cierra y se vuelve a entrar: siguen prendidas, y el
 # Horario dice lo mismo que la fila. Después, con la hora ya cambiada en otro hábito, se comprueba que ese cupo sigue intacto.
 # Precondición: aprendiz con los cinco hábitos de Espíritu sin avisos y sin cambios de horario esta semana (los deja la línea `# antes:`) y permiso de avisos.
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO TODO
 # cuenta: aprendiz
 appId: com.renaser.app
