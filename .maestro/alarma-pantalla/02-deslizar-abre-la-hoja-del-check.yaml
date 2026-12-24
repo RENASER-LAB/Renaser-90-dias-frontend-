@@ -1,5 +1,5 @@
 # 02 — Alarma en pantalla completa: al deslizar, Despertar abre su hoja lista para marcar.
-# corrido: 2026-12-23
+# corrido: 2026-12-24
 # cuenta: aprendiz
 # antes: .maestro/alarma-pantalla/preparar.sh WAKE_UP
 # spec 062 FR-008
