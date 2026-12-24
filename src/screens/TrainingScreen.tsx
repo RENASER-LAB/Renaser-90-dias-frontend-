@@ -51,6 +51,7 @@ import { escucharPropuestaConfirmada } from '../features/renasia/events/avisoPro
 import { escucharPostDiarioCerrado } from '../features/habits/events/avisoPostDiarioCerrado';
 import { escucharCarreraRegistrada } from '../features/carrera/servicios/avisoCarreraRegistrada';
 import { PastillaRenacerModal } from '../features/spirit/components/PastillaRenacerModal';
+import { motivoSinPastilla } from '../features/spirit/utils/motivoSinPastilla';
 import { audioDeLaAudioterapia, audioDeLaPastilla } from '../features/spirit/types/audioGuiado';
 import { obtenerAudioterapiaSemanal } from '../features/habits/api/audioterapiaApi';
 import { useEspiritu } from '../features/spirit/hooks/useEspiritu';
@@ -1279,6 +1280,7 @@ export default function TrainingScreen() {
                   ? audioDeLaPastilla(diaDePastilla)
                   : null
             }
+            motivoSinAudio={motivoSinPastilla(espiritu.estado, new Date())}
             cargando={audioterapiaAbierta ? false : espiritu.cargando}
             error={audioterapiaAbierta ? null : espiritu.error}
             enviando={espiritu.enviando}

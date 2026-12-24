@@ -89,7 +89,7 @@ export function useEspiritu(opciones: { esperar?: boolean } = {}) {
    * cierra el modal, borra el borrador y recarga. Si devuelve `false`, el modal SIGUE ABIERTO con
    * lo escrito — perder lo que la persona acaba de redactar sería el peor final posible.
    *
-   * Entregar pasado el mediodía NO es un error: el backend guarda igual y responde `onTime:false`.
+   * Entregar fuera de plazo NO es un error: el backend guarda igual y responde `onTime:false`.
    */
   const entregar = useCallback(async (dia: number, texto: string, contexto?: ContextoDeLaPastilla): Promise<boolean> => {
     setEnviando(true);
