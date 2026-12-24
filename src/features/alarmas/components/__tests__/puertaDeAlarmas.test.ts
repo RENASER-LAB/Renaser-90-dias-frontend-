@@ -29,7 +29,7 @@ let volver: (estado: string) => void;
 const montar = async () => {
   let arbol!: Arbol;
   await act(async () => {
-    arbol = renderer.create(<ThemeProvider initial="light"><PuertaDeAlarmas /></ThemeProvider>);
+    arbol = renderer.create(React.createElement(ThemeProvider, { initial: 'light', children: React.createElement(PuertaDeAlarmas) }));
   });
   return arbol;
 };
