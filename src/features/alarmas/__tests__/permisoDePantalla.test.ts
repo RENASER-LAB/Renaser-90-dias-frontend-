@@ -9,6 +9,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 import { anotarCumplido } from '../../habits/notificaciones/cumplidoDeHoy';
 import { pantallaCompleta, permisosQueFaltan, usarModuloDePantalla } from '../pantalla/pantallaCompleta';
+import { usarModuloDeAlarmKit } from '../pantalla/iphone/moduloDeAlarmKit';
 import { alPedirLaPantalla, ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
 
 const sistema = Platform.OS;
@@ -34,22 +35,19 @@ afterEach(() => {
 
 describe('la hoja del permiso', () => {
   // spec 062 FR-014
-  it('sale si falta, como mucho una vez al día', async () => {
-    usarModuloDePantalla(nativo(false));
+  it('en iPhone sale si todavía no se decidió, como mucho una vez al día', async () => {
+    Platform.OS = 'ios';
+    usarModuloDeAlarmKit({ estadoDeAlarmKit: () => 'sin_decidir' } as never);
     await ofrecerPantallaCompleta(new Date(2026, 11, 22, 9));
     await ofrecerPantallaCompleta(new Date(2026, 11, 22, 21));
     expect(mostrar).toHaveBeenCalledTimes(1);
     await ofrecerPantallaCompleta(new Date(2026, 11, 23, 9));
     expect(mostrar).toHaveBeenCalledTimes(2);
+    usarModuloDeAlarmKit(undefined);
   });
 
-  // spec 062 FR-014 FR-015
-  it('con el permiso dado, o sin poder saberlo (APK viejo, iPhone), no sale nunca', async () => {
-    usarModuloDePantalla(nativo(true));
-    await ofrecerPantallaCompleta();
-    usarModuloDePantalla({});
-    await ofrecerPantallaCompleta();
-    Platform.OS = 'ios';
+  // spec 062 FR-029
+  it('en Android no sale nunca al guardar, aunque falte: se pide al abrir la app y ahí la persona pudo decir «Ahora no»', async () => {
     usarModuloDePantalla(nativo(false));
     await ofrecerPantallaCompleta();
     expect(mostrar).not.toHaveBeenCalled();

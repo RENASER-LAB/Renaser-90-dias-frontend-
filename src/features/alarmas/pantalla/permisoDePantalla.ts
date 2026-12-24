@@ -1,8 +1,12 @@
+import { Platform } from 'react-native';
+
 import { pantallaCompleta } from './pantallaCompleta';
 
 /**
  * El permiso de la pantalla completa (spec 062 FR-014): se ofrece al guardar o prender una alarma, SOLO si falta, y como
  * mucho una vez al día. La hoja vive en `HojaPantallaCompleta` (App.tsx).
+ *
+ * Solo iPhone: en Android los permisos se piden al abrir la app (`PuertaDeAlarmas`, FR-029). Quien ahí dijo «Ahora no» no los vuelve a ver al guardar.
  */
 const CLAVE_PEDIDA = 'renaser.alarmas.pantalla.pedida';
 
@@ -24,7 +28,7 @@ export function alPedirLaPantalla(nuevo: () => void): () => void {
 
 /** Se llama desde donde la persona guarda o prende una alarma. Devuelve `true` si mostró la hoja. */
 export async function ofrecerPantallaCompleta(ahora: Date = new Date()): Promise<boolean> {
-  if (!oyente || pantallaCompleta.permitida()) return false;
+  if (Platform.OS === 'android' || !oyente || pantallaCompleta.permitida()) return false;
   const hoy = `${ahora.getFullYear()}-${ahora.getMonth() + 1}-${ahora.getDate()}`;
   try {
     const AsyncStorage = almacenamiento();
