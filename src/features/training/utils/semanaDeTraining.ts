@@ -63,6 +63,11 @@ export function tituloDelDia(fechaIso: string): string {
   return `${NOMBRES[indiceIsoDeLaFecha(fechaIso)]} ${Number(fechaIso.slice(8, 10))}`;
 }
 
+/** Lo mismo en dos piezas, para dibujar el número en cursiva: `['Jueves', '29']`. */
+export function partesDelTitulo(fechaIso: string): [string, string] {
+  return [NOMBRES[indiceIsoDeLaFecha(fechaIso)], String(Number(fechaIso.slice(8, 10)))];
+}
+
 /** El nombre del día en minúsculas, para frases («el jueves»). */
 export function nombreDelDiaEnFrase(fechaIso: string): string {
   return NOMBRES[indiceIsoDeLaFecha(fechaIso)].toLowerCase();

@@ -224,6 +224,8 @@ export function mapearPlanHabit(
       ? apagarDiasPausados(diasDeHabito(habito.activeWeekdays), desbloqueo,
           calendario.fechasDeLaSemana, calendario.hoyIso)
       : diasDeHabito(habito.activeWeekdays),
+    // Los días del hábito sin contar la pausa: el Horario deja planificarlo y reactivarlo ahí mismo (2026-12-21).
+    diasSinPausa: diasDeHabito(habito.activeWeekdays),
     // `HH:mm:ss` crudo, sin recortar: hace falta tal cual para (a) decidir si ya venció hoy y
     // (b) reenviarlo al PATCH de horario sin borrarlo cuando lo único que cambia es la hora de
     // disparo (ver `cambiarHorario` en `habitsApi.ts`).

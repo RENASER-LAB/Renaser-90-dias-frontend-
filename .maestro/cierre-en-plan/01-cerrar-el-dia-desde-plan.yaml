@@ -7,7 +7,7 @@
 # sigue apagado y el flujo falla por datos, no por la app. Si el servidor no da por llegada la hora (reloj de prueba), el flujo falla a propósito: es lo que prueba.
 # Se corre con: .maestro/correr.sh .maestro/cierre-en-plan/01-cerrar-el-dia-desde-plan.yaml
 # cuenta: aprendiz
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr desde el rediseño del 2026-12-22 (corrido antes: 2026-11-28)
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -31,7 +31,7 @@ appId: com.renaser.app
 - assertNotVisible: "¿Qué harás mañana?"
 - assertVisible: "Agregar una nota"
 # La hora de la acción es la que sembró la base: se comprueba la forma, no «20:30».
-- assertVisible: "Era a las .* · quedó pendiente"
+- assertVisible: ".*[0-9]{2}:[0-9]{2} · Pendiente"
 # Primera tarjeta («Revisar las facturas»)… Los chips se ven con ícono y texto corto («Tiempo», «Otra hora», 2026-11-03), pero su nombre
 # para el lector de pantalla —lo que Maestro lee como accesibilidad— sigue siendo el texto completo de siempre: se toca por ese.
 - tapOn:
@@ -43,16 +43,16 @@ appId: com.renaser.app
     index: 0
 # …y segunda («Llamar a mi mentor»), que va debajo de su título.
 - scrollUntilVisible:
-    element: "Quedó pendiente"
+    element: "([A-Za-z]+ · )?Pendiente"
     direction: DOWN
     centerElement: true
     timeout: 30000
 - tapOn:
     text: "Surgió otra cosa"
-    below: "Quedó pendiente"
+    below: "([A-Za-z]+ · )?Pendiente"
 - tapOn:
     text: "Pedir ayuda"
-    below: "Quedó pendiente"
+    below: "([A-Za-z]+ · )?Pendiente"
 - takeScreenshot: CP01b-respondido
 - tapOn: "Guardar mi cierre"
 - extendedWaitUntil:

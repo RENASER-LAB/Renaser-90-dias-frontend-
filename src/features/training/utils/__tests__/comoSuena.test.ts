@@ -86,7 +86,8 @@ describe('la explicación de la fila «Voz» según el hábito', () => {
     for (const habito of [GIMNASIO, { id: 'h-propio', titulo: 'Leer' }, undefined]) {
       const filas = filasDeComoSuena(habito);
       expect(filas.map(f => f.clave)).toEqual(['sonido', 'vibracion', 'voz', 'repetir']);
-      expect(filas.filter(f => f.clave !== 'voz')).toEqual(FILAS_DE_COMO_SUENA.filter(f => f.clave !== 'voz'));
+      expect(filas.map(f => f.clave)).toEqual(FILAS_DE_COMO_SUENA.map(f => f.clave));
+      expect(filas.filter(f => f.clave === 'vibracion' || f.clave === 'repetir')).toEqual(FILAS_DE_COMO_SUENA.filter(f => f.clave === 'vibracion' || f.clave === 'repetir'));
       expect(filas.find(f => f.clave === 'voz')?.etiqueta).toBe('Voz que dice el hábito');
     }
   });

@@ -77,6 +77,7 @@ afterEach(() => {
   onGuardar.mockReset();
 });
 
+// spec 058 FR-025
 describe('Plan de la semana: lo que se ve de entrada', () => {
   it('sin objetivo sugerido NO dice «Viene calculado» y deja una pista corta', () => {
     montar({});

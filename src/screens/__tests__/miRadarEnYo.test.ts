@@ -16,20 +16,15 @@ const sinComentarios = (texto: string) =>
 const yo = sinComentarios(fs.readFileSync(path.join(SRC, 'screens/YoScreen.tsx'), 'utf-8'));
 
 describe('la fila «Mi Radar» de Yo', () => {
-  it('va justo debajo de «Tuve una emergencia», con la brújula, en la misma lista', () => {
-    const grupo = yo.slice(yo.indexOf('<GrupoDeAjustes>'), yo.indexOf('</GrupoDeAjustes>'));
-    const emergencia = grupo.indexOf('titulo="Tuve una emergencia"');
-    const miRadar = grupo.indexOf('titulo="Mi Radar"');
-    expect(emergencia).toBeGreaterThan(-1);
-    expect(miRadar).toBeGreaterThan(emergencia);
-    // Y ninguna otra fila entre las dos: lo único que se abre en medio es la propia fila de Mi Radar.
-    expect(grupo.slice(emergencia, miRadar).match(/<FilaDeAjuste/g)).toHaveLength(1);
-    expect(grupo.slice(grupo.indexOf('key="mi-radar"'))).toMatch(/icono="compass"/);
+  it('es la primera de «Mi proceso», con la brújula (orden del mockup, 2026-12-14)', () => {
+    const lista = yo.slice(yo.indexOf('>Mi proceso</Text>'));
+    expect(lista.indexOf('<FilaDeProceso')).toBeGreaterThan(-1);
+    expect(lista.slice(lista.indexOf('<FilaDeProceso'))).toMatch(/^<FilaDeProceso\s+key="mi-radar"\s+icono="compass"\s+titulo="Mi Radar"/);
   });
 
   it('la fila y la pantalla las decide `utils/miRadarEnYo` (con pruebas propias): desde el día 8 con el servidor respondiendo, o el personal sin programa', () => {
     expect(yo).toMatch(/const veMiRadar = veLaFilaDeMiRadar\(lecturaDeMiRadar\.lectura, diaDelPrograma\);/);
-    expect(yo).toMatch(/\{veMiRadar \? \(\s*<FilaDeAjuste\s+key="mi-radar"/);
+    expect(yo).toMatch(/\{veMiRadar \? \(\s*<FilaDeProceso\s+key="mi-radar"/);
     expect(yo).toMatch(/if \(\s*seDibujaLaPantallaDeMiRadar\(\{[\s\S]*?\}\)\s*\) \{\s*return \(\s*<MiRadarScreen/);
     expect(yo).toMatch(/hayQueCerrarLaPantallaDeMiRadar\(estado\)/);
   });

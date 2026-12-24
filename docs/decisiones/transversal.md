@@ -1030,3 +1030,86 @@ Pedido: «que el toque lo lleve directo a completar». Antes, tocar una fila abr
 
 * **Qué pasaba** (el dueño: «el widget carga y luego desaparece»). `AnfitrionDelWidget` leía `isAuthenticated`/`user` sin mirar `sesionCargando`: en cada arranque, mientras se rehidrataba la sesión, `user` era `null` y publicaba «Entra a NaSer», pisando la copia de las acciones de hoy; recién después volvía a pintar lo bueno. Con la rehidratación lenta, o si la app se cierra antes, el widget se quedaba en «Entra a NaSer».
 * **Qué cambia.** `queHacerConLaSesion` (`src/features/widget/utils/sesionDelWidget.ts`): mientras la sesión carga, no se publica nada. Prueba: `sesionDelWidget.test.ts` (`// spec 059 FR-017`).
+
+## Cambio por pedido del dueño — 2026-12-14 — Rediseño de Entrenar, Comunidad y Yo, y los colores de toda la app
+
+El dueño pasó el mockup `docs/mockups/aprendiz.html` con una captura de Entrenar, Comunidad y Yo. Textual: «cambia al diseño como está acá de acuerdo a las
+funcionalidades que tenemos, solo esas 3 vistas por el momento» y «ahora está en ese color que te mandé, el blanco tal cual, tendrás que cambiar la regla
+general». Autoriza el diseño de **Entrenar, Comunidad y Yo** y los **colores de toda la app**. Lo que cambia y nada más:
+
+* **Colores de toda la app** (`theme/tokens.ts`): fondo blanco `#FFFDF9`, dorado `#EFA930` en superficies y `#904E07` en texto; su versión oscura. Hoy y Plan
+  toman los colores, no un diseño nuevo.
+  > **Corregido 2026-12-21.** El claro pasó a blanco puro `#FFFFFF`, dorado `#FFA90D` y texto dorado `#A34408` (ver la entrada de esa fecha).
+* **Letra con serifa, solo de acento** (`fuentes.serif`): Liberation Serif (OFL-1.1, en `assets/fuentes/`), la letra con la que el dueño vio el mockup. Solo en el
+  día de Entrenar («Lunes *14*») y en el nombre de la fase de Yo. El resto sigue en Inter.
+* **Barra de pestañas** (es una sola para las cinco): nombres en tipo oración, Entrenar como las demás —sin el círculo dorado— y una marca dorada arriba de la abierta.
+* **SER, en la cabecera** de las tres vistas (el globo). Ahí el fénix flotante no se dibuja; en Hoy, Plan y las demás pantallas sigue igual.
+* **Entrenar**: el día con serifa, el medidor «4/12», la semana (miércoles es «X»), «Por hora» con «Tus prácticas», lo registrado plegado **arriba** («4 registros
+  completados»), y cada fila con su ícono y una línea que dice de qué es («Hábito», «Con evidencia», «Acción · Negocio»). Al pie, «Planificar mis prácticas».
+  > Corrige el pedido del 29/10 (la fila era solo el nombre) y el fondo dorado de la primera fila. «Te toca ahora» lo sigue oyendo el lector de pantalla. Sigue sin
+  > mostrarse cuántos puntos paga cada fila.
+* **Comunidad**: las secciones como ícono y nombre con una línea bajo la abierta (antes medallones, con el lema encima); «¿Qué lograste hoy?» en una línea; y en el Muro
+  la foto a todo el ancho, «Día 18 · Hace 12 min» y corazón en vez de pulgar.
+  > Corrige la lista compacta estilo Skool del 5/11 (foto de 66). La miniatura de la spec 049 sale al instante y la foto completa la reemplaza al llegar.
+* **Yo**: foto, nombre, formación y rol con el lápiz de «Editar perfil»; la tarjeta de la fase más baja con «Día 18 de 90» en una regleta (al tocarla abre El Método); el
+  semáforo en una fila con siete barritas; las tres cifras; y «Mi proceso» sin cajas, con Ajustes al final.
+
+**Lo que el mockup muestra y no se puso, porque la app no tiene el dato:** la etiqueta del hábito sobre la foto («Kilómetros diarios») y «Evidencia» al pie de cada publicación: el
+Muro no recibe de qué hábito viene. **No cambian**: ninguna función, permiso, estado sin programa, aviso de mantenimiento ni el servidor. Las filas de cada rol (Mi grupo, Mis mentores,
+Administración, Soporte TI) siguen en Yo, debajo de las del programa. Las demás secciones de Comunidad toman los colores, sin diseño nuevo.
+
+## Cambio por pedido del dueño — 2026-12-21 — Blanco puro en toda la app y botón dorado plano con Nunito
+
+El dueño preguntó «¿respetaste el color de fondo, verdad? porque en el html se veía distinto, y el tipo de letra también». El mockup `entrenar-nuevo-habito.html` es blanco puro y la app tenía un blanco
+cálido. Eligió la **opción 1: blanco puro en toda la app**. Lo que cambia y nada más:
+* **Colores del modo claro** (`theme/tokens.ts`): fondo `#FFFFFF` (antes `#FFFDF9`), texto `#242321`, secundario `#676560`, líneas `#EAE9E6`, dorado de superficie `#FFA90D` (antes `#EFA930`), dorado de texto e
+  íconos `#A34408` (antes `#904E07`) y verde `#168468`.
+* **El botón dorado es plano** (`GoldButton`): `#FFBE50` sin degradado ni sombra, esquinas de 16 y el texto `#311E01` en Nunito de 17 px. Vale en claro y en oscuro.
+* **El modo oscuro no cambia**, salvo ese botón.
+* **Letra: Inter sigue siendo la de la app.** Se suma **Nunito** (OFL-1.1, en `assets/fuentes/`), con dos roles: `fuentes.redonda` y `fuentes.redondaFuerte`. Solo en el Horario de un hábito, «Nuevo hábito» y el texto de
+  los botones dorados, que es donde la usa el mockup.
+* **Interruptores** (`Interruptor`): riel verde al prenderlos, gris neutro apagados, y tres tamaños (normal, mediano y chico).
+
+**No cambian**: textos, funciones ni medidas de las demás pantallas; solo toman los colores. **Pruebas:** `fuenteUnica`, `goldButtonTipoOracion`, `interruptoresDeLaApp`. Hace falta un APK nuevo (dos fuentes).
+
+## Cambio por pedido del dueño — 2026-12-23 — los cinco tabs: la barra flotante
+
+* **Pedido del dueño:** la barra en píldora del mockup de Yo, «esto para toda la app, pero no ese sombreado». Igual en las cinco pestañas.
+* **La forma** salió de la barra de Uber que mostró: una píldora blanca más angosta que la pantalla, y el contenido se desvanece detrás.
+* **La marca de la abierta** la eligió entre cinco: dorado oscuro, nombre en negrita y un punto dorado debajo. Descartó el resplandor y todo
+  fondo detrás del ícono.
+* **No cambia:** al final de cada pantalla nada queda tapado (se monta 28 dp, menos que el relleno de 36), se esconde al desplazar, los nombres se ven siempre y no se anima.
+* **Áureo dorado** (`aureo-dorado.html`) es el pájaro de la app, con seis gestos y su gorro en Navidad (`features/fenix/components/Aureo.tsx`).
+
+## Corrección — 2026-12-23 — Hoy, Plan, Entrenar, Comunidad y Yo: cargan sin pedidos repetidos
+
+* **Pedido del dueño:** la app «demora en el emulador y no me agrada»; que las pantallas del aprendiz carguen rápido. Autoriza tocar los cinco tabs solo para eso.
+* **Lo que cambia y nada más:**
+  * Dos lecturas iguales que coinciden viajan como **un** pedido (`apiFetch`, lecturas en vuelo). No es una caché: al responder se olvida, y
+    cualquier escritura o cambio de sesión la vacía, así que lo leído después de guardar nunca salió antes de guardar. Antes `/home` salía dos veces
+    al abrir cada pestaña.
+  * El chat de SER cerrado ya no lee los hábitos de hoy (solo servían para el dictado con el panel abierto).
+  * Hoy: la rueda de carga sale al tirar o mientras no hay nada que mostrar; al volver a la pestaña se relee por detrás.
+* **No cambian:** diseño, textos, qué datos se muestran ni cuándo se releen al volver a una pestaña (gana el dato correcto).
+* **Pruebas:** `services/http/__tests__/lecturasEnVuelo`, `renasia/hooks/__tests__/frasesSoloConElChatAbierto`, `screens/__tests__/hoyRuedaSoloSinDatos`.
+  Solo JavaScript: no hace falta backend. Sin verificar en el emulador.
+
+## Decisión del dueño — 2026-12-24 — quien terminó su programa sigue usando la app: hábitos opcionales y avisos apagados (spec 065) — tab `Yo`
+
+Pedido: quien llega al último día de su programa sigue usando la app con normalidad; sus hábitos pasan a ser opcionales y no se
+vencen, y los avisos quedan apagados al terminar, con opción de prenderlos. La pantalla de cierre o de resumen queda para después.
+
+**Lo que cambia y nada más:**
+
+* `Yo` → Notificaciones suma «Avisos de tus hábitos», visible solo para quien terminó y apagado de fábrica
+  (`HABITOS_TRAS_TERMINAR`). Contra un servidor anterior no aparece.
+* En el servidor (D-378): desde el día siguiente al último, los hábitos se generan como opcionales (la app ya los rotula
+  «Opcional»), lo que no se hace no se le muestra al mentor ni al líder como vencido, y no salen los avisos automáticos de hábitos.
+* También en el servidor: quien terminó puede registrar durante todo el día sin que la hora de cierre le descuente puntos. Sigue en
+  su último día; no se reinicia.
+
+**No cambian:** quien sigue en su programa (incluido el propio último día), el chat, los eventos, los pagos, los avisos del mentor o
+de Administración, las alarmas que la persona programó en su teléfono, las rachas y los puntos.
+
+Pruebas: `src/features/alarmas/__tests__/avisosTrasTerminar.test.ts`. Necesita el backend con la migración V206; la app, solo
+JavaScript (sin build nativo).

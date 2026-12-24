@@ -1,4 +1,8 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
+# La rueda de la hora ya no está a la vista: se abre tocando la hora grande, y sus números se tocan.
 # 08 — Planificar Cuerpo: DESPERTAR acepta cualquier hora (22:00) y se guarda.
+# corrido: 2026-12-22
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO WAKE_UP
 # cuenta: aprendiz
 appId: com.renaser.app
 ---
@@ -6,28 +10,32 @@ appId: com.renaser.app
 # `abrir-cuerpo` ya deja abierta la hoja «Planificar Cuerpo» (la dimensión la abre directo, 2026-10-31).
 - runFlow: ../comun/abrir-cuerpo.yaml
 - extendedWaitUntil:
-    visible: "Toca uno para cambiarle la hora\\."
+    visible: "Tu día|Por hora"
     timeout: 10000
 # La fila se anuncia «DESPERTAR, sin hora» o «DESPERTAR, a las 22:00». Con «DESPERTAR» a secas se tocaba el
-# interruptor, que se llama igual y abre «Pausar».
+# interruptor de su alarma.
 - tapOn: "(?i)DESPERTAR, (sin hora|a las .*)"
 - extendedWaitUntil:
     visible: "Guardar .*"
     timeout: 10000
+- tapOn: "Hora .*Toca para cambiarla"
+# De la hora que propone el Horario a las 22, tocando siempre el número de abajo.
+- copyTextFrom: "Hora .*Toca para cambiarla"
+- evalScript: ${output.hora = Number(maestro.copiedText.match(/[0-9]+/)[0])}
 - repeat:
     while:
-      notVisible: "Guardar 22:00.*"
+      true: ${output.hora < 22}
     times: 24
     commands:
-      # Una fila de la columna de la hora (arriba de la hoja, ~26 % del ancho y del alto): hacia arriba suma una hora.
-      - swipe:
-          start: "26%,28%"
-          end: "26%,23%"
-          duration: 400
-- assertVisible: "Guardar 22:00.*"
+      - evalScript: ${output.hora = output.hora + 1}
+      - tapOn: "Hora ${String(output.hora).padStart(2, '0')}"
+      - extendedWaitUntil:
+          visible: "Guardar desde mañana: ${String(output.hora).padStart(2, '0')}:00.*"
+          timeout: 10000
+- assertVisible: "Guardar desde mañana: 22:00.*"
 - takeScreenshot: 08a-despertar-22
-- tapOn: "Guardar 22:00.*"
+- tapOn: "Guardar desde mañana: 22:00.*"
 - extendedWaitUntil:
-    notVisible: "Guardar 22:00.*"
+    notVisible: "Guardar desde mañana: 22:00.*"
     timeout: 15000
 - takeScreenshot: 08b-despertar-guardado

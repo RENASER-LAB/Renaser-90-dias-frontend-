@@ -106,8 +106,9 @@ const textosDeNodos = (nodos: ReactTestInstance[]): string =>
     .map(n => ([] as unknown[]).concat(n.props.children).filter(x => typeof x === 'string' || typeof x === 'number').join(''))
     .join(' | ');
 const textos = (): string => textosDeNodos(raiz!.root.findAll(() => true));
+/** El número va en cursiva, en un texto aparte: el título entero es lo que oye el lector de pantalla. */
 const titulo = (): string =>
-  textosDeNodos(raiz!.root.findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'header'));
+  String(raiz!.root.findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'header' && n.props.accessibilityLabel)[0]?.props.accessibilityLabel ?? '');
 
 /** El primer nodo (el más externo) de cada etiqueta: un mismo botón aparece como `Presionable`, `Pressable` y vista. */
 const unicos = (nodos: ReactTestInstance[]) => {
@@ -221,10 +222,10 @@ describe('caso 1 · DOMINGO (hoyIso = dom 1/11)', () => {
     const textos = raiz!.root
       .findAll(n => (n.type as unknown) === 'Text')
       .map(n => React.Children.toArray(n.props.children).filter(h => typeof h === 'string' || typeof h === 'number').join(''));
-    expect(textos).toContain('Domingo 1');
+    expect(titulo()).toBe('Domingo 1');
     expect(textos.some(x => /de 90\b/.test(x))).toBe(false);
     expect(textos.some(x => /El Maestro Interno|El Espejo|El Ciclo Alquímico|Sistema de Alto Rendimiento/.test(x))).toBe(false);
-    expect(textos.some(x => /hechos? · \d+ pts/.test(x) || /de \d+ hechos/.test(x))).toBe(true);
+    expect(textos.some(x => /hábitos? cumplidos?/.test(x))).toBe(true);
   });
 
   it('DOMINGO: abrir Training el domingo no pide ningún día al servidor', async () => {

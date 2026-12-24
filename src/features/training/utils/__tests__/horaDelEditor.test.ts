@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { PreferenciaHabitoApi } from '../../../habits/types/habits.types';
-import { horaDelEditor, preferenciaTrasGuardar, textoDelCambioProgramado } from '../horaDelEditor';
+import { horaDelEditor, preferenciaTrasGuardar, conLaHoraProgramada } from '../horaDelEditor';
 
 /**
  * PLN-02 (e2e web del 27/09): el editor de un hábito en «PLANIFICAR» tiene que decir la hora de hoy
@@ -42,13 +42,15 @@ describe('horaDelEditor', () => {
   });
 });
 
-describe('textoDelCambioProgramado', () => {
-  it('la misma frase que la tarjeta del hábito en Plan', () => {
-    expect(textoDelCambioProgramado({ hora: '09:30', desde: '2026-09-28' })).toBe('Desde el lunes 28 de septiembre: 09:30');
+describe('conLaHoraProgramada', () => {
+  const dias = { LUN: { hora: '09:00', propio: false }, MAR: { hora: '07:00', propio: true }, JUE: { propio: false } };
+
+  it('los días que siguen al general muestran la hora que ya se guardó para mañana; los propios, la suya', () => {
+    expect(conLaHoraProgramada(dias, '22:00')).toEqual({ LUN: { hora: '22:00', propio: false }, MAR: dias.MAR, JUE: { hora: '22:00', propio: false } });
   });
 
-  it('sin fecha del servidor, «Desde mañana»', () => {
-    expect(textoDelCambioProgramado({ hora: '09:30', desde: '' })).toBe('Desde mañana: 09:30');
+  it('sin cambio pendiente quedan igual', () => {
+    expect(conLaHoraProgramada(dias, undefined)).toEqual(dias);
   });
 });
 

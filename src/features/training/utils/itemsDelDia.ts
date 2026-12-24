@@ -13,6 +13,7 @@ import { minutosDeLaHora, type ItemBase } from './listaDelDia';
 import { horaLocal } from './tarjetaDelHabito';
 import { estaVencido } from './registroConFotoEnTraining';
 import { detalleDeLosKm } from '../../pasos/utils/textosDePasos';
+import type { DatosDeLaIlustracion } from '../../habits/utils/ilustracionDeHabito';
 
 /**
  * Lo que dibuja una fila de Training (spec 014): un hábito, una acción del día o un evento, de HOY, de un día
@@ -36,6 +37,11 @@ export interface ItemDelDia extends ItemBase {
   icono: IconName | null;
   /** «Cuerpo», «Espíritu»…, o `null` (acciones y eventos). */
   dimension: string | null;
+  /**
+   * Con qué se elige la ilustración de la fila (`ilustracionDeHabito`): solo los hábitos la llevan; una acción o un evento
+   * dibujan su ícono de siempre.
+   */
+  ilustracion?: DatosDeLaIlustracion;
   /** Lo que paga hacerlo ahora (pendiente) o lo que pagó (hecho); `null` si el servidor no lo dijo. */
   puntos: number | null;
   guia: GuiaDelHabito | null;
@@ -44,6 +50,8 @@ export interface ItemDelDia extends ItemBase {
   eventoId?: string | null;
   /** Solo eventos: «Zoom», una dirección, o `null`. */
   lugar?: string | null;
+  /** Solo acciones de otro día (sin `habit`): su eje, para «Acción · Cuerpo». */
+  eje?: string | null;
   cumplido?: DatosDeCumplido | null;
 }
 
@@ -99,6 +107,11 @@ export function itemsDeEventos(ocurrencias: Ocurrencia[], fechaIso: string, zona
  * HOY
  * ---------------------------------------------------------------------------------------------- */
 
+/** Lo que decide la ilustración de un hábito: su clave de sistema, su ícono, el título del catálogo y la clave de su dimensión. */
+function ilustracionDelHabito(h: HabitItem): DatosDeLaIlustracion {
+  return { systemKey: h.systemKey, iconKey: h.iconKey, titulo: h.title, dimension: h.dimension };
+}
+
 /** Spec 037: lo registrado en «Kilómetros diarios» (cuántos km y de dónde salieron), solo en ese hábito y solo si ya se cumplió. */
 function detalleDelCumplido(h: HabitItem): { detalle?: string } {
   const medicion = h.medicion;
@@ -140,6 +153,7 @@ export function itemsDeHoy(habits: HabitItem[], ocurrencias: Ocurrencia[], conte
         cerrado: !hecho && estaVencido(h.estado),
         icono: h.icon ?? null,
         dimension: esAccion ? null : nombreDeLaDimension(h.dimension),
+        ilustracion: esAccion ? undefined : ilustracionDelHabito(h),
         puntos: hecho ? (h.puntosOtorgados ?? null) : (h.pointsAtStake ?? null),
         guia: h.guia ?? null,
         habit: h,
@@ -188,6 +202,7 @@ export function itemsDeUnDiaCerrado(
       cerrado: !hecho,
       icono: null,
       dimension: null,
+      ilustracion: { titulo: t.tituloHabito },
       puntos: hecho ? t.puntosOtorgados : null,
       guia: guiaDelHabito(t.guia),
       cumplido: hecho ? { hora: horaLocal(t.completadoEn), puntos: t.puntosOtorgados, escrito: t.respuestaTexto?.trim() || null } : null,
@@ -207,6 +222,8 @@ export interface AccionDeUnDia {
   titulo: string;
   horaInicio: string | null;
   completada: boolean;
+  /** `CUERPO`, `TRABAJO` o `RELACIONES`: lo que dice la fila («Acción · Cuerpo»). Ausente en una lectura sin el dato. */
+  eje?: string | null;
 }
 
 export interface ContextoPlanificado extends ContextoDeHoy {
@@ -263,6 +280,7 @@ export function itemsPlanificados(contexto: ContextoPlanificado): ItemDelDia[] {
       hecho: false,
       icono: h.icon ?? null,
       dimension: nombreDeLaDimension(h.dimension),
+      ilustracion: ilustracionDelHabito(h),
       puntos: null,
       guia: null,
     });
@@ -273,6 +291,7 @@ export function itemsPlanificados(contexto: ContextoPlanificado): ItemDelDia[] {
       clave: `plan-accion-${a.id}`,
       tipo: 'accion',
       titulo: a.titulo,
+      eje: a.eje ?? null,
       hora: horaCorta(a.horaInicio),
       hecho: false,
       icono: null,
@@ -281,4 +300,9 @@ export function itemsPlanificados(contexto: ContextoPlanificado): ItemDelDia[] {
       guia: null,
     }));
   return [...habitos, ...acciones, ...itemsDeEventos(contexto.ocurrencias, contexto.fechaIso, contexto.zona)];
+}
+
+/** ¿Esta fila es de ese hábito? En hoy lo dice su registro; en un día que viene no hay registro y lo dice la clave (`plan-<fecha>-<hábito>`). */
+export function esDelHabito(item: ItemDelDia, habitoId: string | null | undefined): boolean {
+  return Boolean(habitoId) && (item.habit?.habitoId === habitoId || (item.tipo === 'habito' && item.clave.endsWith(`-${habitoId}`)));
 }

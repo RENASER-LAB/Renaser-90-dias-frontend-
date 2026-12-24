@@ -9,9 +9,13 @@ import {
   type CanalDeAlarma,
   type SonidoDeAlarma,
 } from '../../alarmas/sonidoDeAlarma';
+import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
+import { anotandoLosPedidos } from '../../alarmas/pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
 import { categoriaDeDimension } from '../../training/utils/dimensionDelHabito';
+import { renombreDeHabitoLocal } from '../storage/renombreDeHabito';
 import type { PreferenciaHabitoApi } from '../types/habits.types';
+import { tituloEnTipoOracion } from '../utils/tituloEnTipoOracion';
 import {
   canalDeLaCombinacion,
   combinacionDeLaApi,
@@ -188,9 +192,9 @@ const MINUTO_REPASO = 0;
  * desde la voz rige para todos los hábitos (ver `sonidoDe`)—, y en Android el sonido es del canal. El de siempre conserva este id; los otros salen de
  * `canalDeAlarma` (`features/alarmas/sonidoDeAlarma.ts`).
  */
-const CANAL_ANDROID = canalDeAlarma('habitos', SONIDO_POR_DEFECTO);
+const CANAL_ANDROID = canalDeAlarma('habitos', 'sistema');
 
-/** El sonido elegido para un hábito. Sin elegir = el del teléfono, como siempre. */
+/** El sonido elegido para un hábito. Sin elegir = `SONIDO_POR_DEFECTO`. */
 const CLAVE_SONIDO = 'renaser.habitos.sonido.';
 
 const MINUTOS_POR_DIA = 24 * 60;
@@ -238,7 +242,8 @@ function notificaciones(): typeof TipoNotificaciones | null {
   if (!HAY_RECORDATORIOS_LOCALES) return null;
   if (modulo === null) {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    modulo = require('expo-notifications') as typeof TipoNotificaciones;
+    // Spec 062 FR-019: en iPhone con AlarmKit se anota lo que se programa; en lo demás, el módulo tal cual.
+    modulo = anotandoLosPedidos(require('expo-notifications') as typeof TipoNotificaciones);
     modulo.setNotificationHandler({
       handleNotification: async notificacion => {
         // D-221 (2026-09-29): un mensaje de chat con la app abierta no sale como aviso del sistema.
@@ -341,21 +346,28 @@ export async function asegurarCanal(canal: CanalDeAlarma = CANAL_ANDROID): Promi
   });
 }
 
+/** El tono PROPIO de ese hábito en este teléfono (Horario → Tono, o Despertar desde Yo → Alarmas), o `null` si sigue al general. */
+export async function sonidoPropioDe(userId: string, habitoId: string): Promise<SonidoDeAlarma | null> {
+  return sinRomper(async () => {
+    const crudo = await AsyncStorage.getItem(`${CLAVE_SONIDO}${userId}.${habitoId}`);
+    return esSonido(crudo) ? crudo : null;
+  }, null);
+}
+
 /**
- * El sonido de ese hábito en este teléfono: el que se le fijó (hoy solo Despertar) y, si no, el
+ * El sonido de ese hábito en este teléfono: el suyo (Horario → Tono desde el 2026-12-21; antes, solo Despertar) y, si no, el
  * elegido en Yo → Alarmas → Sonido.
  *
  * > **Cambiado 2026-09-26 (voz).** Sin sonido fijado devolvía siempre el del teléfono: el sonido de
  * > Yo → Alarmas solo llegaba a Despertar y a los eventos. El dueño pidió la voz «Tu hábito está por
  * > empezar» como sonido del recordatorio de hábito, y la única forma de elegirla es esa sección, así
- * > que ahora rige para todos los hábitos. Quien nunca tocó Alarmas sigue en «El del teléfono».
+ * > que ahora rige para todos los hábitos. Quien nunca tocó Alarmas suena con `SONIDO_POR_DEFECTO` («Nuevo día» desde el 2026-12-23).
  */
 export async function sonidoDe(userId: string, habitoId: string): Promise<SonidoDeAlarma> {
-  return sinRomper(async () => {
-    const crudo = await AsyncStorage.getItem(`${CLAVE_SONIDO}${userId}.${habitoId}`);
-    if (esSonido(crudo)) return crudo;
-    return (await preferenciasDeAlarmas(userId)).sonido;
-  }, SONIDO_POR_DEFECTO);
+  return sinRomper(
+    async () => (await sonidoPropioDe(userId, habitoId)) ?? (await preferenciasDeAlarmas(userId)).sonido,
+    SONIDO_POR_DEFECTO,
+  );
 }
 
 /**
@@ -383,6 +395,15 @@ export async function idsDeRecordatoriosDeHabitos(userId: string): Promise<strin
   return [...(await recordatoriosPorHabito(userId)).values()].flat();
 }
 
+/**
+ * El nombre con que un hábito sale en sus avisos (issue #344): el que la persona le puso o, si no, el del catálogo escrito como en la app. El catálogo lo
+ * manda en mayúsculas y el aviso decía «JUGO VERDE».
+ */
+export async function nombreEnElAviso(userId: string, habitoId: string, titulo: string): Promise<string> {
+  const propio = await sinRomper(async () => (await renombreDeHabitoLocal.leer(userId)).titulos[habitoId]?.trim(), undefined);
+  return propio || tituloEnTipoOracion(titulo);
+}
+
 /** El título del aviso: el nombre del hábito, con «En N min:» delante si es antes de la hora. */
 export function tituloDelAviso(titulo: string, minutosAntes: number): string {
   return minutosAntes > 0 ? `En ${minutosAntes} min: ${titulo}` : titulo;
@@ -399,10 +420,12 @@ export function habitoDelAviso(tituloAviso: string): string {
 /**
  * Guarda el sonido de un hábito. NO reprograma: quien lo llama decide (Yo → Alarmas reprograma
  * Despertar en el acto). Lo guardado lo respeta cualquier `programar` posterior —desde Plan, desde
- * Training o desde Yo—, así que cambiarle la hora no le devuelve el sonido de siempre.
+ * Training o desde Yo—, así que cambiarle la hora no le devuelve el sonido de siempre. Con `null` deja de tener uno propio y vuelve a
+ * seguir al de Yo → Alarmas.
  */
-export async function fijarSonido(userId: string, habitoId: string, sonido: SonidoDeAlarma): Promise<void> {
-  await sinRomper(() => AsyncStorage.setItem(`${CLAVE_SONIDO}${userId}.${habitoId}`, sonido), undefined);
+export async function fijarSonido(userId: string, habitoId: string, sonido: SonidoDeAlarma | null): Promise<void> {
+  const clave = `${CLAVE_SONIDO}${userId}.${habitoId}`;
+  await sinRomper(() => (sonido === null ? AsyncStorage.removeItem(clave) : AsyncStorage.setItem(clave, sonido)), undefined);
 }
 
 function claveDe(userId: string, habitoId: string): string {
@@ -501,9 +524,11 @@ async function sincronizarLasRepeticiones(
 }
 
 /** Cancela TODAS las alarmas de ese hábito. Idempotente. */
-export async function cancelar(userId: string, habitoId: string): Promise<void> {
+export async function cancelar(userId: string, habitoId: string, opciones: { seVuelveAProgramar?: boolean } = {}): Promise<void> {
   const N = notificaciones();
   if (!N) return;
+  // Spec 062 FR-011: quitar la alarma (o pausar el hábito) cancela también su pantalla y su pospuesta. Cambiarla, no.
+  if (!opciones.seVuelveAProgramar) pantallaCompleta.quitar(`habito:${habitoId}`);
   await sinRomper(async () => {
     const clave = claveDe(userId, habitoId);
     const guardado = await AsyncStorage.getItem(clave);
@@ -844,11 +869,12 @@ async function hayQueConciliarElPuente(userId: string, entrada: EntradaDeRepetic
 export async function programar(
   userId: string,
   habitoId: string,
-  titulo: string,
+  tituloDelCatalogo: string,
   horaHHmm: string,
   antelaciones: number[],
   opciones: OpcionesDelAviso & { ahora?: Date } = {},
 ): Promise<boolean> {
+  const titulo = await nombreEnElAviso(userId, habitoId, tituloDelCatalogo);
   const ahora = opciones.ahora ?? new Date();
   // Spec 009: «cómo suena» la general. Se lee ANTES de `cancelar`, que borra lo que el teléfono recordaba del hábito.
   const alarma = opciones.alarma !== undefined ? opciones.alarma : await combinacionGeneralGuardada(userId, habitoId);
@@ -873,7 +899,7 @@ export async function programar(
 
   // Cancela TODAS las anteriores antes de programar: sin esto, cambiar de "10 min" a "30 min"
   // dejaría las dos sonando, y cada guardado sumaría una más.
-  await cancelar(userId, habitoId);
+  await cancelar(userId, habitoId, { seVuelveAProgramar: !sinAvisos });
   const claveSet = CLAVE_ANTELACIONES + `${userId}.${habitoId}`;
   if (sinAvisos) {
     // Por día y sin ninguna alarma (todos apagados, o sin aviso): el aviso general se recuerda igual.
@@ -1147,11 +1173,12 @@ function primeraDeUnaDiaria(ahora: Date, hora: number, minuto: number): Date {
 export async function programarConCambioDiferido(
   userId: string,
   habitoId: string,
-  titulo: string,
+  tituloDelCatalogo: string,
   cambio: CambioDiferido,
   antelaciones: number[],
   opciones: OpcionesDelAviso & { ahora?: Date } = {},
 ): Promise<boolean> {
+  const titulo = await nombreEnElAviso(userId, habitoId, tituloDelCatalogo);
   const ahora = opciones.ahora ?? new Date();
   // Spec 009: «cómo suena» la general; se lee antes de `cancelar` (ver `programar`).
   const alarma = opciones.alarma !== undefined ? opciones.alarma : await combinacionGeneralGuardada(userId, habitoId);
@@ -1167,7 +1194,7 @@ export async function programarConCambioDiferido(
   if (HAY_RECORDATORIOS_WEB) return sinAvisos ? true : registrarSuscripcionWebPush();
   const N = notificaciones();
   if (!N || !esHoraHHmm(cambio.horaDeHoy) || !esHoraHHmm(cambio.horaNueva)) return false;
-  await cancelar(userId, habitoId);
+  await cancelar(userId, habitoId, { seVuelveAProgramar: true });
   const claveSet = CLAVE_ANTELACIONES + `${userId}.${habitoId}`;
   if (sinAvisos) {
     if (antelaciones.length === 0) await sinRomper(() => AsyncStorage.removeItem(claveSet), undefined);
@@ -1476,7 +1503,7 @@ async function renovarLasRepeticiones(
         : null;
       await sincronizarRepeticiones(userId, {
         habitoId: p.habitId,
-        titulo: p.title,
+        titulo: await nombreEnElAviso(userId, p.habitId, p.title),
         dimension: opciones.dimensionDe?.(p.habitId) ?? null,
         horaGeneral: hora,
         avisosGenerales,

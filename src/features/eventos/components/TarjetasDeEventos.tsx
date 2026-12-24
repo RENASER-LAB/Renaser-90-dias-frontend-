@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../../../components/Icon';
 import { LogoDeMarca } from '../../../components/LogoDeMarca';
 import { useTheme } from '../../../theme/ThemeContext';
+import { DORADO_SOBRE_OSCURO } from '../../../theme/tokens';
 import { CursoPortada } from '../../academy/components/CursoPortada';
 import { RotuloDeFormacion } from '../../formaciones/components/RotuloDeFormacion';
 import type { Ocurrencia } from '../types/eventos.types';
@@ -96,7 +97,7 @@ function TarjetaComoCurso({
       <View style={estilos.portada}>
         <CursoPortada url={oc.evento.portadaUrl} />
         <View style={[estilos.rotulo, { backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: space.radiusSm }]}>
-          <Text style={[estilos.rotuloTexto, { color: c.goldInk }]}>{rotulo}</Text>
+          <Text style={[estilos.rotuloTexto, { color: DORADO_SOBRE_OSCURO }]}>{rotulo}</Text>
         </View>
         <Text style={[t.screenTitle, estilos.titulo]} numberOfLines={2}>
           {oc.titulo}

@@ -242,3 +242,45 @@ describe('E-643 y spec 011: el chip no se deforma con varios avisos y no escribe
     expect(r.root.findAll(n => estiloDe(n).minHeight === 16 && estiloDe(n).alignSelf === 'stretch')).toHaveLength(0);
   });
 });
+
+/**
+ * La fila del Horario de Entrenar (`simple`). El dueño, un lunes, tocó «Lun» en «Siempre» y no pasó nada (2026-12-21): ese día está bloqueado (D-91),
+ * pero se veía igual que los demás.
+ */
+describe('fila simple: el día que no se puede cambiar se nota y dice por qué', () => {
+  const estiloDe = (n: ReactTestInstance) => (StyleSheet.flatten(typeof n.props.style === 'function' ? n.props.style({ pressed: false }) : n.props.style) ?? {}) as Record<string, unknown>;
+  const dia = (r: ReactTestRenderer, nombre: string) =>
+    r.root.findAll(n => typeof n.props.onPress === 'function' && String(n.props.accessibilityLabel).startsWith(nombre))[0];
+  const nombreDe = (n: ReactTestInstance) => n.findAll(x => (x.type as unknown) === 'Text')[0];
+  const base = { simple: true, planificable: (d: DiaDelPlan) => d !== 'LUN' };
+
+  it('lleva candado y va tenue aunque los demás no muestren su hora', () => {
+    const r = montar({ ...base, horarios: {}, alTocarBloqueado: () => undefined });
+    expect(textos(r)).toEqual(['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']);
+    expect(dia(r, 'Lunes').findAll(n => n.props.name === 'lock').length).toBeGreaterThan(0);
+    expect(dia(r, 'Martes').findAll(n => n.props.name === 'lock')).toHaveLength(0);
+    expect(estiloDe(nombreDe(dia(r, 'Lunes'))).opacity).toBe(0.45);
+    expect(estiloDe(nombreDe(dia(r, 'Martes'))).opacity).toBe(1);
+  });
+
+  it('tocarlo avisa a la pantalla y no lo elige; los demás se eligen', () => {
+    const elegidos: DiaDelPlan[] = [];
+    const bloqueados: DiaDelPlan[] = [];
+    const r = montar({ ...base, onAlternarDia: d => elegidos.push(d), alTocarBloqueado: d => bloqueados.push(d) });
+    act(() => { dia(r, 'Lunes').props.onPress(); });
+    act(() => { dia(r, 'Martes').props.onPress(); });
+    expect(bloqueados).toEqual(['LUN']);
+    expect(elegidos).toEqual(['MAR']);
+  });
+
+  it('si explica, no va deshabilitado (Android no le entregaría el toque entre la letra y el candado) y la etiqueta lo dice; sin explicación, sí', () => {
+    const con = montar({ ...base, alTocarBloqueado: () => undefined });
+    expect(dia(con, 'Lunes').props.disabled).toBe(false);
+    expect(dia(con, 'Lunes').props.accessibilityState.disabled).toBe(false);
+    expect(dia(con, 'Lunes').props.accessibilityLabel).toContain('hoy no se puede cambiar');
+    act(() => raiz?.unmount());
+    const sin = montar(base);
+    expect(dia(sin, 'Lunes').props.disabled).toBe(true);
+    expect(dia(sin, 'Lunes').props.accessibilityState.disabled).toBe(true);
+  });
+});

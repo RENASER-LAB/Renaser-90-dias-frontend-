@@ -1,0 +1,30 @@
+# 02 — Alarma en pantalla completa: al deslizar, Despertar abre su hoja lista para marcar.
+# corrido: 2026-12-24
+# cuenta: aprendiz
+# antes: .maestro/alarma-pantalla/preparar.sh WAKE_UP
+# spec 062 FR-008
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "ENTRENAR"
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 30000
+# Unos segundos para que la app ponga al día las alarmas, y se bloquea el teléfono.
+- extendedWaitUntil:
+    visible: "nada-que-exista"
+    timeout: 8000
+    optional: true
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 300000
+- swipe:
+    from:
+      text: "Desliza para apagar la alarma"
+    direction: RIGHT
+    duration: 600
+- extendedWaitUntil:
+    visible: "Marcar como hecho"
+    timeout: 60000
+- takeScreenshot: 02a-hoja

@@ -1,4 +1,5 @@
 import * as habitsApi from '../api/habitsApi';
+import { ofrecerPantallaCompleta } from '../../alarmas/pantalla/permisoDePantalla';
 import * as recordatorios from '../notificaciones/recordatoriosDeHabito';
 
 /**
@@ -55,5 +56,7 @@ export async function cambiarHoraDelHabito(params: {
       params.horaNueva,
       params.dimension,
     );
+  // Spec 062 FR-014: quedó una alarma puesta; si falta la pantalla completa, se ofrece.
+  if (alarma) void ofrecerPantallaCompleta();
   return { resultado, alarma };
 }

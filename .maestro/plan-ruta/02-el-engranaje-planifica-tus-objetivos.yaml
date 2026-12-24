@@ -1,7 +1,7 @@
-# PR02 — El engranaje abre «Planifica tus objetivos»: «Tu semana», «Tu agenda, día por día», «Planificar mi mes» y «Recordatorios de tus acciones». «Agendar mis acciones» abre la hoja de siempre.
+# PR02 — El engranaje abre «Planificar»: la semana en siete días, «Mi semana», «Editar mi semana», «Mi agenda», «Plan del mes» y «Recordatorios».
 # Precondición: `plan.ruta` prendida; semana armada (`plan-por-dia/04a`).
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# corrido: 2026-12-23
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -12,21 +12,25 @@ appId: com.renaser.app
 # 28/11: el engranaje lleva su texto «Planificar» (un ícono solo no decía qué hacía).
 - tapOn: "Planificar"
 - extendedWaitUntil:
-    visible: "Planifica tus objetivos"
+    visible: "Mi semana.*"
     timeout: 15000
-- assertVisible: "Tu agenda, día por día"
-- assertVisible: "Tu semana"
-- assertVisible: "Planificar mi mes"
+- assertVisible: "Editar mi semana"
+- assertVisible: "Mi agenda"
+- assertVisible: "Plan del mes.*"
 # Según cuántos ejes falten por armar, la fila queda debajo del pliegue: se baja hasta ella.
 - scrollUntilVisible:
-    element: "Recordatorios de tus acciones"
+    element: "Recordatorios de tus acciones.*"
     direction: DOWN
     timeout: 20000
-- assertVisible: "Recordatorios de tus acciones"
+- assertVisible: "Recordatorios de tus acciones.*"
 - takeScreenshot: pr02-hoja-del-engranaje
-- tapOn: "Agendar mis acciones"
+- scrollUntilVisible:
+    element: "Mi agenda"
+    direction: UP
+    timeout: 10000
+- tapOn: "Mi agenda"
 # Destino final: la hoja de agendar (su subtítulo nuevo), no solo que algo se abrió.
 - extendedWaitUntil:
-    visible: "Elige el día y las acciones."
+    visible: "Guardar el día"
     timeout: 15000
 - takeScreenshot: pr02-agendar-desde-el-engranaje

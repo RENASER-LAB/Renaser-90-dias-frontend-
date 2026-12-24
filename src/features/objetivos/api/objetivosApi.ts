@@ -81,6 +81,7 @@ export async function definirRocaMaestra(
     },
   );
 }
+import type { SemanaDespuesDelPrograma } from '../utils/despuesDelPrograma';
 
 const ETIQUETA_DEL_EJE: Record<EjeObjetivo, string> = { CUERPO: 'Cuerpo', TRABAJO: 'Negocio', RELACIONES: 'Relaciones' };
 
@@ -100,6 +101,17 @@ export async function obtenerRocasSemanales(semana?: number): Promise<RocaSemana
   const ruta = semana == null ? '/api/v1/rocks/weekly' : `/api/v1/rocks/weekly?semana=${semana}`;
   const r = await apiFetch<unknown>(ruta);
   return validarRespuesta(objetivosSchemas.rocasSemanales, r, 'GET /api/v1/rocks/weekly');
+}
+
+/** La semana en curso tal como la cuenta el servidor (`GET /api/v1/rocks`): la pide quien ya terminó su programa. */
+export async function obtenerSemanaEnCurso(): Promise<SemanaDespuesDelPrograma> {
+  const r = await apiFetch<unknown>('/api/v1/rocks');
+  const d = validarRespuesta<{ numeroSemana: number; inicioSemana?: string | null; finSemana?: string | null; fechaInicioPrograma?: string | null }>(
+    objetivosSchemas.semanaEnCurso,
+    r,
+    'GET /api/v1/rocks',
+  );
+  return { numero: d.numeroSemana, inicio: d.inicioSemana ?? null, fin: d.finSemana ?? null, diaUno: d.fechaInicioPrograma ?? null };
 }
 
 /**

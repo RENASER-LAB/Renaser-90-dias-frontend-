@@ -1,13 +1,15 @@
 # Spec 052 — «Solicitar acceso» por pasos, primera mitad: nombre, correo, (WhatsApp), validación por paso, atrás sin perder lo escrito, el
-# botón sobre el teclado y la pantalla del código (se pide ANTES de la contraseña). sin correr
+# botón sobre el teclado y la pantalla del código (se pide ANTES de la contraseña).
 # Precondición: sesión cerrada (login a la vista); backend local con la base clonada. Sirve con o sin el canal de WhatsApp (el paso
 # «Tu WhatsApp» solo aparece con el canal). Termina EN la pantalla del código: quien corre el flujo lee el código del backend LOCAL
-# (README de esta carpeta) y sigue con `02-codigo-contrasena-y-listo.yaml -e CODIGO=…`. Nunca contra producción.
+# y sigue con `02-codigo-contrasena-y-listo.yaml`,
+# con `-e CODIGO="$(python3 -I .maestro/comun/codigo-del-correo.py <carpeta de .eml>)"`. Nunca contra producción.
+# No hace `launchApp` (ver `.maestro/README.md`: deja la pantalla trabada y cada letra tarda ~10 s): la app se abre antes, por adb.
+# corrido: 2026-12-24
 appId: com.renaser.app
-env:
-  CORREO: e2e-052-${MAESTRO_RANDOM}@renaser.test
 ---
-- launchApp
+# El correo es desechable y distinto en cada corrida.
+- evalScript: ${output.correo = 'e052-' + Date.now() + '@renaser.test'}
 # spec 052 FR-001
 - extendedWaitUntil:
     visible: ".*Solicitar acceso"
@@ -30,14 +32,20 @@ env:
 - tapOn: "Continuar"
 - assertVisible: "Tu correo"
 - tapOn: "Correo electrónico"
-- inputText: ${CORREO}
+# Un correo mal escrito no avanza y dice qué pasa.
+- inputText: "ana@renaser"
+- tapOn: "Continuar"
+- assertVisible: "Por favor ingresa un correo electrónico válido"
+- assertVisible: "Tu correo"
+- eraseText: 20
+- inputText: ${output.correo}
 - takeScreenshot: 04-correo-con-teclado
 # spec 052 FR-003: atrás conserva lo escrito
 - tapOn: "Volver al paso anterior"
 - assertVisible: "¿Cómo te llamas\\?"
 - assertVisible: "Ana"
 - tapOn: "Continuar"
-- assertVisible: ${CORREO}
+- assertVisible: ${output.correo}
 - tapOn: "Continuar"
 - runFlow:
     when:

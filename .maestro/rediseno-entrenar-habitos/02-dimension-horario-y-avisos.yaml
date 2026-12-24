@@ -1,0 +1,151 @@
+# Rediseño de Entrenar → hábitos (2026-12-21), pantallas 02 «Cuerpo» y 03 «Horario» del mockup `entrenar-nuevo-habito.html`: la vista de una dimensión
+# (ilustración, «09:00 · Sin alarma», el interruptor verde que es la ALARMA, el reloj que agrupa por hora) y el Horario (dial, ‹ ›, hora grande, «Siempre /
+# Por semana», los días, Avisos con su «+», Tono y los cuatro botones). La pausa vive al pie del Horario.
+# Precondición: aprendiz con «Jugo verde» en Cuerpo, a la hora del catálogo y sin avisos (lo deja la línea `# antes:`), y sin nombre propio.
+# corrido: 2026-12-24
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO GREEN_JUICE
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+- assertVisible: "Alarmas"
+- assertVisible: "Crear un hábito"
+- takeScreenshot: E02a-dimension
+# El reloj agrupa por momento del día y vuelve.
+- tapOn: "Agrupar por hora"
+- extendedWaitUntil:
+    visible: "Mañana"
+    timeout: 10000
+- assertVisible: "Por hora"
+- takeScreenshot: E02b-por-hora
+- tapOn: "Ver por hábito"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 10000
+# Tocar la fila abre el Horario. Sin avisos no hay nada que decidir de cómo suena: ni el «+» ni el Tono están.
+- scrollUntilVisible:
+    element: "Jugo verde, a las .*"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Jugo verde, a las .*"
+- extendedWaitUntil:
+    visible: "Horario"
+    timeout: 15000
+- assertVisible: "Hábito anterior"
+- assertVisible: "Hábito siguiente"
+- assertVisible: "Siempre"
+- assertVisible: "Por semana"
+- assertVisible: "Guardar desde mañana.*"
+- assertNotVisible: "Añadir o quitar avisos"
+- assertNotVisible: "Tono"
+# «Avisos» prende «A la hora» y aparecen la hora, el «+», el Tono y los cuatro botones.
+- tapOn: "Avisos"
+- extendedWaitUntil:
+    visible: "Aviso a las .*"
+    timeout: 10000
+- assertVisible: "Tono"
+- assertVisible: "Tono siguiente"
+- assertVisible: "Sonido"
+- assertVisible: "Vibración"
+- assertVisible: "Voz"
+- assertVisible: "Repetir"
+- takeScreenshot: E02c-horario-con-avisos
+# El «+»: otro aviso, 10 minutos antes. Se suma, no reemplaza.
+- tapOn: "Añadir o quitar avisos"
+- tapOn: "10 min antes"
+- assertVisible: "10 min antes, activado"
+# Tres es el máximo (2026-12-22): los demás se apagan y se dice por qué; quitar uno los devuelve.
+- tapOn: "30 min antes"
+- extendedWaitUntil:
+    visible: "Máximo 3 avisos. Quita uno para poner otro."
+    timeout: 10000
+- takeScreenshot: E02g-tres-avisos
+- tapOn: "30 min antes, activado"
+- extendedWaitUntil:
+    notVisible: "Máximo 3 avisos.*"
+    timeout: 10000
+- assertVisible: "A la hora exacta, activado"
+- takeScreenshot: E02d-dos-avisos
+- tapOn: "Listo"
+# La hora de un aviso se toca para cambiarlo o quitarlo; mientras tanto no se ven las opciones.
+- tapOn: "Aviso a las .*, 10 min antes"
+- extendedWaitUntil:
+    visible: "Quitar este aviso"
+    timeout: 10000
+- assertNotVisible: "30 min antes"
+- tapOn: "Cinco minutos más"
+- extendedWaitUntil:
+    visible: "Aviso a las .*, 15 min antes"
+    timeout: 10000
+- takeScreenshot: E02d2-cambiar-un-aviso
+- tapOn: "Quitar este aviso"
+- extendedWaitUntil:
+    notVisible: "Aviso a las .*, 15 min antes"
+    timeout: 10000
+- assertVisible: "Aviso a las .*, a la hora"
+# Pasar a otro hábito con cambios sin guardar pregunta antes; «Seguir aquí» los conserva.
+- tapOn: "Hábito siguiente"
+- extendedWaitUntil:
+    visible: "Tienes cambios sin guardar"
+    timeout: 10000
+- tapOn: "(?i)seguir aquí"
+- assertVisible: "Jugo verde"
+- tapOn: "Hábito siguiente"
+- tapOn: "(?i)descartar"
+- assertNotVisible: "Jugo verde"
+- assertVisible: "Horario"
+- tapOn: "Hábito anterior"
+- extendedWaitUntil:
+    visible: "Jugo verde"
+    timeout: 10000
+# Descartado de verdad: sigue sin avisos.
+- assertNotVisible: "Aviso a las .*"
+# La hora grande abre la rueda.
+- tapOn: "Hora .*Toca para cambiarla"
+- assertVisible: "Minutos"
+- takeScreenshot: E02e-rueda
+- tapOn: "Hora .*Toca para cambiarla"
+# La pausa: «Solo hoy» deja la fila en «Pausa por hoy»; «Reactivar este hábito» la deshace.
+- scrollUntilVisible:
+    element: "Pausar este hábito"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Pausar este hábito"
+- extendedWaitUntil:
+    visible: "Solo hoy"
+    timeout: 10000
+- tapOn: "Solo hoy"
+- extendedWaitUntil:
+    visible: "Reactivar este hábito"
+    timeout: 15000
+- assertVisible: "En pausa por hoy, vuelve mañana"
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    visible: ".*Pausa por hoy.*"
+    timeout: 15000
+- takeScreenshot: E02f-pausa-por-hoy
+- tapOn: "Jugo verde, a las .*"
+- scrollUntilVisible:
+    element: "Reactivar este hábito"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Reactivar este hábito"
+- extendedWaitUntil:
+    visible: "Pausar este hábito"
+    timeout: 15000
+# El atrás del sistema sube un nivel por vez: del Horario a la lista, y de la lista a «Tus prácticas».
+- back
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- assertNotVisible: ".*Pausa por hoy.*"
+- back
+- extendedWaitUntil:
+    visible: "Cuerpo: .* de .* cumplidos hoy"
+    timeout: 15000

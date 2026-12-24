@@ -22,7 +22,7 @@ jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
   return { HojaDesdeAbajo: (p: PropsDeHoja) => (p.visible ? R.createElement(View, null, p.children, p.pie) : null) };
 });
 jest.mock('../../../habits/components/RuedaHoraPicker', () => ({ RuedaHoraPicker: () => null }));
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({ FilaDeDiasDelPlan: () => null }));
+jest.mock('../hojas/DiasDeLaAgenda', () => ({ DiasDeLaAgenda: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 // La semana que se dibuja es la del 9 al 15 de noviembre de 2026, sin depender del reloj.
 jest.mock('../../../habits/utils/semanaDelPlan', () => ({
@@ -74,7 +74,7 @@ const filaCon = (texto: string): ReactTestInstance | undefined =>
   raiz!.root
     .findAll(x => typeof x.props.onPress === 'function' && x.findAll(h => (h.type as unknown) === 'Text' && h.props.children === texto).length > 0)
     .sort((a, b) => a.findAll(() => true).length - b.findAll(() => true).length)[0];
-const botonAgendar = () => raiz!.root.findAll(x => typeof x.props.label === 'string' && x.props.label.startsWith('Agendar') && typeof x.props.onPress === 'function')[0];
+const botonAgendar = () => raiz!.root.findAll(x => typeof x.props.label === 'string' && x.props.label.startsWith('Guardar el día') && typeof x.props.onPress === 'function')[0];
 
 afterEach(() => {
   act(() => raiz?.unmount());
@@ -113,7 +113,10 @@ describe('«Agendar mis acciones» con acciones que esperan señal (#183)', () =
     expect(cuarta?.props.disabled).toBe(true);
     act(() => cuarta!.props.onPress());
     expect(textos()).toContain('Cuerpo  ·  3/3');
-    expect(raiz!.root.findAll(x => (x.type as unknown) === 'TextInput' && x.props.placeholder === 'Escribe otra acción tuya')).toHaveLength(1); // solo el de Negocio y dinero
+    const escribibles = () => raiz!.root.findAll(x => (x.type as unknown) === 'TextInput' && x.props.placeholder === 'Escribe otra acción tuya');
+    expect(escribibles()).toHaveLength(0); // Cuerpo está lleno y Negocio y dinero, plegado
+    act(() => raiz!.root.findAll(x => x.props.accessibilityLabel === 'Negocio y dinero, 0 de 3 acciones' && typeof x.props.onPress === 'function')[0].props.onPress());
+    expect(escribibles()).toHaveLength(1); // solo el de Negocio y dinero
   });
 
   it('no se ofrece de nuevo lo que ya espera (no se agenda dos veces)', () => { // spec 048 FR-019

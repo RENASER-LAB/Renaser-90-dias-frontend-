@@ -24,6 +24,9 @@ import { apiFetch } from '../../../services/http/apiClient';
  * | Análisis de tu 80/20 | `ANALISIS_80_20` (spec 031, para todos los que hacen su programa) |
  * | Recordatorios de eventos por WhatsApp | `RECORDATORIO_EVENTO_WHATSAPP` (spec 041, encendido de fábrica; solo se ofrece si el servidor lo lista) |
  *
+ * > **Spec 065 (2026-12-24).** «Avisos de tus hábitos» (`HABITOS_TRAS_TERMINAR`) es solo para quien terminó su programa y viene apagado.
+ * > Es la única excepción a «sin tema de Hábitos» del 26/09: quien sigue en su programa no lo ve.
+ *
  * > **Spec 041 (2026-11-04).** «Recordatorios de eventos por WhatsApp» es la BAJA del WhatsApp: el mismo interruptor que apagan el botón «No recibir más» y un
  * > «BAJA» que responde a un mensaje nuestro. Apagarlo no apaga el aviso del teléfono ni el mensaje del chat (esos son «Eventos y clases»). Sin fila en el
  * > servidor está encendido, como todos. Contra un servidor anterior, que no lo lista, la fila no se ofrece.
@@ -46,12 +49,14 @@ import { apiFetch } from '../../../services/http/apiClient';
  */
 
 export interface TemaDeAviso {
-  clave: 'eventos' | 'logros' | 'resumen' | 'mensajes' | 'revisiones' | 'rojo-del-dia' | 'analisis' | 'whatsapp';
+  clave: 'eventos' | 'logros' | 'resumen' | 'mensajes' | 'revisiones' | 'rojo-del-dia' | 'analisis' | 'whatsapp' | 'habitos-tras-terminar';
   nombre: string;
   detalle: string;
   tipos: readonly string[];
   /** Solo se ofrece a quien acompaña un grupo (mentor, guía de aprendiz, líder): ver `temasVisibles`. */
   soloParaQuienAcompana?: boolean;
+  /** Solo se ofrece a quien ya terminó su programa (spec 065): ver `temasVisibles`. */
+  soloParaQuienTermino?: boolean;
   /** La fila dice, debajo, a qué WhatsApp se escribe (el de la ficha, enmascarado): spec 041. */
   diceElNumero?: boolean;
 }
@@ -105,6 +110,15 @@ export const TEMAS: readonly TemaDeAviso[] = [
     detalle: 'Cuando el análisis de tu semana o de tu mes está listo',
     tipos: ['ANALISIS_80_20'],
   },
+  /* Spec 065 (FR-024, FR-025): al terminar el programa los avisos automáticos de los hábitos quedan APAGADOS; aquí se vuelven a prender.
+     Contra un servidor anterior (sin `HABITOS_TRAS_TERMINAR`) el interruptor no se ofrece. */
+  {
+    clave: 'habitos-tras-terminar',
+    nombre: 'Avisos de tus hábitos',
+    detalle: 'Terminaste tu programa: préndelo si quieres seguir recibiéndolos',
+    tipos: ['HABITOS_TRAS_TERMINAR'],
+    soloParaQuienTermino: true,
+  },
   /* Spec 041 (FR-041): la baja del WhatsApp de los eventos. Encendido de fábrica (el servidor lo cuenta encendido si no hay fila). */
   {
     clave: 'whatsapp',
@@ -146,13 +160,14 @@ export async function guardarTema(tema: TemaDeAviso, encendido: boolean): Promis
  * Los temas que este servidor sabe guardar, con su estado. Encendido = todos sus tipos encendidos.
  *
  * `acompanaUnGrupo`: quien no acompaña un grupo no ve los temas que son solo para quien lo hace (spec 005).
- * Sin decirlo, no se ofrecen.
+ * Sin decirlo, no se ofrecen. Lo mismo `terminoSuPrograma` con lo que es solo para quien terminó (spec 065).
  */
 export function temasVisibles(
   preferencias: Preferencias,
-  { acompanaUnGrupo = false }: { acompanaUnGrupo?: boolean } = {},
+  { acompanaUnGrupo = false, terminoSuPrograma = false }: { acompanaUnGrupo?: boolean; terminoSuPrograma?: boolean } = {},
 ): Array<TemaDeAviso & { encendido: boolean }> {
   return TEMAS.filter(tema => !tema.soloParaQuienAcompana || acompanaUnGrupo)
+    .filter(tema => !tema.soloParaQuienTermino || terminoSuPrograma)
     .filter(tema => tema.tipos.every(tipo => tipo in preferencias))
     .map(tema => ({
       ...tema,

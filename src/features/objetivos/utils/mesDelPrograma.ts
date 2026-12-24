@@ -1,3 +1,4 @@
+import { MESES as NOMBRES_DE_LOS_MESES } from '../../../components/fechaEnRuedas/logicaDeFecha';
 import type { EjeObjetivo, RocaMaestraApi, RocaSemanalApi } from '../types/objetivos.types';
 import {
   mesDeLaSemana,
@@ -96,6 +97,13 @@ export function fechaCorta(fecha: Date): string {
   return `${fecha.getDate()} ${MESES_CORTOS[fecha.getMonth()]}`;
 }
 
+/** `21 – 27 de diciembre` dentro de un mes; `28 dic – 3 ene` si cruza: el de las hojas de Plan (mockup del 2026-12-22). */
+export function rangoDeLaHoja({ desde, hasta }: FechasDeUnPeriodo): string {
+  return desde.getMonth() === hasta.getMonth()
+    ? `${desde.getDate()} – ${hasta.getDate()} de ${NOMBRES_DE_LOS_MESES[hasta.getMonth()]}`
+    : `${fechaCorta(desde)} – ${fechaCorta(hasta)}`;
+}
+
 /** `3 a 9 nov` dentro de un mes; `26 oct a 1 nov` si cruza. */
 export function rangoDeFechas({ desde, hasta }: FechasDeUnPeriodo): string {
   if (desde.getFullYear() === hasta.getFullYear() && desde.getMonth() === hasta.getMonth()) {
@@ -153,9 +161,10 @@ export function estadoDeLaSemana(
   hoy: Date,
   roca?: ObjetivoSemanalLeido | null,
   duracionDias?: number | null,
+  semanaActual?: number,
 ): EstadoDeLaSemanaDelMes {
-  const actual = semanaDe(diaPrograma, hoy, duracionDias);
-  const seArma = semanaAPlanificar(diaPrograma, hoy, duracionDias);
+  const actual = semanaActual ?? semanaDe(diaPrograma, hoy, duracionDias);
+  const seArma = semanaActual ?? semanaAPlanificar(diaPrograma, hoy, duracionDias);
   if (numero === actual) return roca?.autoevaluacionFin != null ? 'revisada' : 'esta-semana';
   if (numero > actual) {
     if (numero === seArma) return roca ? 'armada' : 'se-arma-hoy';
@@ -170,7 +179,8 @@ export function estadoDeLaSemana(
  * ¿Se puede abrir «Organizar mi semana» desde esta fila? Solo la de ahora y la que se arma hoy: las semanas que no llegaron no se arman
  * por adelantado (la ventana del domingo no cambia).
  */
-export function sePuedeOrganizar(numero: number, diaPrograma: number, hoy: Date, duracionDias?: number | null): boolean {
+export function sePuedeOrganizar(numero: number, diaPrograma: number, hoy: Date, duracionDias?: number | null, semanaActual?: number): boolean {
+  if (semanaActual !== undefined) return numero === semanaActual;
   return numero === semanaDe(diaPrograma, hoy, duracionDias) || numero === semanaAPlanificar(diaPrograma, hoy, duracionDias);
 }
 
@@ -188,9 +198,15 @@ export interface SemanaDeLaHoja {
 }
 
 /** Las semanas del mes, en orden. */
-export function semanasDeLaHoja(mes: number, diaPrograma: number, hoy: Date, duracionDias?: number | null): SemanaDeLaHoja[] {
-  const actual = semanaDe(diaPrograma, hoy, duracionDias);
-  const seArma = semanaAPlanificar(diaPrograma, hoy, duracionDias);
+export function semanasDeLaHoja(
+  mes: number,
+  diaPrograma: number,
+  hoy: Date,
+  duracionDias?: number | null,
+  semanaActual?: number,
+): SemanaDeLaHoja[] {
+  const actual = semanaActual ?? semanaDe(diaPrograma, hoy, duracionDias);
+  const seArma = semanaActual ?? semanaAPlanificar(diaPrograma, hoy, duracionDias);
   return semanasDelMes(mes, duracionDias).map(numero => {
     const fechas = fechasDeLaSemanaDelPrograma(numero, diaPrograma, hoy, duracionDias);
     return {

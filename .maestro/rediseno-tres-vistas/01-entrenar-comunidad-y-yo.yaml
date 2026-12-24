@@ -1,0 +1,105 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
+# Rediseño de Entrenar, Comunidad y Yo (mockup del dueño, 2026-12-14): las tres vistas con su diseño nuevo y TODAS sus entradas funcionando.
+# Precondición: aprendiz con el programa en marcha, algo registrado hoy (la línea `# antes:`) y al menos una publicación con fotos en el Muro.
+# Cambió el 2026-12-22 (se quitó el botón del pie de Entrenar).
+# sin correr (spec 063, 2026-12-23: cambió el diseño de Yo)
+# antes: .maestro/comun/estado-de-hoy.sh COMPLETADO WARM_LEMON_WATER
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+# --- Entrenar ---
+- tapOn: "Entrenar"
+- extendedWaitUntil:
+    visible: ".* de .* hábitos? cumplidos?"
+    timeout: 30000
+- assertVisible: "Por hora"
+- assertVisible: "Tus prácticas"
+- assertVisible: ".* registros? completados?"
+- takeScreenshot: R01a-entrenar
+- tapOn: ".* registros? completados?"
+- extendedWaitUntil:
+    visible: "Registrado"
+    timeout: 10000
+- tapOn: ".* registros? completados?"
+# Las dos puertas a «Tus prácticas»: el enlace y el engranaje.
+- tapOn: "Tus prácticas"
+- extendedWaitUntil:
+    notVisible: "Por hora"
+    timeout: 15000
+- takeScreenshot: R01b-tus-practicas
+- back
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 15000
+- tapOn: "Tus prácticas: planificar"
+- extendedWaitUntil:
+    notVisible: "Por hora"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 15000
+# SER se abre desde la cabecera.
+- tapOn: "Hablar con SER, tu acompañante"
+- extendedWaitUntil:
+    notVisible: "Por hora"
+    timeout: 15000
+- takeScreenshot: R01c-ser-desde-la-cabecera
+- back
+- swipe:
+    start: 50%, 35%
+    end: 50%, 65%
+# --- Comunidad ---
+- tapOn: "Comunidad"
+- extendedWaitUntil:
+    visible: "¿Qué lograste hoy\\?"
+    timeout: 30000
+- takeScreenshot: R01d-muro
+- tapOn: "Eventos"
+- extendedWaitUntil:
+    visible: "Calendario"
+    timeout: 20000
+- tapOn: "Cursos"
+- tapOn: "Tribu"
+- tapOn: "Tabla"
+- tapOn: "Testimonios"
+- tapOn: "Muro"
+- extendedWaitUntil:
+    visible: "¿Qué lograste hoy\\?"
+    timeout: 20000
+# --- Yo ---
+- tapOn: "Yo"
+- extendedWaitUntil:
+    visible: "Tu semáforo"
+    timeout: 30000
+- assertVisible: "Fase .* de 4"
+- assertVisible: "Día .* de 90"
+- takeScreenshot: R01e-yo
+- tapOn: "Editar perfil"
+- extendedWaitUntil:
+    visible: "Nombre completo"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "Tu semáforo"
+    timeout: 15000
+# La tarjeta de la fase abre El Método y «volver» regresa a Yo, no a Ajustes.
+- tapOn: "Fase .* de 4"
+- extendedWaitUntil:
+    visible: "El Método"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "Tu semáforo"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Documentos, evidencias y preferencias"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: R01f-mi-proceso
+- tapOn: "Documentos, evidencias y preferencias"
+- extendedWaitUntil:
+    visible: "Tu proceso"
+    timeout: 15000
+- takeScreenshot: R01g-ajustes

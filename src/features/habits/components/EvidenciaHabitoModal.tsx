@@ -87,12 +87,31 @@ export interface EvidenciaHabitoModalProps {
    * Training no abre la cámara directa: se pide el número acá, junto a la evidencia.
    */
   medicion?: MedicionPedida | null;
+  /**
+   * La piel de Plan (mockup del 2026-12-22): pantalla completa con el título de la hoja, la acción arriba (`encabezado`), las cuatro formas
+   * como casillas (empieza en Texto) y su botón. Mismos tipos, mismo envío. Sin esto la hoja es la de siempre (Entrenar y Hoy).
+   */
+  presentacion?: PresentacionDeLaEvidencia | null;
   onCerrar: () => void;
   /** Se llama con los puntos que otorgó el SERVIDOR, ya cerrado el registro. */
   onCompletado: (puntosOtorgados: number) => void | Promise<void>;
 }
 
 type Pestania = 'FOTO' | 'TEXTO' | 'AUDIO' | 'VIDEO';
+
+export interface PresentacionDeLaEvidencia {
+  titulo: string;
+  encabezado: React.ReactNode;
+  etiquetaDelBoton: string;
+}
+
+/** El orden y el ícono de las casillas de Plan: los mismos cuatro tipos de siempre. */
+const CASILLAS: { valor: Pestania; etiqueta: string; icono: IconName }[] = [
+  { valor: 'TEXTO', etiqueta: 'Texto', icono: 'fileText' },
+  { valor: 'FOTO', etiqueta: 'Foto', icono: 'camera' },
+  { valor: 'AUDIO', etiqueta: 'Audio', icono: 'mic' },
+  { valor: 'VIDEO', etiqueta: 'Video', icono: 'video' },
+];
 
 const PESTANIAS: { valor: Pestania; etiqueta: string }[] = [
   { valor: 'FOTO', etiqueta: 'Foto' },
@@ -118,13 +137,15 @@ export function EvidenciaHabitoModal({
   contexto,
   notaInicial,
   medicion = null,
+  presentacion = null,
   onCerrar,
   onCompletado,
 }: EvidenciaHabitoModalProps) {
   const { c, t } = useTheme();
   const altoMaximo = useAltoMaximoDelCuerpo(RESERVA_CABECERA_Y_PIE);
 
-  const [pestania, setPestania] = useState<Pestania>('FOTO');
+  const formaInicial: Pestania = presentacion ? 'TEXTO' : 'FOTO';
+  const [pestania, setPestania] = useState<Pestania>(formaInicial);
   const [archivo, setArchivo] = useState<ArchivoEvidencia | null>(null);
   const [nota, setNota] = useState('');
   const [kmTexto, setKmTexto] = useState('');
@@ -147,13 +168,13 @@ export function EvidenciaHabitoModal({
   useEffect(() => {
     if (!visible || registroId === ultimoRegistro.current) return;
     ultimoRegistro.current = registroId;
-    setPestania('FOTO');
+    setPestania(formaInicial);
     setArchivo(null);
     setNota(notaInicial ?? '');
     setKmTexto('');
     setError(null);
     setEnviando(false);
-  }, [registroId, visible, notaInicial]);
+  }, [registroId, visible, notaInicial, formaInicial]);
 
   /*
    * La regla §6 de .arnes/AGENTS.md: el gesto lateral del sistema cierra la hoja, nunca la app. Lo cablea la propia
@@ -243,49 +264,82 @@ export function EvidenciaHabitoModal({
 
   const iconoAdjunto = archivo ? ICONO_DEL_ADJUNTO[archivo.tipo] ?? 'checkCircle' : null;
 
+  const boton = (
+    <View style={{ gap: 8 }}>
+      {!puedeSellar && medicion && (archivo !== null || textoUtil.length > 0) ? (
+        <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
+          Escribe los km de hoy (más que cero).
+        </Text>
+      ) : null}
+      <GoldButton
+        label={enviando ? 'Entregando…' : presentacion?.etiquetaDelBoton ?? 'Entregar evidencia'}
+        icon={presentacion ? 'check' : undefined}
+        onPress={() => void sellar()}
+        loading={enviando}
+        disabled={!puedeSellar || enviando}
+        textStyle={TEXTO_DE_BOTON}
+      />
+    </View>
+  );
+
   return (
     <HojaDesdeAbajo
       visible={visible}
       alCerrar={onCerrar}
-      titulo={titulo}
-      subtitulo={contexto}
+      titulo={presentacion?.titulo ?? titulo}
+      subtitulo={presentacion ? undefined : contexto}
+      tamano={presentacion ? 'completa' : 'contenido'}
+      redondeada={presentacion !== null}
       etiquetaCerrar="Cerrar la evidencia"
-      pie={
-        <View style={{ gap: 8 }}>
-          {!puedeSellar && medicion && (archivo !== null || textoUtil.length > 0) ? (
-            <Text style={[t.small, { color: c.textSoft, textAlign: 'center' }]}>
-              Escribe los km de hoy (más que cero).
-            </Text>
-          ) : null}
-          <GoldButton
-            label={enviando ? 'Entregando…' : 'Entregar evidencia'}
-            onPress={() => void sellar()}
-            loading={enviando}
-            disabled={!puedeSellar || enviando}
-            textStyle={TEXTO_DE_BOTON}
-          />
-        </View>
-      }
+      pie={presentacion ? undefined : boton}
     >
       {/* Un ÚNICO contenedor de scroll (regla §2 de .arnes/AGENTS.md): nada de scrolls anidados adentro. Con tope
           de alto, para que el teclado no empuje el botón fuera de la hoja. */}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        style={{ maxHeight: altoMaximo }}
+        style={presentacion ? undefined : { maxHeight: altoMaximo }}
         contentContainerStyle={estilos.cuerpo}
       >
-        {/* «Con uno alcanza» se dice UNA vez, acá (antes, también debajo del botón). */}
-        <Text style={[t.small, { color: c.textSoft }]}>
-          Con una forma alcanza: foto, texto, audio o video.
-        </Text>
+        {presentacion?.encabezado}
+        {presentacion ? <Text style={[estilos.rotuloDePlan, { color: c.textStrong }]}>Tu evidencia</Text> : null}
+        {/* «Con uno alcanza» se dice UNA vez, acá (antes, también debajo del botón). En Plan no va: el mockup no lo lleva. */}
+        {presentacion ? null : (
+          <Text style={[t.small, { color: c.textSoft }]}>
+            Con una forma alcanza: foto, texto, audio o video.
+          </Text>
+        )}
 
-        <ControlSegmentado
-          opciones={PESTANIAS}
-          valor={pestania}
-          onCambiar={setPestania}
-          accessibilityLabel="Forma de la evidencia"
-        />
+        {presentacion ? (
+          <View style={estilos.casillas} accessibilityRole="radiogroup" accessibilityLabel="Forma de la evidencia">
+            {CASILLAS.map(casilla => {
+              const elegida = pestania === casilla.valor;
+              return (
+                <Presionable
+                  key={casilla.valor}
+                  onPress={() => setPestania(casilla.valor)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: elegida }}
+                  accessibilityLabel={casilla.etiqueta}
+                  contenedorStyle={estilos.columnaDeCasilla}
+                  style={[estilos.casilla, elegida && { backgroundColor: c.goldWash }]}
+                >
+                  <Icon name={casilla.icono} size={TAMANO_ICONO.normal} color={elegida ? c.goldInk : c.textSoft} />
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[estilos.textoDeCasilla, { color: elegida ? c.goldInk : c.textSoft }]}>
+                    {casilla.etiqueta}
+                  </Text>
+                </Presionable>
+              );
+            })}
+          </View>
+        ) : (
+          <ControlSegmentado
+            opciones={PESTANIAS}
+            valor={pestania}
+            onCambiar={setPestania}
+            accessibilityLabel="Forma de la evidencia"
+          />
+        )}
 
         {pestania === 'FOTO' ? (
           <View style={{ gap: 8 }}>
@@ -322,11 +376,11 @@ export function EvidenciaHabitoModal({
 
         {pestania === 'TEXTO' ? (
           <View style={{ gap: 6 }}>
-            <Text style={[t.body, estilos.rotulo, { color: c.textStrong }]}>Tu registro</Text>
+            {presentacion ? null : <Text style={[t.body, estilos.rotulo, { color: c.textStrong }]}>Tu registro</Text>}
             <TextInput
               value={nota}
               onChangeText={setNota}
-              placeholder="¿Cómo cumpliste tu palabra hoy?"
+              placeholder={presentacion ? '¿Qué lograste?' : '¿Cómo cumpliste tu palabra hoy?'}
               placeholderTextColor={c.tabInactive}
               accessibilityLabel="Tu registro"
               multiline
@@ -335,9 +389,11 @@ export function EvidenciaHabitoModal({
                 { color: c.textStrong, borderColor: c.border, backgroundColor: c.cardBgAlt },
               ]}
             />
-            <Text style={[t.small, { color: c.textSoft }]}>
-              Vale solo, o junto a la foto, el audio o el video.
-            </Text>
+            {presentacion ? null : (
+              <Text style={[t.small, { color: c.textSoft }]}>
+                Vale solo, o junto a la foto, el audio o el video.
+              </Text>
+            )}
           </View>
         ) : null}
 
@@ -388,6 +444,7 @@ export function EvidenciaHabitoModal({
             <Text style={[t.small, { color: c.danger }]}>{error}</Text>
           </View>
         ) : null}
+        {presentacion ? boton : null}
       </ScrollView>
     </HojaDesdeAbajo>
   );
@@ -428,6 +485,11 @@ function BotonAccion({
 }
 
 const estilos = StyleSheet.create({
+  rotuloDePlan: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 22 },
+  casillas: { flexDirection: 'row', gap: 8 },
+  columnaDeCasilla: { flex: 1, minWidth: 0 },
+  casilla: { minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 14 },
+  textoDeCasilla: { fontFamily: fuentes.redondaFuerte, fontSize: 13, lineHeight: 18 },
   cuerpo: {
     gap: 14,
     paddingHorizontal: 20,

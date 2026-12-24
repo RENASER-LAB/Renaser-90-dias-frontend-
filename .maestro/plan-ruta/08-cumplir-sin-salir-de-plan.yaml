@@ -3,7 +3,7 @@
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones` («Caminar» y «Leer» de hoy; «Leer» con candado).
 # spec 058 FR-005 — el destino final es Plan (y Hoy), nunca Entrenar.
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# corrido: 2026-12-24
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -13,15 +13,15 @@ appId: com.renaser.app
     timeout: 30000
 - tapOn: "Caminar.*"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
-- assertVisible: "Cuerpo · Innegociable"
+- assertVisible: ".* · Cuerpo"
 # El atrás del sistema cierra la hoja y deja a la persona en Plan (nunca cierra la app ni cambia de tab).
 - pressKey: back
 - extendedWaitUntil:
     visible: "Planificar"
     timeout: 15000
-- assertNotVisible: "Entregar evidencia"
+- assertNotVisible: "Completar acción"
 - tapOn: "Caminar.*"
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
 - extendedWaitUntil:

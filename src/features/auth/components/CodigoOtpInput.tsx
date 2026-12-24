@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useTheme } from '../../../theme/ThemeContext';
+import { useResponsive } from '../../../theme/responsive';
 
 /** Los códigos del alta y de la recuperación son ambos de 6 dígitos (backend: `\d{6}`). */
 export const LARGO_CODIGO = 6;
@@ -21,6 +22,10 @@ type Props = {
   otraOpcion?: React.ReactNode;
   /** Lo que oye el lector de pantalla en «Reenviar»: por defecto, el correo (el código del alta y de la recuperación); Yo → WhatsApp (spec 051) dice otra cosa. */
   etiquetaReenviar?: string;
+  /** El aspecto del ingreso (mockup del 2026-12-24). Sin él, el de Yo → WhatsApp, que no cambió. */
+  variante?: 'ingreso';
+  /** Las casillas en rojo: el código no entró (solo en el ingreso). */
+  conError?: boolean;
 };
 
 /**
@@ -39,12 +44,17 @@ export function CodigoOtpInput({
   deshabilitado = false,
   otraOpcion,
   etiquetaReenviar = 'Reenviar el código al correo',
+  variante,
+  conError = false,
 }: Props) {
   const { c, t } = useTheme();
+  const { isSmall } = useResponsive();
+  const ingreso = variante === 'ingreso';
+  const enlace = ingreso ? styles.enlaceDelIngreso : { fontFamily: fuentes.media };
 
   return (
     <>
-      <Pressable onPress={() => inputRef.current?.focus()} style={styles.casillas}>
+      <Pressable onPress={() => inputRef.current?.focus()} style={[styles.casillas, ingreso && styles.casillasDelIngreso, ingreso && isSmall && styles.casillasAngostas]}>
         {Array.from({ length: LARGO_CODIGO }, (_, index) => {
           const digito = codigo[index] || '';
           const esLaActual = codigo.length === index;
@@ -55,17 +65,25 @@ export function CodigoOtpInput({
               key={index}
               style={[
                 styles.casilla,
-                {
-                  borderColor: esLaActual ? c.gold : tieneDigito ? c.borderStrong : c.border,
-                  backgroundColor: c.cardBgAlt,
-                  transform: [{ scale: esLaActual ? 1.05 : 1 }],
-                },
+                ingreso
+                  ? [
+                      styles.casillaDelIngreso,
+                      {
+                        borderColor: conError ? c.danger : esLaActual ? c.gold : 'transparent',
+                        backgroundColor: esLaActual ? c.bg : c.discoNeutro,
+                      },
+                    ]
+                  : {
+                      borderColor: esLaActual ? c.gold : tieneDigito ? c.borderStrong : c.border,
+                      backgroundColor: c.cardBgAlt,
+                      transform: [{ scale: esLaActual ? 1.05 : 1 }],
+                    },
               ]}
             >
               <Text
                 style={{
-                  fontSize: 22,
-                  fontFamily: fuentes.media,
+                  fontSize: ingreso ? 24 : 22,
+                  fontFamily: ingreso ? fuentes.redondaFuerte : fuentes.media,
                   color: tieneDigito ? c.textStrong : c.tabInactive,
                 }}
               >
@@ -98,11 +116,11 @@ export function CodigoOtpInput({
             accessibilityLabel={etiquetaReenviar}
             style={styles.opcion}
           >
-            <Text style={[t.small, styles.textoReenvio, { color: c.goldInk, fontFamily: fuentes.media }]}>Reenviar</Text>
+            <Text style={[t.small, styles.textoReenvio, enlace, { color: c.goldInk }]}>Reenviar</Text>
           </Pressable>
         ) : (
           <View style={styles.opcion}>
-            <Text style={[t.small, styles.textoReenvio, { color: c.tabInactive, fontVariant: ['tabular-nums'] }]}>
+            <Text style={[t.small, styles.textoReenvio, ingreso && enlace, { color: c.tabInactive, fontVariant: ['tabular-nums'] }]}>
               Reenviar en {segundosParaReenviar} s
             </Text>
           </View>
@@ -130,6 +148,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  casillasDelIngreso: { marginTop: 26, marginBottom: 8, gap: 8 },
+  casillasAngostas: { gap: 6 },
+  casillaDelIngreso: { height: 58, borderRadius: 14 },
+  enlaceDelIngreso: { fontFamily: fuentes.redondaFuerte },
   inputOculto: {
     position: 'absolute',
     width: 1,

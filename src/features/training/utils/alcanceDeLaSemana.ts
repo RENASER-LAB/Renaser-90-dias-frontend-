@@ -83,9 +83,17 @@ export function diasConCambioSoloEstaSemana(
   return marcables.filter(d => horarios[d]?.propioDeLaFecha === true);
 }
 
+/** ¿Están marcados todos los días que se pueden cambiar de esa semana? Es como abre, y se dibuja sin resaltar ninguno. */
+export function estanTodos(marcados: readonly DiaDelPlan[], marcables: readonly DiaDelPlan[]): boolean {
+  return marcables.length > 0 && marcables.every(d => marcados.includes(d));
+}
+
 /**
- * Marcar o desmarcar un día en «Por semana»: nunca queda vacío (en este alcance «sin días marcados» no significa «general») y
- * siempre en el orden de la semana. Un día que no se puede marcar no hace nada.
+ * Tocar un día en «Por semana»: con TODOS los días que faltan marcados (como abre, sin resaltar ninguno) elige solo ese; después suma o quita, y
+ * quitar el último vuelve a todos (en este alcance «sin días marcados» no significa «general», significaría nada). Siempre en el orden de la
+ * semana. Un día que no se puede marcar no hace nada.
+ *
+ * > **Cambiado 2026-12-21** (mockup `entrenar-nuevo-habito.html`): el primer toque DESMARCABA el día y dejaba los demás.
  */
 export function alternarDiaDeLaSemana(
   marcados: readonly DiaDelPlan[],
@@ -93,8 +101,9 @@ export function alternarDiaDeLaSemana(
   marcables: readonly DiaDelPlan[],
 ): DiaDelPlan[] {
   if (!marcables.includes(dia)) return [...marcados];
+  if (estanTodos(marcados, marcables)) return [dia];
   if (marcados.includes(dia)) {
-    return marcados.length === 1 ? [...marcados] : marcados.filter(d => d !== dia);
+    return marcados.length === 1 ? [...marcables] : marcados.filter(d => d !== dia);
   }
   return DIAS_DEL_PLAN.filter(d => d === dia || marcados.includes(d));
 }

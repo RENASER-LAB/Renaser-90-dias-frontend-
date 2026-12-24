@@ -27,7 +27,8 @@ describe('interruptores de Notificaciones (E-4)', () => {
     const temas = temasVisibles(await obtenerPreferencias());
     // D-221 (2026-09-29): «Mensajes» apaga el aviso de cada mensaje de chat (`MENSAJE_CHAT`).
     expect(temas.map(t => t.nombre)).toEqual(['Mensajes', 'Eventos y clases', 'Logros', 'Resumen semanal']);
-    expect(TEMAS.some(t => /h[áa]bito/i.test(t.nombre))).toBe(false);
+    // La única excepción (24/12, spec 065) es la de quien ya terminó su programa.
+    expect(TEMAS.filter(t => !t.soloParaQuienTermino).some(t => /h[áa]bito/i.test(t.nombre))).toBe(false);
   });
 
   it('«Mensajes» se guarda como MENSAJE_CHAT y refleja lo que dice el servidor', () => {
@@ -80,6 +81,6 @@ describe('alarmas: sonido y canales (E-9, E-10)', () => {
   it('lo guardado raro vuelve al valor por defecto', () => {
     expect(leerPreferencias(null)).toEqual(PREFERENCIAS_POR_DEFECTO);
     expect(leerPreferencias('{roto')).toEqual(PREFERENCIAS_POR_DEFECTO);
-    expect(leerPreferencias('{"eventosActivas":false,"sonido":"trompeta"}')).toEqual({ eventosActivas: false, sonido: 'sistema' });
+    expect(leerPreferencias('{"eventosActivas":false,"sonido":"trompeta"}')).toEqual({ eventosActivas: false, sonido: 'alertar-nuevo-dia' });
   });
 });

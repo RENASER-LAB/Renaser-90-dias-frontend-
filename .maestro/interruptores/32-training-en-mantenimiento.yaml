@@ -1,3 +1,4 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados, sin correr.
 # 32 — Interruptores (spec 002): con `habitos` apagado para Aprendiz, Training muestra el aviso en vez de la lista por hora (spec 014;
 # antes, de las dimensiones).
 # Precondición (QA por la consola): `habitos` apagado para TRAINEE con el aviso «Training vuelve en un rato».
@@ -12,6 +13,6 @@ appId: com.renaser.app
     timeout: 30000
 - assertVisible: "En mantenimiento\\. Training vuelve en un rato.*"
 - assertNotVisible: ".*(Te toca ahora|Lo que sigue|Se te pasó la hora).*"
-- assertNotVisible: ".* de .* hechos · .* pts"
+- assertNotVisible: ".* de .* hábitos? cumplidos?"
 - assertNotVisible: "Cuerpo: .*"
 - takeScreenshot: 32a-training-en-mantenimiento

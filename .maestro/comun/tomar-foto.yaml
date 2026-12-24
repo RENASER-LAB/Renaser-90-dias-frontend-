@@ -3,9 +3,9 @@ appId: com.renaser.app
 ---
 - runFlow:
     when:
-      visible: "While using the app"
+      visible: "While using the app|Mientras la app está en uso"
     commands:
-      - tapOn: "While using the app"
+      - tapOn: "While using the app|Mientras la app está en uso"
 - extendedWaitUntil:
     visible:
       id: "com.android.camera2:id/shutter_button"

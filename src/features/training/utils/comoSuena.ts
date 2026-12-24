@@ -1,4 +1,4 @@
-import type { SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
+import { sonidosQueSeOfrecen, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { FRASE_GENERICA_DE_HABITOS, vozDelHabito, type HabitoConVoz } from '../../alarmas/vozDeLosHabitos';
 import {
   reglaIncumplida,
@@ -62,11 +62,17 @@ export const FILAS_DE_COMO_SUENA: ReadonlyArray<FilaDeComoSuena> = [
  */
 export function filasDeComoSuena(habito: HabitoConVoz | undefined): ReadonlyArray<FilaDeComoSuena> {
   const descripcionDeLaVoz = vozDelHabito(habito) ? DESCRIPCION_VOZ_PROPIA : DESCRIPCION_VOZ_GENERAL;
-  return FILAS_DE_COMO_SUENA.map(fila => (fila.clave === 'voz' ? { ...fila, descripcion: descripcionDeLaVoz } : fila));
+  // Desde el 2026-12-21 cada hábito puede tener su tono (Horario → «Tono ‹ ›»): ya no es siempre el de Yo → Alarmas.
+  return FILAS_DE_COMO_SUENA.map(fila => (fila.clave === 'voz'
+    ? { ...fila, descripcion: descripcionDeLaVoz }
+    : fila.clave === 'sonido' && habito ? { ...fila, descripcion: 'Suena el tono de este hábito' } : fila));
 }
 
 export const MENSAJE_SONIDO_O_VIBRACION =
   'Deja encendido el sonido o la vibración. Si no quieres alarma, elige «Sin aviso» en Recordatorio.';
+/** Lo mismo con las palabras del Horario rediseñado (2026-12-21): ahí «Sin aviso» es el interruptor «Avisos» apagado. */
+export const MENSAJE_SONIDO_O_VIBRACION_EN_AVISOS =
+  'Deja encendido el sonido o la vibración. Si no quieres alarma, apaga «Avisos».';
 export const MENSAJE_VOZ_NECESITA_SONIDO = 'La voz necesita el sonido';
 export const MENSAJE_VOZ_DEL_TONO = 'Ya habla porque tu tono en Yo → Alarmas es «Voz»';
 export const MENSAJE_TONO_SOLO_VIBRAR = 'Tu tono en Yo → Alarmas es «Solo vibrar»: elige otro para que suene';
@@ -209,4 +215,20 @@ export function resumenDeLaCombinacion(c: CombinacionDeAlarma): string {
   const partes = [c.sonido ? (c.voz ? 'con voz' : 'con sonido') : 'sin sonido', c.vibracion ? 'vibra' : 'no vibra'];
   if (c.repetir) partes.push('se repite');
   return partes.join(', ');
+}
+
+/**
+ * Los tonos que recorren las flechas ‹ › del Horario («Tono ‹ Amanecer ›», 2026-12-21): los de melodía. «Voz» y «Solo vibrar» no están: en esa
+ * pantalla son los botones «Voz», «Sonido» y «Vibración» de al lado. Los de temporada, solo en sus fechas o si es el vigente (2026-12-22).
+ */
+export function tonosDelHorario(actual: SonidoDeAlarma, ahora: Date = new Date()): readonly SonidoDeAlarma[] {
+  return sonidosQueSeOfrecen(actual, ahora).map(s => s.clave).filter(clave => clave !== 'voz' && clave !== 'vibrar');
+}
+
+/** El tono siguiente (o el anterior), dando la vuelta. Desde uno que no está en la lista se entra por el primero (o por el último). */
+export function tonoVecino(actual: SonidoDeAlarma, sentido: 1 | -1, ahora: Date = new Date()): SonidoDeAlarma {
+  const tonos = tonosDelHorario(actual, ahora);
+  const indice = tonos.indexOf(actual);
+  if (indice < 0) return tonos[sentido === 1 ? 0 : tonos.length - 1];
+  return tonos[(indice + sentido + tonos.length) % tonos.length];
 }

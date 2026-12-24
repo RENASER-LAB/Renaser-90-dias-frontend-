@@ -143,7 +143,7 @@ export interface MensajeDelSemaforo {
   texto: string;
   /**
    * El nombre de uno de los 15 stickers del búho (`dorado-orgulloso`, `azul-firme`…), o `null`. Un nombre que
-   * esta versión no conoce se muestra sin imagen (`data/stickersDelSemaforo`).
+   * esta versión no conoce se muestra sin imagen.
    */
   sticker: string | null;
 }

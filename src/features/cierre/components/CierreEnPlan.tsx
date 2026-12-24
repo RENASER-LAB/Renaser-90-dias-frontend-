@@ -35,7 +35,10 @@ export function CierreEnPlan({
   ejeDe,
   puedeVerManana,
   onVerManana,
+  comoRuta = false,
 }: {
+  /** La piel del Plan como ruta (2026-12-22): una fila con su dibujo y la semana en celdas. Mismo comportamiento. */
+  comoRuta?: boolean;
   cuentaId: string;
   /** El día del programa, o `null` si todavía no se sabe. */
   diaPrograma: number | null;
@@ -94,6 +97,7 @@ export function CierreEnPlan({
   return (
     <>
       <TarjetaDelCierreEnPlan
+        comoRuta={comoRuta}
         textos={textosDeLaTarjeta(lectura.vista)}
         onAbrir={() => {
           setDiaDeLaHoja(hoyIso);
@@ -102,6 +106,7 @@ export function CierreEnPlan({
       >
         {hayDiasAnteriores(dias) ? (
           <CierresAnterioresDeLaSemana
+            comoRuta={comoRuta}
             dias={dias}
             elegido={elegido}
             lectura={elegido ? estadoDe(elegido) : undefined}

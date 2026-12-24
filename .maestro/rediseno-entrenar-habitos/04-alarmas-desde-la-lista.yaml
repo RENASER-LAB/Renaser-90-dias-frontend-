@@ -1,0 +1,83 @@
+# La alarma de cada hábito desde la lista de su dimensión (rediseño del 2026-12-21). Prender una alarma NO es reacomodar el horario: no gasta el cupo de 3
+# hábitos por semana (la primera versión fallaba en la cuarta) y no toca la hora. Se prenden CINCO, se cierra y se vuelve a entrar: siguen prendidas, y el
+# Horario dice lo mismo que la fila. Después, con la hora ya cambiada en otro hábito, se comprueba que ese cupo sigue intacto.
+# Precondición: aprendiz con los cinco hábitos de Espíritu sin avisos y sin cambios de horario esta semana (los deja la línea `# antes:`) y permiso de avisos.
+# corrido: 2026-12-24
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO TODO
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Espíritu: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+- assertNotVisible: ".*Con alarma"
+- tapOn: "Alarma de Ritual tierra - agua - fuego \\(mañana\\)"
+# La primera vez en este teléfono puede pedir el permiso de alarmas exactas.
+- runFlow:
+    when:
+      visible: "(?i)ahora no"
+    commands:
+      - tapOn: "(?i)ahora no"
+- tapOn: "Alarma de Pastilla Renacer"
+- tapOn: "Alarma de Audioterapia semanal"
+- tapOn: "Alarma de Ritual tierra - agua - fuego \\(mediodía\\)"
+- tapOn: "Alarma de Ritual tierra - agua - fuego \\(noche\\)"
+- extendedWaitUntil:
+    notVisible: ".*Sin alarma"
+    timeout: 20000
+- assertNotVisible: "No pudimos guardar la alarma"
+- takeScreenshot: E04a-cinco-alarmas
+# Se vuelve a pedir al servidor: ahí quedaron.
+- back
+- extendedWaitUntil:
+    visible: "Espíritu: .* de .* cumplidos hoy"
+    timeout: 15000
+- tapOn: "Espíritu: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: ".*Con alarma"
+    timeout: 20000
+- assertNotVisible: ".*Sin alarma"
+- assertVisible:
+    text: "Alarma de Pastilla Renacer"
+    checked: true
+# El Horario dice lo mismo.
+- tapOn: "Pastilla Renacer, a las .*"
+- extendedWaitUntil:
+    visible: "Aviso a las .*"
+    timeout: 15000
+- assertVisible: "Guardar desde mañana: 07:00 · todos los días"
+- back
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+# Apagar una deja las demás.
+- tapOn: "Alarma de Pastilla Renacer"
+- extendedWaitUntil:
+    visible: ".*Sin alarma"
+    timeout: 15000
+- assertVisible: ".*Con alarma"
+- takeScreenshot: E04b-una-apagada
+- back
+- extendedWaitUntil:
+    visible: "Cuerpo: .* de .* cumplidos hoy"
+    timeout: 15000
+# Con cinco alarmas ya puestas, cambiar la hora de otro hábito sigue permitido: no gastaron el cupo.
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- scrollUntilVisible:
+    element: "Gimnasio, a las .*"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Gimnasio, a las .*"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana.*"
+    timeout: 15000
+- tapOn: "Guardar desde mañana.*"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 20000
+- assertNotVisible: ".*ya reacomodaste.*"
+- takeScreenshot: E04c-la-hora-tambien-se-guarda

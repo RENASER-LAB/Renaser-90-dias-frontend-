@@ -37,7 +37,7 @@ describe('una sola entrada a «Mi onboarding»', () => {
     expect(yo.match(/onPress=\{\(\) => setActiveView\('onboarding'\)\}/g)).toHaveLength(1);
     const tuProceso = vista('hub').slice(vista('hub').indexOf('<GrupoDeAjustes titulo="Tu proceso">'));
     expect(tuProceso.slice(0, tuProceso.indexOf('</GrupoDeAjustes>'))).toMatch(
-      /titulo="Mis documentos"\s+detalle="Tu Pacto de Renacimiento"\s+onPress=\{\(\) => setActiveView\('onboarding'\)\}/,
+      /titulo="Mis documentos"\s+onPress=\{\(\) => setActiveView\('onboarding'\)\}/,
     );
   });
 
@@ -58,11 +58,9 @@ describe('Yo sin versales espaciadas', () => {
     },
   );
 
-  it('los rótulos van en tipo oración, en negrita y sin espaciar (ninguno con `t.micro`)', () => {
+  it('los rótulos van en tipo oración y sin espaciar (ninguno con `t.micro`)', () => {
     expect(yo).not.toContain('t.micro');
-    for (const rotulo of ['Tu evolución', 'Coherencia', 'Puntos de liga', 'Racha']) {
-      expect(yo).toMatch(new RegExp(`<Text style=\\{\\[t\\.small, styles\\.rotulo, [^\\]]*\\]\\}>${rotulo}</Text>`));
-    }
+    for (const rotulo of ['Coherencia', 'Puntos de liga', 'Racha']) expect(yo).toContain(`rotulo: '${rotulo}'`);
     expect(yo).toMatch(/rotulo: \{ fontFamily: fuentes.negrita, letterSpacing: 0 \}/);
     // Cambió el 2026-10-06 (tarjeta de fase «B», D-258): el día del programa y el rótulo de la fase ya no son
     // texto suelto de Yo. Los dice `TarjetaDeFase` («FASE N DE 4», «Día N de 90 en total») con la misma fase
@@ -73,7 +71,7 @@ describe('Yo sin versales espaciadas', () => {
   });
 
   it('la racha dice «días» como Hoy, y el «%» de coherencia aparece solo con cifra', () => {
-    expect(yo).toMatch(/\{resumen\.rachaActual === 1 \? 'día' : 'días'\}/);
-    expect(yo).toMatch(/\{resumen\?\.coherencia == null \? null : \(\s*<Text[^>]*>%<\/Text>/);
+    expect(yo).toMatch(/resumen\?\.rachaActual == null \? '—' : `\$\{resumen\.rachaActual\} \$\{resumen\.rachaActual === 1 \? 'día' : 'días'\}`/);
+    expect(yo).toMatch(/resumen\?\.coherencia == null \? '—' : `\$\{Math\.round\(resumen\.coherencia\)\}.%`/);
   });
 });

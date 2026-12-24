@@ -104,6 +104,36 @@ describe('planificar hábitos y alarmas sin señal (spec 048 fase 3)', () => {
     ]);
   });
 
+  it('prender o apagar la alarma del hábito se ve en la lista y en los siete días, también en el que tenía un aviso propio', async () => { // spec 048 FR-011
+    const dias = ['MONDAY', 'SATURDAY'].map(weekday => ({
+      weekday, triggerTime: '05:00:00', active: true, reminderEnabled: true, reminderMinutesList: [weekday === 'SATURDAY' ? 30 : 10], customReminder: weekday === 'SATURDAY',
+    }));
+    const prefs = [{ ...PREFS[0], reminderEnabled: true, reminderMinutesBefore: 10, reminderMinutesList: [10], weekdays: dias }];
+    await habitsApi.fijarAvisoDelHabito('h1', [], true);
+
+    const [h1] = ((await aplicarAjustesDeLectura('/api/v1/habit-preferences', { habits: prefs })) as { habits: PreferenciaHabitoApi[] }).habits;
+    expect(h1).toMatchObject({ triggerTime: '05:00:00', reminderEnabled: false, reminderMinutesBefore: null });
+    expect(h1.weekdays!.map(d => d.reminderMinutesList)).toEqual([[], []]);
+    const semana = (await aplicarAjustesDeLectura('/api/v1/habit-preferences/h1/weekdays', dias)) as DiaDeLaSemanaApi[];
+    expect(semana.every(d => d.reminderEnabled === false && d.customReminder === false)).toBe(true);
+
+    // Sin «todos los días», el sábado conserva el suyo.
+    await habitsApi.fijarAvisoDelHabito('h1', [5], false);
+    const [otra] = ((await aplicarAjustesDeLectura('/api/v1/habit-preferences', { habits: prefs })) as { habits: PreferenciaHabitoApi[] }).habits;
+    expect(otra.weekdays!.map(d => d.reminderMinutesList)).toEqual([[5], [5]]);
+    expect((await leerCola('ana')).map(e => e.datos.cuerpo)).toEqual([
+      { reminderEnabled: false, reminderMinutesList: [], allWeekdays: true },
+      { reminderEnabled: true, reminderMinutesList: [5], allWeekdays: false },
+    ]);
+  });
+
+  it('el aviso de UN día también se ve en la lista: de ahí sale «Con alarma»', async () => { // spec 048 FR-011
+    const dias = ['MONDAY', 'TUESDAY'].map(weekday => ({ weekday, active: true, reminderEnabled: false, reminderMinutesList: [], customReminder: false }));
+    await habitsApi.fijarAvisoDelDia('h1', 'TUESDAY', true, [0]);
+    const [h1] = ((await aplicarAjustesDeLectura('/api/v1/habit-preferences', { habits: [{ ...PREFS[0], weekdays: dias }] })) as { habits: PreferenciaHabitoApi[] }).habits;
+    expect(h1.weekdays!.map(d => d.reminderMinutesList)).toEqual([[], [0]]);
+  });
+
   it('pausar, quitar y sumar un hábito al plan se ven al instante en el plan de desbloqueos', async () => { // spec 048 FR-011
     await habitsApi.cambiarEstadoHabito('h1', false, '2026-11-14');
     await habitsApi.quitarHabitoDelPlan('h2');

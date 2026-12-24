@@ -78,7 +78,9 @@ describe('ICONO_DE_LA_DIMENSION: la fuente única', () => {
     const practicas = sinComentarios(leer('features/training/components/PracticasDeTraining.tsx'));
     expect(training).not.toMatch(/\bicon:\s*'/);
     expect(practicas).not.toMatch(/\bicon:\s*'/);
-    expect((practicas.match(/<Icon name=\{iconoDeLaDimension\(d\.key\)\}/g) ?? []).length).toBe(1);
+    // Desde el rediseño del 2026-12-21 «Tus prácticas» dibuja el emblema ilustrado de cada dimensión (no su ícono de línea): también sale de una
+    // sola tabla (`emblemaDeLaDimension`), no de una propia.
+    expect((practicas.match(/emblemaDeLaDimension\(d\.key\)/g) ?? []).length).toBe(1);
   });
 });
 

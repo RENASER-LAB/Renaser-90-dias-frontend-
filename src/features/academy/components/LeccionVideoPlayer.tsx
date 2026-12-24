@@ -6,6 +6,7 @@ import { Image } from 'expo-image';
 import { WebView } from 'react-native-webview';
 
 import { useTheme } from '../../../theme/ThemeContext';
+import { DORADO_SOBRE_OSCURO } from '../../../theme/tokens';
 import { Icon } from '../../../components/Icon';
 import { extraerIdYoutube, formatearDuracionMs } from '../api/academyMappers';
 
@@ -81,7 +82,7 @@ function LeccionVideoPlayerConRed({
             <View style={[styles.thumb, { backgroundColor: c.cardBgAlt }]} />
           )}
           <View style={[styles.playBadge, { borderColor: c.gold, backgroundColor: 'rgba(0,0,0,0.55)' }]}>
-            <Icon name="play" size={22} color={c.goldInk} />
+            <Icon name="play" size={22} color={DORADO_SOBRE_OSCURO} />
           </View>
           {!!duracionTexto && (
             <View style={styles.durBadge}>

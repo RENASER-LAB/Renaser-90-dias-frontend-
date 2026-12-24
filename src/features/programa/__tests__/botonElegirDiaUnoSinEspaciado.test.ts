@@ -4,7 +4,6 @@ import path from 'node:path';
 
 const BOTON = fs.readFileSync(path.resolve(__dirname, '../components/BotonElegirDiaUno.tsx'), 'utf8');
 const GOLD = fs.readFileSync(path.resolve(__dirname, '../../../components/GoldButton.tsx'), 'utf8');
-const TARJETA_HOY = fs.readFileSync(path.resolve(__dirname, '../../home/components/TarjetaAccionDeHoy.tsx'), 'utf8');
 
 /**
  * E2E de las formaciones (01/11/2026, issue #84): «Elegir mi Día 1» (hoy «Empezar mañana», spec 036) salía con las letras separadas («E l e g i r  m i  D í a  1»). `GoldButton` traía el
@@ -19,7 +18,6 @@ describe('«Empezar mañana» sin letras espaciadas', () => {
   });
 
   it('es el mismo ajuste que los demás botones dorados en tipo oración del rediseño', () => {
-    expect(TARJETA_HOY).toMatch(/textoDelBoton: \{ fontSize: 15, letterSpacing: 0 \}/);
     // Desde el 2026-11-02 el botón dorado trae él mismo el estilo nuevo (16 px, sin espaciado): el `textStyle` de arriba queda
     // como estaba y ya no corrige nada (botonesDoradosEnTipoOracion vigila el estilo por defecto).
     expect(GOLD).not.toMatch(/letterSpacing: 2\.2/);

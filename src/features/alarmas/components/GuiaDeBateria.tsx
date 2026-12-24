@@ -7,6 +7,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { abrirGuiaDeLaMarca } from '../abrirGuiaDeLaMarca';
 import { BOTON_DE_LA_GUIA, lineaDeLaGuia, TITULO_DE_LA_GUIA } from '../data/guiasPorMarca';
 import { marcaDelTelefono } from '../utils/marcaDelTelefono';
+import { FilaDeAjuste } from '../../yo/components/FilasDeAjustes';
 
 /**
  * Yo → Alarmas: cómo evitar que el teléfono borre las alarmas (D-217, 2026-09-28).
@@ -31,10 +32,14 @@ import { marcaDelTelefono } from '../utils/marcaDelTelefono';
 // Se sigue exportando desde acá: es el texto de las marcas desconocidas y lo importan otras pruebas.
 export { TEXTO_DE_BATERIA } from '../data/guiasPorMarca';
 
-export function GuiaDeBateria() {
+export function GuiaDeBateria({ enFila = false }: { /** Una fila más de Yo → Alarmas (2026-12-24), en vez de la caja. */ enFila?: boolean }) {
   const { c } = useTheme();
   const linea = useMemo(() => lineaDeLaGuia(marcaDelTelefono()), []);
   if (Platform.OS !== 'android') return null;
+
+  if (enFila) {
+    return <FilaDeAjuste icono="bell" titulo="Que suenen siempre" detalle={linea} onPress={() => void abrirGuiaDeLaMarca()} />;
+  }
 
   return (
     <View style={[estilos.caja, { borderColor: c.border, backgroundColor: c.cardBg }]}>

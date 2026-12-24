@@ -1,5 +1,6 @@
 # T04 — El ✓ de la fila marca sin abrir nada: DESPERTAR (sin hora) y DORMIR registran la hora y salen de la lista.
 # Precondición: Despertar y Dormir PENDIENTES (los deja la línea `# antes:`: este flujo los cumple; training-por-hora/01 pide Despertar pendiente).
+# corrido: 2026-12-23
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE WAKE_UP SLEEP
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -26,10 +27,10 @@ appId: com.renaser.app
     notVisible: "(?i)Marcar DESPERTAR"
     timeout: 20000
 - scrollUntilVisible:
-    element: ".* hechos? hoy"
-    direction: DOWN
+    element: ".* registros? completados?"
+    direction: UP
     timeout: 30000
-- tapOn: ".* hechos? hoy"
+- tapOn: ".* registros? completados?"
 - scrollUntilVisible:
     element: "(?i)22:30, DORMIR.*"
     direction: DOWN

@@ -23,6 +23,8 @@ const mockFijarHorarioDelDia = jest.fn<(...args: unknown[]) => Promise<void>>();
 const mockAjustarAlarmas = jest.fn<(userId: string, prefs: PreferenciaHabitoApi[], opciones: unknown) => Promise<number>>();
 const mockTacto = jest.fn<() => void>();
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
   return {
@@ -83,7 +85,12 @@ jest.mock('../../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../../habits/notificaciones/alarmasDeLaPausa', () => ({
+  callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined, sinLosQueEstanEnPausa: async (preferencias: unknown) => preferencias,
+}));
 jest.mock('../../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: async () => [],
@@ -96,10 +103,11 @@ jest.mock('../../../habits/api/habitsApi', () => ({
   cambiarEstadoHabito: async () => undefined,
 }));
 
-import { ControlSegmentado } from '../../../../components/ControlSegmentado';
-import { HojaDesdeAbajo } from '../../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
+import { PestanasDeTexto } from '../../../../components/PestanasDeTexto';
+import { PantallaCompleta } from '../../../../components/PantallaCompleta';
 import { PlanificarDimensionModal } from '../PlanificarDimensionModal';
 import { SelectorDeSemana } from '../SelectorDeSemana';
+import { abrirRuedaYAvisos } from '../../__tests__/ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -154,8 +162,9 @@ async function abrir(r: ReactTestRenderer) {
   const filas = r.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(h => (h.type as unknown) === 'Text' && h.props.children === 'Jugo verde').length > 0);
   await act(async () => { filas[filas.length - 1].props.onPress(); });
   await esperar();
+  await abrirRuedaYAvisos(r);
 }
-const control = (r: ReactTestRenderer) => r.root.findAll(n => n.type === ControlSegmentado);
+const control = (r: ReactTestRenderer) => r.root.findAll(n => n.type === PestanasDeTexto);
 const selector = (r: ReactTestRenderer) => r.root.findAll(n => n.type === SelectorDeSemana)[0];
 const alcance = async (r: ReactTestRenderer, valor: 'siempre' | 'semana') => {
   await act(async () => { control(r)[0].props.onCambiar(valor); });
@@ -175,6 +184,7 @@ const guardar = async (r: ReactTestRenderer) => { await act(async () => { botonG
 
 let raiz: ReactTestRenderer | null = null;
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockGuardarSemana, mockFijarHorarioDelDia, mockFilaDias, mockAjustarAlarmas, mockTacto]
     .forEach(m => m.mockReset());
   mockPreferencias.mockResolvedValue([preferencia()]);
@@ -195,7 +205,7 @@ describe('«Siempre | Por semana»', () => {
     expect(control(raiz)[0].props.valor).toBe('siempre');
     expect(mockSemana).not.toHaveBeenCalled();
     expect(raiz.root.findAll(n => n.type === SelectorDeSemana)).toHaveLength(0);
-    expect(textos(raiz)).toContain('Todos los días');
+    expect(textos(raiz)).toContain('Guardar desde mañana');
   });
 });
 
@@ -318,7 +328,7 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     await alcance(raiz, 'semana');
     await irA(raiz, 'siguiente');
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(21, 30); });
-    expect(botonGuardar(raiz).props.label).toBe('Guardar 21:30 · semana 9–15 nov');
+    expect(botonGuardar(raiz).props).toMatchObject({ label: 'Guardar semana 9–15 nov', accessibilityLabel: 'Guardar semana 9–15 nov: 21:30' });
     await guardar(raiz);
 
     expect(mockGuardarSemana).toHaveBeenCalledTimes(1);
@@ -337,15 +347,15 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     await abrir(raiz);
     await alcance(raiz, 'semana');
     await irA(raiz, 'siguiente');
-    await act(async () => { for (const d of ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE']) filaDeDias().onAlternarDia(d); });
+    await act(async () => { for (const d of ['SÁB', 'DOM']) filaDeDias().onAlternarDia(d); });
     expect(filaDeDias().enEdicion).toEqual(['SÁB', 'DOM']);
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(8, 0); });
-    expect(botonGuardar(raiz).props.label).toBe('Guardar 08:00 · sáb, dom · semana 9–15 nov');
+    expect(botonGuardar(raiz).props).toMatchObject({ label: 'Guardar semana 9–15 nov', accessibilityLabel: 'Guardar semana 9–15 nov: 08:00 · sáb, dom' });
     await guardar(raiz);
     expect(mockGuardarSemana.mock.calls[0][2].map(d => d.date)).toEqual(['2026-11-14', '2026-11-15']);
   });
 
-  it('tras guardar se vuelve a leer ESA semana (y las demás siguen guardadas), y el botón vuelve a apagarse', async () => {
+  it('tras guardar se vuelve a leer ESA semana (y las demás siguen guardadas), y el botón dice «Horario guardado»', async () => {
     raiz = await montar();
     await abrir(raiz);
     await alcance(raiz, 'semana');
@@ -360,12 +370,13 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     // El día guardado sale marcado con el punto.
     expect(filaDeDias().marcaDelDia!('SÁB')).toEqual({ largo: 'Cambiado solo esta semana' });
     expect(filaDeDias().marcaDelDia!('VIE')).toBeNull();
-    expect(botonGuardar(raiz).props.disabled).toBe(true);
-    // Volver a la semana de antes y regresar no repite el pedido.
+    expect(raiz.root.findAll(n => n.props.label === 'Horario guardado')).not.toHaveLength(0);
+    // Volver a la semana de antes y regresar no repite el pedido; ahí ya no es «lo recién guardado» y, sin cambios, está apagado.
     mockSemana.mockClear();
     await irA(raiz, 'anterior');
     await irA(raiz, 'siguiente');
     expect(mockSemana.mock.calls.map(c => c[1])).toEqual([]);
+    expect(botonGuardar(raiz).props.disabled).toBe(true);
   });
 
   it('lo tocado en una semana no se lleva a la otra: la rueda vuelve a donde estaba y no hay nada que guardar', async () => {
@@ -376,7 +387,7 @@ describe('guardar vale SOLO para la semana que se ve', () => {
     expect(botonGuardar(raiz).props.disabled).toBe(false);
     await irA(raiz, 'siguiente');
     expect(mockRueda.mock.lastCall![0]).toEqual(expect.objectContaining({ horaInicial: 9, minutoInicial: 0 }));
-    expect(botonGuardar(raiz).props.label).toBe('Guardar 09:00 · semana 9–15 nov');
+    expect(botonGuardar(raiz).props).toMatchObject({ label: 'Guardar semana 9–15 nov', accessibilityLabel: 'Guardar semana 9–15 nov: 09:00' });
     expect(botonGuardar(raiz).props.disabled).toBe(true);
   });
 
@@ -459,7 +470,7 @@ describe('lo guardado por semana sale marcado (issue #95)', () => {
     raiz = await montar();
     await abrir(raiz);
     expect(control(raiz)[0].props.valor).toBe('semana');
-    const hoja = raiz.root.findAll(n => n.type === HojaDesdeAbajo)[0];
+    const hoja = raiz.root.findAll(n => n.type === PantallaCompleta)[0];
     await act(async () => { hoja.props.alVolver(); });
     mockPreferencias.mockResolvedValue([preferencia()]);
     mockSemana.mockClear();
@@ -536,7 +547,8 @@ describe('menos texto: ya no hay párrafos de ayuda', () => {
     expect(textos(raiz)).not.toContain('Toca un día');
     expect(textos(raiz)).not.toContain('Hoy y lo pasado van con candado');
     await act(async () => { filaDeDias().onAlternarDia('VIE'); });
-    expect(textos(raiz)).toContain('Solo vie');
+    expect(textos(raiz)).not.toContain('Solo vie'); // lo dice el día resaltado
+    expect(textos(raiz)).toContain('Volver a todos los días');
     expect(textos(raiz)).not.toContain('todas las semanas');
     expect(textos(raiz)).not.toContain('Hoy no cambia');
   });
@@ -547,7 +559,7 @@ describe('menos texto: ya no hay párrafos de ayuda', () => {
     await abrir(raiz);
     await alcance(raiz, 'semana');
     const todo = textos(raiz);
-    expect(todo).toContain('Semana del 2 al 8 nov');
+    expect(todo).toContain('2 nov – 8 nov');
     expect(todo).not.toContain('Tu plan de siempre no cambia');
     expect(todo).not.toContain('los días que faltan');
     expect(todo).not.toContain('Cambiado solo esta semana:');

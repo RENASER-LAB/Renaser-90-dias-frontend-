@@ -1,4 +1,5 @@
 import type { IconName } from '../../../components/Icon';
+import { llegoAlUltimoDia, MAXIMA_SEMANA_DEL_SERVIDOR } from './despuesDelPrograma';
 import { minutosDeLaHora } from '../../training/utils/listaDelDia';
 import type { MesDelPlan, PlanMensualDelEje } from '../api/planMensualApi';
 import { ETIQUETA_EJE, type EjeObjetivo, type RocaDiariaApi } from '../types/objetivos.types';
@@ -117,8 +118,8 @@ function cofre(abierto: boolean, revisada: number | null, tocable: boolean, moti
   return {
     clave: 'cofre',
     tipo: 'cofre',
-    titulo: 'Cierra tu semana',
-    detalle: abierto ? (revisada !== null ? `Revisada · ${revisada} de 10` : 'Revisada') : tocable ? 'Tu revisión abre el cofre' : '',
+    titulo: abierto ? 'Semana revisada' : 'Cierra tu semana',
+    detalle: abierto ? (revisada !== null ? `${revisada} de 10` : '') : tocable ? 'Tu revisión abre el cofre' : '',
     icono: 'gift',
     grande: false,
     conFenix: false,
@@ -239,11 +240,12 @@ export interface NivelPosicionado {
   etiquetaALaIzquierda: boolean;
 }
 
-const ANCHO_CHICO = 56;
-const ALTO_CHICO = 52;
-const ANCHO_GRANDE = 68;
-const ALTO_GRANDE = 64;
-const SEPARACION = 34;
+/* Las medidas de las piedras del mockup (2026-12-22): 63×56, y 71×63 la que sigue, cada 98. */
+const ANCHO_CHICO = 63;
+const ALTO_CHICO = 56;
+const ANCHO_GRANDE = 71;
+const ALTO_GRANDE = 63;
+const SEPARACION = 40;
 const AIRE_DEL_SIGUIENTE = 6;
 const MARGEN_DE_ARRIBA = 10;
 
@@ -284,7 +286,7 @@ export interface TramoDelCamino {
   recorrido: boolean;
 }
 
-/** Cuánto sobresale el fondo «3D» del círculo por debajo (el borde de abajo del nivel). */
+/** Cuánto sobresale el canto de la piedra por debajo. */
 const PROFUNDIDAD_DEL_NIVEL = 5;
 
 /** El número con dos decimales como máximo, sin ceros que sobren: el trazo es solo texto, mejor corto. */
@@ -367,7 +369,9 @@ export function loQueViene(e: EntradaDeLoQueViene): ItemDeLoQueViene[] {
   const items: ItemDeLoQueViene[] = [];
   const ultimaSemana = semanasDelProgramaDe(e.duracionDias);
   const siguiente = e.numeroSemana + 1;
-  if (siguiente <= ultimaSemana) {
+  // Desde el último día las semanas siguen (2026-12-24): la que viene existe aunque pase de la última del programa.
+  const tope = llegoAlUltimoDia(e.diaPrograma, e.duracionDias) ? MAXIMA_SEMANA_DEL_SERVIDOR : ultimaSemana;
+  if (siguiente <= tope) {
     const fechas = fechasDeLaSemanaDelPrograma(siguiente, e.diaPrograma, e.hoy, e.duracionDias);
     const rango = fechas ? ` · ${rangoDeFechas(fechas)}` : '';
     items.push({

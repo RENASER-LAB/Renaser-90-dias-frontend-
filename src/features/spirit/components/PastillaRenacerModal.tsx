@@ -81,6 +81,8 @@ interface PastillaRenacerModalProps {
    * > origen arma su {@link AudioGuiado} con su adaptador; este modal ya no sabe de cuál viene.
    */
   audio: AudioGuiado | null;
+  /** Qué se lee cuando no hay audio (`motivoSinPastilla`). */
+  motivoSinAudio: string;
   cargando: boolean;
   /** Falla al leer el estado de Espíritu — distinta de una falla al entregar. */
   error: string | null;
@@ -95,6 +97,7 @@ export function PastillaRenacerModal({
   visible,
   userId,
   audio,
+  motivoSinAudio,
   cargando,
   error,
   enviando,
@@ -348,7 +351,7 @@ export function PastillaRenacerModal({
           <ErrorDeCarga mensaje={error} style={t.body} />
         ) : !audio ? (
           <Text style={[t.body, { color: c.textSoft }]}>
-            Todavía no tienes una Pastilla disponible. Aparece a partir del día 8 de tu programa.
+            {motivoSinAudio}
           </Text>
         ) : (
           <>

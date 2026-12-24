@@ -54,7 +54,7 @@ export interface SpiritStatusApi {
 }
 
 export interface SubmitSpiritSummaryApi {
-  /** `false` si entregó pasado el mediodía: se guarda igual, pero el día no cuenta como cumplido. */
+  /** `false` si entregó cuando ya había pasado el día: se guarda igual, pero el día no cuenta como cumplido. */
   onTime: boolean;
   /**
    * Solo si la entrega salió de la cola de lo hecho sin señal (spec 048, #186) y el hábito «Pastilla Renacer» quedó sin puntos:

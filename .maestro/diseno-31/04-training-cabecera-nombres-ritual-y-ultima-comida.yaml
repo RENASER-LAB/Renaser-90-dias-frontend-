@@ -1,10 +1,11 @@
-# Training después de los cambios del 2026-10-31. ESCRITO Y SIN CORRER.
-#  - La cabecera ya no lleva «El Maestro Interno · Día N de 90»: queda el día elegido y «N de M hechos · P pts».
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
+# Training después de los cambios del 2026-10-31. #  - La cabecera ya no lleva «El Maestro Interno · Día N de 90»: queda el día elegido y «N de M hechos · P pts».
 #  - Los nombres de los hábitos en tipo oración («Agua tibia con limón», «Ritual tierra - agua - fuego (mañana)»).
 #  - El ritual pide solo texto: «Escribir cómo me siento» → «¿Cómo te sientes después de realizar el ritual?» (obligatoria).
 #  - «Última comida del día» (opcional) lleva el círculo en lugar de «Subir»; los demás opcionales siguen con «Subir».
 # Precondición: Agua tibia, el ritual de la mañana, Última comida y otros opcionales PENDIENTES (los deja la línea `# antes:`; training-por-hora/01 pide
 # Agua tibia al revés, hecha).
+# corrido: 2026-12-22
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE WARM_LEMON_WATER RITUAL_MORNING "ÚLTIMA COMIDA DEL DÍA" PHONE_FREE_DAY "ESCRITURA LIBRE NOCTURNA"
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -12,7 +13,7 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - runFlow: ../comun/abrir-training.yaml
 - assertNotVisible: ".*· Día .* de 90"
-- assertVisible: ".* de .* hechos · .* pts"
+- assertVisible: ".* de .* hábitos? cumplidos?"
 - takeScreenshot: T04a-cabecera-sin-fase
 # Nombres en tipo oración (sin el modo insensible: lo que se prueba es la caja).
 - scrollUntilVisible:

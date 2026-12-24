@@ -1,5 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
@@ -9,6 +9,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 import { CURVA_SALIDA, DURACION_MS } from '../../../theme/movimiento';
 import { escalaDeLetra } from '../../../theme/topeDeLetra';
 import { tacto } from '../../../utils/tacto';
+import { IlustracionDeHabito } from '../../habits/components/IlustracionDeHabito';
 import { CheckDelHabito } from '../../habits/celebracion/CheckDelHabito';
 import { TituloQueSeTacha } from '../../habits/celebracion/TarjetaQueCelebra';
 import { ESCALA_APRETADO_DEL_CHECK } from '../../habits/celebracion/momentoDelHabito';
@@ -51,21 +52,20 @@ export function FilaDelDia({
   modo,
   marca,
   ahoraMs,
-  resaltada = false,
   animada = false,
   tocable = true,
   esHoy = true,
   onAbrir,
   onMarcar,
   onSubir,
+  resaltada = false,
+  alVerResaltada,
 }: {
   item: ItemDelDia;
   modo: ModoDeLaFila;
   /** «Te toca ahora» / «Lo que sigue»: solo la primera de la lista. */
   marca: MarcaDelPrimero | null;
   ahoraMs: number;
-  /** El fondo dorado suave de la primera de la lista. */
-  resaltada?: boolean;
   /** Con salida y acomodo animados (solo la lista de hoy). */
   animada?: boolean;
   /** `false` en un día que no se puede tocar (lo planificado): la fila es solo texto. */
@@ -76,8 +76,21 @@ export function FilaDelDia({
   onMarcar?: (item: ItemDelDia) => void;
   /** «Subir» de un hábito de evidencia opcional: abre directo las cuatro formas. */
   onSubir?: (item: ItemDelDia) => void;
+  /** El hábito que se acaba de crear («Ver en Entrenar»): con fondo, para encontrarlo de un vistazo. */
+  resaltada?: boolean;
+  /** La fila resaltada ya está en pantalla: a qué altura de la ventana quedó, para bajar hasta ella. */
+  alVerResaltada?: (y: number) => void;
 }) {
   const { c, t } = useTheme();
+  const filaRef = useRef<View>(null);
+  const avisarDonde = useRef(alVerResaltada);
+  avisarDonde.current = alVerResaltada;
+  useEffect(() => {
+    if (!resaltada) return;
+    // Con un respiro: al llegar desde «Ver en Entrenar» la lista recién se está acomodando.
+    const espera = setTimeout(() => filaRef.current?.measureInWindow((_x, y) => avisarDonde.current?.(y)), 300);
+    return () => clearTimeout(espera);
+  }, [resaltada]);
   // La hora a ancho fijo mantiene las filas alineadas, pero con la letra grande del sistema «14:30» se partía en «14:3 / 0»:
   // el ancho crece con la escala de la letra (hasta el tope global de 1,2: `TOPE_DE_LETRA`) y la hora nunca baja de renglón.
   const { fontScale } = useWindowDimensions();
@@ -120,13 +133,20 @@ export function FilaDelDia({
         style={[
           t.body,
           {
-            fontSize: 16,
+            fontSize: 17,
+            lineHeight: 22,
+            letterSpacing: -0.4,
             color: hecha || modo === 'cerrado' ? c.textSoft : c.textStrong,
-            fontFamily: fuentes.media,
+            fontFamily: fuentes.seminegrita,
           },
         ]}
       />
-      {/* Solo el nombre (pedido del dueño, 29/10): «Te toca ahora», de qué es y lo atrasado lo oye el lector de pantalla. */}
+      {/* De qué es, en una línea corta (rediseño del 2026-12-14). «Te toca ahora» y lo atrasado los sigue oyendo solo el lector de pantalla. */}
+      {sub.texto ? (
+        <Text style={[t.small, { color: c.textSoft }]} numberOfLines={1}>
+          {sub.texto}
+        </Text>
+      ) : null}
     </View>
   );
 
@@ -144,14 +164,22 @@ export function FilaDelDia({
           </View>
         );
       case 'candado':
-        return <Icon name="lock" size={TAMANO_ICONO.chico} color={c.chevron} />;
+        return (
+          <View style={estilos.marca}>
+            <Icon name="lock" size={TAMANO_ICONO.chico} color={c.chevron} />
+          </View>
+        );
       case 'evento':
-        return <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />;
+        return (
+          <View style={estilos.marca}>
+            <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
+          </View>
+        );
       case 'accion':
         return accion ? (
-          <View style={[estilos.pildora, { backgroundColor: c.goldWash }]} accessible={false} importantForAccessibility="no-hide-descendants">
-            <Icon name={accion.icono} size={TAMANO_ICONO.chico} color={c.goldInk} />
-            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.media }]}>{accion.etiqueta}</Text>
+          // Solo el dibujo (2026-12-14): la cámara si pide foto, el chevron si abre otra cosa. Qué pasa al tocar lo dice la hoja.
+          <View style={estilos.marca} accessible={false} importantForAccessibility="no-hide-descendants">
+            <Icon name={accion.icono === 'camera' && item.tipo !== 'accion' ? 'camera' : 'chevron'} size={accion.icono === 'camera' && item.tipo !== 'accion' ? TAMANO_ICONO.normal : TAMANO_ICONO.chico} color={c.textSoft} />
           </View>
         ) : null;
       default:
@@ -159,11 +187,27 @@ export function FilaDelDia({
     }
   })();
 
+  /* La imagen de la fila (rediseño de Entrenar, 2026-12-21): la ilustración del hábito, sin disco de fondo. Un evento lleva
+     la suya (2026-12-22) y una acción de los objetivos también (2026-12-24): el disco con la diana se veía genérico al lado. */
+  const idDelDibujo = item.tipo === 'evento' || item.tipo === 'accion' ? item.tipo : undefined;
+  const icono = (item.ilustracion && item.tipo === 'habito') || idDelDibujo ? (
+    <View style={[estilos.ilustracion, (hecha || modo === 'cerrado') && { opacity: 0.55 }]} accessible={false} importantForAccessibility="no-hide-descendants">
+      <IlustracionDeHabito habito={item.ilustracion ?? undefined} id={idDelDibujo} ancho={ANCHO_DE_LA_ILUSTRACION} />
+    </View>
+  ) : (
+    // En la misma columna que las ilustraciones: así los nombres de todas las filas arrancan a la misma altura.
+    <View style={estilos.ilustracion} accessible={false} importantForAccessibility="no-hide-descendants">
+      <View style={estilos.disco}>
+        <Icon name={item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
+      </View>
+    </View>
+  );
+
   const cuerpo = (
-    <View style={[estilos.fila, { borderTopColor: resaltada ? 'transparent' : c.divider }, resaltada && { backgroundColor: c.goldWash, borderRadius: 14, paddingHorizontal: 8 }]}>
+    <View ref={filaRef} collapsable={false} style={[estilos.fila, { borderBottomColor: c.divider }, resaltada && [estilos.resaltada, { backgroundColor: c.goldWash }]]}>
       <Text
         numberOfLines={1}
-        style={[t.small, estilos.hora, { width: anchoDeLaHora, color: item.hora ? c.textStrong : c.chevron }]}
+        style={[t.small, estilos.hora, { width: anchoDeLaHora, color: item.tipo === 'accion' && item.hora && !hecha ? c.goldInk : c.textSoft }]}
       >
         {item.hora ?? '—'}
       </Text>
@@ -175,6 +219,7 @@ export function FilaDelDia({
           contenedorStyle={{ flex: 1 }}
           style={estilos.areaDelTexto}
         >
+          {icono}
           {contenido}
           {control !== 'check' && control !== 'subir' && !conPasos && !correrEnLaFila ? derecha : null}
           {avance && !avance.metaLista ? (
@@ -183,7 +228,10 @@ export function FilaDelDia({
           ) : null}
         </Presionable>
       ) : (
-        <View style={[estilos.areaDelTexto, { flex: 1 }]}>{contenido}</View>
+        <View style={[estilos.areaDelTexto, { flex: 1 }]}>
+          {icono}
+          {contenido}
+        </View>
       )}
       {control === 'subir' && accion && !correrEnLaFila ? (
         // «Subir» es un botón aparte (abre las cuatro formas); el nombre abre la hoja con «Marcar como hecho» (30/10).
@@ -192,10 +240,9 @@ export function FilaDelDia({
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={`Subir evidencia de ${item.titulo}`}
-          style={[estilos.pildora, { backgroundColor: c.goldWash }]}
+          style={estilos.marca}
         >
-          <Icon name={accion.icono} size={TAMANO_ICONO.chico} color={c.goldInk} />
-          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.media }]}>{accion.etiqueta}</Text>
+          <Icon name={accion.icono} size={TAMANO_ICONO.normal} color={c.textSoft} />
         </Presionable>
       ) : null}
       {conPasos && !avance && accion && !correrEnLaFila ? (
@@ -205,10 +252,9 @@ export function FilaDelDia({
           hitSlop={6}
           accessibilityRole="button"
           accessibilityLabel={`Subir captura de ${item.titulo}`}
-          style={[estilos.pildora, { backgroundColor: c.goldWash }]}
+          style={estilos.marca}
         >
-          <Icon name={accion.icono} size={TAMANO_ICONO.chico} color={c.goldInk} />
-          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.media }]}>{accion.etiqueta}</Text>
+          <Icon name={accion.icono} size={TAMANO_ICONO.normal} color={c.textSoft} />
         </Presionable>
       ) : null}
       {correrEnLaFila ? <BotonCorrerDeLaFila registroId={pasos?.registroId ?? null} titulo={item.titulo} /> : null}
@@ -241,8 +287,14 @@ export function FilaDelDia({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: hecha }}
           accessibilityLabel={hecha ? `${item.titulo}, cumplido` : `Marcar ${item.titulo}`}
-          style={[estilos.check, { borderColor: hecha ? c.gold : c.tabInactive }]}
+          style={[estilos.check, { borderColor: hecha ? c.gold : c.borderStrong }]}
         >
+          {/* El ✓ tenue dice que es para marcar; al cumplirse lo cubre el dorado de siempre. */}
+          {hecha ? null : (
+            <View style={estilos.checkTenue} pointerEvents="none">
+              <Icon name="check" size={TAMANO_ICONO.chico} color={c.textSoft} />
+            </View>
+          )}
           <CheckDelHabito registroId={registroId} cumplido={hecha} />
         </Presionable>
       ) : null}
@@ -256,7 +308,7 @@ export function FilaDelDia({
   const conLinea = pasos && esHoy && (pasos.vista.modo !== 'captura' || conCarrera) ? (
     <View>
       {cuerpo}
-      <View style={{ paddingLeft: anchoDeLaHora + 10, gap: 4, paddingBottom: conCarrera ? 8 : 0 }}>
+      <View style={{ paddingLeft: anchoDeLaHora + ESPACIO + ANCHO_DE_LA_ILUSTRACION + ESPACIO, gap: 4, paddingBottom: conCarrera ? 8 : 0 }}>
         {pasos.vista.modo !== 'captura' ? (
           <LineaDeKilometros vista={pasos.vista} onConectar={pasos.onConectar} onActualizar={pasos.onActualizar} />
         ) : null}
@@ -276,25 +328,36 @@ export function FilaDelDia({
 }
 
 /** El ancho de la columna de la hora con la letra en su tamaño normal. */
-export const ANCHO_DE_LA_HORA = 46;
+export const ANCHO_DE_LA_HORA = 44;
+
+/** El ancho de la ilustración de la fila (el alto sale de su proporción: ≈ 43). */
+export const ANCHO_DE_LA_ILUSTRACION = 47;
+
+/** Lo que separa la hora, la ilustración y el nombre. */
+const ESPACIO = 10;
 
 const estilos = StyleSheet.create({
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 66,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: ESPACIO,
+    minHeight: 76,
+    borderBottomWidth: 1,
     paddingVertical: 6,
   },
   // La hora, a ancho fijo: las filas quedan alineadas aunque una diga «—».
-  hora: { fontFamily: fuentes.negrita, fontSize: 14, fontVariant: ['tabular-nums'] },
-  areaDelTexto: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 6 },
+  hora: { fontFamily: fuentes.media, fontSize: 14, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  resaltada: { borderRadius: 15, marginHorizontal: -7, paddingHorizontal: 7, borderBottomColor: 'transparent' },
+  areaDelTexto: { flexDirection: 'row', alignItems: 'center', gap: ESPACIO, minHeight: 48, paddingVertical: 6 },
   // `justifyContent: 'center'`: si la columna del nombre queda más alta que su texto (el área de la fila mide 48 como mínimo),
   // el título de una línea se centra en vez de quedarse arriba, a la altura de la hora y del botón.
   texto: { flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' },
   hecho: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  pildora: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 38, paddingHorizontal: 14, borderRadius: 19 },
+  /** Lo de la derecha, siempre en la misma columna: 34 de ancho, centrado (con `hitSlop` donde es un botón aparte). */
+  marca: { minWidth: 34, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  ilustracion: { width: ANCHO_DE_LA_ILUSTRACION, alignItems: 'center', justifyContent: 'center' },
+  disco: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  checkTenue: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   registrar: { minHeight: 48, minWidth: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   circuloApagado: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, marginRight: 1 },
   // 34 de dibujo y 10 de `hitSlop`: el área de toque pasa los 48 sin agrandar el círculo.

@@ -91,7 +91,7 @@ export function FichasAdminScreen({ onBack }: { onBack: () => void }) {
           style={[estilos.fila, { backgroundColor: c.cardBg, borderColor: c.border, opacity: borrador ? 1 : 0.6 }]}
         >
           <View style={[estilos.baldosa, { backgroundColor: c.goldWash }]}>
-            <Icon name="listChecks" size={20} color={c.gold} />
+            <Icon name="listChecks" size={20} color={c.goldInk} />
           </View>
           <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
             <Text style={[t.body, { color: c.textStrong, fontSize: 16, fontFamily: fuentes.media }]}>Diagnóstico inicial</Text>

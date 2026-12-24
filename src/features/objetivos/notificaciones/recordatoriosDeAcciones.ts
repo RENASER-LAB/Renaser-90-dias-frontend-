@@ -17,6 +17,7 @@ import type { CanalDeAlarma } from '../../alarmas/sonidoDeAlarma';
 // ya está probada allá. Duplicarla sería tener dos lugares donde equivocarse con la zona.
 import { instanteEnZona, zonaDelTelefono } from '../../eventos/utils/zonaHoraria';
 import type { RocaDiariaApi } from '../types/objetivos.types';
+import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
 import { guardarPreferenciasDeAcciones, preferenciasDeAcciones } from './almacenDePreferencias';
 import { canalDeLaAlarmaDeObjetivos } from './canalDeObjetivos';
 import { planDelRecordatorioDiario, TEXTO_DIARIO } from './planDelDiario';
@@ -397,6 +398,13 @@ async function sincronizarAhora(
   const prefs = await preferenciasDeAcciones(userId);
   const guardadas = await leerGuardadas(userId);
   const fechas = new Set([...(opciones.fechasDeLaLista ?? []), ...rocas.map(r => r.fecha)]);
+  // Spec 062 FR-011: una acción cumplida, o que ya no está en un día que la lista trae, no deja pantalla ni pospuesta. No
+  // sale de `plan.cancelar`, que también olvida las que ya sonaron.
+  const vivas = new Set(rocas.filter(r => !r.completada && r.horaInicio).map(r => r.id));
+  for (const [clave, guardada] of Object.entries(guardadas)) {
+    const rocaId = clave.split('|')[0];
+    if (fechas.has(guardada.fecha) && !vivas.has(rocaId)) pantallaCompleta.quitar(`accion:${rocaId}`);
+  }
   const plan = planDeAlarmasDeAcciones({
     guardadas,
     deseadas: alarmasDeseadas(
@@ -472,6 +480,7 @@ export async function cancelarTodasLasAlarmasDeAcciones(userId: string): Promise
   return enCola(async () => {
     const guardadas = await leerGuardadas(userId);
     await cancelarIds(Object.values(guardadas).map(g => g.id));
+    for (const clave of Object.keys(guardadas)) pantallaCompleta.quitar(`accion:${clave.split('|')[0]}`);
     await cancelarRepeticionesDeLasAcciones();
     await escribirGuardadas(userId, {});
     await reagrupar(userId);
@@ -492,6 +501,8 @@ export async function cancelarTodasLasAlarmasDeAcciones(userId: string): Promise
  */
 export async function cancelarElAvisoDeLaAccion(rocaId: string): Promise<void> {
   if (!HAY_RECORDATORIOS_LOCALES || !rocaId) return;
+  // Spec 062: su pantalla y su pospuesta se van con ella.
+  pantallaCompleta.quitar(`accion:${rocaId}`);
   return enCola(async () => {
     try {
       const claves = (await AsyncStorage.getAllKeys()).filter(k => k.startsWith(CLAVE_ACCIONES));
@@ -521,6 +532,16 @@ export async function idsDeRecordatoriosDeAcciones(userId: string): Promise<stri
   // El diario puede ser una alarma diaria o una semanal por día (spec 010).
   ids.push(...(await idsDelDiario(userId)));
   return ids;
+}
+
+/** Spec 062: de qué acción es cada aviso «antes de la acción» (id de la alarma → id de la acción). */
+export async function accionesPorAviso(userId: string): Promise<Map<string, string>> {
+  return new Map(Object.entries(await leerGuardadas(userId)).map(([clave, g]) => [g.id, clave.split('|')[0]]));
+}
+
+/** Spec 062 (iPhone): a qué hora suena cada aviso de acción. iOS no devuelve la fecha con que se programó. */
+export async function instantesPorAviso(userId: string): Promise<Map<string, number>> {
+  return new Map(Object.values(await leerGuardadas(userId)).map(g => [g.id, g.instanteMs]));
 }
 
 /** Todas las fechas `YYYY-MM-DD` de `desde` a `hasta`, inclusive (a lo sumo 14, por las dudas). */

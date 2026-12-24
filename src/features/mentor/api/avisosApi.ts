@@ -99,6 +99,13 @@ export interface DestinoDelHabito {
   tipo: 'habito';
   habitoId: string;
   dimension: DimensionDeTraining | null;
+  /** Spec 062: la alarma apagada deslizando (`&registrar=1`) va directo al registro, no a la hoja. */
+  registrar?: boolean;
+}
+
+/** Spec 062: `/entrenar`, la alarma de varios hábitos a la misma hora. */
+export interface DestinoDeEntrenar {
+  tipo: 'entrenar';
 }
 
 /**
@@ -111,6 +118,8 @@ export interface DestinoDelObjetivo {
   eje: EjeObjetivo | null;
   /** Spec 059 FR-015: el toque de una fila del widget (`&completar=1`) abre la hoja «Marcar como hecha» de la acción de hoy de ese eje. */
   completar?: boolean;
+  /** Spec 062: cuál de las acciones (`&accion=`). Sin ella, la primera pendiente del eje. */
+  accionId?: string;
 }
 
 /**
@@ -188,6 +197,7 @@ export type DestinoDeAviso =
   | DestinoDelSemaforoPorGrupos
   | DestinoDelEvento
   | DestinoDelHabito
+  | DestinoDeEntrenar
   | DestinoDelObjetivo
   | DestinoDeMiCaja
   | DestinoDeMiRadar
@@ -217,6 +227,8 @@ const RUTA_DEL_SEMAFORO_DE_GRUPO = /^\/mentor\/groups\/([^/]+)\/semaforo\/?$/;
 const RUTA_DEL_SEMAFORO_POR_GRUPOS = /^\/semaforo\/grupos\/?$/;
 const RUTA_DEL_EVENTO = /^\/eventos\/([^/]+)\/?$/;
 /** El `?` separa la consulta: un id de hábito no lo lleva nunca (es un UUID, o va codificado). */
+/** Spec 062: varios hábitos a la misma hora; al apagar su pantalla se abre Entrenar. */
+const RUTA_DE_ENTRENAR = /^\/entrenar\/?$/;
 const RUTA_DEL_HABITO = /^\/habitos\/([^/?]+)\/?(?:\?(.*))?$/;
 const RUTA_DEL_OBJETIVO = /^\/objetivos\/(\d{4}-\d{2}-\d{2})\/?(?:\?(.*))?$/;
 /** Con la barra final tolerada, como `/semaforo`. */
@@ -282,18 +294,21 @@ export function destinoDeRuta(ruta: unknown): DestinoDeAviso | null {
     const eventoId = decodificar(delEvento[1]);
     return eventoId ? { tipo: 'evento', eventoId } : null;
   }
+  if (RUTA_DE_ENTRENAR.test(ruta)) return { tipo: 'entrenar' };
   const delHabito = RUTA_DEL_HABITO.exec(ruta);
   if (delHabito) {
     const habitoId = decodificar(delHabito[1]);
-    return habitoId
-      ? { tipo: 'habito', habitoId, dimension: dimensionDeCategoria(parametro(delHabito[2], 'dimension')) }
-      : null;
+    if (!habitoId) return null;
+    const delAviso = { tipo: 'habito' as const, habitoId, dimension: dimensionDeCategoria(parametro(delHabito[2], 'dimension')) };
+    return parametro(delHabito[2], 'registrar') === '1' ? { ...delAviso, registrar: true } : delAviso;
   }
   const delObjetivo = RUTA_DEL_OBJETIVO.exec(ruta);
   if (delObjetivo) {
     const eje = parametro(delObjetivo[2], 'eje');
     const base = { tipo: 'objetivo' as const, fecha: delObjetivo[1], eje: EJES.find(e => e === eje) ?? null };
-    return parametro(delObjetivo[2], 'completar') === '1' ? { ...base, completar: true } : base;
+    if (parametro(delObjetivo[2], 'completar') !== '1') return base;
+    const accionId = parametro(delObjetivo[2], 'accion');
+    return accionId ? { ...base, completar: true, accionId } : { ...base, completar: true };
   }
   const delGrupo = RUTA_DEL_SEMAFORO_DE_GRUPO.exec(ruta);
   if (delGrupo) {

@@ -12,6 +12,9 @@ import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import expo.modules.renaseralarmas.pantalla.Estados
+import expo.modules.renaseralarmas.pantalla.PantallaDeAlarma
+import expo.modules.renaseralarmas.pantalla.Tema
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.Locale
@@ -94,6 +97,73 @@ class RenaserAlarmasModule : Module() {
      */
     Function("proximaAlarmaPropia") {
       leerProximaAlarmaPropia()
+    }
+
+    // --- Spec 062: la alarma en pantalla completa ---
+
+    OnCreate {
+      PantallaDeAlarma.appDelante = appContext.currentActivity?.hasWindowFocus() == true
+    }
+
+    // Entrar a Renaser con una alarma sonando lleva a su pantalla.
+    OnActivityEntersForeground {
+      PantallaDeAlarma.appDelante = true
+      appContext.reactContext?.let { PantallaDeAlarma.abrirLaQueSuena(it) }
+    }
+
+    OnActivityEntersBackground {
+      PantallaDeAlarma.appDelante = false
+    }
+
+    /** ¿Puede la alarma ponerse encima de otra app con el teléfono en uso? `null`: este teléfono no lo permite nunca (Android Go), no hay nada que pedir. */
+    Function("puedeSobreponerse") {
+      val contexto = appContext.reactContext ?: return@Function null
+      if (PantallaDeAlarma.puedeSobreponerse(contexto)) return@Function true
+      val memoria = contexto.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && memoria.isLowRamDevice) null else false
+    }
+
+    Function("abrirAjusteDeSobreponerse") {
+      val contexto = appContext.currentActivity ?: appContext.reactContext ?: return@Function false
+      val intento = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + contexto.packageName))
+      if (appContext.currentActivity == null) intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      intentarAbrir(contexto, intento, false)
+    }
+
+    /** `false` solo si Android 14+ no concedió la pantalla completa. */
+    Function("puedeUsarPantallaCompleta") {
+      val contexto = appContext.reactContext ?: return@Function null
+      PantallaDeAlarma.permitida(contexto)
+    }
+
+    Function("abrirAjusteDePantallaCompleta") {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return@Function false
+      val contexto = appContext.currentActivity ?: appContext.reactContext ?: return@Function false
+      val intento = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + contexto.packageName))
+      if (appContext.currentActivity == null) intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      intentarAbrir(contexto, intento, false)
+    }
+
+    /** `true` una sola vez si ese aviso se apagó deslizando. */
+    Function("seApagoDeslizando") { identificador: String ->
+      val contexto = appContext.reactContext ?: return@Function false
+      Estados.consumirApagada(contexto, identificador)
+    }
+
+    Function("quitarPantalla") { clave: String ->
+      appContext.reactContext?.let { PantallaDeAlarma.quitarClave(it, clave) }
+      Unit
+    }
+
+    /** El modo elegido en Yo (`HojaPantallaCompleta`). */
+    Function("usarTemaEnLaPantalla") { oscuro: Boolean ->
+      appContext.reactContext?.let { Tema.guardar(it, oscuro) }
+      Unit
+    }
+
+    Function("quitarTodasLasPantallas") {
+      appContext.reactContext?.let { PantallaDeAlarma.quitarTodas(it) }
+      Unit
     }
   }
 

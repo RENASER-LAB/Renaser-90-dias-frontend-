@@ -632,3 +632,77 @@ Lo que cambia y nada más:
   evidencia por escrito». En el teléfono nada cambia (sigue el `exif` del picker).
 * **Pruebas:** `exifDeJpeg`, `fechaDeTomaEnLaGaleria` (web con fecha / sin fecha / PNG; teléfono igual) y `fotoSinFechaSeVeEnLaHoja` (motivo visible, ApiError
   igual, Error técnico genérico, sin pedido a la red). **Sin APK nuevo** salvo para llegar a los teléfonos (solo JavaScript); sin backend.
+
+## Cambio por pedido del dueño — 2026-12-21 — Rediseño de Entrenar → hábitos tal cual el mockup `entrenar-nuevo-habito.html`
+
+El dueño pasó el mockup `docs/mockups/entrenar-nuevo-habito.html`. Textual: «aplica correctamente el rediseño tal cual como está el html que te brindé» y «tal
+cual como está en el html, replica todos los aspectos». Autoriza el diseño de Entrenar, «Tus prácticas», la vista de una dimensión, el Horario de un hábito y «Nuevo
+hábito», conservando **toda** la funcionalidad. Lo que cambia y nada más:
+
+* **Ilustraciones.** Las 23 prácticas y los 6 emblemas de dimensión del mockup (`assets/practicas/`, PNG de 220 px con fondo transparente) reemplazan al ícono de línea en las filas de
+  hábitos, «Tus prácticas», el dial y la galería de «Nuevo hábito». Las acciones de los objetivos y los eventos conservan su ícono de línea. La elige `ilustracionDeHabito`: clave de
+  sistema → ícono (con desempate por título en `SLEEP`, `PODCAST`, `WATER` y `RITUAL_MORNING`, que comparten varios hábitos del catálogo) → título → emblema de la dimensión.
+* **Lista de Entrenar.** Debajo del nombre va la **dimensión** («Cuerpo», «Mente»…), no «Hábito» / «Escrito» / «Con evidencia»; lo ya hecho dice «Registrado». El resumen dice «0 de 18 hábitos
+  cumplidos», **sin los puntos** (salían de la decisión del 2026-10-29; el servidor los sigue pagando y cada fila cumplida los dice en su hoja). Se quitó el resplandor crema de arriba. Se quedan la cámara,
+  el check, el chevron, el candado y la línea de pasos.
+* **Tus prácticas.** Título con serifa y flecha; filas sin tarjeta con el emblema grande, el nombre, su línea y «N de M hoy». «Arma tu semana los domingos» pasa a la fila «Alarma del domingo ·
+  Planificar la semana · 19:00» con interruptor: **mismo estado y misma función** (`useRepasoSemanal`). Ahí el fénix flotante no se dibuja (tapaba ese interruptor); a SER se llega desde la cabecera de Entrenar.
+* **Vista de una dimensión** (antes la hoja «Planificar <dimensión>»): pantalla completa; el reloj de arriba agrupa por hora (Sin hora, Mañana, Tarde, Noche, En pausa). Cada fila: ilustración, nombre
+  (con candado si es obligatorio) y «06:00 · Con alarma» (también «Sin alarma», «Según el día», «En pausa», «Pausa por hoy», «Elegir hora»).
+  **El interruptor de la fila prende o apaga la alarma del hábito**, como dice el mockup («Alarmas»); antes pausaba. Escribe el aviso del hábito entero (`PUT /habit-preferences/{id}/reminder`, D-373 del
+  backend) para todos los días: vale en el acto, no toca la hora ni el cambio de hora programado y **no gasta uno de los 3 cambios de horario por semana**. Es el mismo dato que usan el Horario y Yo → Alarmas.
+  La pausa se mudó al pie del Horario.
+* **Horario** (antes el editor de la hoja): la ilustración dentro de un dial de **24 horas** con una raya cada 15 minutos. La hora se cambia arrastrando el punto (de 5 en 5, hasta las 23:40, D-122) o
+  tocando la cifra grande (la rueda, que se desliza o **se toca en un número**). Muestra la hora del día elegido, no siempre la general. ‹ › o deslizar sobre el dibujo pasan al hábito vecino, con el aviso de cambios sin guardar. «Siempre / Por semana» como texto subrayado; **días**: tocar uno con todos marcados
+  deja solo ese, y quitar el último vuelve a todos; en «Siempre» se puede tocar **cualquier día menos hoy** (D-91; antes, solo los que faltaban de la semana). El que no
+  se puede cambiar va tenue y con candado, y **tocarlo dice por qué** («Hoy ya no se mueve: los lunes se cambian desde mañana.»): el dueño tocó «Lun» un lunes y parecía roto. Vale también un domingo: antes
+  «Siempre» lo dejaba tocar ese día y movía la hora de hoy. «Avisos» con interruptor, las horas a las que
+  suena cada aviso —**tocar una abre 🗑 − «10 min antes» +**, de 5 en 5 como decidió la spec 011 (el mockup iba de a uno)— y «+» (30 min, 10 min, A la hora, Otro). Si un día tiene otro aviso, lo dice. El **tono** se cambia con ‹ › y es **de ese hábito**
+  (ver [alarmas.md](alarmas.md), misma fecha). El botón es corto —«Guardar desde mañana», «Guardar esta semana», «Guardar semana» y sus fechas— y el lector de pantalla oye además la hora y los días. Tras guardar un
+  día o una semana dice «Horario guardado ✓»; sin nada que guardar vuelve a la lista sin repetir el pedido. Al pie, como
+  enlaces: no hacerlo un día, volver al plan de siempre, volver a todos los días y Pausar / Reactivar este hábito («Solo hoy» / «Hasta que yo lo reactive»; un obligatorio no se pausa). En
+  pausa lo dice encima del enlace: sin eso, el Horario se veía igual que el de un hábito activo. La pausa es del hábito entero; para un solo día está «No hacerlo los mié».
+* **Nuevo hábito**: dimensión, «¿Qué vas a hacer?», galería «Elige un ícono» y «Así se verá» con la hora y «Repetir». Las tres hojas (Dimensión, Hora y Repetir) son un borrador: valen con «Aplicar», que
+  se apaga sin ningún día. Validación en línea («Escribe el nombre de tu hábito.», «Elige al menos un día.»). Al crear, se abre su dimensión con «Hábito creado · Ver en Entrenar», que lleva a su **primer día** con el hábito
+  resaltado y a la vista. Si empieza la semana siguiente, que Entrenar todavía no muestra, dice «Empieza el lunes 28 dic» y no lleva a ningún lado. Mismo endpoint y mismo cuerpo (`crearHabitoPersonal`).
+* **La clave del ícono: lo que se elige es lo que se ve.** Cinco dibujos no tenían clave en el servidor; las suma el backend (`V203`, D-372). Contra un servidor sin ella, el alta se reintenta con la clave parecida y
+  el hábito se crea igual, con el otro dibujo. **El backend va antes que la app**: sin D-373 el interruptor de alarma no guarda.
+
+> **Ajusta la spec 028** solo en lo que se ve: «Por semana» usa un dial más chico y las flechas de la semana dicen el rango («22 – 28 dic»); las reglas (qué rige, desde cuándo, qué sale marcado) no cambian.
+
+**No cambian**: el gesto de volver, «Cambiar nombre», los permisos de notificación, las alarmas por día, el cierre de lo hecho, desde cuándo vale un cambio de hora (D-91) ni los obligatorios.
+
+**El cupo de 3 cambios por semana es solo de la hora.** Prender, apagar o cambiar un aviso ya no lo gasta, tampoco en «Siempre» (antes sí, porque se mandaba junto con la hora).
+
+**Revisión aparte del código** (21/12, antes de entregar): encontró que la alarma se guardaba en lugares distintos según la pantalla, que en iPhone no se abrían las hojas de «Nuevo hábito» (un `Modal` no se presenta
+encima de otro que no lo contiene: ahora van dentro de `PantallaCompleta`), que el dial saltaba de hora al salirse de él y que un segundo toque en «Guardar» ponía la hora de un día en toda la semana. Corregido con sus pruebas.
+
+> **2026-12-22 (pedido del dueño):** se quitó el botón «Planificar mis prácticas» del pie de la lista de Entrenar: estaba repetido. Se planifica desde «Tus prácticas ›»
+> (junto a «Por hora», visible también en otros días) o el engranaje. Prueba: `entrenarSinBotonAlPie`.
+>
+> El mismo día, al probarlo en el emulador:
+> * **Máximo 3 avisos por hábito.** Con tres, los demás se apagan y se dice «Máximo 3 avisos. Quita uno para poner otro.». Quien ya tenía más los conserva hasta quitarlos. Es un tope de la app, no del servidor.
+> * **Fuera la franja «Desde el miércoles 23…: 22:00»** del Horario (reemplaza lo de PLN-02): lo dicen «Ahora: 09:00» y la hora nueva bajo cada día. Un día sin hora muestra «—», no un punto.
+> * **Un evento lleva su dibujo** (`evento.png`, calendario con tres personas), del mismo estilo que las prácticas. Una acción conserva la diana.
+> * **La dimensión se dibuja al instante** con lo que Entrenar ya tiene (nombre, dibujo y hora); la alarma aparece cuando responde el servidor. Lo que se toca antes se hace al llegar los datos. Sin pedidos nuevos.
+
+**Pruebas:** `ilustracionDeHabito`, `alarmaDeLaFila`, `alarmaDeDespertar`, `dialDeLaHora`, `rueda`, `redisenoDeEntrenarHabitos`, `itemsDelDia`, `useOcultarBarraAlDesplazar` y las del editor ajustadas a los controles nuevos.
+Maestro: `.maestro/rediseno-entrenar-habitos/` (9 flujos). **Hace falta un APK nuevo** (JavaScript, imágenes y dos fuentes; nada nativo).
+
+## Corrección por pedido del dueño — 2026-12-24 — tab `Training`: la lista ya no se borra cada vez que se vuelve
+
+El dueño notó que Entrenar demora en cargar. Medido en modo final: era la única pestaña que al volver quedaba en blanco (1,3 s; las demás, 0,3 s o menos), porque desde la
+corrección del 2026-10-17 cada foco borraba los registros y los pedía de cero. Ahora, si el día que se muestra **sigue abierto**, la lista se queda y se actualiza detrás.
+
+* **Lo que se cuida igual:** si ese día ya cerró, o no se sabe, se borra antes de pedir: nunca se ofrecen los hábitos de ayer. «Sigue abierto» mira el reloj monotónico y el de
+  pared (`elDiaSigueAbierto`): el primero se detiene mientras el teléfono duerme.
+* No cambian el cierre a la medianoche, la revisión de cada minuto ni las comprobaciones antes de enviar.
+
+**Pruebas:** `actividadWebDelDia`, `calendarioDeTraining`.
+
+## Decisión del dueño — 2026-12-24 — tab `Training`, la acción de un objetivo lleva su dibujo
+
+* **Pedido textual:** «genera un icono verdadero, para esos que no estén así todo feos, uno genérico».
+* **Lo que cambia y nada más:** en la lista «Por hora», la fila «Acción · Cuerpo» (o Negocio, o Relaciones) lleva una diana con flecha dibujada en el
+  mismo estilo que los hábitos (`assets/practicas/accion.png`), en vez del círculo con la diana de línea. Sin hora, su raya va gris como en las demás filas.
+* **Pruebas:** `src/features/training/components/__tests__/dibujoDeLaAccion.test.ts`.

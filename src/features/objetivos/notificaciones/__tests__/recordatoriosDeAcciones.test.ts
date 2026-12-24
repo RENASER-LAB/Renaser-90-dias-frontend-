@@ -3,6 +3,7 @@
  * aviso antes de cada acción con hora. Antes no existía ninguno: solo los hábitos tenían alarma.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -51,6 +52,11 @@ import {
   TEXTO_DIARIO,
 } from '../recordatoriosDeAcciones';
 
+/* Issue #340: estas pruebas son de un teléfono Android (canales y MP3); Jest arranca como iPhone, donde el aviso nombra el CAF. */
+beforeEach(() => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+});
+
 const USUARIO = 'u-1';
 const LIMA = 'America/Lima';
 const MIN = 60_000;
@@ -90,6 +96,8 @@ beforeEach(async () => {
   mockEstado.siguienteId = 1;
   mockEstado.permiso = true;
   await AsyncStorage.clear();
+  // Eligió «El del teléfono» (desde el 2026-12-23 ya no es el de fábrica): estas pruebas comprueban los canales de ese tono.
+  await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
 });
 
 describe('preferencias (en el teléfono)', () => {

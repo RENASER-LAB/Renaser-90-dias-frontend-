@@ -23,7 +23,19 @@ const mockRueda = jest.fn<(props: { horaInicial: number; minutoInicial: number; 
 const mockPreferencias = jest.fn<() => Promise<PreferenciaHabitoApi[]>>();
 const mockCambiarHorario = jest.fn<(...args: unknown[]) => Promise<{ deferred: boolean; deferredEffectiveDate?: string | null }>>();
 const mockPedirPermisoExacto = jest.fn<() => Promise<boolean>>();
+const mockFijarAvisoDelDia = jest.fn<(...args: unknown[]) => Promise<void>>();
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>();
+const mockCrearHabito = jest.fn<(...args: unknown[]) => Promise<unknown>>();
+const mockProgramar = jest.fn<(...args: unknown[]) => Promise<boolean>>();
+const mockProgramarDiferido = jest.fn<(...args: unknown[]) => Promise<boolean>>();
 
+const mockCallar = jest.fn<(...args: unknown[]) => Promise<void>>();
+jest.mock('../../../habits/notificaciones/alarmasDeLaPausa', () => ({
+  callarPorLaPausa: (...args: unknown[]) => mockCallar(...args),
+  soltarLaPausa: async () => undefined,
+}));
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
   return {
@@ -55,9 +67,9 @@ jest.mock('../../../habits/notificaciones/recordatoriosDeHabito', () => ({
   HAY_RECORDATORIOS: true,
   HAY_RECORDATORIOS_WEB: false,
   antelacionesDe: (userId: string, habitoId: string) => mockAntelacionesDe(userId, habitoId),
-  programar: async () => true,
+  programar: (...args: unknown[]) => mockProgramar(...args),
   // D-217: con el cambio diferido (D-91, siempre) la hoja programa la alarma respetando su fecha.
-  programarConCambioDiferido: async () => true,
+  programarConCambioDiferido: (...args: unknown[]) => mockProgramarDiferido(...args),
   prepararWebPush: async () => true,
 }));
 // D-217: la hoja pide «Alarmas y recordatorios» con el primer recordatorio; acá no hay sistema que
@@ -75,12 +87,18 @@ jest.mock('../../../habits/api/habitsApi', () => ({
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: async () => [],
   cambiarHorario: (...args: unknown[]) => mockCambiarHorario(...args),
+  fijarAvisoDelDia: (...args: unknown[]) => mockFijarAvisoDelDia(...args),
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
+  crearHabitoPersonal: (...args: unknown[]) => mockCrearHabito(...args),
   agregarHabitoAlPlan: async () => undefined,
   cambiarEstadoHabito: async () => undefined,
 }));
 
 import { Interruptor } from '../../../../components/Interruptor';
+import { ApiError } from '../../../../services/http/apiClient';
+import { DIAS_DEL_PLAN, INDICE_DE_HOY } from '../../../habits/utils/semanaDelPlan';
 import { PlanificarDimensionModal } from '../PlanificarDimensionModal';
+import { abrirRuedaYAvisos, prenderAvisos } from '../../__tests__/ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -118,7 +136,7 @@ async function esperar() {
   });
 }
 
-async function montar(): Promise<ReactTestRenderer> {
+async function montar(extra: Record<string, unknown> = {}): Promise<ReactTestRenderer> {
   let raiz!: ReactTestRenderer;
   await act(async () => {
     raiz = TestRenderer.create(
@@ -128,6 +146,7 @@ async function montar(): Promise<ReactTestRenderer> {
         habits: [JUGO, CLASE],
         onCerrar: () => undefined,
         onGuardado: () => undefined,
+        ...extra,
       })
     );
   });
@@ -156,6 +175,7 @@ async function abrir(raiz: ReactTestRenderer, titulo: string) {
     filas[filas.length - 1].props.onPress();
   });
   await esperar();
+  await abrirRuedaYAvisos(raiz);
 }
 
 let raiz: ReactTestRenderer | null = null;
@@ -169,6 +189,12 @@ beforeEach(() => {
   mockAntelacionesDe.mockReset();
   mockAntelacionesDe.mockImplementation(async () => []);
   mockPedirPermisoExacto.mockReset().mockResolvedValue(false);
+  mockFijarAvisoDelDia.mockReset().mockResolvedValue(undefined);
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
+  mockCallar.mockReset().mockResolvedValue(undefined);
+  mockCrearHabito.mockReset().mockResolvedValue({ id: 'h-nuevo' });
+  mockProgramar.mockReset().mockResolvedValue(true);
+  mockProgramarDiferido.mockReset().mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -181,43 +207,311 @@ describe('PLN-03: el interruptor de pausa no abre el editor', () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00'), preferencia('h-clase', '14:59')]);
     raiz = await montar();
 
-    // Desde 2026-10-05 es el `Interruptor` de la app, no el `Switch` con colores a mano.
-    expect(raiz.root.findAll(n => n.type === Interruptor)).toHaveLength(1);
+    // Desde 2026-10-05 es el `Interruptor` de la app; desde el 2026-12-21 lo llevan TODAS las filas (el obligatorio también: al tocarlo dice que no se pausa).
+    expect(raiz.root.findAll(n => n.type === Interruptor)).toHaveLength(2);
     // Ningún `onPress` envuelve al interruptor: en la web, su clic llegaría a ese `onPress`.
     expect(tocablesQueContienen(raiz, n => n.type === Interruptor)).toHaveLength(0);
-    // El candado es su propio botón, y nada más lo envuelve. Desde 2026-10-05 ese botón es un
-    // `Presionable` (que lleva adentro su `Pressable`): son dos nodos con `onPress`, los dos sin el
-    // título de la fila. Si el candado viviera dentro de la fila, uno de ellos llevaría el título.
-    const envuelvenAlCandado = tocablesQueContienen(raiz, n => n.props.name === 'lock');
-    expect(envuelvenAlCandado.length).toBeGreaterThan(0);
-    for (const nodo of envuelvenAlCandado) {
-      expect(nodo.findAll(n => (n.type as unknown) === 'Text')).toHaveLength(0);
-    }
+    // El candado del obligatorio es solo un dibujo junto al nombre.
+    expect(raiz.root.findAll(n => n.props.name === 'lock').length).toBeGreaterThan(0);
   });
 
-  it('tocar el interruptor de un hábito activo pide el plazo de la pausa, y no abre el editor', async () => {
-    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00'), preferencia('h-clase', '14:59')]);
+  it('el interruptor de la fila es la ALARMA: sin aviso queda apagado, y tocarlo no abre el editor ni la pausa (2026-12-21)', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
     raiz = await montar();
     const [interruptor] = raiz.root.findAll(n => n.type === Interruptor);
-    expect(interruptor.props).toEqual(expect.objectContaining({ valor: true, deshabilitado: false, etiqueta: 'Jugo verde' }));
-    const [boton] = interruptor.findAll(n => n.props.accessibilityRole === 'switch' && typeof n.props.onPress === 'function');
-    await act(async () => {
-      boton.props.onPress();
-    });
-    const todo = textos(raiz);
-    expect(todo).toContain('Pausar «Jugo verde»');
-    expect(todo).not.toContain('Ahora: 09:00');
+    expect(interruptor.props).toEqual(expect.objectContaining({ valor: false, deshabilitado: false, etiqueta: 'Alarma de Jugo verde' }));
+    expect(textos(raiz)).toContain('Sin alarma');
+    expect(textos(raiz)).not.toContain('Pausar «Jugo verde»');
+  });
+
+  it('con aviso, el interruptor está prendido y la fila dice «Con alarma»: nunca se contradicen', async () => {
+    mockPreferencias.mockResolvedValue([{ ...preferencia('h-jugo', '09:00'), reminderEnabled: true, reminderMinutesBefore: 10, reminderMinutesList: [10] }]);
+    raiz = await montar();
+    const [interruptor] = raiz.root.findAll(n => n.type === Interruptor);
+    expect(interruptor.props.valor).toBe(true);
+    expect(textos(raiz)).toContain('Con alarma');
+  });
+
+  it('la pausa se hace desde el Horario: «Pausar este hábito» pide el plazo; el obligatorio no la ofrece', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00'), preferencia('h-clase', '14:59')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).toContain('Pausar este hábito');
+    const [enlace] = raiz.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Pausar este hábito').length > 0);
+    await act(async () => { enlace.props.onPress(); });
+    expect(textos(raiz)).toContain('Pausar «Jugo verde»');
+    act(() => raiz?.unmount());
+    raiz = await montar();
+    await abrir(raiz, 'Clase diaria');
+    expect(textos(raiz)).not.toContain('Pausar este hábito');
+  });
+
+  it('en pausa, el Horario lo dice encima de «Reactivar este hábito»: «Solo hoy» y «Hasta que yo lo reactive»', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).not.toContain('En pausa');
+    const tocarElTexto = async (texto: string) => {
+      const [boton] = raiz!.root.findAll(n => typeof n.props.onPress === 'function' && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === texto).length > 0).slice(-1);
+      await act(async () => { boton.props.onPress(); });
+      await esperar();
+    };
+    const elegirPlazo = async (etiqueta: string) => {
+      const [opcion] = raiz!.root.findAll(n => n.props.etiqueta === etiqueta && typeof n.props.alTocar === 'function');
+      await act(async () => { opcion.props.alTocar(); });
+      await esperar();
+    };
+    await tocarElTexto('Pausar este hábito');
+    await elegirPlazo('Solo hoy');
+    expect(textos(raiz)).toMatch(/En pausa por hoy, vuelve mañana \| Reactivar este hábito/);
+    await tocarElTexto('Reactivar este hábito');
+    expect(textos(raiz)).not.toContain('En pausa');
+    await tocarElTexto('Pausar este hábito');
+    await elegirPlazo('Hasta que yo lo reactive');
+    expect(textos(raiz)).toMatch(/En pausa hasta que lo reactives \| Reactivar este hábito/);
+  });
+
+  it('tocar un día que no se puede cambiar dice por qué debajo de la fila, y elegir otro lo quita', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    const fila = () => mockFilaDias.mock.lastCall![0] as { onAlternarDia: (d: string) => void; alTocarBloqueado: (d: string) => void };
+    const hoy = DIAS_DEL_PLAN[INDICE_DE_HOY];
+    await act(async () => { fila().alTocarBloqueado(hoy); });
+    expect(textos(raiz)).toMatch(/Hoy ya no se mueve: los (lunes|martes|miércoles|jueves|viernes|sábados|domingos) se cambian desde mañana\./);
+    await act(async () => { fila().onAlternarDia(DIAS_DEL_PLAN[(INDICE_DE_HOY + 1) % 7]); });
+    expect(textos(raiz)).not.toContain('Hoy ya no se mueve');
+  });
+
+  it('mientras carga ya se ve la lista con su hora, sin inventar «Sin alarma»; lo que se toca se abre al llegar los datos', async () => {
+    let responder!: (p: PreferenciaHabitoApi[]) => void;
+    mockPreferencias.mockReturnValue(new Promise(r => { responder = r; }));
+    raiz = await montar();
+    expect(textos(raiz)).toContain('Jugo verde');
+    expect(textos(raiz)).toContain('09:00');
+    expect(textos(raiz)).not.toContain('Sin alarma');
+    const filas = tocablesQueContienen(raiz, n => (n.type as unknown) === 'Text' && n.props.children === 'Jugo verde');
+    await act(async () => { filas[filas.length - 1].props.onPress(); });
+    expect(textos(raiz)).not.toContain('Horario');
+    await act(async () => { responder([preferencia('h-jugo', '10:30')]); });
+    await esperar();
+    expect(textos(raiz)).toContain('Horario');
+    const [hora] = raiz.root.findAll(n => String(n.props.accessibilityLabel).startsWith('Hora 10:30'));
+    expect(hora).toBeDefined();
+  });
+
+  it('un hábito admite tres avisos: con tres, los demás se apagan y se dice por qué; al quitar uno se puede sumar otro', async () => {
+    mockPreferencias.mockResolvedValue([{ ...preferencia('h-jugo', '09:00'), reminderEnabled: true, reminderMinutesBefore: 30, reminderMinutesList: [30, 10, 0] }]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    const opcion = (texto: string) => raiz!.root.findAll(n => n.props.texto === texto && typeof n.props.onPress === 'function')[0];
+    expect(textos(raiz)).toContain('Quita uno para poner otro.');
+    expect(opcion('Otro').props.apagada).toBe(true);
+    await act(async () => { opcion('Otro').props.onPress(); });
+    expect(raiz.root.findAll(n => /^Aviso a las/.test(String(n.props.accessibilityLabel)) && typeof n.props.onPress === 'function' && n.props.accessibilityHint).length).toBeGreaterThan(0);
+    expect(textos(raiz)).not.toContain('08:45');
+    await act(async () => { opcion('10 min').props.onPress(); });
+    expect(textos(raiz)).not.toContain('Quita uno para poner otro.');
+    expect(opcion('Otro').props.apagada).toBe(false);
   });
 
   it('la fila se sigue tocando para abrir el editor', async () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
     raiz = await montar();
     await abrir(raiz, 'Jugo verde');
-    expect(textos(raiz)).toContain('Ahora: 09:00');
+    expect(textos(raiz)).toContain('Horario');
+    // «Ahora:» solo se dice cuando la hora elegida difiere de la que rige.
+    expect(textos(raiz)).not.toContain('Ahora:');
+  });
+});
+
+/**
+ * El interruptor de la fila escribe el aviso del hábito ENTERO (2026-12-21, D-373 del backend). La primera versión del rediseño reenviaba el horario
+ * general: gastaba uno de los 3 hábitos por semana —la cuarta alarma daba error— y, con la hora de hoy, deshacía el cambio programado para mañana
+ * (PLN-02). La segunda escribía los siete días y dejaba sin enterarse a Yo → Alarmas y a todo lo que mira el aviso general.
+ */
+describe('prender o apagar la alarma desde la lista', () => {
+  const SEMANA = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+  const conDias = (p: PreferenciaHabitoApi, avisos: number[], propio = false): PreferenciaHabitoApi => ({
+    ...p,
+    weekdays: SEMANA.map(weekday => ({
+      weekday, triggerTime: p.triggerTime, active: true, reminderEnabled: avisos.length > 0, reminderMinutesList: avisos, customReminder: propio,
+    })),
+  });
+  const encendida = (avisos: number[]) => ({ ...preferencia('h-jugo', '09:00'), reminderEnabled: true, reminderMinutesBefore: Math.max(...avisos), reminderMinutesList: avisos });
+  const tocar = async (r: ReactTestRenderer) => {
+    const [interruptor] = r.root.findAll(n => n.type === Interruptor);
+    await act(async () => { interruptor.props.onCambiar(!interruptor.props.valor); });
+    await esperar();
+  };
+  const interruptorDe = (r: ReactTestRenderer) => r.root.findAll(n => n.type === Interruptor)[0].props;
+
+  it('prender: «A la hora» para todos los días en un solo pedido, sin mandar la hora (ni gastar cupo) y con la alarma del teléfono puesta', async () => {
+    mockPreferencias.mockResolvedValue([conDias(preferencia('h-jugo', '09:00'), [])]);
+    raiz = await montar();
+    await tocar(raiz);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [0], true]]);
+    expect(interruptorDe(raiz)).toMatchObject({ valor: true, deshabilitado: false });
+    expect(textos(raiz)).toContain('Con alarma');
+    expect(mockProgramar).toHaveBeenCalledTimes(1);
+    const [, habitoId, , hora, avisos] = mockProgramar.mock.calls[0] as [string, string, string, string, number[]];
+    expect([habitoId, hora, avisos]).toEqual(['h-jugo', '09:00', [0]]);
+    expect(mockAlerta).not.toHaveBeenCalled();
+  });
+
+  it('con un cambio de hora programado, prenderla no lo deshace: la alarma respeta su fecha', async () => {
+    mockPreferencias.mockResolvedValue([
+      conDias(preferencia('h-jugo', '09:00', { triggerTime: '09:30:00', limitTime: null, effectiveDate: '2026-12-22' }), []),
+    ]);
+    raiz = await montar();
+    await tocar(raiz);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
+    expect(mockProgramarDiferido).toHaveBeenCalledTimes(1);
+    expect(mockProgramarDiferido.mock.calls[0][3]).toEqual({ horaDeHoy: '09:00', horaNueva: '09:30', desde: '2026-12-22' });
+  });
+
+  it('apagar calla también el día que tenía un aviso propio', async () => {
+    const p = conDias(encendida([10]), [10]);
+    mockPreferencias.mockResolvedValue([{ ...p, weekdays: p.weekdays!.map(d => (d.weekday === 'SATURDAY' ? { ...d, reminderMinutesList: [30], customReminder: true } : d)) }]);
+    raiz = await montar();
+    await tocar(raiz);
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [], true]]);
+    expect(textos(raiz)).toContain('Sin alarma');
+    const [, , , , avisos, opciones] = mockProgramar.mock.calls[0] as [string, string, string, string, number[], { dias?: { avisos: number[] | null }[] }];
+    expect(avisos).toEqual([]);
+    expect((opciones.dias ?? []).every(d => d.avisos === null || d.avisos.length === 0)).toBe(true);
+  });
+
+  it('si falla, vuelve a lo que estaba, no toca la alarma del teléfono y dice el motivo', async () => {
+    mockPreferencias.mockResolvedValue([conDias(encendida([0]), [0])]);
+    mockFijarAvisoDelHabito.mockRejectedValueOnce(new Error('sin respuesta'));
+    raiz = await montar();
+    await tocar(raiz); // apagar
+    expect(interruptorDe(raiz)).toMatchObject({ valor: true, deshabilitado: false });
+    expect(textos(raiz)).toContain('Con alarma');
+    expect(mockProgramar).not.toHaveBeenCalled();
+    expect(mockAlerta.mock.calls[0][0]).toBe('No pudimos guardar la alarma');
+  });
+
+  it('mientras viaja no se abre su Horario ni se manda otra vez: la semana se leería a medio guardar', async () => {
+    mockPreferencias.mockResolvedValue([conDias(preferencia('h-jugo', '09:00'), [])]);
+    let terminar: () => void = () => undefined;
+    mockFijarAvisoDelHabito.mockImplementationOnce(() => new Promise<void>(r => { terminar = r; }));
+    raiz = await montar();
+    const [interruptor] = raiz.root.findAll(n => n.type === Interruptor);
+    await act(async () => { interruptor.props.onCambiar(true); });
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).not.toContain('Guardar desde mañana');
+    await act(async () => { interruptor.props.onCambiar(false); });
+    expect(mockFijarAvisoDelHabito).toHaveBeenCalledTimes(1);
+    await act(async () => { terminar(); });
+    await esperar();
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).toContain('Guardar desde mañana');
+  });
+
+  it('el Horario dice lo mismo que la fila, y guardar solo los avisos no manda la hora: no gasta uno de los 3 cambios de la semana', async () => {
+    mockPreferencias.mockResolvedValue([conDias(preferencia('h-jugo', '09:00'), [])]);
+    raiz = await montar();
+    await tocar(raiz);
+    mockFijarAvisoDelHabito.mockClear();
+    await abrir(raiz, 'Jugo verde');
+    const avisos = raiz.root.findAll(n => n.type === Interruptor && n.props.etiqueta === 'Avisos')[0];
+    expect(avisos.props.valor).toBe(true);
+    await act(async () => { avisos.props.onCambiar(false); });
+    const [guardar] = raiz.root.findAll(n => n.props.label === 'Guardar desde mañana');
+    await act(async () => { guardar.props.onPress(); });
+    await esperar();
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [], true]]);
+    expect(textos(raiz)).toContain('Sin alarma');
+  });
+
+  it('con un día distinto, el Horario dice cuál es y cambiar el aviso de los demás lo respeta', async () => {
+    const p = conDias(encendida([10]), [10]);
+    mockPreferencias.mockResolvedValue([{ ...p, weekdays: p.weekdays!.map(d => (d.weekday === 'SATURDAY' ? { ...d, reminderMinutesList: [30], customReminder: true } : d)) }]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    expect(textos(raiz)).toMatch(/El sáb tiene otro aviso/);
+    await act(async () => { raiz!.root.findAll(n => n.props.etiqueta === 'Avisos' && typeof n.props.onCambiar === 'function')[0].props.onCambiar(false); });
+    await act(async () => { raiz!.root.findAll(n => n.props.label === 'Guardar desde mañana')[0].props.onPress(); });
+    await esperar();
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [], false]]);
+  });
+
+  it('con todos sus días apagados no hay dónde poner la alarma: abre su Horario, no se queda sin hacer nada', async () => {
+    const p = conDias(preferencia('h-jugo', '09:00'), []);
+    mockPreferencias.mockResolvedValue([{ ...p, weekdays: p.weekdays!.map(d => ({ ...d, active: false })) }]);
+    raiz = await montar();
+    await tocar(raiz);
+    expect(mockFijarAvisoDelHabito).not.toHaveBeenCalled();
+    expect(textos(raiz)).toContain('Horario');
+  });
+});
+
+describe('guardar en el Horario', () => {
+  const botonGuardar = (r: ReactTestRenderer) => r.root.findAll(n => typeof n.props.label === 'string' && /^(Guardar|Horario guardado)/.test(n.props.label))[0];
+
+  it('sin tocar nada vuelve a la lista: no repite el pedido, que gastaría un cambio de la semana', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    raiz = await montar();
+    await abrir(raiz, 'Jugo verde');
+    await act(async () => { botonGuardar(raiz!).props.onPress(); });
+    await esperar();
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
+    expect(mockFijarAvisoDelHabito).not.toHaveBeenCalled();
+    expect(textos(raiz)).toContain('Crear un hábito');
+  });
+});
+
+describe('crear un hábito', () => {
+  const nuevo = async (r: ReactTestRenderer, titulo: string, icono?: string) => {
+    const boton = (etiqueta: string) => r.root.findAll(n => typeof n.props.onPress === 'function' && (n.props.label === etiqueta || n.props.accessibilityLabel === etiqueta))[0];
+    await act(async () => { boton('Crear un hábito').props.onPress(); });
+    const campo = r.root.findAll(n => n.props.accessibilityLabel === 'Nombre del hábito' && typeof n.props.onChangeText === 'function')[0];
+    await act(async () => { campo.props.onChangeText(titulo); });
+    if (icono) await act(async () => { boton(icono).props.onPress(); });
+    await act(async () => { boton('Crear hábito').props.onPress(); });
+    await esperar();
+  };
+
+  it('la pantalla queda abierta y avisa quién es, su hora, su dimensión y el primer día', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    const onHabitoCreado = jest.fn();
+    raiz = await montar({ onHabitoCreado });
+    await nuevo(raiz, 'Trotar', 'Kilómetros diarios');
+    expect(mockCrearHabito).toHaveBeenCalledTimes(1);
+    expect(mockCrearHabito.mock.calls[0][0]).toMatchObject({ title: 'Trotar', iconKey: 'WALKING', triggerTime: '06:00:00', activeWeekdays: undefined });
+    expect(onHabitoCreado).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Trotar', hora: '06:00', dimension: 'CUERPO' }));
+  });
+
+  it('un dibujo que el servidor todavía no conoce no impide crear: se guarda con el más parecido', async () => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    mockCrearHabito.mockRejectedValueOnce(new ApiError(409, 'La operacion entra en conflicto con datos que ya existen', null as never)).mockResolvedValueOnce({ id: 'h-nuevo' });
+    raiz = await montar({ onHabitoCreado: jest.fn() });
+    await nuevo(raiz, 'Madrugar', 'Despertar');
+    expect(mockCrearHabito.mock.calls.map(c => (c[0] as { iconKey: string }).iconKey)).toEqual(['WAKE_UP', 'SLEEP']);
+    expect(mockAlerta).not.toHaveBeenCalled();
+  });
+
+  it.each([[0, 'sin conexión'], [502, 'el servidor caído a medias']])('con un %i (%s) no se reintenta, podría crearse dos veces: se avisa', async estado => {
+    mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
+    mockCrearHabito.mockRejectedValue(new ApiError(estado, 'No respondió', null as never));
+    raiz = await montar({ onHabitoCreado: jest.fn() });
+    await nuevo(raiz, 'Madrugar', 'Despertar');
+    expect(mockCrearHabito).toHaveBeenCalledTimes(1);
+    expect(mockAlerta.mock.calls[0][0]).toBe('No pudimos crear el hábito');
   });
 });
 
 describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () => {
+  /** La hora que recibe la fila de los siete días, si es la misma en todos. */
+  const horasDeLosDias = () => {
+    const { horarios } = mockFilaDias.mock.lastCall![0] as unknown as { horarios: Record<string, { hora?: string }> };
+    return [...new Set(Object.values(horarios).map(d => d.hora))].join();
+  };
+
   it('con un cambio ya guardado: dice la hora de hoy, la nueva y desde cuándo, y la rueda arranca en la nueva', async () => {
     mockPreferencias.mockResolvedValue([
       preferencia('h-jugo', '09:00', { triggerTime: '09:30:00', limitTime: null, effectiveDate: '2026-09-28' }),
@@ -227,7 +521,9 @@ describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () 
 
     const todo = textos(raiz);
     expect(todo).toContain('Ahora: 09:00');
-    expect(todo).toContain('Desde el lunes 28 de septiembre: 09:30');
+    // La franja «Desde el lunes 28…» se quitó (dueño, 2026-12-22): lo dicen «Ahora» y la hora nueva bajo cada día.
+    expect(todo).not.toContain('Desde el');
+    expect(horasDeLosDias()).toBe('09:30');
     expect(mockRueda).toHaveBeenLastCalledWith(expect.objectContaining({ horaInicial: 9, minutoInicial: 30 }));
   });
 
@@ -249,7 +545,7 @@ describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () 
     await act(async () => {
       mockRueda.mock.lastCall![0].onCambiar(9, 30);
     });
-    const [guardar] = raiz.root.findAll(n => typeof n.props.label === 'string' && n.props.label.startsWith('Guardar 09:30'));
+    const [guardar] = raiz.root.findAll(n => n.props.label === 'Guardar desde mañana' && n.props.accessibilityLabel === 'Guardar desde mañana: 09:30 · todos los días');
     await act(async () => {
       guardar.props.onPress();
     });
@@ -259,7 +555,9 @@ describe('PLN-02: el editor avisa el cambio de hora que rige desde mañana', () 
     await abrir(raiz, 'Jugo verde');
     const todo = textos(raiz);
     expect(todo).toContain('Ahora: 09:00');
-    expect(todo).toContain('Desde el lunes 28 de septiembre: 09:30');
+    // La franja «Desde el lunes 28…» se quitó (dueño, 2026-12-22): lo dicen «Ahora» y la hora nueva bajo cada día.
+    expect(todo).not.toContain('Desde el');
+    expect(horasDeLosDias()).toBe('09:30');
     expect(mockRueda).toHaveBeenLastCalledWith(expect.objectContaining({ horaInicial: 9, minutoInicial: 30 }));
   });
 });
@@ -303,9 +601,10 @@ describe('E-408: lo que se ve en el recordatorio es lo que se guarda', () => {
     await abrir(raiz, 'Clase diaria');
     // La lectura del teléfono de Clase diaria todavía no llegó: manda lo que dice el servidor (nada).
     expect(aLaHoraMarcado(raiz)).toBe(false);
+    // Y guardar así no le prende nada: no hay ningún cambio que mandar.
     await guardar(raiz);
-    expect(mockCambiarHorario).toHaveBeenLastCalledWith('h-clase', '14:59:00', null,
-      expect.objectContaining({ activo: false, minutosAntes: null }));
+    expect(mockFijarAvisoDelHabito).not.toHaveBeenCalled();
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
   });
 
   it('si la persona marca «A la hora» antes de que llegue la lectura del teléfono, no se lo pisa', async () => {
@@ -315,24 +614,24 @@ describe('E-408: lo que se ve en el recordatorio es lo que se guarda', () => {
     mockAntelacionesDe.mockImplementation(() => new Promise<number[]>(r => { responder = r; }));
     raiz = await montar();
     await abrir(raiz, 'Jugo verde');
-    const [aLaHora] = raiz.root.findAll(n => typeof n.props.onPress === 'function'
-      && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('A la hora exacta'));
-    await act(async () => { aLaHora.props.onPress(); });
+    await prenderAvisos(raiz);
+    await abrirRuedaYAvisos(raiz);
     await act(async () => { responder([]); });
     await esperar();
     expect(aLaHoraMarcado(raiz)).toBe(true);
     await guardar(raiz);
-    expect(mockCambiarHorario).toHaveBeenLastCalledWith('h-jugo', '09:00:00', null,
-      expect.objectContaining({ activo: true, minutosAntes: 0 }));
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [0], false]]);
   });
 
   it('con días elegidos no se ofrece un recordatorio que guardar días no guarda', async () => {
     mockPreferencias.mockResolvedValue([preferencia('h-jugo', '09:00')]);
     raiz = await montar();
     await abrir(raiz, 'Jugo verde');
-    expect(raiz.root.findAll(n => n.props.accessibilityLabel?.startsWith?.('A la hora exacta')).length).toBeGreaterThan(0);
+    const avisos = () => raiz!.root.findAll(n => n.type === Interruptor && n.props.etiqueta === 'Avisos');
+    expect(avisos()).toHaveLength(1);
     await act(async () => { mockFilaDias.mock.lastCall![0].onAlternarDia('VIE'); });
-    expect(raiz.root.findAll(n => n.props.accessibilityLabel?.startsWith?.('A la hora exacta'))).toHaveLength(0);
+    expect(avisos()).toHaveLength(0);
+    expect(textos(raiz)).toContain('El recordatorio se elige sin días marcados');
   });
 });
 
@@ -341,11 +640,7 @@ describe('E-408: lo que se ve en el recordatorio es lo que se guarda', () => {
  * spec 007, FR-021, retirada por decisión del dueño). Lo que sigue igual es el pedido del permiso de alarmas exactas.
  */
 describe('guardar un recordatorio: sin guía de la marca, con el permiso de alarmas exactas como siempre', () => {
-  const alternarALaHora = async (r: ReactTestRenderer) => {
-    const [aLaHora] = r.root.findAll(n => typeof n.props.onPress === 'function'
-      && typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('A la hora exacta'));
-    await act(async () => { aLaHora.props.onPress(); });
-  };
+  const alternarALaHora = (r: ReactTestRenderer) => prenderAvisos(r);
   const guardar = async (r: ReactTestRenderer) => {
     const [boton] = r.root.findAll(n => typeof n.props.label === 'string' && n.props.label.startsWith('Guardar'));
     await act(async () => { boton.props.onPress(); });
@@ -362,7 +657,7 @@ describe('guardar un recordatorio: sin guía de la marca, con el permiso de alar
     await abrir(raiz, 'Jugo verde');
     await alternarALaHora(raiz);
     await guardar(raiz);
-    expect(mockCambiarHorario).toHaveBeenCalledTimes(1);
+    expect(mockFijarAvisoDelHabito).toHaveBeenCalledTimes(1);
     expect(mockAlerta).not.toHaveBeenCalled();
   });
 

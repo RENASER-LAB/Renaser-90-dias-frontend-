@@ -77,24 +77,25 @@ describe('Hoy: solo el programa propio', () => {
     expect(HOY).toContain('usePublicarSemaforoDeHoy(resumen?.semaforo, Boolean(resumen), null);');
   });
 
-  it('la frase del día (con su raya dorada) ya no depende de ningún papel', () => {
-    expect(HOY).toContain('<TarjetaConfrontacion diaPrograma={diaConocido} fechaDeHoy={fechaDeHoy} />');
+  it('la frase del día ya no depende de ningún papel', () => {
+    expect(HOY).toMatch(/<TarjetaConfrontacion\s+diaPrograma=\{diaConocido\}\s+fechaDeHoy=\{fechaDeHoy\}/);
     expect(HOY).not.toMatch(/\{mostrarPrograma \?/);
   });
 });
 
 describe('Yo: una fila por panel de rol, junto a Administración', () => {
-  it('«Mi grupo» y «Mis mentores» son `FilaDeAjuste` de la misma lista, justo después de Administración y antes de la emergencia', () => {
-    expect(YO).toMatch(/\{paneles\.filas\.miGrupo \? \(\s*<FilaDeAjuste\s+key="mi-grupo"\s+icono="users"\s+titulo=\{[^}]*'Mi grupo'\}/);
-    expect(YO).toMatch(/\{paneles\.filas\.misMentores \? \(\s*<FilaDeAjuste\s+key="mis-mentores"\s+icono="award"\s+titulo="Mis mentores"/);
+  it('«Mi grupo» y «Mis mentores» van en la misma lista, después de lo propio del programa y antes de Administración (2026-12-14)', () => {
+    expect(YO).toMatch(/\{paneles\.filas\.miGrupo \? \(\s*<FilaDeProceso\s+key="mi-grupo"\s+icono="users"\s+titulo=\{[^}]*'Mi grupo'\}/);
+    expect(YO).toMatch(/\{paneles\.filas\.misMentores \? \(\s*<FilaDeProceso\s+key="mis-mentores"\s+icono="award"\s+titulo="Mis mentores"/);
     const admin = YO.indexOf('setEnAdministracion(true)}');
     const miGrupo = YO.indexOf("? 'Mis grupos' : 'Mi grupo'}");
     const misMentores = YO.indexOf('titulo="Mis mentores"');
     const emergencia = YO.indexOf('{miEmergencia.visible &&');
     expect(admin).toBeGreaterThan(-1);
-    expect(admin).toBeLessThan(miGrupo);
+    expect(emergencia).toBeGreaterThan(-1);
+    expect(emergencia).toBeLessThan(miGrupo);
     expect(miGrupo).toBeLessThan(misMentores);
-    expect(misMentores).toBeLessThan(emergencia);
+    expect(misMentores).toBeLessThan(admin);
   });
 
   it('tocar una fila abre el panel: «Mi grupo» → `miGrupo` sin enfocar el semáforo, «Mis mentores» → `misMentores`', () => {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { HojaDeConsentimientoDeIa } from './ConsentimientoDeIa';
 import { StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -12,6 +12,7 @@ import { FenixDeSerQueSalta } from '../../fenix/components/FenixDeSerQueSalta';
 import { useMantenerSemaforoVigente } from '../../semaforo/estado/useSemaforoVigente';
 import { RenasiaPanel } from '../screens/RenasiaPanel';
 import { useHayChatEnPantalla } from '../state/chatEnPantalla';
+import { alPedirAbrirSer, useSerEnLaCabecera } from '../state/serEnLaCabecera';
 import { useFlotanteQueSeEsconde } from '../../../navigation/barraAlDesplazar/useFlotanteQueSeEsconde';
 import { ALTO_TAB_BAR, DIAMETRO, MARGEN_DERECHO, SEPARACION } from './lugarDelLanzador';
 import { useFuncionalidad } from '../../plataforma/estado/useFuncionalidad';
@@ -46,6 +47,9 @@ export function RenasiaLauncher() {
   const insets = useSafeAreaInsets();
   const [visible, setVisible] = useState(false);
   const hayChatEnPantalla = useHayChatEnPantalla();
+  /* 2026-12-14 (rediseño): en Entrenar, Comunidad y Yo a SER se entra por el globo de la cabecera; ahí el flotante no se dibuja. */
+  const serEnLaCabecera = useSerEnLaCabecera();
+  useEffect(() => alPedirAbrirSer(() => setVisible(true)), []);
   /* Spec 002: con el chat de SER apagado el botón sigue (la funcionalidad no desaparece) y el panel abre con el aviso
      de mantenimiento; el lector de pantalla lo dice antes de tocar. */
   const chatDeSer = useFuncionalidad(CLAVES.iaChat);
@@ -79,7 +83,7 @@ export function RenasiaLauncher() {
         nada que pueda comerse los toques de la pantalla que esté debajo.
       */}
       {/* Spec 002, fase 2: si SER todavía no le toca a esta cuenta, el botón no se dibuja (no es mantenimiento). */}
-      {!hayChatEnPantalla && chatDeSer.disponible && (
+      {!hayChatEnPantalla && !serEnLaCabecera && chatDeSer.disponible && (
         <Animated.View style={[styles.posicion, { bottom: insets.bottom + ALTO_TAB_BAR + SEPARACION }, conLaBarra]} pointerEvents={escondido ? 'none' : 'auto'}>
           {/* El fénix es la cara de SER (2026-10-06, pedido del dueño): acá es FOTO FIJA en el ánimo del semáforo
               propio (`FenixDeSerQuieto`), sin Rive. Todo lo vivo del fénix está en el centro de Hoy.
@@ -118,8 +122,8 @@ export function RenasiaLauncher() {
  */
 export { ESPACIO_PARA_LANZADOR } from './lugarDelLanzador';
 
-/** El fénix es más grande que el disco: el dibujo deja aire alrededor (sombra, brasas) y así el ave se lee a 52 px. */
-const TAMANO_FENIX = Math.round(DIAMETRO * 1.25);
+/** Áureo entero dentro del disco, con un poco de aire. */
+const TAMANO_FENIX = Math.round(DIAMETRO * 0.8);
 
 const styles = StyleSheet.create({
   posicion: { position: 'absolute', right: MARGEN_DERECHO },
@@ -132,5 +136,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 5,
   },
-  fenix: { position: 'absolute', left: (DIAMETRO - TAMANO_FENIX) / 2 - 1.5, top: (DIAMETRO - TAMANO_FENIX) / 2 - 5 },
+  fenix: { position: 'absolute', left: (DIAMETRO - TAMANO_FENIX) / 2 - 1, top: (DIAMETRO - TAMANO_FENIX) / 2 - 1 },
 });

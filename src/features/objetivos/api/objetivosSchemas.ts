@@ -92,6 +92,13 @@ export const objetivosSchemas = {
   rocasMaestras: z.array(rocaMaestraSchema),
   rocaSemanal: rocaSemanalSchema,
   rocasSemanales: z.array(rocaSemanalSchema),
+  /** De `GET /rocks` solo lo de la semana en curso. */
+  semanaEnCurso: z.object({
+    numeroSemana: z.number().int(),
+    inicioSemana: z.string().nullish(),
+    finSemana: z.string().nullish(),
+    fechaInicioPrograma: z.string().nullish(),
+  }),
   rocaDiaria: rocaDiariaSchema,
   rocasDiarias: z.array(rocaDiariaSchema),
   /** `GET /rocks/upcoming` (D-217): las acciones de hoy al último día agendable, con el rango. */

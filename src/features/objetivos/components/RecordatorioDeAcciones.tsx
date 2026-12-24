@@ -1,4 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
+import { ofrecerPantallaCompleta } from '../../alarmas/pantalla/permisoDePantalla';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -12,7 +13,7 @@ import { MicroLabel } from '../../../components/ui';
 import { useTheme } from '../../../theme/ThemeContext';
 import { tacto } from '../../../utils/tacto';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
-import type { SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
+import { SONIDO_POR_DEFECTO, type SonidoDeAlarma } from '../../alarmas/sonidoDeAlarma';
 import { FilaDeDiasDelPlan } from '../../habits/components/FilaDeDiasDelPlan';
 import { HoraPickerModal } from '../../habits/components/HoraPickerModal';
 import { HAY_RECORDATORIOS_LOCALES } from '../../habits/notificaciones/recordatoriosDeHabito';
@@ -105,6 +106,7 @@ export function RecordatorioDeAcciones({
   rocas,
   tonoDeYo: tonoQueLlega,
   sincronizarConLaLista = true,
+  directo = false,
 }: {
   userId: string;
   rocas?: RocaDiariaApi[];
@@ -118,6 +120,8 @@ export function RecordatorioDeAcciones({
    * abrir. Decide qué avisa «Cómo suena»: con el tono «Voz» la voz ya habla; con «Solo vibrar» el sonido no suena.
    */
   tonoDeYo?: SonidoDeAlarma;
+  /** Yo → Alarmas (2026-12-24): sin la explicación de los días y con «Cómo suena» en cuatro botones, como en el Horario de un hábito. */
+  directo?: boolean;
 }) {
   const { c } = useTheme();
   const [prefs, setPrefs] = useState<PreferenciasDeAcciones>(PREFERENCIAS_DE_ACCIONES_POR_DEFECTO);
@@ -130,7 +134,7 @@ export function RecordatorioDeAcciones({
   const [eligiendoHora, setEligiendoHora] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [confirmacion, setConfirmacion] = useState<{ clave: number; texto: string } | null>(null);
-  const [tonoLeido, setTonoLeido] = useState<SonidoDeAlarma>('sistema');
+  const [tonoLeido, setTonoLeido] = useState<SonidoDeAlarma>(SONIDO_POR_DEFECTO);
   const tonoDeYo = tonoQueLlega ?? tonoLeido;
 
   useEffect(() => {
@@ -211,6 +215,8 @@ export function RecordatorioDeAcciones({
             Alert.alert('Falta el permiso', SIN_PERMISO);
           }
           if (cambioLosAvisos) await rehacerLosAvisos(nuevas);
+          // Spec 062 FR-014: solo el aviso de cada acción llega a pantalla completa.
+          if (cambioLosAvisos && hayAvisoEnAlgunDia(nuevas)) void ofrecerPantallaCompleta();
           return true;
         } catch {
           return false;
@@ -372,11 +378,13 @@ export function RecordatorioDeAcciones({
             return d.propio.alarma ? { largo: `Alarma propia: ${resumenDeLaCombinacion(d.alarma)}` } : null;
           }}
         />
-        <Text style={[estilos.ayuda, { color: c.textSoft }]}>
-          {enModoDias
-            ? `Solo ${frase}, todas las semanas. Hoy no cambia.`
-            : 'Toca un día para darle su propio recordatorio, aviso y alarma. Hoy y lo pasado van con candado.'}
-        </Text>
+        {directo && !enModoDias ? null : (
+          <Text style={[estilos.ayuda, { color: c.textSoft }]}>
+            {enModoDias
+              ? `Solo ${frase}, todas las semanas. Hoy no cambia.`
+              : 'Toca un día para darle su propio recordatorio, aviso y alarma. Hoy y lo pasado van con candado.'}
+          </Text>
+        )}
         {enModoDias && algunMarcadoTienePropio && (
           <Presionable
             onPress={() => void dejarComoLosDemasDias()}
@@ -450,6 +458,7 @@ export function RecordatorioDeAcciones({
       {/* Cómo suena (spec 010): las mismas cuatro filas, reglas y medidas que en los hábitos. Es el último bloque, antes de
           guardar: días → recordatorio → aviso → cómo suena → guardar. */}
       <SeccionComoSuena
+        variante={directo ? 'botones' : 'filas'}
         titulo={enModoDias ? `Cómo suena de ${frase}` : 'Cómo suena'}
         filas={FILAS_DE_COMO_SUENA_DE_LAS_ACCIONES}
         mostrados={vista.comoSuena.mostrados}

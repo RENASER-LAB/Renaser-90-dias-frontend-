@@ -1,8 +1,6 @@
 // pedido del dueño 2026-11-05 muro compacto
 import type { PostItem } from '../../../screens/ComunidadScreen';
 
-/** La miniatura de la fila mide esto (cuadrada, radio 10). */
-export const LADO_DE_LA_MINIATURA = 66;
 /** El texto de la fila se corta en estas líneas: el resto se lee al abrir la publicación. */
 export const LINEAS_DE_LA_FILA = 3;
 

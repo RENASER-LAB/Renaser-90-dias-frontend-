@@ -1,0 +1,25 @@
+# SD04 — Quien terminó su programa encuentra «Avisos de tus hábitos» apagado en Yo → Ajustes → Notificaciones, y lo puede prender.
+# spec 065 FR-024
+# spec 065 FR-025
+# antes: .maestro/seguir-despues/datos.sh 17
+# cuenta: aprendiz
+# corrido: 2026-12-24
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Notificaciones"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Notificaciones"
+- scrollUntilVisible:
+    element: "Avisos de tus hábitos.*"
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- takeScreenshot: SD04a-apagado
+- tapOn: "Avisos de tus hábitos.*"
+- waitForAnimationToEnd
+- takeScreenshot: SD04b-prendido

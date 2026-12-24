@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../../theme/ThemeContext';
-import { FranjaCentral, Rueda } from './Rueda';
+import { FranjaCentral, Rueda, type FilasDeLaRueda, type VarianteDeLaRueda } from './Rueda';
 
 /**
  * Rueda de hora/minuto de scroll libre, tipo selector de reloj nativo (iOS/Android): cualquier
@@ -33,9 +33,13 @@ interface RuedaHoraPickerProps {
   horaInicial: number;
   minutoInicial: number;
   onCambiar: (hora: number, minuto: number) => void;
+  filas?: FilasDeLaRueda;
+  variante?: VarianteDeLaRueda;
+  /** «Hora» y «Minutos» arriba de cada columna. */
+  conRotulos?: boolean;
 }
 
-export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar }: RuedaHoraPickerProps) {
+export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar, filas = 3, variante = 'lineas', conRotulos = false }: RuedaHoraPickerProps) {
   const { c } = useTheme();
   // La hora es estado y no ref porque la rueda de minutos DEPENDE de ella: a las 23 se corta en
   // :40. El minuto sigue siendo ref — nada se re-renderiza cuando cambia.
@@ -48,13 +52,16 @@ export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar }: Rueda
     ? MINUTOS.slice(0, ULTIMO_MINUTO_DE_LA_ULTIMA_HORA + 1)
     : MINUTOS;
 
-  return (
+  const rueda = (
     <View style={styles.contenedor}>
       {/* La franja cruza las DOS ruedas y los dos puntos a propósito: lo que se está eligiendo es
           una hora, no dos números sueltos. */}
-      <FranjaCentral />
+      <FranjaCentral filas={filas} variante={variante} />
       <Rueda
+        filas={filas}
+        variante={variante}
         etiqueta="Hora (formato de 24 horas)"
+        nombreDelValor="Hora"
         valores={HORAS}
         valorInicial={horaInicial}
         onCambiar={h => {
@@ -67,11 +74,14 @@ export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar }: Rueda
           onCambiar(h, minutoRef.current);
         }}
       />
-      <Text style={[styles.dosPuntos, { color: c.textStrong }]}>:</Text>
+      <Text style={[styles.dosPuntos, variante === 'franja' && styles.dosPuntosDeLaFranja, { color: c.textStrong }]}>:</Text>
       <Rueda
         // `Rueda` es no controlada: solo se reposiciona al montarse. La key la remonta cuando la
         // lista de minutos cambia de largo, que es lo único que la puede dejar desincronizada.
+        filas={filas}
+        variante={variante}
         etiqueta="Minutos"
+        nombreDelValor="Minuto"
         key={`minutos-${minutosDisponibles.length}`}
         valores={minutosDisponibles}
         valorInicial={minutoRef.current}
@@ -80,6 +90,17 @@ export function RuedaHoraPicker({ horaInicial, minutoInicial, onCambiar }: Rueda
           onCambiar(hora, minutoRef.current);
         }}
       />
+    </View>
+  );
+  if (!conRotulos) return rueda;
+  return (
+    <View>
+      {/* El lector de pantalla ya los oye en cada columna. */}
+      <View style={styles.rotulos} accessible={false} importantForAccessibility="no-hide-descendants">
+        <Text style={[styles.rotulo, { color: c.textSoft }]}>Hora</Text>
+        <Text style={[styles.rotulo, { color: c.textSoft }]}>Minutos</Text>
+      </View>
+      {rueda}
     </View>
   );
 }
@@ -91,6 +112,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
+  dosPuntosDeLaFranja: { fontFamily: fuentes.redondaFuerte },
+  rotulos: { flexDirection: 'row', marginBottom: 6 },
+  rotulo: { flex: 1, textAlign: 'center', fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 18, letterSpacing: -0.2 },
   dosPuntos: {
     fontFamily: fuentes.negrita,
     fontSize: 26,

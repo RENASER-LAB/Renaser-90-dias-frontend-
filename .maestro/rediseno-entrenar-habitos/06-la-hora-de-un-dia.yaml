@@ -1,0 +1,78 @@
+# La hora de UN día de la semana (rediseño del 2026-12-21): tocar un día lo resalta y muestra la hora de cada uno; se guarda solo la de ese día, la fila dice
+# «Según el día» y «Dejar … como los demás días» lo deshace. Tocarlo otra vez (o «Volver a todos los días») vuelve al horario general.
+# Precondición: «Gimnasio» a la hora del catálogo (07:00) y sin cambios (lo deja la línea `# antes:`).
+# corrido: 2026-12-23
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runScript: ../comun/dias-de-la-semana.js
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Gimnasio, a las 07:00"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Gimnasio, a las 07:00"
+- extendedWaitUntil:
+    visible: "${output.mananaNombre} [0-9]+, 07:00"
+    timeout: 15000
+# El día de hoy no se cambia (D-91) y tocarlo dice por qué.
+- tapOn: ".*, hoy no se puede cambiar"
+- extendedWaitUntil:
+    visible: "Hoy ya no se mueve: los .* se cambian desde mañana\\."
+    timeout: 10000
+- takeScreenshot: E06d-hoy-dice-por-que
+- tapOn: "${output.mananaNombre} [0-9]+, 07:00"
+- assertNotVisible: "Hoy ya no se mueve.*"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: .* · ${output.mananaCorto}"
+    timeout: 10000
+- takeScreenshot: E06a-un-dia-elegido
+# Tocarlo otra vez vuelve a todos.
+- tapOn: "${output.mananaNombre} [0-9]+, 07:00.*"
+- assertVisible: "Guardar desde mañana: .* · todos los días"
+- tapOn: "${output.mananaNombre} [0-9]+, 07:00.*"
+- tapOn: "Hora 07:00. Toca para cambiarla"
+# Tocar un número de la rueda lo elige.
+- tapOn: "Hora 08"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 08:00 · ${output.mananaCorto}"
+    timeout: 10000
+- tapOn: "Hora 09"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 09:00 · ${output.mananaCorto}"
+    timeout: 10000
+- tapOn: "Guardar desde mañana: 09:00 · ${output.mananaCorto}"
+- extendedWaitUntil:
+    visible: "${output.mananaNombre} [0-9]+, 09:00.*"
+    timeout: 20000
+- takeScreenshot: E06b-solo-ese-dia
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    visible: ".*Según el día"
+    timeout: 15000
+- takeScreenshot: E06c-segun-el-dia
+# Se deshace.
+- tapOn: "Gimnasio, a las .*"
+- extendedWaitUntil:
+    visible: "${output.mananaNombre} [0-9]+, 09:00.*"
+    timeout: 15000
+- tapOn: "${output.mananaNombre} [0-9]+, 09:00.*"
+- scrollUntilVisible:
+    element: "Dejar ${output.mananaCorto} como los demás días"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Dejar ${output.mananaCorto} como los demás días"
+- extendedWaitUntil:
+    visible: "${output.mananaNombre} [0-9]+, 07:00.*"
+    timeout: 20000
+- tapOn: "Volver a la lista"
+- extendedWaitUntil:
+    notVisible: ".*Según el día"
+    timeout: 15000

@@ -72,7 +72,7 @@ describe('después del único pedido (dueño, 28/09)', () => {
 describe('Yo → Alarmas', () => {
   it('muestra la guía de batería y el estado real del permiso', () => {
     const seccion = leer('features/alarmas/components/SeccionAlarmas.tsx');
-    expect(seccion).toContain('<GuiaDeBateria />');
+    expect(seccion).toContain('<GuiaDeBateria enFila />');
     expect(seccion).toContain('<AvisoAlarmaExacta />');
     expect(leer('features/alarmas/components/AvisoAlarmaExacta.tsx')).toContain('estadoDeAlarmaExacta()');
   });

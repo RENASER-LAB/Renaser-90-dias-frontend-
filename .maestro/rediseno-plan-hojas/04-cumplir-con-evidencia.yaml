@@ -1,0 +1,29 @@
+# RPH04 — Cumplir desde Plan con la hoja «Registrar evidencia»: los cuatro tipos, texto y «Completar acción».
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`. Necesita que Plan pida la piel de Plan (`useCumplirUnaAccion({ variante: 'plan' })`).
+# corrido: 2026-12-23
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-025
+- tapOn: "Caminar.*"
+- extendedWaitUntil:
+    visible: "Registrar evidencia"
+    timeout: 20000
+- assertVisible: "Texto"
+- assertVisible: "Foto"
+- assertVisible: "Audio"
+- assertVisible: "Video"
+- takeScreenshot: rph04-registrar-evidencia
+- tapOn: "¿Qué lograste\\?"
+- inputText: "Listo"
+- hideKeyboard
+- tapOn: "Completar acción"
+- extendedWaitUntil:
+    visible: "Caminar.*hecho.*"
+    timeout: 30000
+- takeScreenshot: rph04-cumplida-en-plan

@@ -1,0 +1,114 @@
+# Rediseño de Entrenar → hábitos (2026-12-21), «Nuevo hábito» del mockup: el chip de dimensión, el nombre, la galería de dibujos, «Así se verá», la hora y
+# «Repetir» (las dos hojas son un borrador: valen con «Aplicar»), la validación del nombre, y después de crear la fila «Hábito creado · Ver en Entrenar», que
+# lleva a su primer día con el hábito a la vista.
+# Precondición: aprendiz con la dimensión Cuerpo y sin un hábito propio «Nadar» (lo borra la línea `# antes:`; el flujo lo crea).
+# corrido: 2026-12-24
+# antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Nadar"
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Mente: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- tapOn: "Crear un hábito"
+- extendedWaitUntil:
+    visible: "Nuevo hábito"
+    timeout: 15000
+- assertVisible: "¿Qué vas a hacer\\?"
+- assertVisible: "Elige un ícono"
+- assertVisible: "Así se verá"
+- assertVisible: "Tu hábito"
+# Sin nombre no se crea.
+- tapOn: "Crear hábito"
+- assertVisible: "Escribe el nombre de tu hábito\\."
+- tapOn: "Nombre del hábito"
+- inputText: "Nadar"
+- assertNotVisible: "Escribe el nombre de tu hábito\\."
+# La dimensión se cambia en su hoja: de Mente a Cuerpo.
+- tapOn: "Dimensión: Mente.*"
+- extendedWaitUntil:
+    visible: "Emociones"
+    timeout: 10000
+- takeScreenshot: E03a-dimension
+- tapOn: "Cuerpo"
+- extendedWaitUntil:
+    visible: "Dimensión: Cuerpo.*"
+    timeout: 10000
+- tapOn: "Ducha fría"
+- takeScreenshot: E03b-con-icono
+# La hora: «Cancelar» no cambia nada; «Aplicar», sí.
+- tapOn: "Hora del hábito: 06:00.*"
+- extendedWaitUntil:
+    visible: "Aplicar 06:00"
+    timeout: 10000
+- swipe:
+    start: "26%,80%"
+    end: "26%,75%"
+    duration: 400
+- extendedWaitUntil:
+    notVisible: "Aplicar 06:00"
+    timeout: 10000
+- takeScreenshot: E03c-hora
+- tapOn: "Cancelar"
+- extendedWaitUntil:
+    visible: "Hora del hábito: 06:00.*"
+    timeout: 10000
+- tapOn: "Hora del hábito: 06:00.*"
+- extendedWaitUntil:
+    visible: "Aplicar 06:00"
+    timeout: 10000
+# Deslizando ya se probó arriba; tocar un número también lo elige.
+- assertVisible: "Desliza o toca un número para elegirlo\\."
+- tapOn: "Hora 07"
+- extendedWaitUntil:
+    visible: "Aplicar 07:00"
+    timeout: 10000
+- tapOn: "Aplicar 07:00"
+- extendedWaitUntil:
+    visible: "Hora del hábito: 07:00.*"
+    timeout: 10000
+# Repetir: sin ningún día no se puede aplicar.
+- tapOn: "Repetir: Todos los días.*"
+- extendedWaitUntil:
+    visible: "Elige los días"
+    timeout: 10000
+- tapOn: "Fin de semana"
+- tapOn: "Sábado"
+- tapOn: "Domingo"
+- assertVisible: "Elige al menos un día\\."
+- assertVisible:
+    text: "Aplicar: .*"
+    enabled: false
+- takeScreenshot: E03d-sin-dias
+- tapOn: "De lunes a viernes"
+- tapOn: "Aplicar: De lunes a viernes"
+- extendedWaitUntil:
+    visible: "Repetir: De lunes a viernes.*"
+    timeout: 10000
+- takeScreenshot: E03e-asi-se-vera
+- tapOn: "Crear hábito"
+# Queda abierta la dimensión del hábito (Cuerpo, aunque se empezó en Mente), con el aviso y su fila.
+- extendedWaitUntil:
+    visible: "Hábito creado: Nadar, .*Ver en Entrenar"
+    timeout: 20000
+- assertVisible: "Cuerpo"
+- extendedWaitUntil:
+    visible: "Nadar, a las .*"
+    timeout: 20000
+- takeScreenshot: E03f-creado
+- tapOn: "Hábito creado: Nadar, .*Ver en Entrenar"
+# Entrenar baja sola hasta el hábito nuevo (la fila de la semana queda más arriba) y la barra de pestañas sigue a la vista: nadie deslizó.
+- extendedWaitUntil:
+    visible: "Tus prácticas: planificar"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Nadar.*"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible: "Comunidad"
+- takeScreenshot: E03g-en-entrenar

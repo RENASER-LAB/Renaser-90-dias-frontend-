@@ -19,6 +19,11 @@
  */
 process.env.TZ = 'America/Lima';
 
+// parse5 8 (lo usa jsdom), su `entities` y plist 5 (lo usan los plugins de iOS) se publican solo como ESM y Jest no
+// los lee sin transformar (issue #336).
+// Se suman a las excepciones de `jest-expo`, sin copiar su lista.
+const [paquetesDelPreset, ...otrosDelPreset] = require('jest-expo/jest-preset').transformIgnorePatterns;
+
 module.exports = {
   preset: 'jest-expo',
   testMatch: ['<rootDir>/src/**/__tests__/**/*.test.ts', '<rootDir>/src/**/*.test.ts'],
@@ -30,6 +35,10 @@ module.exports = {
   // módulos de React Native (Haste) los ve como una colisión de nombres. No rompe, pero ensucia
   // cada corrida con un aviso que no dice nada útil.
   modulePathIgnorePatterns: ['<rootDir>/.claude/'],
+  transformIgnorePatterns: [
+    paquetesDelPreset.replace('(?!(', '(?!((?:[^/]+/node_modules/)?(?:parse5|entities|plist)/|'),
+    ...otrosDelPreset,
+  ],
   clearMocks: true,
   setupFiles: ['<rootDir>/jest.setup.js'],
   // Detiene al final de cada archivo las animaciones con retraso que quedaron pendientes (issue #52): ver el archivo.

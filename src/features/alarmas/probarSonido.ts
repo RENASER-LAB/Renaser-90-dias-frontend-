@@ -61,6 +61,17 @@ export async function probarSonido(sonido: SonidoDeAlarma): Promise<boolean> {
   return sonarPrueba(sonido, 3);
 }
 
+/** Calla lo que se esté escuchando: Android corta el sonido de un aviso al quitarlo. */
+export async function callarSonido(): Promise<void> {
+  const N = cargarNotificaciones();
+  if (!N) return;
+  try {
+    await N.dismissNotificationAsync(ID_DE_LA_PRUEBA);
+  } catch {
+    // Ya no estaba: no hay nada que callar.
+  }
+}
+
 /** «Escuchar»: una opción cualquiera, ya, sin elegirla. */
 export async function escucharSonido(sonido: SonidoDeAlarma): Promise<boolean> {
   return sonarPrueba(sonido, null);

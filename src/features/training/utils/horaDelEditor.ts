@@ -1,6 +1,5 @@
 import type { CambioHorarioResultado } from '../../habits/api/habitsApi';
 import type { PreferenciaHabitoApi } from '../../habits/types/habits.types';
-import { formatearFechaLarga } from '../../programa/hooks/useArranqueDelPrograma';
 
 /**
  * Las horas que muestra el editor de UN hábito en «PLANIFICAR» (Training).
@@ -33,13 +32,15 @@ export function horaDelEditor(preferencia: PreferenciaHabitoApi | undefined, hor
 }
 
 /**
- * «Desde el lunes 28 de septiembre: 09:30» — la misma frase que la tarjeta del hábito en Plan
- * (`textoCambioProgramado` de `PlanScreen`). Sin fecha del servidor, «Desde mañana».
+ * Las horas de los siete días con el cambio general ya guardado que todavía no rige (D-91): son las que valen de mañana en adelante, que es lo que
+ * cambia «Siempre». Sin esto, tras guardar 22:00 los días seguían con la hora de antes, o sin ninguna. Las propias de un día no se tocan.
  */
-export function textoDelCambioProgramado(programado: { hora: string; desde: string }): string {
-  return programado.desde
-    ? `Desde el ${formatearFechaLarga(programado.desde)}: ${programado.hora}`
-    : `Desde mañana: ${programado.hora}`;
+export function conLaHoraProgramada<D extends { hora?: string | null; propio?: boolean }>(
+  dias: Readonly<Record<string, D>>,
+  programada: string | undefined,
+): Record<string, D> {
+  if (!programada) return { ...dias };
+  return Object.fromEntries(Object.entries(dias).map(([dia, d]) => [dia, d.propio && d.hora ? d : { ...d, hora: programada }]));
 }
 
 /**

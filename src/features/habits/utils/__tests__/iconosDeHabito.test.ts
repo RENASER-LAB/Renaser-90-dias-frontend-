@@ -31,6 +31,11 @@ describe('iconoDeLineaDeHabito', () => {
     }
   });
 
+  it('las cinco claves de la V203 (dibujos de «Nuevo hábito») también tienen ícono de línea', () => {
+    const vistos = ['WAKE_UP', 'DEEP_REST', 'AUDIO_THERAPY', 'RITUAL_SUNDAY', 'HYDRATION'].map(iconKey => iconoDeLineaDeHabito({ iconKey }));
+    expect(vistos).toEqual(['sunrise', 'moon', 'headphones', 'sunMedium', 'glassWater']);
+  });
+
   it('sin clave propia cae en la de la dimensión o la categoría, nunca queda sin ícono', () => {
     expect(iconoDeLineaDeHabito({ iconKey: null }, 'activity')).toBe('activity');
     // Espíritu era el asterisco `spark` hasta el 2026-10-05; ahora `sparkles`, el de su dimensión.

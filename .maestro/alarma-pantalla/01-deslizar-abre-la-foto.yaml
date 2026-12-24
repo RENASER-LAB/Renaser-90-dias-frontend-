@@ -1,0 +1,42 @@
+# 01 — Alarma en pantalla completa: al deslizar, un hábito con foto (Gimnasio) abre su cámara.
+# corrido: 2026-12-24
+# cuenta: aprendiz
+# antes: .maestro/alarma-pantalla/preparar.sh GYM
+# spec 062 FR-001
+# spec 062 FR-002
+# spec 062 FR-003
+# spec 062 FR-004
+# spec 062 FR-008
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "ENTRENAR"
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 30000
+# Unos segundos para que la app ponga al día las alarmas, y se bloquea el teléfono.
+- extendedWaitUntil:
+    visible: "nada-que-exista"
+    timeout: 8000
+    optional: true
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 300000
+- takeScreenshot: 01a-pantalla
+- assertVisible: "Posponer 5 minutos"
+- assertNotVisible: "Apagar"
+# Un arrastre corto no apaga: la perilla vuelve.
+- swipe:
+    start: 15%,91%
+    end: 35%,91%
+    duration: 1500
+- assertVisible: "Desliza para apagar"
+- swipe:
+    from:
+      text: "Desliza para apagar la alarma"
+    direction: RIGHT
+    duration: 600
+# La cámara del emulador (o el permiso, la primera vez).
+- runFlow: ../comun/tomar-foto.yaml
+- takeScreenshot: 01b-despues-de-la-foto

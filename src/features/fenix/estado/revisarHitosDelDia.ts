@@ -18,6 +18,8 @@ import { momentoGrandeActual, publicarMomentoGrande, type FaseDelMomento } from 
 export type ResumenParaCelebrar = {
   rachaActual: number | null;
   habitosHoy: { completados: number; total: number } | null;
+  /** Las acciones de hoy (`rocasHoy`); solo se muestran en la pantalla, no deciden ningún hito. */
+  rocasHoy?: { completados: number; total: number } | null;
   fase: string | null;
 };
 
@@ -63,7 +65,14 @@ async function decidir(usuarioId: string, resumen: ResumenParaCelebrar, hoy: Dat
   ]);
   const falta = ultimoHabitoEn + ESPERA_TRAS_UN_HABITO_MS - Date.now();
   if (falta > 0) await esperar(falta);
-  publicarMomentoGrande({ ...celebracion, rachaActual: resumen.rachaActual, puntosHoy, fase });
+  publicarMomentoGrande({
+    ...celebracion,
+    rachaActual: resumen.rachaActual,
+    puntosHoy,
+    fase,
+    habitosHoy: resumen.habitosHoy,
+    accionesHoy: resumen.rocasHoy ?? null,
+  });
 }
 
 /**

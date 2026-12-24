@@ -1,11 +1,11 @@
 # T01 — Training por hora (spec 014): la lista de hoy ordenada por la hora planificada. Se ve el día, el resumen, la semana,
-# «Te toca ahora» o «Lo que sigue» en el primero, «Sin hora», lo atrasado al final en «Se te pasó la hora», lo hecho plegado en «N hechos hoy»,
+# «Te toca ahora» o «Lo que sigue» en el primero, «Sin hora», lo atrasado al final en «Se te pasó la hora», lo hecho plegado en «N registros completados»,
 # sin los eventos que ya terminaron y SIN las cinco dimensiones afuera.
-# Precondición: Despertar sin hora y PENDIENTE (así sale «Sin hora»), Agua tibia hecha (así hay «N hechos hoy») y el resto pendiente; el evento
+# Precondición: Despertar sin hora y PENDIENTE (así sale «Sin hora»), Agua tibia hecha (así hay «N registros completados») y el resto pendiente; el evento
 # «Sesión en vivo E2E (ya terminó)» de la mañana no debe salir. Los estados los deja la línea `# antes:` (diseno-31/04 pide Agua tibia al revés).
-# antes: .maestro/comun/estado-de-hoy.sh PENDIENTE WAKE_UP; .maestro/comun/estado-de-hoy.sh COMPLETADO WARM_LEMON_WATER
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO WAKE_UP WARM_LEMON_WATER; .maestro/comun/estado-de-hoy.sh PENDIENTE WAKE_UP; .maestro/comun/estado-de-hoy.sh COMPLETADO WARM_LEMON_WATER
 # cuenta: aprendiz
-# corrido: 2026-11-24
+# corrido: 2026-12-24
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -28,12 +28,12 @@ appId: com.renaser.app
     timeout: 30000
 - takeScreenshot: T01b-sin-hora-y-se-te-paso
 - scrollUntilVisible:
-    element: ".* hechos? hoy"
-    direction: DOWN
+    element: ".* registros? completados?"
+    direction: UP
     timeout: 30000
 - assertNotVisible: ".*Sesión en vivo E2E \\(ya terminó\\).*"
 - takeScreenshot: T01c-hechos-plegado
-- tapOn: ".* hechos? hoy"
+- tapOn: ".* registros? completados?"
 - scrollUntilVisible:
     element: "(?i)06:00, AGUA TIBIA CON LIMÓN.*"
     direction: DOWN

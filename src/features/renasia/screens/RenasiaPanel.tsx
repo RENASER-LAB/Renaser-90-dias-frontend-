@@ -118,7 +118,8 @@ export function RenasiaPanel({ agent, visible, onClose, contexto }: RenasiaPanel
   const [texto, setTexto] = useState('');
   // Dictado por voz (plan de IA v2.1 §3.5): lo dictado se suma al campo y la persona lo revisa
   // antes de enviar. En el acompañante se sesga con los nombres de sus hábitos de hoy.
-  const frasesDeHabitos = useFrasesDeHabitos(agent === 'COMPANION');
+  // Solo con el panel abierto: Hoy lo tiene montado y cerrado, y leía los hábitos de hoy de más al abrir la app.
+  const frasesDeHabitos = useFrasesDeHabitos(visible && agent === 'COMPANION');
   // El backend corta la pregunta a 4000 caracteres: lo dictado se suma sin pasarse de ahí.
   const dictado = useDictado(frasesDeHabitos, dictadoFinal =>
     setTexto(actual => recortarPregunta(unirDictado(actual, dictadoFinal)))

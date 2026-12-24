@@ -192,36 +192,50 @@ describe('a dónde lleva el toque (un día que NO es hoy)', () => {
 });
 
 describe('lo que dice la fila', () => {
-  it('la fila de un hábito es solo su nombre (pedido del dueño, 2026-10-29); el primero abre con «Te toca ahora» o «Lo que sigue»', () => {
-    const ahora = Date.now();
-    expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', null, ahora)).toEqual({ marca: null, texto: '', tonoDeAviso: false });
+  const ahora = Date.parse('2026-10-29T12:00:00Z');
+  const texto = (x: ItemDelDia, modo: ModoDeLaFila = 'hoy') => subtituloDeLaFila(x, modo, null, ahora).texto;
+  /** Un hábito de un día cerrado leído del servidor: no trae su dimensión, así que la fila dice de qué es (rediseño del 2026-12-14). */
+  const sinDimension = (extra: Partial<ItemDelDia> = {}, h: Partial<HabitItem> | null = {}) => item({ dimension: null, ...extra }, h);
+
+  it('debajo del nombre va la DIMENSIÓN del hábito (rediseño del 2026-12-21), sin puntos; «Te toca ahora» solo lo oye el lector de pantalla', () => {
+    expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', null, ahora)).toEqual({ marca: null, texto: 'Cuerpo', tonoDeAviso: false });
     expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', 'ahora', ahora).marca).toBe('Te toca ahora');
     expect(subtituloDeLaFila(item({ puntos: 8 }), 'hoy', 'sigue', ahora).marca).toBe('Lo que sigue');
   });
 
-  it('atrasado, la fila no dice nada más que el nombre (pedido del dueño, 2026-10-29)', () => {
-    const ahora = Date.parse('2026-10-29T12:00:00Z');
-    const atrasado = item({}, { estado: 'PENDIENTE', pointsAtStake: 6, maxPoints: 10, deadline: '2026-10-29T20:00:00Z' });
-    const sub = subtituloDeLaFila(atrasado, 'atrasado', null, ahora);
-    expect(sub.texto).toBe('');
-    expect(sub.tonoDeAviso).toBe(false);
+  it('cada hábito dice la suya: Cuerpo, Mente, Espíritu… y nunca «Hábito», «Escrito» ni «Con evidencia»', () => {
+    expect(texto(item({ dimension: 'Mente' }, { systemKey: 'DAILY_CLASS', evidenceRequirement: 'REQUIRED' }))).toBe('Mente');
+    expect(texto(item({ dimension: 'Espíritu' }, { systemKey: 'PASTILLA_RENACER', evidenceRequirement: 'REQUIRED' }))).toBe('Espíritu');
+    expect(texto(item({ dimension: 'Espíritu' }, { systemKey: 'RITUAL_MORNING' }))).toBe('Espíritu');
+    expect(texto(item({ dimension: 'Emociones' }, { systemKey: 'COMMUNITY_POST' }))).toBe('Emociones');
+    expect(texto(item({ dimension: 'Cuerpo' }, { evidenceRequirement: 'REQUIRED' }))).toBe('Cuerpo');
+    expect(texto(item({ dimension: 'Mis hábitos' }, { systemKey: null }))).toBe('Mis hábitos');
+    expect(texto(item({ puntos: 10 }), 'hecho')).toBe('Registrado'); // ya cumplido, como en el mockup
+    expect(texto(item({ puntos: 10 }, null), 'planificado')).toBe('Cuerpo');
   });
 
-  it('un evento y una acción también son solo su nombre; atrasada, la acción invita a cumplir (pedido del dueño, 29/10)', () => {
-    const ahora = Date.now();
-    expect(subtituloDeLaFila(item({ tipo: 'evento', lugar: 'Zoom' }, null), 'hoy', null, ahora).texto).toBe('');
-    expect(subtituloDeLaFila(item({ tipo: 'accion' }, null), 'hoy', 'ahora', ahora)).toEqual({ marca: 'Te toca ahora', texto: '', tonoDeAviso: false });
-    expect(subtituloDeLaFila(item({ tipo: 'accion' }, null), 'atrasado', null, ahora).texto).toBe('');
-    expect(subtituloDeLaFila(item({ tipo: 'evento' }, null), 'atrasado', null, ahora).texto).toBe('');
+  it('sin dimensión conocida (un día cerrado leído del servidor) queda lo de antes: de qué es', () => {
+    expect(subtituloDeLaFila(sinDimension({ puntos: 8 }), 'hoy', null, ahora).texto).toBe('Hábito');
+    expect(texto(sinDimension({}, { evidenceRequirement: 'REQUIRED' }))).toBe('Con evidencia');
+    expect(texto(sinDimension({}, { systemKey: 'PASTILLA_RENACER', evidenceRequirement: 'REQUIRED' }))).toBe('Audio y reflexión');
+    expect(texto(sinDimension({}, { systemKey: 'DAILY_CLASS', evidenceRequirement: 'REQUIRED' }))).toBe('Hábito');
+    expect(texto(sinDimension({}, { systemKey: 'RITUAL_MORNING' }))).toBe('Escrito');
+    expect(texto(sinDimension({}, { systemKey: 'COMMUNITY_POST' }))).toBe('Publicación en el Muro');
+    expect(texto(sinDimension({ puntos: 10 }), 'hecho')).toBe('Registrado');
+    expect(texto(sinDimension({ puntos: 10 }, null), 'planificado')).toBe('Hábito');
   });
 
-  it('lo atrasado tampoco repite la invitación: la dice una vez el encabezado de su sección (E2E del 29/10)', () => {
-    const atrasado = item({}, { estado: 'PENDIENTE', pointsAtStake: 10, maxPoints: 10, deadline: '2026-10-29T23:00:00Z' });
-    expect(subtituloDeLaFila(atrasado, 'atrasado', null, Date.parse('2026-10-29T12:00:00Z')).texto).toBe('');
+  it('una acción dice su eje y un evento dónde es; sin el dato no se inventa (y la dimensión no pisa a la acción)', () => {
+    expect(texto(item({ tipo: 'accion', dimension: null }, { eje: 'TRABAJO' }))).toBe('Acción · Negocio');
+    expect(texto(item({ tipo: 'accion', eje: 'CUERPO', dimension: null }, null))).toBe('Acción · Cuerpo'); // un día que viene: sin `habit`
+    expect(texto(item({ tipo: 'accion', dimension: null }, null))).toBe('Acción de tus objetivos');
+    expect(texto(item({ tipo: 'evento', lugar: 'Zoom', dimension: null }, null))).toBe('Evento · Zoom');
+    expect(texto(item({ tipo: 'evento', lugar: null, dimension: null }, null))).toBe('Evento');
   });
 
-  it('un día planificado no promete puntos', () => {
-    expect(subtituloDeLaFila(item({ puntos: 10 }, null), 'planificado', null, Date.now()).texto).toBe('');
+  it('atrasado no repite la invitación ni habla de puntos: la dice una vez el encabezado de su sección (E2E del 29/10)', () => {
+    const atrasado = item({}, { estado: 'PENDIENTE', pointsAtStake: 6, maxPoints: 10, deadline: '2026-10-29T10:00:00Z' });
+    expect(subtituloDeLaFila(atrasado, 'atrasado', null, ahora)).toEqual({ marca: null, texto: 'Cuerpo', tonoDeAviso: false });
   });
 });
 

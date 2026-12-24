@@ -5,8 +5,8 @@ export type IconName =
   | 'bell' | 'sun' | 'moon' | 'doc' | 'diamond' | 'users' | 'user' | 'dots' | 'info' | 'bulb'
   | 'body' | 'brain' | 'heart' | 'spark' | 'briefcase' | 'chevron' | 'arrow' | 'arrowLeft' | 'clock' | 'stack'
   | 'mail' | 'lock' | 'eye' | 'eyeOff' | 'check' | 'logout' | 'google' | 'apple' | 'key' | 'trophy' | 'zap'
-  | 'fire' | 'play' | 'pause' | 'plus' | 'chat' | 'send' | 'calendar' | 'award' | 'share' | 'filter'
-  | 'dumbbell' | 'volume' | 'star' | 'checkCircle' | 'camera' | 'image'
+  | 'fire' | 'play' | 'pause' | 'plus' | 'minus' | 'chat' | 'send' | 'calendar' | 'award' | 'share' | 'filter'
+  | 'dumbbell' | 'volume' | 'volumeOff' | 'star' | 'checkCircle' | 'camera' | 'image'
   | 'close' | 'target' | 'thumbsUp' | 'mic' | 'search'
   | 'forward' | 'imagePlus'
   | 'smile' | 'trash' | 'checkCheck' | 'reply' | 'copy'
@@ -15,7 +15,7 @@ export type IconName =
   | 'activity' | 'heartHandshake' | 'calendarRange'
   | 'newspaper' | 'bookOpen' | 'quote' | 'globe' | 'headset' | 'messageCircle' | 'video' | 'fileText' | 'link' | 'pencil' | 'idCard' | 'layoutGrid'
   | 'lifeBuoy' | 'alarmClock' | 'settings' | 'images' | 'compass' | 'package' | 'signature'
-  | 'timer' | 'badgeCheck' | 'hourglass' | 'ban' | 'rotateCcw' | 'audioLines' | 'sunrise' | 'sunMedium' | 'moonStar' | 'glassWater' | 'showerHead' | 'footprints' | 'salad' | 'utensils' | 'utensilsCrossed' | 'bookOpenText' | 'headphones' | 'notebookPen' | 'handHeart' | 'smartphoneOff'
+  | 'timer' | 'badgeCheck' | 'hourglass' | 'ban' | 'rotateCcw' | 'repeat' | 'list' | 'audioLines' | 'sunrise' | 'sunMedium' | 'moonStar' | 'glassWater' | 'showerHead' | 'footprints' | 'salad' | 'utensils' | 'utensilsCrossed' | 'bookOpenText' | 'headphones' | 'notebookPen' | 'handHeart' | 'smartphoneOff'
   | 'sparkles'
   | 'wrench' | 'toggleRight'
   | 'cloudOff'
@@ -91,6 +91,13 @@ export function Icon({ name, size = 20, color, strokeWidth }: Props) {
         <Svg width={size} height={size} viewBox="0 0 20 20">
           <Rect x={5} y={4} width={3.5} height={12} fill={color} rx={1} />
           <Rect x={11.5} y={4} width={3.5} height={12} fill={color} rx={1} />
+        </Svg>
+      );
+    /* La pareja de `plus`: el `minus` de Lucide, con el mismo trazo de más (1,3) para que «−» y «+» pesen igual en la misma fila (2026-12-21). */
+    case 'minus':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} strokeWidth={s24.strokeWidth * 1.3} d="M5 12h14" />
         </Svg>
       );
     case 'plus':
@@ -444,6 +451,13 @@ export function Icon({ name, size = 20, color, strokeWidth }: Props) {
        metáforas equivocadas de Comunidad (inventario del 2026-10-05): el Muro con el mismo globo de
        «Comentar», Cursos con un cilindro de base de datos, Testimonios con la estrella de «favorito». */
     /* Spec 048: sin conexión. Forma de Lucide `cloud-off` (licencia ISC), caja de 24 y trazo `s24`. */
+    /* La celebración de Plan sin música. Forma de Lucide `volume-x` (licencia ISC), caja de 24 y trazo `s24`. */
+    case 'volumeOff':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6" />
+        </Svg>
+      );
     case 'cloudOff':
       return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
@@ -734,6 +748,22 @@ export function Icon({ name, size = 20, color, strokeWidth }: Props) {
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path {...s24} d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
           <Path {...s24} d="M3 3v5h5" />
+        </Svg>
+      );
+    case 'list':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} d="M3 5h.01M3 12h.01M3 19h.01" />
+          <Path {...s24} d="M8 5h13M8 12h13M8 19h13" />
+        </Svg>
+      );
+    case 'repeat':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path {...s24} d="m17 2 4 4-4 4" />
+          <Path {...s24} d="M3 11v-1a4 4 0 0 1 4-4h14" />
+          <Path {...s24} d="m7 22-4-4 4-4" />
+          <Path {...s24} d="M21 13v1a4 4 0 0 1-4 4H3" />
         </Svg>
       );
     case 'audioLines':

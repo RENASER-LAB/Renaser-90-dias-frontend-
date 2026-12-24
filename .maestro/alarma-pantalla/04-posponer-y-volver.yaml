@@ -1,0 +1,39 @@
+# 04 — Posponer 5 minutos, volver a la alarma, posponer otra vez y esperar a que suene sola con la app cerrada.
+# corrido: 2026-12-24
+# cuenta: aprendiz
+# antes: .maestro/alarma-pantalla/preparar.sh GYM
+# spec 062 FR-009
+# spec 062 FR-010
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "ENTRENAR"
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 30000
+# Unos segundos para que la app ponga al día las alarmas, y se bloquea el teléfono.
+- extendedWaitUntil:
+    visible: "nada-que-exista"
+    timeout: 8000
+    optional: true
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 300000
+- tapOn: "Posponer 5 minutos"
+- assertVisible: "Pospuesta"
+- assertVisible: "Vuelve a sonar a las .*"
+- takeScreenshot: 04a-pospuesta
+- tapOn: "Volver a la alarma"
+- assertVisible: "Desliza para apagar"
+- tapOn: "Posponer 5 minutos"
+- killApp
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 400000
+- takeScreenshot: 04b-suena-otra-vez
+- swipe:
+    from:
+      text: "Desliza para apagar la alarma"
+    direction: RIGHT
+    duration: 600

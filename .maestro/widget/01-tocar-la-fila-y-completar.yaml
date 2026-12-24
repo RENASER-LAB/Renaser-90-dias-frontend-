@@ -7,7 +7,7 @@
 # Relaciones, sin cumplir) y la app abierta una vez para que el widget lea las acciones (ya-adentro lo hace).
 # antes: .maestro/widget/datos.sh tres-ejes
 # cuenta: aprendiz
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr desde el 2026-12-22 (textos de la evidencia en Plan); antes corrido: 2026-11-28
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -19,7 +19,7 @@ appId: com.renaser.app
 # Fila de Negocio → directo la hoja de evidencia de esa acción ENCIMA de Plan (sin tocar la acción) → evidencia de texto.
 - tapOn: "Negocio: Llamar a 3 clientes.*"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
 - takeScreenshot: W01c-hoja-de-la-accion
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
@@ -34,7 +34,7 @@ appId: com.renaser.app
 # Fila de Cuerpo.
 - tapOn: "Cuerpo: Caminar 30 minutos.*"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
 # Destino final: la persona SIGUE en Plan (el engranaje solo existe ahí), no en Entrenar.
@@ -48,7 +48,7 @@ appId: com.renaser.app
 # Fila de Relaciones: con la tercera sale «Día cumplido».
 - tapOn: "Relaciones: Cena sin celular.*"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
 - runFlow: ../comun/entregar-evidencia-de-texto.yaml
 # Destino final: la persona SIGUE en Plan (el engranaje solo existe ahí), no en Entrenar.

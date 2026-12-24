@@ -1,26 +1,24 @@
-import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GoldButton } from '../../../components/GoldButton';
 import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
-import { Icon, TAMANO_ICONO } from '../../../components/Icon';
-import { Presionable } from '../../../components/Presionable';
 import { useSystemBackHandler } from '../../../hooks/useSystemBackHandler';
-import { useTheme } from '../../../theme/ThemeContext';
 import { useAuth } from '../../../context/AuthContext';
 import type { EjeObjetivo, RocaDiariaApi } from '../types/objetivos.types';
 import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
-import { iconoDelEje } from '../utils/iconoDelEje';
+import { dibujoDeLaAccion } from '../arte/dibujoDeLaAccion';
 import { diasDeLaAgenda } from '../utils/rutaDelPlan';
-import { TarjetaDelFenix } from '../../ochenta-veinte/components/TarjetaDelFenix';
-import { recomendacionDeLaPlanificacion } from '../../ochenta-veinte/utils/recomendacionesDelFenix';
+import { rangoDeLaHoja } from '../utils/mesDelPrograma';
+import { letra } from './hojas/estiloDeHoja';
+import { FilaDeHoja, RangoDeFechas, RotuloDeSeccion, TiraDeDias, type DiaDeLaTira } from './hojas/PiezasDeHoja';
 import { RecordatoriosDeLasAcciones } from './RecordatoriosDeLasAcciones';
+import { diaYNumero } from '../../eventos/utils/textosDeFecha';
 
 /**
- * «Planifica tus objetivos» (spec 058, FR-010): lo que en Plan de hoy estaba repartido y ahora vive detrás del engranaje, como la
- * planificación de hábitos. Cada fila abre la hoja que ya existe, sin cambiar sus campos: «Editar mi semana» (`PlanSemanalModal`),
- * «Agendar mis acciones» (`AgendarAccionesModal`), «Planificar mi mes» (`PlanDelMesModal`) y «Recordatorios de tus acciones».
+ * «Planificar» (spec 058, FR-010 y FR-017; mockup del 2026-12-22): la semana en siete días, el objetivo semanal de cada eje y las
+ * entradas a las hojas que ya existen: «Editar mi semana» (`PlanSemanalModal`), «Mi agenda» (`AgendarAccionesModal`), «Plan del mes»
+ * (`PlanDelMesModal`) y «Recordatorios de tus acciones». La recomendación de Áureo y lo que cuentan las filas se conservan.
  */
 export function HojaPlanificaTusObjetivos({
   visible,
@@ -28,7 +26,7 @@ export function HojaPlanificaTusObjetivos({
   tituloDeLaSemanaDe,
   acciones,
   hoy,
-  etiquetaDelMes,
+  ejeAbierto,
   alEditarLaSemana,
   alAgendar,
   alPlanificarElMes,
@@ -42,14 +40,13 @@ export function HojaPlanificaTusObjetivos({
   /** Todas las acciones agendadas (de los tres ejes): de ellas salen los puntos de la agenda. */
   acciones: readonly RocaDiariaApi[];
   hoy: Date;
-  etiquetaDelMes: string | null;
+  ejeAbierto: string;
   alEditarLaSemana: () => void;
   alAgendar: () => void;
   alPlanificarElMes: () => void;
   rocasParaAlarmas?: RocaDiariaApi[];
   hayPlanSemanal: boolean;
 }) {
-  const { c, t } = useTheme();
   const { user } = useAuth();
   useSystemBackHandler(() => {
     alCerrar();
@@ -57,90 +54,74 @@ export function HojaPlanificaTusObjetivos({
   }, visible);
   const dias = diasDeLaAgenda(hoy, acciones);
   const armadas = EJES.filter(eje => tituloDeLaSemanaDe(eje) !== null).length;
-  const indiceDeHoy = dias.findIndex(d => d.esHoy);
-  const porVenir = dias.filter((_, i) => i >= indiceDeHoy);
   const diasConAcciones = dias.filter(d => d.tieneAcciones).length;
-  const recomendacion = recomendacionDeLaPlanificacion({
-    ejesSinSemana: EJES.filter(eje => tituloDeLaSemanaDe(eje) === null),
-    diasSinAccionesPorVenir: porVenir.filter(d => !d.tieneAcciones).length,
-  });
   const abrirOtra = (abrir: () => void) => () => {
     alCerrar();
     abrir();
   };
+  const lunes = fechaDe(dias[0].iso);
+  const tira: DiaDeLaTira[] = dias.map((d, i) => {
+    const ejes = EJES.filter(eje => acciones.some(a => a.fecha === d.iso && a.eje === eje));
+    return {
+      iso: d.iso,
+      nombre: NOMBRES_DE_LA_TIRA[i],
+      numero: d.numero,
+      elegido: d.esHoy,
+      ejes,
+      etiqueta: `${diaYNumero(d.iso)}${d.esHoy ? ', hoy' : ''}: ${ejes.length > 0 ? `acciones en ${ejes.map(e => ETIQUETA_EJE[e]).join(', ')}` : 'sin acciones'}`,
+    };
+  });
   return (
-    <HojaDesdeAbajo visible={visible} alCerrar={alCerrar} titulo="Planifica tus objetivos" tamano="grande">
-      {/* Con el aviso del fénix largo (faltan ejes por armar) el cuerpo no cabe: scroll propio para que «Recordatorios» no quede cortado. */}
+    <HojaDesdeAbajo visible={visible} alCerrar={alCerrar} titulo="Planificar" tamano="completa" redondeada>
+      {/* Un solo scroll: con las filas, los tres ejes y Áureo no siempre cabe. */}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={estilos.cuerpo} showsVerticalScrollIndicator={false}>
-        <TarjetaDelFenix texto={recomendacion} />
-
-        <View style={[estilos.seccion, { borderColor: c.border, backgroundColor: c.cardBg }]}>
-          <Text style={[t.small, estilos.rotulo, { color: c.textSoft }]}>Tu semana</Text>
-          <Text style={[t.metric, estilos.cifra, { color: c.textStrong }]} accessibilityLabel={`${armadas} de ${EJES.length} semanas armadas`}>
-            {`${armadas} de ${EJES.length}`}
-            <Text style={[t.body, { color: c.textSoft, fontSize: 16 }]}>{'  ejes con semana armada'}</Text>
-          </Text>
-          {EJES.map(eje => (
-            <View key={eje} style={estilos.filaEje}>
-              <Icon name={iconoDelEje(eje)} size={TAMANO_ICONO.normal} color={c.goldInk} />
-              <Text style={[t.body, { color: tituloDeLaSemanaDe(eje) ? c.textStrong : c.textSoft, flex: 1 }]} numberOfLines={2}>
-                {`${ETIQUETA_EJE[eje]}: ${tituloDeLaSemanaDe(eje) ?? 'sin armar'}`}
-              </Text>
-            </View>
-          ))}
-          <GoldButton label="Editar mi semana" onPress={abrirOtra(alEditarLaSemana)} variant="outline" icon="chevron" textStyle={estilos.textoBoton} />
+        <RangoDeFechas texto={rangoDeLaHoja({ desde: lunes, hasta: fechaDe(dias[6].iso) })} />
+        <View accessible accessibilityLabel={`${diasConAcciones} de 7 días con acciones`}>
+          <TiraDeDias dias={tira} />
         </View>
 
-        <View style={[estilos.seccion, { borderColor: c.border, backgroundColor: c.cardBg }]}>
-          <Text style={[t.small, estilos.rotulo, { color: c.textSoft }]}>Tu agenda, día por día</Text>
-          <Text style={[t.metric, estilos.cifra, { color: c.textStrong }]} accessibilityLabel={`${diasConAcciones} de 7 días con acciones`}>
-            {`${diasConAcciones} de 7`}
-            <Text style={[t.body, { color: c.textSoft, fontSize: 16 }]}>{'  días con acciones'}</Text>
-          </Text>
-          <View style={estilos.dias} accessible accessibilityLabel={`Días con acciones: ${dias.filter(d => d.tieneAcciones).map(d => d.numero).join(', ') || 'ninguno'}`}>
-            {dias.map(d => (
-              <View key={d.iso} style={estilos.dia}>
-                <Text style={[t.small, { color: c.textSoft }]}>{d.letra}</Text>
-                <Text style={[t.cardTitle, estilos.numeroDia, { color: d.esHoy ? c.textStrong : c.textSoft, textDecorationLine: d.esHoy ? 'underline' : 'none' }]}>{d.numero}</Text>
-                <View style={[estilos.punto, { backgroundColor: d.tieneAcciones ? c.gold : 'transparent' }]} />
-              </View>
-            ))}
-          </View>
-          <GoldButton label="Agendar mis acciones" onPress={abrirOtra(alAgendar)} variant="outline" icon="chevron" textStyle={estilos.textoBoton} />
+        <View>
+          <RotuloDeSeccion accessibilityLabel={`Mi semana. ${armadas} de ${EJES.length} semanas armadas`}>Mi semana</RotuloDeSeccion>
+          {EJES.map(eje => {
+            const titulo = tituloDeLaSemanaDe(eje);
+            return (
+              <FilaDeHoja
+                key={eje}
+                pieza={dibujoDeLaAccion(titulo ?? '', eje)}
+                titulo={ETIQUETA_EJE[eje]}
+                detalle={titulo ?? 'Sin armar'}
+                /* Solo la que falta armar lleva a algún lado: el asistente no vuelve a pedir la que ya tiene objetivo. */
+                onPress={titulo === null ? abrirOtra(alEditarLaSemana) : undefined}
+              />
+            );
+          })}
         </View>
 
-        <Presionable
-          onPress={abrirOtra(alPlanificarElMes)}
-          accessibilityRole="button"
-          accessibilityLabel={etiquetaDelMes ? `Planificar mi mes. ${etiquetaDelMes}` : 'Planificar mi mes'}
-          style={[estilos.fila, { borderColor: c.border, backgroundColor: c.cardBg }]}
-        >
-          <Icon name="calendarRange" size={TAMANO_ICONO.normal} color={c.goldInk} />
-          <View style={{ flex: 1 }}>
-            <Text style={[t.body, estilos.tituloFila, { color: c.textStrong }]}>Planificar mi mes</Text>
-            {etiquetaDelMes ? <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{etiquetaDelMes}</Text> : null}
-          </View>
-          <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.textSoft} />
-        </Presionable>
+        <GoldButton label="Editar mi semana" onPress={abrirOtra(alEditarLaSemana)} icon="pencil" textStyle={letra.boton} />
 
-        {/* La misma fila de siempre (con su hoja y su resumen). Las alarmas se ponen al día aparte, con la hoja cerrada (`PlanDelEje`). */}
-        {hayPlanSemanal && user?.id && visible ? <RecordatoriosDeLasAcciones userId={user.id} rocas={rocasParaAlarmas} /> : null}
+        <View>
+          <FilaDeHoja icono="calendarClock" titulo="Mi agenda" onPress={abrirOtra(alAgendar)} />
+          <FilaDeHoja
+            icono="calendarRange"
+            titulo="Plan del mes"
+            detalle={ejeAbierto}
+            onPress={abrirOtra(alPlanificarElMes)}
+          />
+          {/* La misma fila de siempre (con su hoja y su resumen). Las alarmas se ponen al día aparte, con la hoja cerrada (`PlanDelEje`). */}
+          {hayPlanSemanal && user?.id && visible ? <RecordatoriosDeLasAcciones userId={user.id} rocas={rocasParaAlarmas} variante="hoja" sincronizar={false} /> : null}
+        </View>
       </ScrollView>
     </HojaDesdeAbajo>
   );
 }
 
+const NOMBRES_DE_LA_TIRA = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+
+function fechaDe(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(a, m - 1, d, 12);
+}
+
 const estilos = StyleSheet.create({
-  cuerpo: { gap: 14, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 },
-  seccion: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 12 },
-  cifra: { fontSize: 32, lineHeight: 38 },
-  rotulo: { fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
-  filaEje: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 32 },
-  dias: { flexDirection: 'row', justifyContent: 'space-between' },
-  dia: { alignItems: 'center', gap: 2, minWidth: 36 },
-  numeroDia: { fontSize: 16, fontVariant: ['tabular-nums'] },
-  punto: { width: 7, height: 7, borderRadius: 4 },
-  fila: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 17 },
-  tituloFila: { fontFamily: fuentes.media, fontSize: 16, lineHeight: 22 },
-  textoBoton: { fontSize: 16, letterSpacing: 0 },
+  cuerpo: { gap: 18, paddingHorizontal: 18, paddingTop: 4, paddingBottom: 28 },
 });

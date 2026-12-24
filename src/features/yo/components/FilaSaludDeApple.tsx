@@ -35,8 +35,7 @@ export function FilaSaludDeApple({ cuentaId }: { cuentaId: string | null }) {
   return (
     <>
       <FilaDeAjuste
-        baldosaLibre
-        baldosa={<LogoSaludDeApple size={24} />}
+        dibujo={<LogoSaludDeApple size={24} />}
         titulo={textos.saludDeApple.nombre}
         detalle={detalle}
         etiqueta={`${textos.saludDeApple.nombre}. ${detalle}`}

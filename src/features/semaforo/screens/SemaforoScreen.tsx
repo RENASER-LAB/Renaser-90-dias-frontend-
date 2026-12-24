@@ -5,46 +5,45 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Aparicion } from '../../../components/Aparicion';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
-import { MicroLabel } from '../../../components/ui';
 import { useSystemBackHandler } from '../../../hooks/useSystemBackHandler';
 import { ahoraConfiable } from '../../../services/http/relojServidor';
 import { useResponsive } from '../../../theme/responsive';
 import { useTheme } from '../../../theme/ThemeContext';
 import { usePlazoDeLaSesion } from '../../formaciones/hooks/usePlazoDeLaSesion';
 import { ESPACIO_PARA_LANZADOR } from '../../renasia/components/RenasiaLauncher';
-import { CifraDelSemaforo } from '../components/CifraDelSemaforo';
+import { Aureo, type GestoDeAureo } from '../../fenix/components/Aureo';
+import { CabeceraDeVista } from '../../yo/components/CabeceraDeYo';
 import { ControlDePausa } from '../components/ControlDePausa';
-import { EtiquetaSemaforo } from '../components/EtiquetaSemaforo';
-import { FilaDelDia } from '../components/FilaDelDia';
-import { GraficoDeDias, GraficoDeSemanas } from '../components/graficos';
+import { SieteBarras } from '../components/SieteBarras';
 import type { EstadoMiSemaforo } from '../hooks/useMiSemaforo';
-import type { ColorSemaforo, DetalleDelSemaforo } from '../types/semaforo.types';
+import type {
+  ColorSemaforo,
+  DetalleDelSemaforo,
+  DiaDelSemaforo,
+  SemanaCerrada,
+} from '../types/semaforo.types';
+import { coloresDelSemaforo } from '../utils/coloresDelSemaforo';
 import {
+  desgloseDelDia,
+  dichoDeLaSemana,
   fechaLarga,
   formatearPorcentaje,
   hoyDeLaPersona,
-  momentoDeCalculo,
   palabraDelSemaforo,
   primeraEnMayuscula,
-  rangoDeFechas,
   textoDiasConDatos,
 } from '../utils/lecturaDelSemaforo';
-import { notaDelCierreSemanal } from '../utils/ayudaDelSemaforo';
 import { useOcultarBarraAlDesplazar } from '../../../navigation/barraAlDesplazar/BarraInferior';
 
 /**
- * El detalle del semáforo propio: el vigente en grande, los 7 días con su desglose, las semanas
- * cerradas, cómo se calcula y, solo para el staff con programa propio, la pausa.
+ * El detalle del semáforo propio (spec 063 FR-014, mockup «Pasos»): la franja con el rango, el porcentaje, el color con su palabra y Áureo;
+ * los siete días en barras que se tocan con el detalle del elegido; «¿Cómo se calcula?»; las semanas cerradas y, solo
+ * para el staff con programa propio, la pausa.
  *
- * Se abre desde la tarjeta de Hoy o desde el aviso del sábado (ruta `/semaforo`). Es estado de Hoy
- * y no una ruta del navegador, igual que las vistas del mentor y la bandeja de tickets: los cinco
- * tabs no se tocan (regla 1 de .arnes/AGENTS.md).
+ * Se abre desde la tarjeta de Yo o desde el aviso del sábado (ruta `/semaforo`). Es estado de Yo y no una ruta del navegador: los cinco tabs
+ * no se tocan. Un único scroll. NO recalcula nada: lo que se ve es lo que mandó el servidor.
  *
- * Un único scroll (regla §2 de .arnes/AGENTS.md), cuerpo de 16 px y controles de 48 px (§5 del contrato: público de
- * 50 a 60 años). Sin animaciones de entrada ni adornos. NO recalcula nada: lo que se ve es lo que
- * mandó el servidor.
- *
- * No pide datos: recibe la MISMA lectura que pinta la tarjeta (`useMiSemaforo`, que vive en Hoy).
+ * No pide datos: recibe la MISMA lectura que pinta la tarjeta (`useMiSemaforo`).
  */
 export function SemaforoScreen({
   semaforo,
@@ -53,11 +52,11 @@ export function SemaforoScreen({
 }: {
   semaforo: EstadoMiSemaforo;
   onVolver: () => void;
-  /** Pausar o volver a medir cambia el resumen de `/home`: Hoy lo relee con esto. */
+  /** Pausar o volver a medir cambia el resumen de `/home`: Yo lo relee con esto. */
   onPausaCambiada?: () => void;
 }) {
   const barraAlDesplazar = useOcultarBarraAlDesplazar();
-  const { c, t } = useTheme();
+  const { c } = useTheme();
   const { horizontalPadding, contentMaxWidth, isTablet } = useResponsive();
 
   useSystemBackHandler(() => {
@@ -69,23 +68,7 @@ export function SemaforoScreen({
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={[estilos.barra, { paddingHorizontal: horizontalPadding }]}>
-        {/* Rediseño de Hoy (2026-10-05): la flecha sola, 24 en un área de 48, como la de volver de
-            Comunidad. Decía «← VOLVER» en versales con una flecha de 15. El nombre para el lector de
-            pantalla sigue siendo «Volver». */}
-        <Pressable
-          onPress={onVolver}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          style={({ pressed }) => [estilos.volver, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Icon name="arrowLeft" size={TAMANO_ICONO.grande} color={c.goldInk} />
-        </Pressable>
-        <Text style={[t.cardTitle, { color: c.textStrong, fontSize: 18, flex: 1 }]} numberOfLines={1}>
-          Tu semáforo
-        </Text>
-      </View>
+      <CabeceraDeVista titulo="Tu semáforo" onVolver={onVolver} conAdorno />
 
       <ScrollView
         {...barraAlDesplazar}
@@ -113,6 +96,23 @@ export function SemaforoScreen({
   );
 }
 
+/** El gesto de Áureo acompaña al color sin burlarse: celebra lo bueno, escucha cuando algo pide atención y, si no, descansa. */
+export const GESTO_DEL_COLOR: Record<ColorSemaforo, GestoDeAureo> = {
+  VERDE: 'celebra',
+  AMARILLO: 'escucha',
+  ROJO: 'reposo',
+  SIN_DATOS: 'reposo',
+};
+
+/** «16 – 22 de diciembre»; si cruza de mes, «29 de noviembre – 5 de diciembre». */
+export function rangoCorto(desde: string, hasta: string): string {
+  const sinDiaDeSemana = (iso: string) => fechaLarga(iso).split(' ').slice(1).join(' ');
+  const inicio = sinDiaDeSemana(desde);
+  const fin = sinDiaDeSemana(hasta);
+  if (!inicio || !fin) return `${desde} – ${hasta}`;
+  return desde.slice(0, 7) === hasta.slice(0, 7) ? `${inicio.split(' ')[0]} – ${fin}` : `${inicio} – ${fin}`;
+}
+
 function Detalle({
   detalle,
   semaforo,
@@ -123,9 +123,11 @@ function Detalle({
   onPausaCambiada?: () => void;
 }) {
   const { c, t } = useTheme();
+  const { width } = useResponsive();
   /* Issue #104: el plazo es el del programa de la persona («90 días», «3 meses», «1 año»). */
   const { plazo } = usePlazoDeLaSesion();
   const cuerpo = [t.body, { color: c.text, fontSize: 16, lineHeight: 23 }];
+  const [fechaElegida, setFechaElegida] = useState<string | null>(null);
 
   if (!detalle.aplica) {
     return (
@@ -137,13 +139,12 @@ function Detalle({
 
   const vigente = detalle.vigente;
   const color: ColorSemaforo = vigente?.color ?? 'SIN_DATOS';
-  const calculado = momentoDeCalculo(detalle.calculadoEn);
+  const { tinta, relleno } = coloresDelSemaforo(color, c);
   const hoy = hoyDeLaPersona(detalle, ahoraConfiable());
-  const notaDelCierre = notaDelCierreSemanal(
-    detalle.semanas.length > 0 ? detalle.semanas[detalle.semanas.length - 1] : null,
-    vigente?.hasta ?? null,
-    'propia',
-  );
+  const palabra = palabraDelSemaforo(color, vigente?.etiqueta);
+  const dias = vigente?.dias ?? [];
+  const elegido = dias.find(d => d.fecha === fechaElegida) ?? dias[dias.length - 1] ?? null;
+  const enPausa = detalle.pausa && detalle.pausa.desde <= hoy ? detalle.pausa : null;
 
   const alCambiarPausa = async (accion: Promise<boolean>) => {
     if (await accion) onPausaCambiada?.();
@@ -151,74 +152,51 @@ function Detalle({
 
   return (
     <>
-      {/* 1. El vigente, en grande. El corte (qué días y cuándo se calculó) queda a la vista. */}
-      <View style={{ gap: 6 }}>
-        <MicroLabel>Últimos 7 días</MicroLabel>
-        {vigente ? (
-          <Text style={[cuerpo, { color: c.textSoft }]}>
-            {primeraEnMayuscula(rangoDeFechas(vigente.desde, vigente.hasta))}
-          </Text>
-        ) : null}
-        <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>
-          {calculado ? `Calculado el ${calculado}.` : 'Todavía no se calculó ningún día.'}
-        </Text>
-      </View>
-
       <View
-        style={{ gap: 8 }}
+        style={[estilos.franja, { backgroundColor: c.goldWash }]}
         accessible
         accessibilityLabel={
-          `Tu semáforo: ${palabraDelSemaforo(color, vigente?.etiqueta)}` +
+          `Tu semáforo: ${palabra}` +
           (vigente?.porcentaje != null ? `, ${formatearPorcentaje(vigente.porcentaje)}` : '') +
           (vigente?.diasConDatos != null ? `. ${textoDiasConDatos(vigente.diasConDatos)}.` : '.')
         }
       >
-        <CifraDelSemaforo porcentaje={vigente?.porcentaje ?? null} color={color} tamano="grande" />
-        <EtiquetaSemaforo color={color} etiqueta={vigente?.etiqueta} tamano="grande" />
-        {vigente?.diasConDatos != null ? (
-          <Text style={[cuerpo, { color: c.textSoft }]}>{textoDiasConDatos(vigente.diasConDatos)}</Text>
-        ) : null}
-        {detalle.pausa && detalle.pausa.desde <= hoy ? (
-          <Text style={[cuerpo, { color: c.textSoft }]}>En pausa hasta el {fechaLarga(detalle.pausa.hasta)}.</Text>
-        ) : null}
+        <View style={estilos.textosDeLaFranja}>
+          {vigente ? <Text style={[estilos.rango, { color: c.textSoft }]}>{rangoCorto(vigente.desde, vigente.hasta)}</Text> : null}
+          {vigente?.porcentaje != null ? (
+            <Text style={[estilos.porcentaje, { color: c.textStrong }]} numberOfLines={1} adjustsFontSizeToFit>
+              {formatearPorcentaje(vigente.porcentaje)}
+            </Text>
+          ) : null}
+          <View style={estilos.palabraFila}>
+            <View style={[estilos.puntoGrande, color === 'SIN_DATOS' ? { borderWidth: 2, borderColor: relleno } : { backgroundColor: relleno }]} />
+            <Text style={[estilos.palabra, { color: tinta }]}>{palabra}</Text>
+          </View>
+          {enPausa ? <Text style={[estilos.rango, { color: c.textSoft }]}>En pausa hasta el {fechaLarga(enPausa.hasta)}.</Text> : null}
+        </View>
+        <Aureo gesto={GESTO_DEL_COLOR[color]} size={width < 360 ? 104 : 133} testID="aureo-del-semaforo" />
       </View>
 
-      {/* 2. Los 7 días: el gráfico para ver el patrón, la lista para leer los números. */}
-      {vigente && vigente.dias.length > 0 ? (
-        <View style={{ gap: 16 }}>
-          <GraficoDeDias dias={vigente.dias} tamano="grande" />
-          <View>
-            {vigente.dias.map((dia, i) => (
-              <FilaDelDia key={dia.fecha} dia={dia} primera={i === 0} />
-            ))}
-          </View>
+      {elegido ? (
+        <View style={{ gap: 12 }}>
+          <Text accessibilityRole="header" style={[estilos.seccion, { color: c.textStrong }]}>
+            Últimos siete días
+          </Text>
+          <SieteBarras dias={dias} elegido={elegido.fecha} onElegir={setFechaElegida} />
+          <DiaElegido dia={elegido} />
         </View>
       ) : null}
 
-      {/* 3. Las semanas cerradas. */}
-      <View style={{ gap: 10 }}>
-        <MicroLabel>Semanas cerradas</MicroLabel>
-        {detalle.semanas.length > 0 ? (
-          <>
-            <Text style={[cuerpo, { color: c.textSoft }]}>Cada barra es una semana, de sábado a viernes.</Text>
-            <View style={{ marginTop: 6 }}>
-              <GraficoDeSemanas semanas={detalle.semanas} />
-            </View>
-          </>
-        ) : (
-          <Text style={[cuerpo, { color: c.textSoft }]}>Todavía no se cerró ninguna semana.</Text>
-        )}
-        {/* S-6 (26/09): el cierre del sábado, dicho siempre igual acá y en la ficha del mentor. */}
-        {notaDelCierre ? <Text style={cuerpo}>{notaDelCierre}</Text> : null}
-      </View>
-
-      {/* 4. Cómo se calcula, en palabras. */}
       <ComoSeCalcula />
 
-      {/* 5. La pausa: solo el staff con programa propio. El aprendiz no puede apagarlo. */}
+      <SemanasCerradas semanas={detalle.semanas} />
+
+      {/* La pausa: solo el staff con programa propio. El aprendiz no puede apagarlo. */}
       {detalle.obligatorio ? null : (
         <View style={{ gap: 10 }}>
-          <MicroLabel>Pausar tu semáforo</MicroLabel>
+          <Text accessibilityRole="header" style={[estilos.seccion, { color: c.textStrong }]}>
+            Pausar tu semáforo
+          </Text>
           <ControlDePausa
             pausa={detalle.pausa}
             hoy={hoy}
@@ -233,39 +211,89 @@ function Detalle({
   );
 }
 
+/** El día tocado: «Martes 22», su desglose y su porcentaje. La palabra del color la oye el lector de pantalla. */
+function DiaElegido({ dia }: { dia: DiaDelSemaforo }) {
+  const { c } = useTheme();
+  const medido = dia.estado === 'MEDIDO' && dia.porcentaje !== null;
+  const titulo = primeraEnMayuscula(fechaLarga(dia.fecha).split(' de ')[0]);
+  /* El porcentaje va grande a la derecha: se quita del final del desglose. */
+  const desglose = medido ? desgloseDelDia(dia).split(' · ').slice(0, -1).join(' · ') : desgloseDelDia(dia);
+  const { tinta } = coloresDelSemaforo(dia.color, c);
+  return (
+    <View testID="dia-elegido" accessible accessibilityLiveRegion="polite" style={[estilos.detalleDelDia, { backgroundColor: c.cardBgAlt, borderColor: c.divider }]}>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text style={[estilos.diaTitulo, { color: c.textStrong }]}>{titulo}</Text>
+        {desglose ? <Text style={[estilos.desglose, { color: c.textSoft }]}>{desglose}</Text> : null}
+      </View>
+      {medido ? (
+        <Text accessibilityLabel={`${formatearPorcentaje(dia.porcentaje as number)}, ${palabraDelSemaforo(dia.color)}`} style={[estilos.diaCifra, { color: tinta }]}>
+          {formatearPorcentaje(dia.porcentaje as number)}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Cuántas semanas se ven sin pedirlo. */
+const SEMANAS_A_LA_VISTA = 4;
+
 /**
- * Cómo se calcula, plegado (rediseño de Hoy aprobado por el dueño el 2026-10-05: «se pliega y se
- * acortan textos largos»). Cerrado se ve el título y «Más detalles», como el encabezado de Objetivos;
- * abierto, cuatro líneas cortas y los umbrales. Los umbrales se escriben con las palabras del
- * contrato (§1) y dicen lo mismo que antes; solo se acortaron las frases.
- *
- * > **Antes:** cuatro párrafos siempre abiertos al pie del detalle («Cada día se mide lo que
- * > cumpliste de lo que tenías: tus hábitos y los objetivos que planificaste para ese día.» …), más
- * > la lista de umbrales: una pantalla entera de texto que se leía una vez.
- *
- * Es texto fijo de la app: si el dueño cambiara un umbral en el servidor, esto habría que publicarlo
- * de nuevo (la app no se actualiza por aire).
+ * Las semanas ya cerradas, una línea cada una (pedido del dueño, 2026-12-23: «mucho texto no le gusta a la gente, directo»): fechas, punto de
+ * color y porcentaje. Las que no tienen datos no se listan; las más viejas, detrás de «Ver todas».
  */
-export const LINEAS_DE_COMO_SE_CALCULA = [
-  'Cada día se mide lo que cumpliste de tus hábitos y de los objetivos que planificaste para ese día.',
-  'Un hábito opcional sin hacer no te baja el porcentaje; un objetivo planificado sin cumplir, sí.',
-  'Es el promedio de los últimos 7 días con algo programado.',
-  'La semana va de sábado a viernes y cierra el sábado a las 00:00.',
-] as const;
+function SemanasCerradas({ semanas }: { semanas: readonly SemanaCerrada[] }) {
+  const { c } = useTheme();
+  const [todas, setTodas] = useState(false);
+  const conDatos = [...semanas].reverse().filter(s => s.porcentaje !== null);
+  if (conDatos.length === 0) return null;
+  const visibles = todas ? conDatos : conDatos.slice(0, SEMANAS_A_LA_VISTA);
+  return (
+    <View>
+      <Text accessibilityRole="header" style={[estilos.seccion, { color: c.textStrong }]}>
+        Semanas cerradas
+      </Text>
+      {visibles.map(semana => (
+        <FilaDeSemana key={semana.desde} semana={semana} />
+      ))}
+      {visibles.length < conDatos.length ? (
+        <Pressable onPress={() => setTodas(true)} accessibilityRole="button" style={({ pressed }) => [estilos.verTodas, { opacity: pressed ? 0.6 : 1 }]}>
+          <Text style={[estilos.semanaCifra, { color: c.goldInk }]}>Ver todas</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function FilaDeSemana({ semana }: { semana: SemanaCerrada }) {
+  const { c } = useTheme();
+  return (
+    <View accessible accessibilityLabel={dichoDeLaSemana(semana)} style={[estilos.semana, { borderBottomColor: c.divider }]}>
+      <Text style={[estilos.semanaRango, { color: c.textStrong }]}>{rangoCorto(semana.desde, semana.hasta)}</Text>
+      <View style={[estilos.puntoGrande, { backgroundColor: coloresDelSemaforo(semana.color, c).relleno }]} />
+      <Text style={[estilos.semanaCifra, estilos.columnaDeLaCifra, { color: c.textStrong }]}>{formatearPorcentaje(semana.porcentaje as number)}</Text>
+    </View>
+  );
+}
+
+/**
+ * Cómo se calcula, plegado: una línea y los tres colores. El dueño pidió dos veces acortarlo (2026-10-05 y 2026-12-23): antes eran cuatro
+ * párrafos, los días con datos y la hora del cálculo.
+ *
+ * Es texto fijo de la app: si el dueño cambiara un umbral en el servidor, esto habría que publicarlo de nuevo.
+ */
+export const LINEA_DE_COMO_SE_CALCULA = 'Lo que cumpliste de tus hábitos y objetivos en los últimos 7 días.';
+
+const UMBRALES: ReadonlyArray<{ color: ColorSemaforo; texto: string }> = [
+  { color: 'VERDE', texto: '80 % o más' },
+  { color: 'AMARILLO', texto: '60 a 79.9 %' },
+  { color: 'ROJO', texto: 'Menos de 60 %' },
+];
 
 function ComoSeCalcula() {
-  const { c, t } = useTheme();
+  const { c } = useTheme();
   const [abierto, setAbierto] = useState(false);
-  const cuerpo = [t.body, { color: c.text, fontSize: 16, lineHeight: 23 }];
-  const umbrales: Array<{ color: ColorSemaforo; texto: string }> = [
-    { color: 'VERDE', texto: '80 % o más' },
-    { color: 'AMARILLO', texto: 'de 60 a 79.9 %' },
-    { color: 'ROJO', texto: 'menos de 60 %' },
-    { color: 'SIN_DATOS', texto: 'ningún día con algo programado' },
-  ];
-
   return (
-    <View style={{ gap: 10 }}>
+    <View style={[estilos.como, { borderBottomColor: c.divider }]}>
       <Pressable
         onPress={() => setAbierto(a => !a)}
         accessibilityRole="button"
@@ -273,25 +301,20 @@ function ComoSeCalcula() {
         accessibilityLabel={abierto ? 'Ocultar cómo se calcula tu semáforo' : 'Ver cómo se calcula tu semáforo'}
         style={({ pressed }) => [estilos.plegable, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <View style={{ flex: 1 }}>
-          <MicroLabel>Cómo se calcula</MicroLabel>
+        <Text style={[estilos.pregunta, { color: c.textStrong }]}>¿Cómo se calcula?</Text>
+        {/* El chevron del proyecto apunta a la derecha: se gira el contenedor. */}
+        <View style={{ transform: [{ rotate: abierto ? '-90deg' : '90deg' }] }}>
+          <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.textStrong} />
         </View>
-        <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.negrita, fontSize: 14 }]}>
-          {abierto ? 'Ver menos' : 'Más detalles'}
-        </Text>
       </Pressable>
       {abierto ? (
-        <Aparicion desplazamiento={6} style={{ gap: 10 }}>
-          {LINEAS_DE_COMO_SE_CALCULA.map(linea => (
-            <Text key={linea} style={cuerpo}>
-              {linea}
-            </Text>
-          ))}
-          <View style={{ gap: 8, marginTop: 4 }}>
-            {umbrales.map(u => (
-              <View key={u.color} style={estilos.umbral}>
-                <EtiquetaSemaforo color={u.color} />
-                <Text style={[cuerpo, { color: c.textSoft, flexShrink: 1 }]}>· {u.texto}</Text>
+        <Aparicion desplazamiento={6} style={{ gap: 12, paddingBottom: 14 }}>
+          <Text style={[estilos.semanaCifra, { color: c.textSoft }]}>{LINEA_DE_COMO_SE_CALCULA}</Text>
+          <View style={estilos.umbrales}>
+            {UMBRALES.map(u => (
+              <View key={u.color} accessible accessibilityLabel={`${palabraDelSemaforo(u.color)}: ${u.texto}`} style={estilos.umbral}>
+                <View style={[estilos.puntoGrande, { backgroundColor: coloresDelSemaforo(u.color, c).relleno }]} />
+                <Text style={[estilos.desglose, { color: c.textStrong }]}>{u.texto}</Text>
               </View>
             ))}
           </View>
@@ -344,12 +367,28 @@ function Fallo({ semaforo }: { semaforo: EstadoMiSemaforo }) {
 }
 
 const estilos = StyleSheet.create({
-  barra: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 8, paddingBottom: 10 },
-  /* 48 px de alto: el mínimo cómodo para una sola mano (regla §4 de .arnes/AGENTS.md). */
-  volver: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -12 },
-  /* El renglón que pliega «Cómo se calcula»: 48 de alto, el área cómoda de la regla §4 de .arnes/AGENTS.md. */
-  plegable: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  contenido: { flexGrow: 1, paddingTop: 8, paddingBottom: 36 + ESPACIO_PARA_LANZADOR, gap: 28 },
+  contenido: { flexGrow: 1, paddingTop: 8, paddingBottom: 36 + ESPACIO_PARA_LANZADOR, gap: 18 },
+  franja: { flexDirection: 'row', alignItems: 'center', borderRadius: 22, minHeight: 157, paddingLeft: 18, paddingRight: 6, paddingVertical: 10 },
+  textosDeLaFranja: { flex: 1, minWidth: 0, gap: 2 },
+  rango: { fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 18 },
+  porcentaje: { fontFamily: fuentes.redondaFuerte, fontSize: 45, lineHeight: 53, letterSpacing: -2.9, fontVariant: ['tabular-nums'] },
+  palabraFila: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  puntoGrande: { width: 11, height: 11, borderRadius: 6 },
+  palabra: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 20, flexShrink: 1 },
+  seccion: { fontFamily: fuentes.redondaFuerte, fontSize: 19, lineHeight: 24, letterSpacing: -0.8 },
+  detalleDelDia: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
+  diaTitulo: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 20, letterSpacing: -0.5 },
+  desglose: { fontFamily: fuentes.redonda, fontSize: 13, lineHeight: 19 },
+  diaCifra: { fontFamily: fuentes.redondaFuerte, fontSize: 23.5, lineHeight: 28, letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  como: { borderBottomWidth: 1, paddingBottom: 2 },
+  plegable: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  pregunta: { fontFamily: fuentes.redondaFuerte, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5, flexShrink: 1 },
+  semana: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8, borderBottomWidth: 1 },
+  columnaDeLaCifra: { minWidth: 52, textAlign: 'right' },
+  verTodas: { minHeight: 48, justifyContent: 'center' },
+  umbrales: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, rowGap: 8 },
+  semanaRango: { flex: 1, minWidth: 0, fontFamily: fuentes.redonda, fontSize: 15.5, lineHeight: 20, letterSpacing: -0.5 },
+  semanaCifra: { fontFamily: fuentes.redonda, fontSize: 15, lineHeight: 19, fontVariant: ['tabular-nums'] },
   umbral: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   caja: { alignItems: 'center', justifyContent: 'center', paddingVertical: 34, paddingHorizontal: 18 },
   reintentar: {

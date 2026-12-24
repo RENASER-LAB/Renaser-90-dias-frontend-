@@ -1,3 +1,4 @@
+import { tieneFormaDeCorreo } from '../utils/formaDeCorreo';
 import { useEffect, useRef, useState } from 'react';
 
 import * as authApi from '../api/authApi';
@@ -16,7 +17,6 @@ const DEBOUNCE_MS = 500;
 // Sin este filtro se consulta al backend en cada tecla ("r", "ri", "ric"...) mientras la
 // persona todavía está escribiendo, y esas consultas cuentan contra el rate limit por IP que
 // el backend aplica a `/api/v1/account-requests/check-email`.
-const FORMA_DE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function useDisponibilidadCorreo(email: string): EstadoDisponibilidadCorreo {
   const [estado, setEstado] = useState<EstadoDisponibilidadCorreo>('idle');
@@ -31,7 +31,7 @@ export function useDisponibilidadCorreo(email: string): EstadoDisponibilidadCorr
   useEffect(() => {
     const correo = email.trim().toLowerCase();
 
-    if (!FORMA_DE_CORREO.test(correo)) {
+    if (!tieneFormaDeCorreo(correo)) {
       correoEnVueloRef.current = null;
       setEstado('idle');
       return;

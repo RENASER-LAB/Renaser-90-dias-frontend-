@@ -151,13 +151,19 @@ type AlDesplazar = (evento: NativeSyntheticEvent<NativeScrollEvent>) => void;
  * arriba SIN avisar ningún `onScroll` (en Android basta con poner o quitar el `RefreshControl` para
  * que el `ScrollView` se monte de nuevo). Una pantalla con varias vistas tiene que decirlas en
  * `vista`; si no, el encabezado de Comunidad queda escondido sobre su relleno (E-516, Eventos).
+ *
+ * `opciones.bajaSola`: la pantalla la pone en `true` cuando mueve la lista ella misma (`scrollTo`) y en `false` cuando la persona empieza a
+ * deslizar. Mientras vale, la barra se queda a la vista: nadie bajó, y esconderla dejaba a la persona en otra pantalla sin pestañas.
  */
-export function useOcultarBarraAlDesplazar(opciones: { onScroll?: AlDesplazar; vista?: unknown } = {}) {
+export function useOcultarBarraAlDesplazar(
+  opciones: { onScroll?: AlDesplazar; vista?: unknown; bajaSola?: { readonly current: boolean } } = {}
+) {
   const barra = useBarraInferior();
   const estado = useRef<EstadoDeLaBarra>(ESTADO_INICIAL);
   const reiniciosVistos = useRef(0);
   const propio = useRef(opciones.onScroll);
   propio.current = opciones.onScroll;
+  const { bajaSola } = opciones;
 
   const mostrar = barra?.mostrar;
   useEffect(() => {
@@ -174,6 +180,7 @@ export function useOcultarBarraAlDesplazar(opciones: { onScroll?: AlDesplazar; v
       // Con el teclado abierto la barra no se toca: se está escribiendo, no leyendo.
       if (Keyboard.isVisible?.()) return;
       const { contentOffset, contentSize, layoutMeasurement } = evento.nativeEvent;
+      if (bajaSola?.current) barra.mostrar();
       if (reiniciosVistos.current !== barra.reinicios()) {
         reiniciosVistos.current = barra.reinicios();
         estado.current = { ...ESTADO_INICIAL, ancla: contentOffset.y, ultimaY: contentOffset.y };
@@ -185,7 +192,7 @@ export function useOcultarBarraAlDesplazar(opciones: { onScroll?: AlDesplazar; v
       );
       barra.fijarVisible(estado.current.visible);
     },
-    [barra]
+    [barra, bajaSola]
   );
 
   return useMemo(() => ({ onScroll, scrollEventThrottle: 16 }), [onScroll]);

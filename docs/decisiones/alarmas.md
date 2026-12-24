@@ -493,3 +493,192 @@ Spec 007 (2026-10-19) corregida; solo la app. Lo que cambia y nada más:
   `alarmasDeLaCuentaAlSalir` y las de Planificar (`planificarDimension` y tres más) se ajustaron. Maestro, escritos y sin correr:
   `.maestro/alarmas-silenciosas/` (cerrar a la fuerza y reabrir sin hoja; Yo → Alarmas con el texto nuevo).
 * **Hace falta un APK nuevo** (solo JavaScript: no hay código nativo nuevo, pero la app no se actualiza por aire). Sin backend nuevo.
+
+## Cambio por pedido del dueño — 2026-12-21 — tab `Training` → Horario: cada hábito tiene su tono
+
+Sale del mockup `entrenar-nuevo-habito.html` («tal cual como está en el html»): en el Horario de un hábito, «Tono» se cambia con ‹ › y se escucha con ▶. Lo que cambia y nada más:
+* **El tono es de ese hábito.** Se guarda en el teléfono (`fijarSonido`, la misma clave que ya usaba Despertar) y rehace en el acto solo sus alarmas (`cambiarSonidoDeUnHabito`), sin «Guardar».
+  ‹ › pasa por los tonos; «Voz» y «Solo vibrar» no están ahí: son los botones Voz y Vibración de «Cómo suena».
+* **Yo → Alarmas sigue siendo el tono de todos los demás.** Cambiarlo ahí ya no pisa a un hábito con tono propio.
+* **Dos alarmas a la misma hora** siguen sonando una sola vez (E-410): con el tono propio de quien lo tenga y, si ninguno, con el general.
+* **Despertar** llevaba guardado el tono general como si fuera suyo. Si es el de antes del cambio, sigue al nuevo; si la persona le puso otro en su Horario, se respeta.
+* **Qué suena:** el tono propio del hábito y, si no tiene, el de Yo → Alarmas. «Cómo suena» (sonido, vibración, voz, repetir) no cambia.
+> Corrige lo dicho en la entrada del 2026-09-26 («rige para todos los hábitos») solo para los que tengan tono propio.
+
+**Es por teléfono**, igual que el tono general: al entrar en otro teléfono, el hábito vuelve a sonar con el de Yo → Alarmas. Sin backend. **Pruebas:** `comoSuenaEnElTelefono`, `comoSuena`; Maestro
+`rediseno-entrenar-habitos/08`. Hace falta un APK nuevo (solo JavaScript).
+
+## Corrección — 2026-12-21 — tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335)
+
+* **Yo → Alarmas → Despertar escribe el mismo dato que la lista de Entrenar** (`alarmaDeDespertar`): el aviso del hábito entero, para todos los días y sin mandar la hora. Con el horario general gastaba uno de los 3 cambios de la
+  semana y no tocaba los días con un aviso propio: decía «Suena todos los días» y la siguiente puesta al día la callaba. Si en su Horario se eligió un aviso distinto para algún día, dice «Suena algunos días.».
+* **Pausar calla sus alarmas** (`alarmasDeLaPausa`). «Hasta que yo lo reactive»: se cancelan, la puesta al día no las vuelve a poner y al reactivarlo vuelven con su hora y su aviso. «Solo hoy»: no suena más en el día y mañana
+  suena normal, aunque la app no se abra (lo mismo que un hábito cumplido hoy, issue #33). Antes pausar solo escribía en el servidor y el teléfono seguía sonando.
+* **Lo guardado sin señal** (spec 048) de un día o del hábito entero también se ve en la lista, no solo en el Horario.
+
+**No cambian** los canales, las voces, las repeticiones ni el aviso agrupado. Necesita el backend D-373. **Pruebas:** `alarmaDeDespertar`, `alarmasDeLaPausa`, `avisosALaMismaHora`, `planificarSinRed`; Maestro
+`rediseno-entrenar-habitos/04`, `08` y `09`. Hace falta un APK nuevo (solo JavaScript).
+
+## Corrección — 2026-12-22 — Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340)
+
+iOS solo acepta WAV, AIFF o CAF de menos de 30 s en un aviso ([`UNNotificationSound`](https://developer.apple.com/documentation/usernotifications/unnotificationsound)); con los MP3, los tonos «Para alertar», «Para relajar» y las voces sonaban
+con el sonido del sistema. El plugin de `expo-notifications` sí copiaba los MP3 al proyecto de iOS: el problema era el formato.
+
+* **Cada MP3 de un aviso tiene su CAF** (IMA4 mono, 22 050 Hz) en `assets/sonidos-ios/`, hecho por `scripts/sonidos/convertir-para-ios.sh`. 30 archivos, 1,44 MB (los MP3 pesan 1,59 MB). La campana y el aviso de mensaje ya eran WAV y no cambian.
+* **Carpeta y plugin propios** (`plugins/withSonidosIos.js`), no `sounds` de `expo-notifications`: ese copia a las dos plataformas, y en Android `res/raw` no distingue `x.caf` de `x.mp3`. **El APK no pesa más** y Android no cambia: mismos archivos,
+  canales e ids. El de iPhone sí: suma los CAF, y sigue llevando los MP3 que copia `expo-notifications`, que allí no sirven para nada.
+* **Qué archivo nombra el aviso** lo decide solo `archivoDelAviso` (`sonidoDeAlarma.ts`).
+* **Para sumar un tono:** el MP3, su línea en `sounds` y correr el script. `sonidosDeIos.test.ts` falla si falta el CAF, si quedó viejo o si pasa de 30 s.
+* **El push del servidor** manda `sound: "default"`: no nombra ningún MP3. En iPhone un mensaje de chat suena con el del sistema, como antes.
+
+**Exige una versión nativa nueva.** Sin probar en un iPhone. Las alarmas que un iPhone ya tenga programadas siguen nombrando el MP3 hasta que se vuelvan a programar: el cambio de tono no las reescribe en iOS (issue aparte).
+
+## Cambio por pedido del dueño — 2026-12-22 — tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada
+
+El dueño pidió sumar cinco tonos propios a los que se pueden elegir. Lo que cambia y nada más:
+
+* **Para alertar** suma «Arranque», «Nuevo día» e «Imparable» (en el encargo, «Nuevo día» se llamaba «Amanecer», que ya era el nombre de otro tono).
+  El dueño los escuchó y los aprobó. Quitar uno es borrar su línea del catálogo (`sonidoDeAlarma.ts`), su línea en `sounds` de `app.json`, su MP3 y su CAF
+  (y su función en el script, para que no vuelva a generarse).
+* **De temporada** (grupo nuevo, al final): «Cascabeles» y «Noche de paz», también aprobados. **Se ofrecen del 1 de diciembre al 6 de enero**, hora del
+  teléfono (`temporadas.ts`), en Yo → Alarmas y en las flechas del Horario. Quien eligió uno lo conserva y lo sigue viendo elegido fuera de esas fechas: su alarma
+  nunca se cambia sola. Si lo cambia fuera de fecha, no puede volver a elegirlo hasta la temporada siguiente. Otra temporada es una línea en `TEMPORADAS`.
+
+**Procedencia.** Los cinco son síntesis propia (`scripts/sonidos/sintetizar_tonos_largos.py`), sin muestras ni grabaciones. Las melodías de «Cascabeles»
+(«Jingle Bells», James Lord Pierpont, 1857) y «Noche de paz» (Franz Xaver Gruber, 1818) son de dominio público; los arreglos son propios. «Arranque», «Nuevo día»
+e «Imparable» son composiciones originales. El script reproduce sin cambios el audio de trabajo que escuchó el dueño; el de la app sale de ahí en mono, a 96 kb/s
+y más bajo, al volumen de los demás (-16,4 LUFS; «Noche de paz», -18,4 como los de relajar).
+
+**Duran de 27 a 28 s** (los anteriores, de 5 a 12), dentro del tope de 30 s de iOS. **Pesan:** los sonidos del APK pasan de 1,66 a 3,24 MB y los CAF de iPhone de
+1,37 a 2,92 MB; los topes de las pruebas suben a 3,4 y 3,1 MB.
+
+**Canales.** Cada tono sale por su canal nuevo por tipo (`recordatorios-…-<clave>`, con `-vib` y `-sinvib`); ningún canal ni id anterior cambia. La elección se
+guarda solo en el teléfono: el servidor no conoce los tonos, y una clave que la app no conoce vuelve a «El del teléfono».
+
+**Exige una versión nativa nueva** (los archivos van dentro de la app; el `fingerprint` impide que llegue por aire a una versión anterior). **Pruebas:**
+`temporadas`, `selectorDeSonido`, `sonidosElegibles`, `sonidosDeIos`, `redisenoDeEntrenarHabitos`. Sin probar en un teléfono.
+
+## Decisión del dueño — 2026-12-22 — tabs `Training`, `Plan` y `Yo`: la alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062)
+
+El dueño aprobó el mockup `docs/mockups/alarma-pantalla-completa.html` («tal cual»): cuando suena una alarma, el celular se
+enciende con la fecha, la hora, un dial con el dibujo del hábito, el nombre, «Posponer 5 minutos» y «Desliza para apagar», y
+sigue sonando hasta que la persona la atiende. Vale para todos los hábitos con alarma y para las acciones de los objetivos.
+**No hay ningún botón «Apagar».**
+
+Lo que cambia y nada más:
+
+- Android: el último aviso del día de cada hábito o acción es pantalla completa; al deslizar abre su registro (en Entrenar o
+  en Plan). Posponer vuelve a sonar a los 5 minutos aunque la app esté cerrada.
+- Al guardar o prender una alarma, si falta el permiso de pantalla completa, la hoja «Que tu alarma aparezca en la
+  pantalla», como mucho una vez al día. Sin interruptores nuevos.
+- iPhone no cambia (queda la interfaz para AlarmKit). Eventos, Código Renaser, repaso del domingo, recordatorio diario de
+  acciones, «Repetir» y avisos del servidor no cambian.
+
+Cómo: un solo programador (`expo-notifications`); `scripts/arreglar-pantalla-de-alarma.js` le pasa cada aviso con
+`data.pantalla` a `modules/renaser-alarmas`. Los canales de siempre no se tocan: se crea uno gemelo `<canal>-alarma` con uso
+de alarma.
+
+**Play Console**: antes de publicar hay que declarar `USE_FULL_SCREEN_INTENT` (la app usa la pantalla completa para
+alarmas que la persona programa). `SYSTEM_ALERT_WINDOW` se agregó el 2026-12-24 (entrada de esa fecha, abajo).
+
+> **Corrige la spec 007** (alarmas confiables), que dejaba fuera la pantalla completa porque Play la restringe a apps de
+> reloj y llamadas.
+
+Pruebas: Jest con marca `spec 062`, flujos `.maestro/alarma-pantalla/` (sin correr). **Pide APK nuevo**; sin backend.
+
+
+## Decisión — 2026-12-22 — tabs `Training`, `Plan` y `Yo`: la alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024)
+
+El dueño pidió la parte de iPhone de la alarma en pantalla completa. En iOS 26 o más el **último aviso del día** de cada
+hábito o acción suena como alarma del sistema (AlarmKit); en un iPhone anterior todo sigue con notificación.
+
+Lo que es distinto de Android, porque la pantalla la dibuja Apple y no se puede cambiar:
+
+- **No hay deslizador propio, dial ni dibujo.** Salen el nombre («Despertar y 2 más») y los botones de Apple. El de
+  apagar lo pone iOS (desde 26.1 ni siquiera su texto se puede elegir; en 26.0 dice «Apagar») y el segundo dice
+  «Posponer 5 minutos». La regla «no hay ningún botón Apagar» (FR-003) vale solo para Android.
+- **No hay pantalla «Pospuesta» con cuenta regresiva**: la cuenta regresiva de AlarmKit pide una extensión de widget
+  (otro destino de Xcode) y no se hizo. Posponer cierra la alerta y pone una alarma nueva a los 5 minutos.
+- **AlarmKit no tiene alarma muda.** Quien eligió «Solo vibrar» o apagó el sonido se queda con la notificación.
+- El límite de 5 minutos sonando, las llamadas en curso y la vibración los decide iOS.
+- **Tono**: los CAF de `assets/sonidos-ios`; si el archivo no está, el sonido del sistema. **Riesgo**: en iOS 26.0 hay
+  reportes de que los tonos propios fallan (foro de Apple 802620 y 798140), así que en 26.0 suena el del sistema. En
+  versiones posteriores hay reportes sueltos (836432, 26.5): hay que oírlo en un teléfono.
+
+El permiso: la misma hoja «Que tu alarma aparezca en la pantalla», solo si iOS todavía no lo preguntó. Negado, la
+alarma sigue como notificación y no se insiste.
+
+Cómo: en iPhone no se toca `expo-notifications` por dentro; `cargarNotificaciones` anota cada pedido
+(`alarmas/pantalla/iphone/`) y el agrupado de siempre (`avisosJuntos.ts`) deja AlarmKit al día: pone la alarma y recién
+entonces quita su notificación. Swift en `modules/renaser-alarmas/ios`; `plugins/withAlarmKit.js` declara los App
+Intents del pod en la app.
+
+**Sin compilar** (no hay Mac) y sin probar en un iPhone. Pide versión nativa nueva.
+
+## Cambio por pedido del dueño — 2026-12-23 — tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos
+
+El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegirlos, y que los cuatro primeros dejen de ofrecerse. Lo que cambia y nada más:
+
+* **El tono de fábrica es «Nuevo día»** (antes «El del teléfono»): hábitos, acciones de los objetivos y eventos de quien nunca eligió (spec 062 FR-025).
+  Una clave guardada que la app no conoce también cae en «Nuevo día».
+* **Lo ya programado pasa al tono nuevo al abrir la app**, con los mismos ids y las mismas horas. Hábitos y acciones los pasa la puesta al día que junta
+  avisos; los eventos no se rehacían solos y tienen su paso (`ponerLasAlarmasDeEventosEnSuCanal`). En iPhone lo ya programado no se comprobó.
+* **«Amanecer», «Marimba», «Campanas» y «Kalimba» ya no se ofrecen** (spec 062 FR-026). Sus archivos y canales siguen: a quien eligió uno le suena igual y lo ve marcado.
+* **El botón de escuchar cambia de signo** (pedido del dueño): ▶ pasa a ⏸ mientras suena, tocarlo lo calla y al terminar vuelve a ▶. En el Horario del hábito y
+  en Yo → Alarmas (`useEscucharTono`, prueba `botonDeEscucharTono`).
+* **No cambian:** quien eligió «El del teléfono» u otro tono, el repaso de los domingos, el Código Renaser, los pagos y los avisos del servidor.
+* **Límite:** el teléfono guarda todas las preferencias juntas. Quien prendió o apagó «alarmas de eventos» antes de hoy quedó con «El del teléfono» guardado
+  y cuenta como si lo hubiera elegido.
+
+**Pruebas:** `tonoDeFabrica`, `temporadas`, `selectorDeSonido`, `sonidosElegibles`. Las de vibración, días y agrupación parten de quien eligió «El del teléfono».
+El flujo `rediseno-entrenar-habitos/08` quedó sin correr. Sin probar en un teléfono.
+
+
+## Corrección — 2026-12-23 — tabs `Training` y `Yo` → Alarmas: en iPhone, cambiar el tono alcanza a las alarmas ya programadas (issue #341)
+
+iOS no devuelve una alarma como se le pidió (una diaria vuelve como «calendario» y una fecha, como «dentro de N segundos»), así que el cambio de tono no reescribía
+ninguna. Ahora la app anota lo que programa en cualquier iPhone, no solo con AlarmKit, y desde ahí las vuelve a programar con el tono nuevo, a la misma hora
+(`conElDisparadorPedido`). Una vez por cuenta, lo programado por una versión anterior —que nombra un MP3 que iOS no toca— pasa a su tono (`ponerLosTonosEnIphoneUnaVez`).
+Android no cambia. **Límite:** una alarma de fecha de una versión anterior solo se reescribe si la app sabe su hora (las acciones de los objetivos).
+
+**Pruebas:** `tonoEnIphone`, `alarmaDeIphone`. Sin probar en un iPhone.
+
+## Corrección — 2026-12-23 — tab `Training`: el aviso de un hábito dice su nombre como en la app (issue #344)
+
+El aviso salía con el nombre del catálogo en mayúsculas («JUGO VERDE») o con el nombre viejo si la persona lo había renombrado. Ahora dice «Jugo verde», o el
+nombre que le puso (`nombreEnElAviso`). Los que ya estaban programados se corrigen al abrir la app y al renombrar, sin cambiar su hora ni su tono
+(`nombresEnLosAvisos.ts`). Reemplaza el «las alarmas siguen con el título del catálogo» del 2026-10-31. La voz no cambia: compara el nombre sin mirar mayúsculas, y un
+hábito renombrado dice la frase genérica. Al quitar el nombre propio, el del catálogo vuelve la próxima vez que se abre la app.
+
+**Pruebas:** `nombreEnLosAvisos`.
+## Cambio por pedido del dueño — 2026-12-24 — tab `Yo` → Alarmas: directa, con menos texto y sin los tonos que no despiertan
+
+«Optimiza el Alarmas, mucho texto, y quita los que no sirven». Lo que cambia y nada más:
+
+* **Una fila por alarma**, con las filas de Ajustes: Despertar (su hora se toca ahí mismo), Eventos a los que vas, Acciones de tus objetivos y, si hay cronograma, Pagos. Las acciones y los
+  pagos se abren al tocarlos; adentro es el mismo control de siempre, con «Cómo suena» en cuatro botones.
+* **Tono: una línea por tono**, sin títulos ni descripciones (quedan para el lector de pantalla). Se quitó «Probar el sonido»: cada uno tiene su ▶.
+* **Ya no se ofrecen Cuenco, Campanitas, Lluvia ni Ruido marrón** (spec 062 FR-026): arrancan casi en silencio. Como los cuatro del 2026-12-23, a quien eligió uno le suena igual y lo ve marcado.
+* **«Alarmas a la hora exacta» solo aparece si falta el permiso.** La guía de batería es una fila más.
+
+**Pruebas:** `seccionAlarmasDirecta`, `selectorDeSonido`, `temporadas`. Visto en el emulador: al elegir otro tono, la alarma ya puesta cambia de tono y conserva su hora.
+## Corrección por pedido del dueño — 2026-12-24 — tab `Training`: la alarma se abre sola apenas suena, encima de todo
+
+«No debería: apenas suena, aparecer la pantalla y sobreponerse a todo para deslizar». Con el teléfono en uso, Android cambiaba la pantalla completa por un
+aviso flotante que había que tocar, y con la pantalla ya abierta una segunda alarma quedaba como aviso encima.
+
+- Dentro de Renaser la pantalla se abre sola, sin permisos. En otra app hace falta «Mostrar sobre otras apps». Sin él, sale el aviso flotante como antes, y
+  al entrar a Renaser se abre la alarma que siga sonando.
+- Con dos alarmas, la pantalla pasa a la última; al apagarla se atiende la otra y recién con la última se abre la app.
+- **Si falta un permiso, se pide cada vez que se abre Renaser.** En Android, `PuertaDeAlarmas` tapa la app si falta alguno: notificaciones, alarmas y
+  recordatorios, notificaciones en pantalla completa o mostrar sobre otras apps. También para quien recién entra. Con todos dados sigue sola y programa lo
+  que faltaba. Tiene «Ahora no», que vale hasta la próxima vez que se abra (o media hora fuera). El dueño la pidió primero obligatoria y el mismo día
+  aceptó el «Ahora no»: Google Play no deja forzar un permiso que no sea esencial.
+- Sin «Mostrar sobre otras apps», la persona toca el aviso de la alarma y lo primero que sale es la pantalla para deslizar.
+- No se pide lo que el teléfono no permite (Android Go no deja mostrarse sobre otras apps) ni lo que no tiene ajuste.
+- **iPhone no lleva esta pantalla.**
+
+> **Revierte** la spec 060 FR-010, que bloqueaba `SYSTEM_ALERT_WINDOW`. Se usa solo para abrir la pantalla de la alarma: la app no dibuja ventanas sobre
+> otras apps, y `permisosDeAndroid.test.ts` falla si alguien lo hace.
+
+Pruebas: Jest con marca `spec 062 FR-027` y `FR-029`. **Pide APK nuevo**; sin backend. iPhone no cambia.

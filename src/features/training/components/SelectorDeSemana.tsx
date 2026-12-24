@@ -3,7 +3,8 @@ import React, { useMemo, useRef } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../../theme/ThemeContext';
-import { Flecha } from '../../semaforo/components/NavegacionDeSemanas';
+import { Icon, TAMANO_ICONO } from '../../../components/Icon';
+import { Presionable } from '../../../components/Presionable';
 import { cambioAlSoltar, empiezaElDeslizamiento, type CambioDeSemana } from '../utils/semanasDelEditor';
 
 /**
@@ -22,14 +23,17 @@ import { cambioAlSoltar, empiezaElDeslizamiento, type CambioDeSemana } from '../
  */
 export function SelectorDeSemana({
   rotulo,
+  corto,
   puedeAnterior,
   puedeSiguiente,
   alCambiar,
   ocupado = false,
   children,
 }: {
-  /** «Semana del 9 al 15 nov». */
+  /** «Semana del 9 al 15 nov»: lo que oye el lector de pantalla. */
   rotulo: string;
+  /** «9 nov – 15 nov»: lo que se lee entre las flechas. */
+  corto: string;
   puedeAnterior: boolean;
   puedeSiguiente: boolean;
   alCambiar: (cambio: CambioDeSemana) => void;
@@ -67,15 +71,16 @@ export function SelectorDeSemana({
   return (
     <View testID="selector-de-semana">
       <View style={estilos.cabecera}>
-        <Flecha icono="arrowLeft" etiqueta="Semana anterior" habilitada={puedeAnterior && !ocupado} onPress={() => alCambiar('anterior')} />
+        <FlechaDeSemana sentido="anterior" habilitada={puedeAnterior && !ocupado} onPress={alCambiar} />
         <Text
           accessibilityRole="header"
+          accessibilityLabel={rotulo}
           accessibilityLiveRegion="polite"
           style={[estilos.rotulo, { color: c.textStrong }]}
         >
-          {rotulo}
+          {corto}
         </Text>
-        <Flecha icono="arrow" etiqueta="Semana siguiente" habilitada={puedeSiguiente && !ocupado} onPress={() => alCambiar('siguiente')} />
+        <FlechaDeSemana sentido="siguiente" habilitada={puedeSiguiente && !ocupado} onPress={alCambiar} />
       </View>
       <View
         testID="deslizar-por-semanas"
@@ -90,8 +95,29 @@ export function SelectorDeSemana({
   );
 }
 
+/** ‹ o ›, sin caja: 48 de toque. Sin semana a donde ir se ve tenue, no desaparece (haría saltar el rango). */
+function FlechaDeSemana({ sentido, habilitada, onPress }: { sentido: CambioDeSemana; habilitada: boolean; onPress: (cambio: CambioDeSemana) => void }) {
+  const { c } = useTheme();
+  return (
+    <Presionable
+      onPress={() => onPress(sentido)}
+      disabled={!habilitada}
+      accessibilityRole="button"
+      accessibilityLabel={sentido === 'anterior' ? 'Semana anterior' : 'Semana siguiente'}
+      accessibilityState={{ disabled: !habilitada }}
+      style={[estilos.flecha, { opacity: habilitada ? 1 : 0.35 }]}
+    >
+      <View style={sentido === 'anterior' ? estilos.alReves : undefined}>
+        <Icon name="chevron" size={TAMANO_ICONO.normal} color={c.textStrong} />
+      </View>
+    </Presionable>
+  );
+}
+
 const estilos = StyleSheet.create({
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
-  // 17 px y negrita media: es lo único que dice dónde estás; con la letra del sistema grande baja a dos renglones y no se corta.
-  rotulo: { flex: 1, minWidth: 0, textAlign: 'center', fontSize: 17, lineHeight: 23, fontFamily: fuentes.seminegrita, letterSpacing: 0 },
+  // Las medidas y la letra (Nunito) del Horario del mockup `entrenar-nuevo-habito.html` (2026-12-21).
+  cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 2 },
+  rotulo: { flexShrink: 1, minWidth: 128, textAlign: 'center', fontSize: 16, lineHeight: 22, fontFamily: fuentes.redondaFuerte, letterSpacing: -0.3 },
+  flecha: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  alReves: { transform: [{ rotate: '180deg' }] },
 });

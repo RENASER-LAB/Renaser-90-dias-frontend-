@@ -3,7 +3,7 @@
 # Precondición: `plan.ruta` prendida; semana armada y acciones agendadas (`plan-por-dia/04a` y `05a`).
 # spec 058 FR-009 — «Agendar» (la única entrada) y «Tu 80/20» se ven debajo de la ruta.
 # cuenta: e2e-ap-web@renaser.test
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# corrido: 2026-12-24
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml

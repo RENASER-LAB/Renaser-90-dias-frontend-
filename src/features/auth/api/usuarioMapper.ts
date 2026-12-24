@@ -21,5 +21,12 @@ export function aUsuario(api: UsuarioApi): User {
         ? { id: api.rolPersonalizado.id, nombre: api.rolPersonalizado.nombre.trim() }
         : null,
     formacion: leerFormacionDeLaSesion(api.formacion),
+    finDelPrograma: api.traineeProfile
+      ? {
+          completado: api.traineeProfile.isProgramCompleted === true,
+          completadoEn: api.traineeProfile.programCompletedAt ?? null,
+          diasDespues: api.traineeProfile.postProgramDay ?? 0,
+        }
+      : undefined,
   };
 }

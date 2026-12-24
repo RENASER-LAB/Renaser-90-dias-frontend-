@@ -1,6 +1,6 @@
 /**
- * Yo → Alarmas → Sonido (2026-09-27): los cuatro de siempre, y los grupos «Para alertar» y «Para
- * relajar»; cada opción se elige tocándola y se escucha con su ▶ sin elegirla.
+ * Yo → Alarmas → Tono: una línea por tono (2026-12-24; antes iban en grupos con su explicación); cada uno se elige tocándolo y se escucha con su ▶ sin
+ * elegirlo.
  *
  * Contra el código anterior falla: la lista eran cuatro filas sin grupos y sin «Escuchar».
  */
@@ -16,17 +16,21 @@ jest.mock('../../../../theme/ThemeContext', () => {
 });
 jest.mock('../../../../components/Icon', () => ({ Icon: () => null }));
 
-import type { SonidoDeAlarma } from '../../sonidoDeAlarma';
+import { SONIDOS, type SonidoDeAlarma } from '../../sonidoDeAlarma';
 import { SelectorDeSonido } from '../SelectorDeSonido';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function dibujar(elegido: SonidoDeAlarma, ocupado = false) {
+/* Fecha fija: qué se ofrece depende de la temporada (`temporadas.test.ts`). */
+const MARZO = new Date(2027, 2, 15, 10, 0);
+const DICIEMBRE = new Date(2026, 11, 15, 10, 0);
+
+function dibujar(elegido: SonidoDeAlarma, ocupado = false, ahora = MARZO) {
   const elegir = jest.fn<(s: SonidoDeAlarma) => void>();
   const escuchar = jest.fn<(s: SonidoDeAlarma) => void>();
   let raiz!: ReactTestRenderer;
   act(() => {
-    raiz = TestRenderer.create(React.createElement(SelectorDeSonido, { elegido, ocupado, onElegir: elegir, onEscuchar: escuchar }));
+    raiz = TestRenderer.create(React.createElement(SelectorDeSonido, { elegido, ocupado, onElegir: elegir, onEscuchar: escuchar, ahora }));
   });
   return { raiz, elegir, escuchar };
 }
@@ -39,6 +43,12 @@ function textos(raiz: ReactTestRenderer): string[] {
     .filter(Boolean);
 }
 
+function etiquetasDeEscuchar(raiz: ReactTestRenderer): string[] {
+  return raiz.root
+    .findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
+    .map(b => b.props.accessibilityLabel as string);
+}
+
 /** Lo que se toca: el elemento con esa etiqueta de accesibilidad y un `onPress`. */
 function tocable(raiz: ReactTestRenderer, etiqueta: string): ReactTestInstance {
   const [nodo] = raiz.root.findAll(n => n.props.accessibilityLabel === etiqueta && typeof n.props.onPress === 'function');
@@ -47,41 +57,56 @@ function tocable(raiz: ReactTestRenderer, etiqueta: string): ReactTestInstance {
 }
 
 describe('el selector de sonido', () => {
-  it('muestra los de siempre y después los dos grupos, con palabras simples', () => {
-    const { raiz } = dibujar('sistema');
+  it('un tono por línea, sin títulos ni explicaciones: primero los que despiertan y al final los de siempre', () => {
+    expect(textos(dibujar('sistema').raiz)).toEqual(['Arranque', 'Nuevo día', 'Imparable', 'El del teléfono', 'Campana Renaser', 'Voz', 'Solo vibrar']);
+  });
+
+  it('en temporada, los de Navidad van arriba', () => {
+    expect(textos(dibujar('sistema', false, DICIEMBRE).raiz).slice(0, 3)).toEqual(['Cascabeles', 'Noche de paz', 'Arranque']);
+  });
+
+  it('quien tenía uno que ya no se ofrece lo ve marcado, y es el único de esos', () => {
+    const { raiz } = dibujar('alertar-amanecer');
+    expect(textos(raiz)).toContain('Amanecer');
+    for (const otro of ['Marimba', 'Campanas', 'Kalimba', 'Cuenco', 'Lluvia']) expect(textos(raiz)).not.toContain(otro);
+  });
+
+  it('quien eligió uno de temporada lo sigue viendo elegido fuera de fecha, y solo ese', () => {
+    const { raiz, elegir } = dibujar('navidad-noche-de-paz');
     const t = textos(raiz);
-    const nombres = ['El del teléfono', 'Campana Renaser', 'Voz', 'Solo vibrar', 'Para alertar', 'Amanecer', 'Marimba', 'Campanas', 'Kalimba', 'Para relajar', 'Cuenco', 'Campanitas', 'Lluvia', 'Ruido marrón'];
-    expect(t.filter(x => nombres.includes(x))).toEqual(nombres);
-    expect(t).toContain('Suaves: empiezan bajito y suben despacio.');
+    expect(t).toContain('Noche de paz');
+    expect(t).not.toContain('Cascabeles');
+    const radios = raiz.root.findAll(n => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function');
+    expect(radios.filter(r => r.props.accessibilityState.checked).map(r => r.props.accessibilityLabel)).toEqual([
+      'Noche de paz. El villancico, con campanas suaves',
+    ]);
+    expect(elegir).not.toHaveBeenCalled();
   });
 
   it('tocar una opción la elige; su ▶ la hace sonar sin elegirla', () => {
     const { raiz, elegir, escuchar } = dibujar('sistema');
-    act(() => tocable(raiz, 'Cuenco. Un cuenco tibetano que vibra largo').props.onPress());
-    expect(elegir).toHaveBeenCalledWith('relajar-cuenco');
-    act(() => tocable(raiz, 'Escuchar Marimba').props.onPress());
-    expect(escuchar).toHaveBeenCalledWith('alertar-marimba');
+    act(() => tocable(raiz, 'Arranque. Piano con ritmo de baile').props.onPress());
+    expect(elegir).toHaveBeenCalledWith('alertar-arranque');
+    act(() => tocable(raiz, 'Escuchar Imparable').props.onPress());
+    expect(escuchar).toHaveBeenCalledWith('alertar-imparable');
     expect(elegir).toHaveBeenCalledTimes(1);
   });
 
-  it('cada una de las 12 opciones tiene su ▶ («Solo vibrar» se prueba, no se escucha)', () => {
-    const { raiz } = dibujar('sistema');
-    const botones = raiz.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function');
-    expect(botones.map(b => b.props.accessibilityLabel)).toEqual([
-      'Escuchar El del teléfono', 'Escuchar Campana Renaser', 'Escuchar Voz', 'Probar Solo vibrar',
-      'Escuchar Amanecer', 'Escuchar Marimba', 'Escuchar Campanas', 'Escuchar Kalimba',
-      'Escuchar Cuenco', 'Escuchar Campanitas', 'Escuchar Lluvia', 'Escuchar Ruido marrón',
-    ]);
+  it('cada opción tiene su ▶ («Solo vibrar» se prueba, no se escucha)', () => {
+    const { raiz } = dibujar('sistema', false, DICIEMBRE);
+    expect(etiquetasDeEscuchar(raiz).sort()).toEqual(
+      SONIDOS.filter(s => !s.retirado).map(s => `${s.clave === 'vibrar' ? 'Probar' : 'Escuchar'} ${s.nombre}`).sort(),
+    );
   });
 
   it('marca la elegida, y mientras guarda no deja elegir otra (pero sí escuchar)', () => {
-    const { raiz } = dibujar('relajar-lluvia', true);
+    const { raiz } = dibujar('alertar-imparable', true);
     const radios = raiz.root.findAll(n => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function');
-    expect(radios).toHaveLength(12);
+    expect(radios).toHaveLength(SONIDOS.filter(s => !s.temporada && !s.retirado).length);
     expect(radios.filter(r => r.props.accessibilityState.checked).map(r => r.props.accessibilityLabel)).toEqual([
-      'Lluvia. Lluvia suave que crece despacio',
+      'Imparable. Sintetizadores con ritmo marcado',
     ]);
     expect(radios.every(r => r.props.disabled === true)).toBe(true);
-    expect(tocable(raiz, 'Escuchar Lluvia').props.disabled).toBeFalsy();
+    expect(tocable(raiz, 'Escuchar Imparable').props.disabled).toBeFalsy();
   });
 });

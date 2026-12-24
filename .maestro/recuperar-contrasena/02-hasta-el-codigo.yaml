@@ -1,0 +1,23 @@
+# Recuperar la contraseña por correo, primera mitad: se pide el código y uno malo no deja pasar.
+# Precondición: sesión cerrada (login a la vista, con el correo vacío), la app abierta por adb; backend LOCAL con el SMTP de mentira.
+# `CORREO` es una cuenta de prueba `…@renaser.test`. Sigue con `03-codigo-y-contrasena-nueva.yaml`. Nunca contra producción.
+# corrido: 2026-12-24
+appId: com.renaser.app
+---
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 60000
+- tapOn: "Recuperar la contraseña"
+- assertVisible: "¿Olvidaste tu contraseña\\?"
+- tapOn: "Correo electrónico"
+- inputText: ${CORREO}
+- tapOn: "Enviar el código de recuperación"
+- extendedWaitUntil:
+    visible: "Ingresa tu código"
+    timeout: 20000
+- takeScreenshot: 02a-codigo
+- inputText: "000000"
+- tapOn: "Verificar el código de recuperación"
+- assertVisible: ".*(no es válido|inválido|incorrecto|expir|venci).*"
+- assertNotVisible: "Elige tu nueva contraseña"
+- takeScreenshot: 02b-codigo-malo

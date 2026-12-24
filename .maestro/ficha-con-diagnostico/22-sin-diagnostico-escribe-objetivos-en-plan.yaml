@@ -1,3 +1,4 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
 # Sin diagnóstico ni Mapa, la persona escribe sus objetivos de 90 días directo en Plan (spec 026). ESCRITO Y SIN CORRER: pide el
 # backend con la spec 026, un emulador libre y una cuenta sembrada en la base LOCAL (nunca producción).
 # cuenta: aprendiz  (la ranura apunta a un aprendiz con la ficha ESTÁNDAR —`NO_APLICA`— y SIN objetivos de 90 días)
@@ -54,13 +55,13 @@ appId: com.renaser.app
 # Hoy lo pide con las palabras nuevas.
 - tapOn: "HOY"
 - extendedWaitUntil:
-    visible: "Tu acompañante"
+    visible: "Frase de hoy"
     timeout: 30000
 - assertNotVisible: "Mapa de renacimiento"
 # Yo: sin diagnóstico no hay fila, y «Mi onboarding» no tiene etapa del Mapa.
 - tapOn: "YO"
 - extendedWaitUntil:
-    visible: "Tu evolución"
+    visible: "Coherencia"
     timeout: 30000
 - assertNotVisible: "Mi diagnóstico"
 - assertNotVisible: "Completa tu diagnóstico"

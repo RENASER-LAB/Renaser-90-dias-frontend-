@@ -115,7 +115,7 @@ describe('dónde se usan los días de SU programa', () => {
 
   it('El Método dice los días y el rango de las fases de SU programa', () => {
     const yo = fuente('src/screens/YoScreen.tsx');
-    expect(yo).toContain('metodoFasesDe(duracionDelPrograma)');
+    expect(yo).toContain('metodoFasesDe(duracionDelPrograma, animalesConfigurados)');
     expect(yo).toContain('${metodoFases.length} fases en ${duracionDelPrograma} días');
   });
 });

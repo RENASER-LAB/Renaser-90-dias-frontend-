@@ -1,3 +1,5 @@
+# Rediseño de Hoy (spec 063, 2026-12-23): textos actualizados, sin correr.
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # Hoy después de los cambios de diseño del 2026-10-31 (corrido el 02/11/2026).
 # Versión final del 31/10: Hoy es «HOY», la frase del día, la tarjeta de acciones, el fénix y «Hábitos de hoy» / Radar. Sin la cabecera de fase,
 # «Día N de 90» y puntos, y sin Coherencia / Racha (están en Yo). La tarjeta de acciones va antes de «Tu acompañante» («Empezar ahora ›»
@@ -12,7 +14,7 @@ appId: com.renaser.app
 - tapOn: "HOY"
 # Hoy del 31/10 (versión final): sin la cabecera de fase, día y puntos («Día N de 90»); queda «HOY», la frase, la tarjeta de acción y el fénix.
 - extendedWaitUntil:
-    visible: "Tu acompañante"
+    visible: "Frase de hoy"
     timeout: 30000
 - assertNotVisible: "Día [0-9]+ de 90"
 - assertNotVisible: "Fase [0-9] de 4"
@@ -25,28 +27,28 @@ appId: com.renaser.app
 - assertNotVisible: "Prioridad #1 del día"
 # La tarjeta nueva, antes de «Tu acompañante».
 - assertVisible: "Empezar ahora"
-- assertVisible: "Meta: .*"
+- assertVisible: "Meta · .*"
 - assertNotVisible: "Iniciar enfoque"
 - takeScreenshot: D01a-hoy-con-la-tarjeta-de-accion
 - scrollUntilVisible:
-    element: "Tu acompañante"
+    element: "Frase de hoy"
     direction: DOWN
     timeout: 30000
 # «Hábitos de hoy» y el Radar, sin la línea de detalle.
 - scrollUntilVisible:
-    element: "Hábitos de hoy"
+    element: "Mi día"
     direction: DOWN
     timeout: 30000
 - assertNotVisible: "Te toca ahora.*"
 - assertNotVisible: "Cinco preguntas, un minuto.*"
 - takeScreenshot: D01b-habitos-y-radar-sin-detalle
-# «Empezar ahora ›» abre la acción en Training.
+# «Empezar ahora ›» abre la acción: su hoja de evidencia o, si no la pide, la acción en Entrenar.
 - scrollUntilVisible:
     element: "Empezar ahora"
     direction: UP
     timeout: 30000
 - tapOn: "Empezar ahora"
 - extendedWaitUntil:
-    visible: ".* de .* hechos · .* pts|Marcar como hecha|Se te pasó la hora.*"
+    visible: ".* de .* hábitos? cumplidos?|Marcar como hecha|Entregar evidencia|Se te pasó la hora.*"
     timeout: 20000
 - takeScreenshot: D01c-training-con-la-accion

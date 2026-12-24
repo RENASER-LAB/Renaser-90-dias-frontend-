@@ -5,13 +5,13 @@
 # Se corre con la fecha de hoy en Lima: `-e FECHA=$(.maestro/widget/datos.sh fecha)`.
 # antes: .maestro/widget/datos.sh tres-ejes
 # cuenta: aprendiz
-# corrido: 2026-11-28 (rama unida 073, en verde)
+# sin correr desde el 2026-12-22 (textos de la evidencia en Plan); antes corrido: 2026-11-28
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
 - openLink: "renaser://objetivos/${FECHA}?eje=TRABAJO"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
 - takeScreenshot: W02a-hoja-de-negocio
 - pressKey: Back
@@ -19,10 +19,10 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Planificar"
     timeout: 15000
-- assertNotVisible: "Entregar evidencia"
+- assertNotVisible: "Completar acción"
 - openLink: "renaser://objetivos/${FECHA}?eje=RELACIONES"
 - extendedWaitUntil:
-    visible: "Entregar evidencia"
+    visible: "Completar acción"
     timeout: 20000
 - takeScreenshot: W02b-hoja-de-relaciones
 - pressKey: Back
@@ -30,7 +30,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Planificar"
     timeout: 15000
-- assertNotVisible: "Entregar evidencia"
+- assertNotVisible: "Completar acción"
 - openLink: "renaser://objetivos/${FECHA}"
 - extendedWaitUntil:
     visible: "Agendar,.*|Agendar"

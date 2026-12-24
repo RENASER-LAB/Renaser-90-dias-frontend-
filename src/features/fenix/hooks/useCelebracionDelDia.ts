@@ -12,10 +12,13 @@ export function useCelebracionDelDia(usuarioId: string | null | undefined, datos
   const completados = datos?.habitosHoy?.completados ?? null;
   const total = datos?.habitosHoy?.total ?? null;
   const fase = datos?.fase ?? null;
+  const accionesHechas = datos?.rocasHoy?.completados ?? null;
+  const accionesTotal = datos?.rocasHoy?.total ?? null;
 
   useEffect(() => {
     if (!usuarioId || (racha === null && total === null && fase === null)) return;
     const habitosHoy = completados === null || total === null ? null : { completados, total };
-    void revisarHitosDelDia(usuarioId, { rachaActual: racha, habitosHoy, fase });
-  }, [usuarioId, racha, completados, total, fase]);
+    const rocasHoy = accionesHechas === null || accionesTotal === null ? null : { completados: accionesHechas, total: accionesTotal };
+    void revisarHitosDelDia(usuarioId, { rachaActual: racha, habitosHoy, rocasHoy, fase });
+  }, [usuarioId, racha, completados, total, fase, accionesHechas, accionesTotal]);
 }

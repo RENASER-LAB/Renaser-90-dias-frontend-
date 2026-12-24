@@ -1,0 +1,42 @@
+# RPH07 — Con el modo oscuro puesto en Yo, las hojas de Plan salen oscuras.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
+# corrido: 2026-12-23
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-021
+# El modo se elige en Yo («Modo oscuro»); el contraste lo miden las capturas.
+- tapOn: "YO|Yo"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Modo oscuro.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Modo oscuro.*"
+# Al bajar, la barra se escondió: se vuelve a abrir la app para tenerla.
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- tapOn: "Planificar"
+- extendedWaitUntil:
+    visible: "Mi semana.*"
+    timeout: 15000
+- takeScreenshot: rph07-planificar-oscuro
+- tapOn: "Mi agenda"
+- extendedWaitUntil:
+    visible: "Guardar el día"
+    timeout: 15000
+- takeScreenshot: rph07-agenda-oscura
+- back
+# Se deja como estaba.
+- tapOn: "YO|Yo"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Modo oscuro.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Modo oscuro.*"

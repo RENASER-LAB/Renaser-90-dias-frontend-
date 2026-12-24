@@ -1,0 +1,34 @@
+# RPH03 — «Mi agenda»: agendar una acción de hoy y verla ya agendada al volver a abrir.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-armada`; que la ventana de hoy siga abierta (antes de las 18:00) y que no sea domingo.
+# corrido: 2026-12-24
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-025
+- tapOn: "Planificar"
+- tapOn: "Mi agenda"
+- extendedWaitUntil:
+    visible: "Guardar el día"
+    timeout: 15000
+- tapOn:
+    text: "Escribe otra acción tuya"
+    index: 0
+- inputText: "Caminar"
+- hideKeyboard
+- tapOn:
+    text: "Agregar"
+    index: 0
+- takeScreenshot: rph03-agenda-con-una-elegida
+- tapOn: "Guardar el día"
+- extendedWaitUntil:
+    notVisible: "Guardar el día"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Caminar.*"
+    timeout: 20000
+- takeScreenshot: rph03-accion-en-la-ruta

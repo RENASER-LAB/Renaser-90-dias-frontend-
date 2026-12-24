@@ -1,0 +1,36 @@
+# SD03 — Quien terminó su programa arma su semana, que es la real del calendario, y vuelve a Plan con ella armada.
+# La celebración del final sale una sola vez: si todavía no la vio en este teléfono, se cierra y se sigue.
+# spec 065 FR-010
+# spec 065 FR-012
+# antes: .maestro/plan-ruta/datos.sh semana-sin-armar
+# antes: .maestro/seguir-despues/datos.sh 17
+# cuenta: aprendiz
+# corrido: 2026-12-24
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- runFlow:
+    when:
+      visible: "Ver mi recorrido|Llegaste a tu meta.*"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Arma tu semana.*"
+    timeout: 30000
+- takeScreenshot: SD03a-plan-despues-del-programa
+- tapOn: "Arma tu semana.*"
+- extendedWaitUntil:
+    visible: "Plan de la semana.*"
+    timeout: 15000
+- takeScreenshot: SD03b-plan-de-la-semana
+- tapOn:
+    id: "campo-objetivo-semana"
+- inputText: "Caminar"
+- hideKeyboard
+- tapOn: "Guardar mi semana"
+- extendedWaitUntil:
+    visible: "Agendar,.*|Agendar|Agendar otro día|Agendar mis acciones"
+    timeout: 30000
+- assertNotVisible: "Arma tu semana.*"
+- takeScreenshot: SD03c-semana-armada

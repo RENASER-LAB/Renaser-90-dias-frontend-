@@ -6,7 +6,8 @@
  * hábito, todos los hábitos salían por `recordatorios-habitos-voz` diciendo «Tu hábito está por
  * empezar», y el cambio de sonido mandaba todas las alarmas de hábitos a ese único canal.
  */
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { Platform } from 'react-native';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -19,6 +20,11 @@ import { planDeRearmado, type AlarmaProgramada } from '../rearmarAlarmas';
 import { ARCHIVO_VOZ, archivoDelCanal, canalDeAlarma, esSonido, SONIDOS } from '../sonidoDeAlarma';
 import { mismoTitulo, VOCES_DE_HABITOS, vozDelHabito } from '../vozDeLosHabitos';
 import { habitoDelAviso, tituloDelAviso } from '../../habits/notificaciones/recordatoriosDeHabito';
+
+/* Issue #340: estas pruebas son de un teléfono Android (canales y MP3); Jest arranca como iPhone, donde el aviso nombra el CAF. */
+beforeEach(() => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+});
 
 const AHORA = new Date(2026, 8, 26, 10, 0, 0, 0).getTime();
 const MIN = 60 * 1000;

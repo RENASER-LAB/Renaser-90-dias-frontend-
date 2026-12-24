@@ -32,6 +32,19 @@ export const fuentes = {
   negrita: 'Inter_700Bold',
   /** Los títulos grandes de pantalla (`t.hero`, `t.screenTitle`). Inter no trae corte Display: la Bold. */
   display: 'Inter_700Bold',
+  /**
+   * El acento con serifa del rediseño de Entrenar, Comunidad y Yo (2026-12-14, mockup `aprendiz.html` del dueño): el día grande de
+   * Entrenar y el nombre de la fase en Yo. Solo titulares cortos de 24 px o más; nunca un párrafo, un botón ni una fila.
+   */
+  serif: 'LiberationSerif',
+  /** El número del día, en cursiva («Lunes 14»). */
+  serifCursiva: 'LiberationSerif-Italic',
+  /**
+   * La letra redondeada (Nunito) del mockup `entrenar-nuevo-habito.html` (2026-12-21, «tal cual»): TODO el Horario y el Nuevo hábito de Entrenar,
+   * y el texto de los botones dorados de la app. `redonda` es la de lectura (700) y `redondaFuerte` la de títulos y botones (800).
+   */
+  redonda: 'Nunito_700Bold',
+  redondaFuerte: 'Nunito_800ExtraBold',
 } as const;
 
 export type RolDeFuente = keyof typeof fuentes;
@@ -45,4 +58,11 @@ export const FUENTES_A_CARGAR: Record<string, number> = {
   [fuentes.media]: require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'),
   [fuentes.seminegrita]: require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'),
   [fuentes.negrita]: require('@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf'),
+  // Liberation Serif 2.x (licencia OFL-1.1, en `assets/fuentes/`): es la letra con la que el dueño vio y aprobó el mockup. No es Georgia,
+  // que tiene licencia y no viene en Android.
+  [fuentes.serif]: require('../../assets/fuentes/LiberationSerif-Regular.ttf'),
+  [fuentes.serifCursiva]: require('../../assets/fuentes/LiberationSerif-Italic.ttf'),
+  // Nunito 700 y 800 de `@expo-google-fonts/nunito` (licencia OFL-1.1, copia en `assets/fuentes/`).
+  [fuentes.redonda]: require('../../assets/fuentes/Nunito_700Bold.ttf'),
+  [fuentes.redondaFuerte]: require('../../assets/fuentes/Nunito_800ExtraBold.ttf'),
 };

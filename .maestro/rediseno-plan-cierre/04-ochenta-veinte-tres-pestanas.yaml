@@ -1,0 +1,44 @@
+# RP04 — «Tu 80/20» con el diseño nuevo: Hoy (dona, eje, orden de impacto, Áureo), Semana (mapa) y Mes.
+# spec 058 FR-024 — conserva Hoy, Semana y Mes, y cada color va con su nombre.
+# corrido: 2026-12-23
+# Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/04-ochenta-veinte-tres-pestanas.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Tu 80/20"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Tu 80/20"
+- extendedWaitUntil:
+    visible: "Prioriza lo que más acerca tu meta\\."
+    timeout: 30000
+- assertVisible: "Por orden de impacto"
+- assertVisible: ".*(Verde|Amarilla|Roja).*"
+- tapOn: "¿Cómo se calcula\\?"
+- assertVisible: ".*la acción verde va primero.*"
+- takeScreenshot: RP04a-hoy
+- scrollUntilVisible:
+    element: "Eje de hoy: .*"
+    direction: UP
+- tapOn: "Eje de hoy: .*"
+- tapOn: "Negocio"
+- assertVisible: "Eje de hoy: Negocio"
+- takeScreenshot: RP04b-hoy-negocio
+- tapOn: "Semana"
+- extendedWaitUntil:
+    visible: "Tu semana por eje"
+    timeout: 30000
+- takeScreenshot: RP04c-semana
+- tapOn: "Mes"
+- extendedWaitUntil:
+    visible: "Mes [0-9]+.*"
+    timeout: 30000
+- takeScreenshot: RP04d-mes
+- back
+- assertVisible: "Tu 80/20"

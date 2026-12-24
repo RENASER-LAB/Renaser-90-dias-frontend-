@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Presionable } from '../../../components/Presionable';
 import { useTheme } from '../../../theme/ThemeContext';
 import { modoEnOtroDia, type ModoDeLaFila } from '../utils/filaDelDia';
-import type { ItemDelDia } from '../utils/itemsDelDia';
+import { esDelHabito, type ItemDelDia } from '../utils/itemsDelDia';
 import { minutosDeLaHora } from '../utils/listaDelDia';
 import type { RelacionConHoy } from '../utils/semanaDeTraining';
 import { FilaDelDia } from './FilaDelDia';
@@ -34,6 +34,8 @@ export function ListaDeOtroDia({
   nota,
   onAbrir,
   accion,
+  habitoResaltado = null,
+  alVerResaltado,
 }: {
   items: ItemDelDia[];
   relacion: Exclude<RelacionConHoy, 'hoy'>;
@@ -43,6 +45,9 @@ export function ListaDeOtroDia({
   onAbrir: (item: ItemDelDia, modo: ModoDeLaFila) => void;
   /** Un botón de texto bajo la lista (el «Reintentar» de una lectura que falló). */
   accion?: { etiqueta: string; onPress: () => void } | null;
+  /** El hábito recién creado, para resaltar su fila. */
+  habitoResaltado?: string | null;
+  alVerResaltado?: (y: number) => void;
 }) {
   const { c, t } = useTheme();
   const ordenados = useMemo(() => porHora(items), [items]);
@@ -63,6 +68,8 @@ export function ListaDeOtroDia({
               tocable={tocable}
               esHoy={false}
               onAbrir={onAbrir}
+              resaltada={esDelHabito(item, habitoResaltado)}
+              alVerResaltada={alVerResaltado}
             />
           );
         })}

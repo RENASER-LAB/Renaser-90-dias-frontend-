@@ -55,3 +55,13 @@ export function useTheme() {
   if (!v) throw new Error('useTheme debe usarse dentro de ThemeProvider');
   return v;
 }
+
+/**
+ * Pinta lo de adentro con otra paleta sin cambiar el modo elegido en Yo (2026-12-22, noche de Navidad de Plan). Las hojas y los
+ * componentes compartidos siguen pidiendo `useTheme()`: heredan la paleta por contexto, también dentro de un `Modal`.
+ */
+export function ConPaleta({ paleta, children }: { paleta: Palette | null; children: React.ReactNode }) {
+  const tema = useTheme();
+  const value = useMemo(() => (paleta ? { ...tema, c: paleta } : tema), [tema, paleta]);
+  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
+}

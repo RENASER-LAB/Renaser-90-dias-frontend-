@@ -1,0 +1,34 @@
+# 03 — Alarma en pantalla completa de una acción de objetivo: al deslizar abre SU registro.
+# Precondiciones: una acción de hoy «Llamar a mi mentor», y en Plan → Tus acciones el «Aviso antes de cada acción» en
+# «A la hora» (es del teléfono: actívalo a mano después de entrar, o corre este flujo sin borrar datos).
+# corrido: 2026-12-24
+# cuenta: aprendiz
+# antes: .maestro/alarma-pantalla/preparar.sh "accion:Llamar a mi mentor"
+# spec 062 FR-001
+# spec 062 FR-008
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "ENTRENAR"
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 30000
+# Unos segundos para que la app ponga al día las alarmas, y se bloquea el teléfono.
+- extendedWaitUntil:
+    visible: "nada-que-exista"
+    timeout: 8000
+    optional: true
+- pressKey: power
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 300000
+- assertVisible: "Llamar a mi mentor"
+- swipe:
+    from:
+      text: "Desliza para apagar la alarma"
+    direction: RIGHT
+    duration: 600
+- extendedWaitUntil:
+    visible: "Llamar a mi mentor"
+    timeout: 60000
+- takeScreenshot: 03a-registro-de-la-accion

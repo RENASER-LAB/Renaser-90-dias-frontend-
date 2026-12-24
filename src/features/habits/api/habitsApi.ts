@@ -206,6 +206,21 @@ export async function fijarAvisoDelDia(
 }
 
 /**
+ * `PUT /habit-preferences/{habitId}/reminder` — el AVISO del hábito entero, sin su hora (D-373 del backend, 2026-12-21). Es lo que prende y apaga «la
+ * alarma del hábito» en la lista de Entrenar y en Yo → Alarmas, y lo que guarda el Horario cuando solo cambian los avisos.
+ *
+ * No consume el cupo semanal, vale en el acto y no toca la hora ni un cambio de hora programado; el `PATCH` (`cambiarHorario`) hace las tres cosas.
+ * Con `todosLosDias`, los días que tenían un aviso propio lo sueltan y siguen a este.
+ */
+export async function fijarAvisoDelHabito(habitId: string, antelaciones: readonly number[], todosLosDias: boolean): Promise<void> {
+  await escribirDeHabito('Tu alarma', 'PUT', `/api/v1/habit-preferences/${habitId}/reminder`, {
+    reminderEnabled: antelaciones.length > 0,
+    reminderMinutesList: [...antelaciones],
+    allWeekdays: todosLosDias,
+  });
+}
+
+/**
  * `PUT /habit-preferences/{habitId}/alarm` — «Cómo suena» la alarma del hábito, en general (spec 009, D-283).
  *
  * Los cuatro campos viajan SIEMPRE (`sound`, `vibration`, `voice`, `repeat`): al servidor le falta uno y responde
