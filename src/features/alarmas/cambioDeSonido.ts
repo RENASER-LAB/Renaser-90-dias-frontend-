@@ -1,3 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
 import {
   asegurarCanal,
   cargarNotificaciones,
@@ -7,10 +10,11 @@ import {
   sonidoDe,
   sonidoPropioDe,
 } from '../habits/notificaciones/recordatoriosDeHabito';
-import { idsDeRecordatoriosDeAcciones } from '../objetivos/notificaciones/recordatoriosDeAcciones';
+import { idsDeRecordatoriosDeAcciones, instantesPorAviso } from '../objetivos/notificaciones/recordatoriosDeAcciones';
 import { idsDeAlarmasDeEventos } from '../eventos/notificaciones/alarmasDeEventos';
 import { idsDeRepeticionesDeAcciones } from '../objetivos/notificaciones/repeticionesDeAcciones';
 import { agruparAvisosQueCoinciden } from './avisosJuntos';
+import { cambiarElSonidoDeLosMovidos, conElDisparadorPedido } from './pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from './preferenciasDeAlarmas';
 import { planDeRearmado, type AlarmaProgramada, type PedidoDeRearmado } from './rearmarAlarmas';
 import {
@@ -140,13 +144,17 @@ export async function cambiarSonidoDeLasProgramadas(
   ids: string[],
   canal: CanalPara,
   ahoraMs: number = Date.now(),
+  /** Solo iPhone: cuándo suena cada una de fecha, para las programadas antes de que se anotaran. */
+  instantes?: ReadonlyMap<string, number>,
 ): Promise<number> {
   const N = cargarNotificaciones();
   if (!N || ids.length === 0) return 0;
   try {
-    const programadas = (await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[];
+    // Issue #341: en iPhone, con el disparador que se pidió; el que iOS devuelve no sirve para volver a programar.
+    const programadas = await conElDisparadorPedido((await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[], instantes);
     const propias = new Set(ids);
     const canalDe = comoFuncion(canal);
+    await cambiarElSonidoDeLosMovidos(propias, p => canalDe(p as AlarmaProgramada).sonidoDelAviso);
     // Cada canal tiene que existir antes de programar contra él (uno por sonido y, con «Voz», por hábito).
     const canales = new Map(programadas.filter(p => propias.has(p?.identifier)).map(p => {
       const c = canalDe(p);
@@ -378,6 +386,30 @@ export async function pasarAlarmasAlSonido(
     [...(await idsDeRecordatoriosDeAcciones(userId)), ...(await idsDeRepeticionesDeAcciones())],
     canalDelObjetivoProgramado(sonido),
     ahoraMs,
+    await instantesPorAviso(userId),
   );
   await agruparAvisosQueCoinciden(userId, ahoraMs);
+}
+
+const CLAVE_DE_LOS_TONOS_EN_IPHONE = 'renaser.alarmas.iphone.tonos.';
+
+/**
+ * Una sola vez por cuenta, en iPhone (issue #341): lo programado antes de esta versión nombra un MP3 —que iOS no toca (#340)— o el tono de fábrica de antes,
+ * y ningún cambio lo reescribía. Se vuelve a programar con el tono que le toca a cada uno, a la misma hora. Devuelve si le tocó correr.
+ */
+export async function ponerLosTonosEnIphoneUnaVez(
+  userId: string,
+  ahoraMs: number = Date.now(),
+  plataforma: string = Platform.OS,
+): Promise<boolean> {
+  if (plataforma !== 'ios' || !cargarNotificaciones()) return false;
+  try {
+    const clave = `${CLAVE_DE_LOS_TONOS_EN_IPHONE}${userId}`;
+    if (await AsyncStorage.getItem(clave)) return false;
+    await pasarAlarmasAlSonido(userId, (await preferenciasDeAlarmas(userId)).sonido, null, ahoraMs);
+    await AsyncStorage.setItem(clave, '1');
+    return true;
+  } catch {
+    return false;
+  }
 }

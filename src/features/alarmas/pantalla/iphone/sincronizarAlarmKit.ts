@@ -4,7 +4,7 @@ import type * as TipoNotificaciones from 'expo-notifications';
 import type { MiembroDeAviso } from '../../avisosJuntos';
 import type { SonidoDeAlarma } from '../../sonidoDeAlarma';
 import { alarmKit, estadoDeAlarmKit } from './moduloDeAlarmKit';
-import { conLaLibreta, pedidoAAnotar, sinAnotar, type PedidoDeIos } from './pedidosDeIos';
+import { conLaLibreta, disparadorQueSeRepite, pedidoAAnotar, sinAnotar, type PedidoDeIos } from './pedidosDeIos';
 import { planDeAlarmKit } from './planDeAlarmKit';
 
 /**
@@ -18,15 +18,9 @@ const GRACIA_MS = 60_000;
 
 /** Lo programado por una versión anterior a esta: diarias y semanales tal cual; las de fecha, si se sabe su instante. */
 export function pedidoYaProgramado(programada: unknown, instanteMs: number | undefined, ahoraMs: number): PedidoDeIos | null {
-  const { content, trigger } = (programada ?? {}) as {
-    content?: PedidoDeIos['content'];
-    trigger?: { type?: string; repeats?: boolean; dateComponents?: Record<string, unknown> } | null;
-  };
-  const c = trigger?.dateComponents;
-  if (trigger?.type === 'calendar' && trigger.repeats && c && c.day == null && c.month == null) {
-    const type = c.weekday == null ? 'daily' : 'weekly';
-    return pedidoAAnotar({ content, trigger: { type, hour: c.hour, minute: c.minute, weekday: c.weekday } }, ahoraMs);
-  }
+  const { content, trigger } = (programada ?? {}) as { content?: PedidoDeIos['content']; trigger?: unknown };
+  const queSeRepite = disparadorQueSeRepite(trigger);
+  if (queSeRepite) return pedidoAAnotar({ content, trigger: queSeRepite }, ahoraMs);
   return instanteMs && instanteMs > ahoraMs ? pedidoAAnotar({ content, trigger: { type: 'date', date: instanteMs } }, ahoraMs) : null;
 }
 

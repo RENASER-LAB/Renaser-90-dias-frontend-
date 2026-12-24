@@ -632,3 +632,12 @@ El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegi
 
 **Pruebas:** `tonoDeFabrica`, `temporadas`, `selectorDeSonido`, `sonidosElegibles`. Las de vibración, días y agrupación parten de quien eligió «El del teléfono».
 El flujo `rediseno-entrenar-habitos/08` quedó sin correr. Sin probar en un teléfono.
+
+## Corrección — 2026-12-23 — tabs `Training` y `Yo` → Alarmas: en iPhone, cambiar el tono alcanza a las alarmas ya programadas (issue #341)
+
+iOS no devuelve una alarma como se le pidió (una diaria vuelve como «calendario» y una fecha, como «dentro de N segundos»), así que el cambio de tono no reescribía
+ninguna. Ahora la app anota lo que programa en cualquier iPhone, no solo con AlarmKit, y desde ahí las vuelve a programar con el tono nuevo, a la misma hora
+(`conElDisparadorPedido`). Una vez por cuenta, lo programado por una versión anterior —que nombra un MP3 que iOS no toca— pasa a su tono (`ponerLosTonosEnIphoneUnaVez`).
+Android no cambia. **Límite:** una alarma de fecha de una versión anterior solo se reescribe si la app sabe su hora (las acciones de los objetivos).
+
+**Pruebas:** `tonoEnIphone`, `alarmaDeIphone`. Sin probar en un iPhone.

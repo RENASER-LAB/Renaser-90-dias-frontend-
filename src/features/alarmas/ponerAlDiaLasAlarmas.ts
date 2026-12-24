@@ -14,6 +14,7 @@ import {
   ponerLasAlarmasDeAccionesEnSuCanal,
   ponerLasAlarmasDeEventosEnSuCanal,
   ponerLasAlarmasDeHabitosEnSuCanal,
+  ponerLosTonosEnIphoneUnaVez,
 } from './cambioDeSonido';
 import { agregarRutaALasAlarmasDeHabitos, rearmarAlarmasProgramadas, tocaRearmar } from './rearmarAlarmas';
 
@@ -79,7 +80,9 @@ const porDefecto: DependenciasDePuestaAlDia = {
   agrupar: (userId, ahoraMs) => agruparAvisosQueCoinciden(userId, ahoraMs),
   // E-641: hábitos y, desde la spec 010, las acciones de los objetivos (el recordatorio diario y el aviso de cada acción).
   // Spec 062 FR-025: y los eventos.
+  // Issue #341: en iPhone no hay canales; lo de una versión anterior se reescribe una vez con su tono.
   canales: async (userId, ahoraMs) =>
+    Number(await ponerLosTonosEnIphoneUnaVez(userId, ahoraMs)) +
     (await ponerLasAlarmasDeHabitosEnSuCanal(userId, ahoraMs)) +
     (await ponerLasAlarmasDeAccionesEnSuCanal(userId, ahoraMs)) +
     (await ponerLasAlarmasDeEventosEnSuCanal(userId, ahoraMs)),

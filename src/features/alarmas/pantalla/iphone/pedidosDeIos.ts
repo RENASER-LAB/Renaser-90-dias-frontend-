@@ -1,5 +1,6 @@
 // SOLO tipos: cargar `expo-notifications` de verdad rompe Expo Go (ver `recordatoriosDeHabito.ts`).
 import type * as TipoNotificaciones from 'expo-notifications';
+import { Platform } from 'react-native';
 
 import { alarmKit } from './moduloDeAlarmKit';
 
@@ -87,6 +88,49 @@ export function pedidoAAnotar(pedido: unknown, ahoraMs: number): PedidoDeIos | n
   return null;
 }
 
+/** Lo que iOS devuelve de una alarma que se repite («calendario»), como se pide: diaria o semanal. `null` si es otra cosa. */
+export function disparadorQueSeRepite(crudo: unknown): PedidoDeIos['trigger'] | null {
+  const t = (crudo ?? {}) as { type?: string; repeats?: boolean; dateComponents?: Record<string, unknown> | null };
+  const c = t.dateComponents;
+  if (t.type !== 'calendar' || !t.repeats || !c || c.day != null || c.month != null) return null;
+  if (typeof c.hour !== 'number' || typeof c.minute !== 'number') return null;
+  return { type: c.weekday == null ? 'daily' : 'weekly', hour: c.hour, minute: c.minute, ...(c.weekday == null ? {} : { weekday: Number(c.weekday) }) };
+}
+
+/**
+ * Las alarmas programadas con un disparador que se puede volver a pedir (issue #341). iOS no devuelve el que se le pidió —una diaria vuelve como
+ * «calendario» y una fecha, como «dentro de N segundos»—, y por eso cambiar el tono no reescribía ninguna. Sale de lo anotado, del calendario o de
+ * `instantes` (cuándo suena, si quien llama lo sabe). La que no se puede saber queda igual. En Android, la misma lista.
+ */
+export async function conElDisparadorPedido<T extends { identifier: string; trigger: unknown }>(
+  programadas: T[],
+  instantes: ReadonlyMap<string, number> = new Map(),
+  plataforma: string = Platform.OS,
+): Promise<T[]> {
+  if (plataforma !== 'ios') return programadas;
+  const { pedidos } = await leerLibreta();
+  return programadas.map(p => {
+    const pedido = pedidos[p.identifier]?.trigger ?? disparadorQueSeRepite(p.trigger);
+    const instante = pedido?.type === 'date' ? pedido.date : pedido ? undefined : instantes.get(p.identifier);
+    if (instante !== undefined) return { ...p, trigger: { type: 'date', value: instante } };
+    return pedido ? { ...p, trigger: pedido } : p;
+  });
+}
+
+/** El tono de los avisos que ya suenan por AlarmKit: no están entre las notificaciones, pero vuelven a serlo si se quita el permiso. */
+export async function cambiarElSonidoDeLosMovidos(
+  ids: ReadonlySet<string>,
+  sonidoPara: (alarma: { identifier: string; content: PedidoDeIos['content']; trigger: unknown }) => boolean | string,
+): Promise<void> {
+  if (!alarmKit()) return;
+  await conLaLibreta(libreta => {
+    for (const [identifier, pedido] of Object.entries(libreta.pedidos)) {
+      if (!pedido.movido || !ids.has(identifier)) continue;
+      pedido.content = { ...pedido.content, sound: sonidoPara({ identifier, content: pedido.content, trigger: pedido.trigger }) };
+    }
+  }).catch(() => undefined);
+}
+
 type Notificaciones = typeof TipoNotificaciones;
 
 const originales = new WeakMap<object, unknown>();
@@ -96,15 +140,23 @@ export function sinAnotar<T extends object>(N: T): T {
   return (originales.get(N) as T | undefined) ?? N;
 }
 
-/** El mismo módulo, anotando lo que se programa y se cancela. Sin AlarmKit, el módulo tal cual. */
+/**
+ * El mismo módulo, anotando lo que se programa y se cancela. En Android, el módulo tal cual. Desde el issue #341 también se anota en un iPhone sin
+ * AlarmKit (iOS 25 o anterior): sin eso no se puede volver a programar una alarma de fecha con otro tono.
+ */
 export function anotandoLosPedidos(N: Notificaciones): Notificaciones {
-  if (!alarmKit()) return N;
+  if (Platform.OS !== 'ios' && !alarmKit()) return N;
   const propio = (value: unknown) => ({ value, enumerable: true });
   const envuelto = Object.create(N, {
     scheduleNotificationAsync: propio(async (pedido: TipoNotificaciones.NotificationRequestInput) => {
       const identificador = await N.scheduleNotificationAsync(pedido);
-      const anotado = pedidoAAnotar(pedido, Date.now());
+      const ahora = Date.now();
+      const anotado = pedidoAAnotar(pedido, ahora);
       await conLaLibreta(libreta => {
+        // Una de fecha que ya sonó no vuelve: sin AlarmKit nadie más la saca de la libreta.
+        for (const [id, { trigger, movido }] of Object.entries(libreta.pedidos)) {
+          if (!movido && trigger.type === 'date' && Number(trigger.date) <= ahora) delete libreta.pedidos[id];
+        }
         if (anotado) libreta.pedidos[identificador] = anotado;
         else delete libreta.pedidos[identificador];
       }).catch(() => undefined);
