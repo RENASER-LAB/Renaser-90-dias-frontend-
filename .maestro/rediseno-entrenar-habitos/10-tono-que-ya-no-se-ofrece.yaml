@@ -1,7 +1,7 @@
 # Quien tenía uno de los tonos que ya no se ofrecen (Marimba, Amanecer, Campanas, Kalimba; 2026-12-23) lo conserva al actualizar: el Horario lo dice y suena.
 # Al pasar a otro con ‹ ›, el retirado deja de estar en la lista y no se puede volver a él.
 # Precondición: este teléfono tiene guardado «Marimba» como tono de Gimnasio (`renaser.habitos.sonido.<usuario>.<hábito>` = `alertar-marimba`) y Gimnasio sin avisos.
-# sin correr
+# corrido: 2026-12-24
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM
 # cuenta: aprendiz
 # spec 062 FR-026
