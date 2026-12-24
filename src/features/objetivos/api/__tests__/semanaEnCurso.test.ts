@@ -8,7 +8,9 @@ jest.mock('../../../../services/http/apiClient', () => ({
 
 import { obtenerSemanaEnCurso } from '../objetivosApi';
 
-beforeEach(() => mockApiFetch.mockReset());
+beforeEach(() => {
+  mockApiFetch.mockReset();
+});
 
 // spec 065 FR-010
 describe('la semana en curso de quien terminó su programa', () => {

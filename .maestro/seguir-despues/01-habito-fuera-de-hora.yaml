@@ -2,7 +2,7 @@
 # «JUGO VERDE» es de las 9:00; el flujo se corre pasado el mediodía. Después se mira en la base que quedó opcional y con sus puntos completos.
 # spec 065 FR-020
 # spec 065 FR-021
-# antes: .maestro/seguir-despues/datos.sh 17 GREEN_JUICE
+# antes: .maestro/seguir-despues/datos.sh 17
 # cuenta: aprendiz
 # sin correr
 appId: com.renaser.app

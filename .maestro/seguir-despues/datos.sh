@@ -1,7 +1,6 @@
 #!/bin/bash
-# datos.sh <días-después> [HÁBITO…]: deja la cuenta de prueba con el programa TERMINADO hace esos días (spec 065), en la base LOCAL.
-# Quita los registros de hoy que siguen pendientes: el servidor los vuelve a armar al abrir la app, ya como opcionales. No toca lo cumplido
-# ni los días anteriores. `en-curso <día>` la devuelve a su programa.
+# datos.sh <días-después>: deja la cuenta de prueba con el programa TERMINADO hace esos días (spec 065), en la base LOCAL.
+# Quita los registros de hoy, también los cumplidos: el servidor los vuelve a armar al abrir la app, ya como opcionales. No toca los días anteriores. `en-curso <día>` la devuelve a su programa.
 # Variables: E2E_CONTENEDOR=renaser-db, E2E_BASE, E2E_CORREO. Se niega a tocar una base que no sea de pruebas (renaser_e2e*).
 set -eu
 BASE=${E2E_BASE:-renaser_e2e_final}; CORREO=${E2E_CORREO:-ef-aprendiz-escuela@renaser.test}; CONT=${E2E_CONTENEDOR:-renaser-db}
@@ -13,5 +12,6 @@ if [ "$1" = en-curso ]; then
 else
   q "update participantes_programa set fecha_inicio=$HOY-(duracion_dias+$1-1), dias_ajuste_programa=0, dia_programa=duracion_dias, programa_completado=true, programa_completado_en=now()-interval '$1 day', dia_post_programa=$1 where usuario_id=$U"
 fi
-q "delete from registros_habito where participante_id=$U and fecha_ejecucion=$HOY and estado<>'COMPLETADO'"
-shift; for h in "$@"; do case $h in [0-9]*) ;; *) q "delete from registros_habito r using habitos h where h.id=r.habito_id and r.participante_id=$U and r.fecha_ejecucion=$HOY and (h.clave_sistema='$h' or h.titulo='$h')";; esac; done
+# Todos los de hoy: el servidor solo arma el día de quien no tiene ninguno.
+q "delete from evidencias where registro_habito_id in (select id from registros_habito where participante_id=$U and fecha_ejecucion=$HOY)"
+q "delete from registros_habito where participante_id=$U and fecha_ejecucion=$HOY"
