@@ -104,8 +104,8 @@ describe('tituloParaMostrar: el nombre propio manda y no se toca', () => {
 });
 
 /**
- * Dónde se usa (2026-10-31): solo al DIBUJAR. Lo que se manda al servidor y el texto de las alarmas siguen con el título del
- * catálogo tal cual (`programar(..., h.title, ...)`).
+ * Dónde se usa (2026-10-31): solo en lo que se LEE. Lo que se manda al servidor sigue con el título del catálogo, y es también el que recibe
+ * `programar(..., h.title, ...)`: el aviso lo escribe en tipo oración por dentro (issue #344).
  */
 describe('tituloEnTipoOracion: solo al dibujar', () => {
   const fs = jest.requireActual<typeof import('fs')>('fs');
@@ -120,11 +120,11 @@ describe('tituloEnTipoOracion: solo al dibujar', () => {
     expect(training).toContain('tituloParaMostrar({ id: habit.habitoId ?? habit.id');
   });
 
-  it('las alarmas siguen con el título del catálogo, sin pasarlo a tipo oración', () => {
+  it('las alarmas reciben el título del catálogo: el aviso lo escribe como en la app en `nombreEnElAviso` (issue #344)', () => {
     const planificar = leer('features/training/components/PlanificarDimensionModal.tsx');
     expect(planificar).toMatch(/recordatorios\.programar\(claveUsuario, h\.habitoId, h\.title,/);
     expect(planificar).toMatch(/recordatorios\.programarConCambioDiferido\(claveUsuario, h\.habitoId, h\.title,/);
     expect(planificar).toContain('habito={habitoEnEdicion ? { id: habitoEnEdicion.habitoId, titulo: habitoEnEdicion.title } : undefined}');
-    expect(leer('features/habits/notificaciones/recordatoriosDeHabito.ts')).not.toContain('tituloEnTipoOracion');
+    expect(leer('features/habits/notificaciones/recordatoriosDeHabito.ts')).toContain('return propio || tituloEnTipoOracion(titulo);');
   });
 });

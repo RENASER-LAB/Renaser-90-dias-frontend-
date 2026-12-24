@@ -12,7 +12,9 @@ import {
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
 import { categoriaDeDimension } from '../../training/utils/dimensionDelHabito';
+import { renombreDeHabitoLocal } from '../storage/renombreDeHabito';
 import type { PreferenciaHabitoApi } from '../types/habits.types';
+import { tituloEnTipoOracion } from '../utils/tituloEnTipoOracion';
 import {
   canalDeLaCombinacion,
   combinacionDeLaApi,
@@ -389,6 +391,15 @@ export async function recordatoriosPorHabito(userId: string): Promise<Map<string
 /** Los ids de TODAS las alarmas de hábitos de esta persona en este teléfono. */
 export async function idsDeRecordatoriosDeHabitos(userId: string): Promise<string[]> {
   return [...(await recordatoriosPorHabito(userId)).values()].flat();
+}
+
+/**
+ * El nombre con que un hábito sale en sus avisos (issue #344): el que la persona le puso o, si no, el del catálogo escrito como en la app. El catálogo lo
+ * manda en mayúsculas y el aviso decía «JUGO VERDE».
+ */
+export async function nombreEnElAviso(userId: string, habitoId: string, titulo: string): Promise<string> {
+  const propio = await sinRomper(async () => (await renombreDeHabitoLocal.leer(userId)).titulos[habitoId]?.trim(), undefined);
+  return propio || tituloEnTipoOracion(titulo);
 }
 
 /** El título del aviso: el nombre del hábito, con «En N min:» delante si es antes de la hora. */
@@ -856,11 +867,12 @@ async function hayQueConciliarElPuente(userId: string, entrada: EntradaDeRepetic
 export async function programar(
   userId: string,
   habitoId: string,
-  titulo: string,
+  tituloDelCatalogo: string,
   horaHHmm: string,
   antelaciones: number[],
   opciones: OpcionesDelAviso & { ahora?: Date } = {},
 ): Promise<boolean> {
+  const titulo = await nombreEnElAviso(userId, habitoId, tituloDelCatalogo);
   const ahora = opciones.ahora ?? new Date();
   // Spec 009: «cómo suena» la general. Se lee ANTES de `cancelar`, que borra lo que el teléfono recordaba del hábito.
   const alarma = opciones.alarma !== undefined ? opciones.alarma : await combinacionGeneralGuardada(userId, habitoId);
@@ -1159,11 +1171,12 @@ function primeraDeUnaDiaria(ahora: Date, hora: number, minuto: number): Date {
 export async function programarConCambioDiferido(
   userId: string,
   habitoId: string,
-  titulo: string,
+  tituloDelCatalogo: string,
   cambio: CambioDiferido,
   antelaciones: number[],
   opciones: OpcionesDelAviso & { ahora?: Date } = {},
 ): Promise<boolean> {
+  const titulo = await nombreEnElAviso(userId, habitoId, tituloDelCatalogo);
   const ahora = opciones.ahora ?? new Date();
   // Spec 009: «cómo suena» la general; se lee antes de `cancelar` (ver `programar`).
   const alarma = opciones.alarma !== undefined ? opciones.alarma : await combinacionGeneralGuardada(userId, habitoId);
@@ -1488,7 +1501,7 @@ async function renovarLasRepeticiones(
         : null;
       await sincronizarRepeticiones(userId, {
         habitoId: p.habitId,
-        titulo: p.title,
+        titulo: await nombreEnElAviso(userId, p.habitId, p.title),
         dimension: opciones.dimensionDe?.(p.habitId) ?? null,
         horaGeneral: hora,
         avisosGenerales,

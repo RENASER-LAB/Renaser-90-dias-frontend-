@@ -120,7 +120,7 @@ describe('cuatro hábitos a las 12:00 (E-410)', () => {
     // spec 007 el de la antelación más temprana es `habito-{habitoId}-inicio` (antes un UUID al azar; esta
     // librería de mentira los numeraba en orden de creación, y la prueba se apoyaba en eso).
     expect((conSonido[0].content.body ?? '').split(' · ').sort()).toEqual(
-      ['AGUA TIBIA CON LIMÓN', 'JUGO VERDE', 'PRIMERA COMIDA (ROMPO EL AYUNO)', 'ÚLTIMA COMIDA DEL DÍA'].sort(),
+      ['Agua tibia con limón', 'Jugo verde', 'Primera comida (rompo el ayuno)', 'Última comida del día'].sort(),
     );
     // Con «Voz», la frase genérica: la voz de un hábito solo sabe decir su nombre.
     expect(conSonido[0].trigger.channelId).toBe('recordatorios-habitos-voz-vib');
@@ -134,10 +134,10 @@ describe('cuatro hábitos a las 12:00 (E-410)', () => {
     await recordatorios.programar(USUARIO, AGUA.id, AGUA.titulo, '07:00', [0]);
 
     const [jugo] = aLas(12, 0);
-    expect(jugo.content.title).toBe('JUGO VERDE');
+    expect(jugo.content.title).toBe('Jugo verde');
     expect(jugo.trigger.channelId).toBe('recordatorios-habitos-voz-jugo_verde-vib');
     const [agua] = aLas(7, 0);
-    expect(agua.content.title).toBe('AGUA TIBIA CON LIMÓN');
+    expect(agua.content.title).toBe('Agua tibia con limón');
     expect(agua.trigger.channelId).toBe('recordatorios-habitos-voz-agua_tibia-vib');
   });
 
@@ -270,7 +270,7 @@ describe('Yo → Alarmas: el aviso diario de objetivos y la antelación (E-410)'
     await cancelarRecordatorioDiario(USUARIO);
 
     const [jugo] = aLas(8, 0);
-    expect(jugo.content.title).toBe('JUGO VERDE');
+    expect(jugo.content.title).toBe('Jugo verde');
     expect(jugo.trigger.channelId).toBe('recordatorios-habitos-voz-jugo_verde-vib');
   });
 });

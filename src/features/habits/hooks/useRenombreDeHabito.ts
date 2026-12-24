@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useProgramaDia } from '../../programa/hooks/useProgramaDia';
 import * as habitsApi from '../api/habitsApi';
 import { quitarRenombreHabito, renombrarHabito } from '../api/renombreHabitoApi';
+import { agruparAvisosQueCoinciden } from '../../alarmas/avisosJuntos';
+import { ponerLosNombresEnLosAvisos } from '../../alarmas/nombresEnLosAvisos';
 import { renombreDeHabitoLocal, type EstadoRenombreDeHabito } from '../storage/renombreDeHabito';
 import {
   habitoAOfrecerParaRenombrar,
@@ -63,7 +65,10 @@ export function useRenombreLocal(userId: string | null) {
   const renombrar = useCallback(
     async (habitId: string, tituloPersonal: string, motivo: string) => {
       const guardado = await renombrarHabito(habitId, tituloPersonal, motivo);
-      if (userId) await renombreDeHabitoLocal.guardarTitulo(userId, habitId, guardado.customTitle);
+      if (!userId) return;
+      await renombreDeHabitoLocal.guardarTitulo(userId, habitId, guardado.customTitle);
+      // Issue #344: sus avisos ya programados dicen el nombre nuevo. Al quitarlo, lo devuelve la puesta al día, que conoce el del catálogo.
+      if (await ponerLosNombresEnLosAvisos(userId, new Map())) await agruparAvisosQueCoinciden(userId);
     },
     [userId],
   );

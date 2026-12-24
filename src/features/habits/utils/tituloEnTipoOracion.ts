@@ -5,8 +5,8 @@ import { tituloVisible, type HabitoRenombrable } from './renombreDeHabito';
  * todos los títulos en MAYÚSCULAS («AGUA TIBIA CON LIMÓN», «RITUAL TIERRA - AGUA - FUEGO (mañana)»); acá se muestran en tipo
  * oración («Agua tibia con limón», «Ritual tierra - agua - fuego (mañana)»).
  *
- * **Solo cambia lo que se MUESTRA.** Lo que se guarda, lo que se manda al servidor y el texto de las alarmas siguen con el título
- * del catálogo tal cual: esta función se llama al dibujar, nunca al enviar.
+ * **Solo cambia lo que se LEE.** Lo que se guarda y lo que se manda al servidor siguen con el título del catálogo tal cual. El texto de un aviso también se
+ * lee: lo escribe así `nombreEnElAviso` (issue #344, 2026-12-23; antes salía «JUGO VERDE»).
  *
  * ## Cuándo cambia un título
  *

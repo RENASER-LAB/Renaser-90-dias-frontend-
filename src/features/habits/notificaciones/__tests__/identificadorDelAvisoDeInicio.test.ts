@@ -82,8 +82,8 @@ import { cambiarSonidoDeLosHabitos } from '../../../alarmas/cambioDeSonido';
 import { rearmarAlarmasProgramadas, olvidarUltimaCorrida } from '../../../alarmas/rearmarAlarmas';
 
 const USUARIO = 'u-1';
-const AGUA = { id: '66507383-7219-43ab-aa42-2fbc76152b82', titulo: 'AGUA TIBIA CON LIMÓN' };
-const JUGO = { id: '00006bd5-ab74-4317-b022-ae2e3a878d55', titulo: 'JUGO VERDE' };
+const AGUA = { id: '66507383-7219-43ab-aa42-2fbc76152b82', titulo: 'AGUA TIBIA CON LIMÓN', enElAviso: 'Agua tibia con limón' };
+const JUGO = { id: '00006bd5-ab74-4317-b022-ae2e3a878d55', titulo: 'JUGO VERDE', enElAviso: 'Jugo verde' };
 
 const idDeInicio = (habitoId: string) => `habito-${habitoId}-inicio`;
 
@@ -103,18 +103,18 @@ describe('identificador del aviso de inicio (FR-014)', () => {
 
     expect(mockPedidos).toHaveLength(2);
     const [temprana, aLaHora] = mockPedidos;
-    expect(temprana.content.title).toBe(`En 10 min: ${AGUA.titulo}`);
+    expect(temprana.content.title).toBe(`En 10 min: ${AGUA.enElAviso}`);
     expect(temprana.identifier).toBe(idDeInicio(AGUA.id));
-    expect(aLaHora.content.title).toBe(AGUA.titulo);
+    expect(aLaHora.content.title).toBe(AGUA.enElAviso);
     expect(aLaHora.identifier).toBeUndefined();
   });
 
   it('la más temprana es la de más minutos, en el orden que lleguen las antelaciones', async () => {
     await recordatorios.programar(USUARIO, AGUA.id, AGUA.titulo, '07:00', [0, 30, 10]);
     expect(mockPedidos.map(p => [p.content.title, p.identifier])).toEqual([
-      [`En 30 min: ${AGUA.titulo}`, idDeInicio(AGUA.id)],
-      [`En 10 min: ${AGUA.titulo}`, undefined],
-      [AGUA.titulo, undefined],
+      [`En 30 min: ${AGUA.enElAviso}`, idDeInicio(AGUA.id)],
+      [`En 10 min: ${AGUA.enElAviso}`, undefined],
+      [AGUA.enElAviso, undefined],
     ]);
   });
 
@@ -173,7 +173,7 @@ describe('con identificador fijo, cancelar y reprogramar siguen funcionando', ()
     await recordatorios.programar(USUARIO, AGUA.id, AGUA.titulo, '07:00', [10, 0]);
 
     expect(mockLista.size).toBe(2);
-    expect(mockLista.get(idDeInicio(AGUA.id))?.content.title).toBe(`En 10 min: ${AGUA.titulo}`);
+    expect(mockLista.get(idDeInicio(AGUA.id))?.content.title).toBe(`En 10 min: ${AGUA.enElAviso}`);
   });
 
   it('cancelar el hábito quita también la del identificador fijo', async () => {
@@ -218,13 +218,13 @@ describe('lo demás que usa los ids de las alarmas no se entera', () => {
     expect(aLasDoce).toHaveLength(2);
     const quienSuena = aLasDoce.filter(a => a.content.title === '2 hábitos a las 12:00');
     expect(quienSuena).toHaveLength(1);
-    expect(quienSuena[0].content.body).toContain(AGUA.titulo);
-    expect(quienSuena[0].content.body).toContain(JUGO.titulo);
+    expect(quienSuena[0].content.body).toContain(AGUA.enElAviso);
+    expect(quienSuena[0].content.body).toContain(JUGO.enElAviso);
 
     // Si uno se va a otra hora, el que queda solo vuelve a su texto de siempre.
     await recordatorios.programar(USUARIO, AGUA.id, AGUA.titulo, '07:00', [0]);
-    expect(mockLista.get(idDeInicio(JUGO.id))?.content.title).toBe(JUGO.titulo);
-    expect(mockLista.get(idDeInicio(AGUA.id))?.content.title).toBe(AGUA.titulo);
+    expect(mockLista.get(idDeInicio(JUGO.id))?.content.title).toBe(JUGO.enElAviso);
+    expect(mockLista.get(idDeInicio(AGUA.id))?.content.title).toBe(AGUA.enElAviso);
   });
 
   it('cambiar el sonido (Yo → Alarmas) pasa la alarma de identificador fijo a su canal nuevo, sin duplicarla', async () => {
