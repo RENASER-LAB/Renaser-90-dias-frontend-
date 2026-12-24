@@ -323,6 +323,7 @@ export default function LoginScreen() {
      («Ir»), como en cualquier formulario de una app (2026-10-05). Antes todos los campos mostraban
      el tilde de «listo», que sólo cerraba el teclado: había que buscar el botón con el dedo. */
   const correoRef = useRef<TextInput>(null);
+  const confirmarRef = useRef<TextInput>(null);
   const contrasenaRef = useRef<TextInput>(null);
 
   // UI state
@@ -1128,6 +1129,9 @@ export default function LoginScreen() {
             textContentType="newPassword"
             onFocus={evento => enfocarCampo('forgot_password', evento)}
             onBlur={desenfocarCampo}
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => confirmarRef.current?.focus()}
             autoFocus
             accesorio={
               <Pressable
@@ -1142,6 +1146,7 @@ export default function LoginScreen() {
             debajo={errorMessage && campoDelError === 'password' ? <MensajeBajoElCampo texto={errorMessage} /> : null}
           />
           <CampoDelIngreso
+            ref={confirmarRef}
             etiqueta="Confirmar contraseña"
             icono="lock"
             enfocado={focusedField === 'forgot_confirm'}
