@@ -351,12 +351,13 @@ export default function LoginScreen() {
     setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), 60);
   };
 
-  /** Lo mismo en la recuperación y en el código, sin tocar el desplazamiento del login. */
+  /** Lo mismo en la recuperación y en el código. Con el teclado arriba, el aviso del último campo quedaba medio tapado por el botón. */
   const fallar = (mensaje: string, campo: CampoDelError = null) => {
     setErrorMessage(mensaje);
     setCampoDelError(campo);
     tacto.error();
     sacudida.sacudir();
+    if (campo === null || campo === 'confirm') setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), 60);
   };
 
   /**
