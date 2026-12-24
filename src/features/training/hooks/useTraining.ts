@@ -12,7 +12,7 @@ import type { RocaDiariaApi } from '../types/training.types';
 import { useCategoriasDeHabito } from '../../habits/categorias/hooks/useCategoriasDeHabito';
 import { dimensionDelHabito } from '../utils/dimensionDelHabito';
 import { guiaDelHabito } from '../utils/guiaDelHabito';
-import { milisegundosDelDia } from '../../habits/api/diaDeHabitosApi';
+import { elDiaSigueAbierto, milisegundosDelDia } from '../../habits/api/diaDeHabitosApi';
 import { escucharDiaDeHabitosCambiado } from '../../habits/eventos/diaDeHabitosCambiado';
 import { useActualizacionDelDia } from './useActualizacionDelDia';
 
@@ -135,7 +135,7 @@ export function useTraining(activa = true) {
   useEffect(() => () => { ultimaCarga.current += 1; }, []);
 
   // Volver a la pestaña provoca un render antes del efecto de foco. No ofrecer ayer ni ese cuadro.
-  const diaVencido = datos?.contexto != null && milisegundosDelDia(datos.contexto) <= 0;
+  const diaVencido = datos?.contexto != null && !elDiaSigueAbierto(datos.contexto);
   const vigentes = diaVencido ? null : datos;
   const tracks = vigentes?.tracks ?? SIN_TRACKS;
   const catalogo = vigentes?.catalogo ?? SIN_CATALOGO;
