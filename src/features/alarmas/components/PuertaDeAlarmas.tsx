@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoldButton } from '../../../components/GoldButton';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { ModalConZonaSegura } from '../../../components/ModalConZonaSegura';
+import { Presionable } from '../../../components/Presionable';
 import { useAuth } from '../../../context/AuthContext';
 import { fuentes } from '../../../theme/fuentes';
 import { useResponsive } from '../../../theme/responsive';
@@ -62,19 +63,19 @@ export function PuertaDeAlarmas() {
     };
   }, [revisar]);
 
-  const activar = async () => {
-    await activarPermisoDeAlarma(faltan[0]);
+  const activar = async (permiso: PermisoDeAlarma) => {
+    await activarPermisoDeAlarma(permiso);
     await revisar();
   };
 
   return (
     <ModalConZonaSegura visible={faltan.length > 0} animationType="fade" statusBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
-      <Contenido pedidos={pedidos} faltan={faltan} activar={() => void activar()} />
+      <Contenido pedidos={pedidos} faltan={faltan} activar={p => void activar(p)} />
     </ModalConZonaSegura>
   );
 }
 
-function Contenido({ pedidos, faltan, activar }: { pedidos: PermisoDeAlarma[]; faltan: PermisoDeAlarma[]; activar: () => void }) {
+function Contenido({ pedidos, faltan, activar }: { pedidos: PermisoDeAlarma[]; faltan: PermisoDeAlarma[]; activar: (permiso: PermisoDeAlarma) => void }) {
   const { c, t } = useTheme();
   const insets = useSafeAreaInsets();
   const { horizontalPadding, contentMaxWidth } = useResponsive();
@@ -93,16 +94,23 @@ function Contenido({ pedidos, faltan, activar }: { pedidos: PermisoDeAlarma[]; f
           {pedidos.map(p => {
             const listo = !faltan.includes(p);
             return (
-              <View key={p} style={[estilos.fila, { borderBottomColor: c.divider }]} accessible accessibilityLabel={`${NOMBRE_DEL_PERMISO[p]}, ${listo ? 'activado' : 'falta activar'}`}>
+              <Presionable
+                key={p}
+                disabled={listo}
+                onPress={() => activar(p)}
+                accessibilityRole="button"
+                accessibilityLabel={`${NOMBRE_DEL_PERMISO[p]}, ${listo ? 'activado' : 'falta activar'}`}
+                style={[estilos.fila, { borderBottomColor: c.divider }]}
+              >
                 <Text style={[estilos.nombre, { color: c.textStrong }]}>{NOMBRE_DEL_PERMISO[p]}</Text>
                 <Icon name={listo ? 'checkCircle' : 'chevron'} size={TAMANO_ICONO.normal} color={listo ? c.goldInk : c.textSoft} />
-              </View>
+              </Presionable>
             );
           })}
         </View>
       </ScrollView>
       <View style={{ width: '100%', maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding }}>
-        <GoldButton label="Activar" accessibilityLabel={faltan[0] ? `Activar ${NOMBRE_DEL_PERMISO[faltan[0]]}` : 'Activar'} onPress={activar} />
+        <GoldButton label="Activar" accessibilityLabel={faltan[0] ? `Activar ${NOMBRE_DEL_PERMISO[faltan[0]]}` : 'Activar'} onPress={() => faltan[0] && activar(faltan[0])} />
       </View>
     </View>
   );
