@@ -1093,3 +1093,23 @@ cálido. Eligió la **opción 1: blanco puro en toda la app**. Lo que cambia y n
 * **No cambian:** diseño, textos, qué datos se muestran ni cuándo se releen al volver a una pestaña (gana el dato correcto).
 * **Pruebas:** `services/http/__tests__/lecturasEnVuelo`, `renasia/hooks/__tests__/frasesSoloConElChatAbierto`, `screens/__tests__/hoyRuedaSoloSinDatos`.
   Solo JavaScript: no hace falta backend. Sin verificar en el emulador.
+
+## Decisión del dueño — 2026-12-24 — quien terminó su programa sigue usando la app: hábitos opcionales y avisos apagados (spec 065) — tab `Yo`
+
+Pedido: quien llega al último día de su programa sigue usando la app con normalidad; sus hábitos pasan a ser opcionales y no se
+vencen, y los avisos quedan apagados al terminar, con opción de prenderlos. La pantalla de cierre o de resumen queda para después.
+
+**Lo que cambia y nada más:**
+
+* `Yo` → Notificaciones suma «Avisos de tus hábitos», visible solo para quien terminó y apagado de fábrica
+  (`HABITOS_TRAS_TERMINAR`). Contra un servidor anterior no aparece.
+* En el servidor (D-378): desde el día siguiente al último, los hábitos se generan como opcionales (la app ya los rotula
+  «Opcional»), lo que no se hace no se le muestra al mentor ni al líder como vencido, y no salen los avisos automáticos de hábitos.
+* También en el servidor: quien terminó puede registrar durante todo el día sin que la hora de cierre le descuente puntos. Sigue en
+  su último día; no se reinicia.
+
+**No cambian:** quien sigue en su programa (incluido el propio último día), el chat, los eventos, los pagos, los avisos del mentor o
+de Administración, las alarmas que la persona programó en su teléfono, las rachas y los puntos.
+
+Pruebas: `src/features/alarmas/__tests__/avisosTrasTerminar.test.ts`. Necesita el backend con la migración V206; la app, solo
+JavaScript (sin build nativo).

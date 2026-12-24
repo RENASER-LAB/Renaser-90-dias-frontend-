@@ -14,7 +14,7 @@ import { guardarTema, obtenerPreferencias, temasVisibles, type Preferencias, typ
  * Los interruptores de Yo → Notificaciones (E-4). Cada toque se guarda en el servidor; si falla,
  * el interruptor vuelve a donde estaba y se dice. Nunca muestra un estado que el servidor no tiene.
  */
-export function InterruptoresDeAvisos() {
+export function InterruptoresDeAvisos({ terminoSuPrograma = false }: { terminoSuPrograma?: boolean } = {}) {
   const { c } = useTheme();
   /* «Revisiones de tu líder» (spec 005) es solo para quien acompaña un grupo. */
   const acompanaUnGrupo = useEsMentor();
@@ -67,7 +67,7 @@ export function InterruptoresDeAvisos() {
   }
   if (!preferencias) return <Text style={texto}>Cargando tus avisos…</Text>;
 
-  const temas = temasVisibles(preferencias, { acompanaUnGrupo });
+  const temas = temasVisibles(preferencias, { acompanaUnGrupo, terminoSuPrograma });
   return (
     <View style={{ gap: 10 }}>
       {/* #250: el servidor no guarda nada de un tipo apagado (ni push ni fila en la bandeja): el texto dice lo que pasa. */}
