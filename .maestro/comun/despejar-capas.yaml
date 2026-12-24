@@ -19,5 +19,6 @@ appId: com.renaser.app
       visible: "Posponer la guía de SER"
     commands:
       - tapOn: "Posponer la guía de SER"
+- runFlow: cerrar-bienvenida.yaml
 - runFlow: saltar-recorrido.yaml
 - runFlow: cerrar-aviso-dev.yaml

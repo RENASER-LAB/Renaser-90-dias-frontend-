@@ -1,0 +1,35 @@
+# CDP02 — Al cerrar la semana a medias, sin reproche.
+# Precondición: «plan.ruta» prendida, «plan-ruta/datos.sh semana-con-acciones» y «datos.sh semana-sin-revisar», con alguna acción sin cumplir.
+# Sale solo al cerrar la ÚLTIMA área armada: la semana debe tener armada únicamente Cuerpo, o las demás ya cerradas.
+# corrido: 2026-12-23
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-029
+- tapOn: "Cierra tu semana.*"
+- extendedWaitUntil:
+    visible: "Cierre de semana"
+    timeout: 15000
+- tapOn: "8"
+- tapOn: "Cansancio"
+- tapOn: "Empezar antes"
+- scrollUntilVisible:
+    element: "Cerrar mi semana"
+    direction: DOWN
+    optional: true
+- tapOn: "Cerrar mi semana"
+# El texto entra al final de la escena (unos 4 s).
+- extendedWaitUntil:
+    visible: "Semana cerrada"
+    timeout: 20000
+- assertVisible: "Cumpliste .* La próxima: empezar antes."
+- takeScreenshot: 02-celebracion-de-la-semana
+- tapOn: "Volver a mi plan"
+- extendedWaitUntil:
+    notVisible: "Semana cerrada"
+    timeout: 10000

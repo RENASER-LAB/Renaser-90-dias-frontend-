@@ -1,49 +1,38 @@
+import { LLENAR_EL_FONDO } from '../../../theme/fondoDeImagen';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useState } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ImageBackground, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../../theme/ThemeContext';
-import { escalaDeLetra } from '../../../theme/topeDeLetra';
-import type { Palette } from '../../../theme/tokens';
+import { dark, type Palette } from '../../../theme/tokens';
+import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
-import { Regleta } from '../../../components/Regleta';
 import { tacto } from '../../../utils/tacto';
+import { dibujoDeLaFase, fondoDeLaFase, type FaseConDibujo } from '../../objetivos/arte/dibujosDePlan';
+import { esNavidadEnPlan } from '../../objetivos/arte/paletaDePlan';
+import { TINTAS_DE_FASE } from '../../objetivos/arte/tintasDeFase';
+import { AnimalDeAdministracion } from '../../objetivos/components/plan/AnimalDeAdministracion';
+import { fasesEnOrden, type DiasDeLaFase } from '../../home/utils/faseEnCurso';
 import type { AnimalParaLaTarjeta } from '../utils/animalConfigurado';
-import type { DiasDeLaFase } from '../../home/utils/faseEnCurso';
-import { medidasDeLaTarjetaDeFase, PADDING_DE_LA_TARJETA, SALIDA_POR_LA_DERECHA } from '../utils/medidasDeLaTarjetaDeFase';
 
 const ENTRADA = { damping: 14, stiffness: 170, reduceMotion: ReduceMotion.System } as const;
-const ALTO = 154;
-const ROMANOS = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-const enRomano = (n: number) => ROMANOS[n] ?? String(n);
-
-/** Un nombre largo («Sistema de Alto Rendimiento») baja un punto para no pisar al animal. */
-function tamanoDelTitulo(nombre: string) {
-  return nombre.length > 20 ? { fontSize: 23, lineHeight: 26 } : { fontSize: 27, lineHeight: 30 };
-}
+/** La proporción de las tarjetas de «Mi recorrido» (975 × 357), que es el dibujo que se usa. */
+const PROPORCION = 357 / 975;
+const ALTO_MINIMO = 118;
+/** El mismo lugar que ocupa el animal dibujado, a la derecha; el texto se queda en el resto. */
+export const LUGAR_DEL_ANIMAL = { right: '1%', top: '8.3%', width: '34%', height: '91.7%' } as const;
+export const ANCHO_DEL_TEXTO = '64%';
 
 /**
- * La tarjeta de tu fase en Yo (rediseño del 2026-12-14, mockup `aprendiz.html` del dueño): «Fase II de IV», el nombre con serifa, «Días 8 al
- * 34» y el animal a la derecha sobre un resplandor dorado; debajo, «Día 18 de 90» con su regleta. Claro y oscuro.
+ * La franja de tu fase en Yo (spec 063 FR-012, mockup «Pasos»): el dibujo de la fase con su animal a la derecha, «Fase 2 de 4», el nombre y
+ * «El Método →»; debajo, «Día N de M» con un tramo por fase (cada uno tan ancho como sus días).
  *
- * > **Corregido 2026-12-14.** Era el diseño B (2026-10-06), más alto, con «Tu animal: Gorila», la barra de la fase y «Te quedan 19 días en
- * > esta fase». Lo que ya no se ve lo sigue diciendo la etiqueta para el lector de pantalla.
+ * Los dibujos son los de Plan (`dibujoDeLaFase('recorrido', …)`), con su versión de Navidad y de noche. Si Administración puso la imagen de la
+ * fase, va el fondo sin animal y encima la suya; si no carga, vuelve el dibujo de la app.
  *
- * **Es la misma que ve el administrador al previsualizar** (`AnimalDeFaseDetalleScreen`): por eso
- * recibe todo por props, la imagen incluida, y la paleta opcional para dibujarla en claro y en oscuro a
- * la vez.
- *
- * - `imagen` es la configurada o la de la app; si no carga (URL vencida, sin red) cae a
- *   `imagenDeRespaldo`.
- * - `rango` («Días 8–34») son los mismos días que muestra Plan (pedido del dueño, 2026-10-06); acá se leen «Días 8 al 34».
- * - `onAbrir`: al tocarla se abre El Método. Sin él (la vista previa de Administración) no es un botón.
- * - **El animal nunca tapa el texto** (2026-10-06): su tamaño y el ancho reservado a la columna de texto
- *   salen de `medidasDeLaTarjetaDeFase` con el ancho real de la tarjeta (`onLayout`) y la letra del sistema.
- *   A 360 px el gorila de 240 px quedaba encima de «de esta fase» y «en total».
- * - `celebrar` (sólo la primera vez que se entra en una fase): el animal aterriza desde un 82 % con un
- *   resorte corto y una sola vibración. Con «reducir movimiento» el sistema salta la animación.
+ * **Es la misma que ve el administrador al previsualizar** (`AnimalDeFaseDetalleScreen`): por eso recibe todo por props, y la paleta opcional
+ * para dibujarla en claro y en oscuro. `rango` y lo que queda de la fase los dice la etiqueta del lector de pantalla y El Método.
+ * `celebrar` (solo la primera vez que se entra en una fase): aterriza desde un 92 % con un resorte corto y una vibración.
  */
 export function TarjetaDeFase({
   numero,
@@ -73,26 +62,23 @@ export function TarjetaDeFase({
 }) {
   const tema = useTheme();
   const c = paleta ?? tema.c;
-  const { t } = tema;
+  const oscuro = paleta ? paleta === dark : tema.mode === 'dark';
+  const navidad = esNavidadEnPlan();
+  const fase = (Math.min(4, Math.max(1, numero)) as FaseConDibujo);
+  const tinta = TINTAS_DE_FASE[fase][oscuro ? 'noche' : 'dia'];
   const [fallo, setFallo] = useState(false);
-  const ventana = useWindowDimensions();
-  /* Hasta el primer `onLayout` se estima con la ventana (Yo deja 18 px por lado); después manda el ancho real. */
-  const [ancho, setAncho] = useState<number | null>(null);
-  const { ladoDelAnimal, reservaDerecha } = medidasDeLaTarjetaDeFase(
-    ancho ?? ventana.width - 36,
-    // La letra de la app no crece más que el tope global: reservar más sería quitarle sitio al animal sin necesidad.
-    escalaDeLetra(ventana.fontScale),
-  );
+  const [ancho, setAncho] = useState(0);
+  const configurado = !fallo && animal.imagen !== animal.imagenDeRespaldo ? animal.imagen : null;
   const escala = useSharedValue(1);
 
   useEffect(() => setFallo(false), [animal.imagen]);
   useEffect(() => {
     if (!celebrar) return;
-    escala.set(0.82);
+    escala.set(0.92);
     escala.set(withSpring(1, ENTRADA));
     tacto.logro();
   }, [celebrar, escala]);
-  const estiloAnimal = useAnimatedStyle(() => ({ transform: [{ scale: escala.get() }] }));
+  const estiloDeEntrada = useAnimatedStyle(() => ({ transform: [{ scale: escala.get() }] }));
 
   const dichoDelDia = diaDelPrograma != null ? `Día ${diaDelPrograma} de ${diasDelPrograma}` : null;
   const loQueQueda = diasDeLaFase ? queQuedaDeLaFase(diasDeLaFase) : null;
@@ -102,48 +88,28 @@ export function TarjetaDeFase({
     (loQueQueda ? ` ${loQueQueda}.` : '');
   const contenido = (
     <>
-      <View
-        onLayout={e => setAncho(e.nativeEvent.layout.width)}
-        style={{ minHeight: ALTO, borderRadius: 22, overflow: 'hidden', backgroundColor: c.goldWash }}
-      >
-        <LinearGradient
-          colors={[c.goldWash, c.goldWash, c.ring3]}
-          locations={[0, 0.4, 1]}
-          start={{ x: 0, y: 1 }}
-          end={{ x: 1, y: 0 }}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-        />
-        <Animated.View
-          pointerEvents="none"
-          style={[{ position: 'absolute', right: -SALIDA_POR_LA_DERECHA, bottom: -4, width: ladoDelAnimal, height: ladoDelAnimal }, estiloAnimal]}
+      <Animated.View style={estiloDeEntrada}>
+        <ImageBackground
+          source={configurado ? fondoDeLaFase('recorrido', fase, { navidad, oscuro }) : dibujoDeLaFase('recorrido', fase, { navidad, oscuro })}
+          onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}
+          style={[estilos.franja, { minHeight: Math.max(ALTO_MINIMO, Math.round(ancho * PROPORCION)) }]}
+          imageStyle={[LLENAR_EL_FONDO, estilos.imagen]}
+          resizeMode="cover"
         >
-          <Image
-            source={fallo ? animal.imagenDeRespaldo : animal.imagen}
-            onError={() => setFallo(true)}
-            contentFit="contain"
-            contentPosition="bottom right"
-            style={{ width: ladoDelAnimal, height: ladoDelAnimal }}
-            accessibilityIgnoresInvertColors
-          />
-        </Animated.View>
-        {/* Si un nombre largo da otra línea, la tarjeta crece; el animal nunca tapa el texto (`medidasDeLaTarjetaDeFase`). */}
-        <View style={{ flex: 1, minHeight: ALTO, padding: PADDING_DE_LA_TARJETA, paddingRight: reservaDerecha, justifyContent: 'center', gap: 7 }}>
-          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>
-            {celebrar ? `¡Entraste en la Fase ${enRomano(numero)}!` : `Fase ${enRomano(numero)} de ${enRomano(totalDeFases)}`}
-          </Text>
-          <Text style={{ fontFamily: fuentes.serif, ...tamanoDelTitulo(nombreDeLaFase), letterSpacing: -0.9, color: c.textStrong }}>
-            {nombreDeLaFase}
-          </Text>
-          <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{rango.replace('–', ' al ')}</Text>
-        </View>
-      </View>
-      {dichoDelDia ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 13 }}>
-          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita, fontVariant: ['tabular-nums'] }]}>{dichoDelDia}</Text>
-          {/* El mismo día que Plan y Hoy («Día 30 de 90»), no el día dentro de la fase. */}
-          <Regleta avance={(diaDelPrograma ?? 0) / diasDelPrograma} paleta={c} />
-        </View>
-      ) : null}
+          {configurado ? <AnimalDeAdministracion imagen={configurado} alFallar={() => setFallo(true)} lugar={LUGAR_DEL_ANIMAL} /> : null}
+          <View style={estilos.textos}>
+            <Text style={[estilos.rotulo, { color: tinta.rotulo }]}>
+              {celebrar ? `¡Entraste en la Fase ${numero}!` : `Fase ${numero} de ${totalDeFases}`}
+            </Text>
+            <Text style={[estilos.nombre, nombreDeLaFase.length > 20 && estilos.nombreLargo, { color: tinta.titulo }]}>{nombreDeLaFase}</Text>
+            <View style={estilos.enlace}>
+              <Text style={[estilos.textoDelEnlace, { color: tinta.titulo }]}>El Método</Text>
+              <Icon name="arrow" size={TAMANO_ICONO.chico} color={tinta.titulo} />
+            </View>
+          </View>
+        </ImageBackground>
+      </Animated.View>
+      {diaDelPrograma != null ? <DiaDelPrograma dia={diaDelPrograma} duracion={diasDelPrograma} paleta={c} /> : null}
     </>
   );
   return onAbrir ? (
@@ -156,6 +122,46 @@ export function TarjetaDeFase({
     </View>
   );
 }
+
+/** «Día 16 de 90» y un tramo por fase: lleno lo que ya pasó. El día es el mismo que dicen Plan y Hoy. */
+function DiaDelPrograma({ dia, duracion, paleta: c }: { dia: number; duracion: number; paleta: Palette }) {
+  return (
+    <View style={estilos.dia}>
+      <Text style={[estilos.cifraDelDia, { color: c.textStrong }]}>
+        {`Día ${dia} `}
+        <Text style={[estilos.deCuantos, { color: c.textSoft }]}>{`de ${duracion}`}</Text>
+      </Text>
+      <View style={estilos.tramos} importantForAccessibility="no-hide-descendants">
+        {fasesEnOrden(duracion).map(f => {
+          const total = f.ultimoDia - f.primerDia + 1;
+          const lleno = Math.min(1, Math.max(0, (dia - f.primerDia + 1) / total));
+          return (
+            <View key={f.clave} testID="tramo-de-fase" style={[estilos.tramo, { flexGrow: total, backgroundColor: c.divider }]}>
+              <View testID="relleno-de-tramo" style={[estilos.relleno, { width: `${Math.round(lleno * 100)}%`, backgroundColor: c.gold }]} />
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  franja: { width: '100%', justifyContent: 'center' },
+  imagen: { borderRadius: 21 },
+  textos: { width: ANCHO_DEL_TEXTO, paddingLeft: 18, paddingVertical: 14, gap: 2 },
+  rotulo: { fontFamily: fuentes.seminegrita, fontSize: 13, lineHeight: 18 },
+  nombre: { fontFamily: fuentes.redondaFuerte, fontSize: 22.5, lineHeight: 26, letterSpacing: -1 },
+  nombreLargo: { fontSize: 18, lineHeight: 22 },
+  enlace: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
+  textoDelEnlace: { fontFamily: fuentes.seminegrita, fontSize: 13, lineHeight: 17 },
+  dia: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 16, rowGap: 6, marginTop: 14 },
+  cifraDelDia: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  deCuantos: { fontFamily: fuentes.media, fontSize: 13 },
+  tramos: { flex: 1, minWidth: 160, flexDirection: 'row', gap: 3 },
+  tramo: { flexBasis: 0, height: 6, borderRadius: 3, overflow: 'hidden' },
+  relleno: { height: 6, borderRadius: 3 },
+});
 
 /** Lo que falta de la fase, con las mismas cuentas que «Días 8–34» de Plan: el día 34 de esa fase es el último. */
 export function queQuedaDeLaFase({ dia, total }: DiasDeLaFase): string {

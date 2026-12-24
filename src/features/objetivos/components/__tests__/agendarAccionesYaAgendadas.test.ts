@@ -24,8 +24,8 @@ jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
 jest.mock('../../../habits/components/RuedaHoraPicker', () => ({ RuedaHoraPicker: () => null }));
 // La fila de días se reemplaza por una que deja tocar un día desde la prueba.
 let mockAlternarDia: ((dia: string) => void) | null = null;
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({
-  FilaDeDiasDelPlan: (p: { onAlternarDia: (dia: string) => void }) => {
+jest.mock('../hojas/DiasDeLaAgenda', () => ({
+  DiasDeLaAgenda: (p: { onAlternarDia: (dia: string) => void }) => {
     mockAlternarDia = p.onAlternarDia;
     return null;
   },
@@ -96,7 +96,7 @@ const filaCon = (texto: string): ReactTestInstance | undefined =>
 const porEtiqueta = (etiqueta: string): ReactTestInstance | undefined =>
   raiz!.root.findAll(x => x.props.accessibilityLabel === etiqueta && typeof x.props.onPress === 'function')[0];
 const botonAgendar = () =>
-  raiz!.root.findAll(x => typeof x.props.label === 'string' && /^(Agendar|Guardar cambios)/.test(x.props.label) && typeof x.props.onPress === 'function')[0];
+  raiz!.root.findAll(x => typeof x.props.label === 'string' && /^(Guardar el día|Guardar cambios)/.test(x.props.label) && typeof x.props.onPress === 'function')[0];
 type Item = { eje: string; posicion: number; titulo: string; horaInicio?: string; acciones?: string[] };
 const loQueSeGuardo = () => onGuardar.mock.calls[0] as [Item[], string];
 
@@ -133,7 +133,10 @@ describe('«Agendar mis acciones» con lo que el día ya tiene en el servidor (#
     expect(textos()).toContain('Cuerpo  ·  3/3');
     expect(textos().filter(t => t === 'Una ya agendada')).toHaveLength(1);
     expect(textos()).not.toContain('Sugerida por tu diagnóstico');
-    expect(raiz!.root.findAll(x => (x.type as unknown) === 'TextInput' && x.props.placeholder === 'Escribe otra acción tuya')).toHaveLength(1); // solo el de Negocio y dinero
+    const escribibles = () => raiz!.root.findAll(x => (x.type as unknown) === 'TextInput' && x.props.placeholder === 'Escribe otra acción tuya');
+    expect(escribibles()).toHaveLength(0); // Cuerpo está lleno y Negocio y dinero, plegado
+    act(() => raiz!.root.findAll(x => x.props.accessibilityLabel === 'Negocio y dinero, 0 de 3 acciones' && typeof x.props.onPress === 'function')[0].props.onPress());
+    expect(escribibles()).toHaveLength(1); // solo el de Negocio y dinero
   });
 
   it('agendar otra acción manda el día ENTERO: lo que ya tenía (con su hora y sus pasos) y lo nuevo, con las posiciones seguidas', () => {

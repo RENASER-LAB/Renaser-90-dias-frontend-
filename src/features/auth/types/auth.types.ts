@@ -22,6 +22,8 @@ export type UsuarioApi = {
    * validar: el mapper la lee con tolerancia, y un backend anterior no la manda (se trata como la Escuela).
    */
   formacion?: unknown;
+  /** El fin del programa (solo en `POST /users/me`). */
+  traineeProfile?: { isProgramCompleted?: boolean | null; programCompletedAt?: string | null; postProgramDay?: number | null } | null;
 };
 
 export type ProveedorSocial = 'GOOGLE' | 'APPLE' | 'FACEBOOK';
@@ -80,6 +82,8 @@ export type DatosConfirmacionSocial = {
 
 /** El usuario tal como lo usan las pantallas. */
 export type User = {
+  /** Spec 058 FR-028: lo llena solo `POST /users/me`. */
+  finDelPrograma?: { completado: boolean; completadoEn: string | null; diasDespues: number };
   id: string;
   name: string;
   email: string;

@@ -1,0 +1,29 @@
+# RP02 — Un día ya cerrado abre con lo guardado, se puede cambiar y el botón dice «Guardar cambios».
+# spec 058 FR-023 — el cierre se sigue pudiendo cambiar mientras el día no termine.
+# corrido: 2026-12-23
+# Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/02-dia-ya-cerrado.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Cierra tu día|Día cerrado"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Cierra tu día|Día cerrado"
+- extendedWaitUntil:
+    visible: "Guardar mi cierre|Guardar cambios"
+    timeout: 30000
+- assertVisible: "Guardar cambios"
+- assertVisible: "Tu nota"
+- takeScreenshot: RP02a-cerrado
+- tapOn: "Lo dejé para después"
+- tapOn: "Guardar cambios"
+- extendedWaitUntil:
+    visible: "Cierre guardado"
+    timeout: 30000
+- takeScreenshot: RP02b-cambiado

@@ -1,3 +1,4 @@
+import { tieneFormaDeCorreo } from './formaDeCorreo';
 import { MAX_CONTRASENA, MIN_CONTRASENA, validarContrasenaNueva } from '../hooks/useRegistroConOtp';
 import { avisoDelWhatsappDelRegistro } from './codigoPorWhatsApp';
 
@@ -58,7 +59,7 @@ export function validarPasoDelRegistro(
       if (!datos.apellidos.trim()) return { campo: 'apellidos', mensaje: 'Por favor ingresa tus apellidos' };
       return null;
     case 'correo':
-      if (!datos.email.trim() || !datos.email.includes('@')) {
+      if (!tieneFormaDeCorreo(datos.email)) {
         return { campo: 'email', mensaje: 'Por favor ingresa un correo electrónico válido' };
       }
       return null;

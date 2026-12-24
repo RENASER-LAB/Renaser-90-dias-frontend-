@@ -77,8 +77,8 @@ describe('Hoy: solo el programa propio', () => {
     expect(HOY).toContain('usePublicarSemaforoDeHoy(resumen?.semaforo, Boolean(resumen), null);');
   });
 
-  it('la frase del día (con su raya dorada) ya no depende de ningún papel', () => {
-    expect(HOY).toContain('<TarjetaConfrontacion diaPrograma={diaConocido} fechaDeHoy={fechaDeHoy} />');
+  it('la frase del día ya no depende de ningún papel', () => {
+    expect(HOY).toMatch(/<TarjetaConfrontacion\s+diaPrograma=\{diaConocido\}\s+fechaDeHoy=\{fechaDeHoy\}/);
     expect(HOY).not.toMatch(/\{mostrarPrograma \?/);
   });
 });

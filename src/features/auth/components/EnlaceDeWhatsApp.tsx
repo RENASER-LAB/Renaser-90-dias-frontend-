@@ -34,7 +34,7 @@ export function EnlaceDeWhatsApp({ flujo, estado, enmascarado, onEnviar }: Props
         style={styles.enlace}
       >
         {enviando ? <ActivityIndicator size="small" color={c.goldInk} /> : null}
-        <Text style={[t.small, styles.texto, { color: c.goldInk, fontFamily: fuentes.media }]}>{TEXTO_DEL_ENLACE}</Text>
+        <Text style={[t.small, styles.texto, { color: c.goldInk, fontFamily: fuentes.redondaFuerte }]}>{TEXTO_DEL_ENLACE}</Text>
       </Presionable>
     </Aparicion>
   );

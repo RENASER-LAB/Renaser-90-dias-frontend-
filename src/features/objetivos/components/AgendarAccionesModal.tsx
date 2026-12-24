@@ -1,4 +1,3 @@
-import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -10,9 +9,14 @@ import type { EjeObjetivo, ItemPlanDiario, RocaDiariaApi } from '../types/objeti
 import { TEXTO_SE_GUARDARA } from '../utils/accionEnEspera';
 import { conAccionPropia, opcionesDelEje, recortadasAlTope, sugeridasDelEje, type AccionOfrecida, type SugerenciaDeAccion } from '../utils/accionesPropias';
 import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
-import { FilaDeDiasDelPlan } from '../../habits/components/FilaDeDiasDelPlan';
+import { DiasDeLaAgenda } from './hojas/DiasDeLaAgenda';
+import { letra } from './hojas/estiloDeHoja';
+import { RangoDeFechas } from './hojas/PiezasDeHoja';
+import { rangoDeLaHoja } from '../utils/mesDelPrograma';
+import { iconoDelEje } from '../utils/iconoDelEje';
+import { tituloDelDia } from '../../training/utils/semanaDeTraining';
 import { DIAS_DEL_PLAN, fechasIsoDeLaSemana, type DiaDelPlan } from '../../habits/utils/semanaDelPlan';
-import { diaAgendable, diaInicialDelPlanificador, textoCortoDeLaFilaDeDias } from '../utils/ventanasDePlanificacion';
+import { diaAgendable, diaInicialDelPlanificador } from '../utils/ventanasDePlanificacion';
 import { diaYNumero } from '../../eventos/utils/textosDeFecha';
 import { lineaDelEje } from '../utils/lineaDelEjeAlAgendar';
 import { posicionarPorEje } from '../hooks/useRocasDiarias';
@@ -42,12 +46,6 @@ import { tacto } from '../../../utils/tacto';
  */
 
 const MAXIMO_POR_EJE = 3;
-
-/** Todos los días existen para una acción: el candado lo pone `diaAgendable`, no el catálogo. */
-const TODOS_LOS_DIAS: Record<DiaDelPlan, boolean> = DIAS_DEL_PLAN.reduce(
-  (acc, dia) => ({ ...acc, [dia]: true }),
-  {} as Record<DiaDelPlan, boolean>
-);
 
 /** Hasta tres pasos por objetivo del día. Mismo tope que el backend (`AccionDiaria.MAXIMO`). */
 const MAXIMO_PASOS = 3;
@@ -102,6 +100,12 @@ interface AgendarAccionesModalProps {
   /** Spec 048 (#185): lo que ya hay agendado no se pudo leer. Agendar así podría borrarlo, así que no se deja hasta volver a leerlo. */
   sinLeerLaSemana?: boolean;
   onVolverALeer?: () => void;
+  /** El eje que se mira en Plan: su sección abre desplegada. Sin él, el de la sugerencia o el primero con semana. */
+  ejeInicial?: EjeObjetivo | null;
+  /** Todas las acciones que Plan ya leyó: de ellas salen los puntos de la semana. Sin ellas, las agendadas y las que esperan señal. */
+  accionesDeLaSemana?: readonly RocaDiariaApi[];
+  /** El acceso a los recordatorios, bajo el botón. Lo pone quien tiene la sesión. */
+  recordatorios?: React.ReactNode;
 }
 
 export function AgendarAccionesModal({
@@ -117,8 +121,13 @@ export function AgendarAccionesModal({
   delServidor,
   sinLeerLaSemana = false,
   onVolverALeer,
+  ejeInicial = null,
+  accionesDeLaSemana,
+  recordatorios = null,
 }: AgendarAccionesModalProps) {
-  const { c, t } = useTheme();
+  const { c } = useTheme();
+  /* Los ejes que la persona desplegó (`true`) o plegó (`false`) en esta apertura; los demás siguen lo de por defecto. */
+  const [plegados, setPlegados] = useState<Partial<Record<EjeObjetivo, boolean>>>({});
   const [elegidas, setElegidas] = useState<AccionElegida[]>([]);
   const [eligiendoHoraDe, setEligiendoHoraDe] = useState<string | null>(null);
   /** Las acciones cuyos pasos están abiertos (por defecto, ninguna: la hora y los pasos se abren solo si se piden). */
@@ -173,6 +182,7 @@ export function AgendarAccionesModal({
   useEffect(() => {
     if (!visible) return;
     setElegidas([]);
+    setPlegados({});
     setQuitadas([]);
     setPasosAbiertos([]);
     setEligiendoHoraDe(null);
@@ -359,6 +369,10 @@ export function AgendarAccionesModal({
     (enEspera ?? []).filter(a => a.pendienteDeEnvio === true && a.fecha === fechaIso && a.eje === eje).length +
     (delServidor ?? []).filter(a => a.pendienteDeEnvio !== true && a.fecha === fechaIso && a.eje === eje).length;
 
+  /* La sección que abre desplegada: la del eje que se mira en Plan, la de la sugerencia o la primera con semana. */
+  const abiertoAlEntrar =
+    disponibles.find(d => d.eje === ejeInicial)?.eje ?? disponibles.find(d => d.eje === sugerida?.eje)?.eje ?? disponibles[0]?.eje;
+
   /*
    * Hoja desde abajo (2026-10-05) en vez de la ventana centrada, con el mismo contenido. La ✕ (y
    * arrastrar, tocar el fondo o atrás) cierra la hoja entera; para salir de la rueda sin elegir hora
@@ -368,42 +382,24 @@ export function AgendarAccionesModal({
     <HojaDesdeAbajo
       visible={visible}
       alCerrar={onCerrar}
-      titulo={eligiendoHoraDe ? 'Elegir hora' : 'Agendar mis acciones'}
-      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : 'Elige el día y las acciones.'}
-      tamano="grande"
+      titulo={eligiendoHoraDe ? 'Elegir hora' : 'Mi agenda'}
+      subtitulo={eligiendoHoraDe ? eligiendoHoraDe.split('|')[1] : undefined}
+      tamano="completa"
+      redondeada
       pie={
         eligiendoHoraDe ? (
           <View style={{ gap: 4 }}>
-            <GoldButton label="Listo" onPress={confirmarHora} textStyle={TEXTO_DE_BOTON} />
+            <GoldButton label="Listo" onPress={confirmarHora} textStyle={letra.boton} />
             <Presionable onPress={() => setEligiendoHoraDe(null)} accessibilityRole="button" style={estilos.enlacePie}>
-              <Text style={[t.small, { color: c.textSoft, fontFamily: fuentes.media, fontSize: 14 }]}>Cancelar</Text>
+              <Text style={[letra.detalle, { color: c.textSoft }]}>Cancelar</Text>
             </Presionable>
           </View>
-        ) : (
-          <View>
-            <GoldButton
-              label={guardando ? 'Agendando…' : elegidas.length === 0 && quitadasDelDia > 0 ? 'Guardar cambios' : `Agendar ${elegidas.length > 0 ? `(${elegidas.length})` : ''}`.trim()}
-              onPress={guardar}
-              disabled={!puedeGuardar}
-              textStyle={TEXTO_DE_BOTON}
-            />
-            {/* Se muestra la fecha exacta que se va a mandar, en vez de decir "hoy": el
-                dispositivo puede estar en otro día que el participante. */}
-            <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 8, textAlign: 'center' }]}>
-              Se agenda para el {diaYNumero(fechaAGuardar)}
-            </Text>
-            {sinNingunaAccion && (
-              <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 4, textAlign: 'center' }]}>
-                Un día tiene que quedar con al menos una acción: agrega otra o deshaz el cambio.
-              </Text>
-            )}
-          </View>
-        )
+        ) : undefined
       }
     >
       {eligiendoHoraDe ? (
         <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 14 }}>
-          <Text style={[t.body, { color: c.textStrong, fontSize: 30, textAlign: 'center' }]}>
+          <Text style={[letra.cifra, { color: c.textStrong, textAlign: 'center' }]}>
             {String(horaEnCurso.hora).padStart(2, '0')}:{String(horaEnCurso.minuto).padStart(2, '0')}
           </Text>
           <RuedaHoraPicker
@@ -412,47 +408,62 @@ export function AgendarAccionesModal({
             onCambiar={(hora, minuto) => setHoraEnCurso({ hora, minuto })}
           />
           <Pressable onPress={quitarHora} style={[estilos.botonHora, { borderColor: c.border, marginLeft: 0 }]}>
-            <Text style={[t.body, { color: c.textSoft, fontSize: 15 }]}>Dejarla sin hora</Text>
+            <Text style={[letra.texto, { color: c.textSoft }]}>Dejarla sin hora</Text>
           </Pressable>
         </View>
       ) : (
         <ScrollView contentContainerStyle={estilos.cuerpo} keyboardShouldPersistTaps="handled">
-          {/* QUÉ DÍA. La misma fila que el planificador de hábitos de Training —el dueño pidió
-              esa interfaz— pero con la regla de las acciones: hoy SÍ se agenda mientras la
-              ventana nocturna no haya abierto. Ver `diaAgendable`. */}
-          <View style={{ gap: 4 }}>
-            <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>¿Qué día?</Text>
-            <FilaDeDiasDelPlan
-              corre={TODOS_LOS_DIAS}
-              enEdicion={[diaElegido]}
+          {/* QUÉ DÍA. Hoy SÍ se agenda mientras la ventana nocturna no haya abierto (`diaAgendable`); lo demás lleva candado. */}
+          <View style={{ gap: 8 }}>
+            <RangoDeFechas texto={rangoDeLaHoja({ desde: aFecha(fechasIso.LUN), hasta: aFecha(fechasIso.DOM) })} />
+            <DiasDeLaAgenda
+              elegido={diaElegido}
               planificable={dia => diaAgendable(dia)}
               onAlternarDia={elegirDia}
+              acciones={accionesDeLaSemana ?? [...(delServidor ?? []), ...(enEspera ?? [])]}
             />
-            <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 5, lineHeight: 18 }]}>
-              {textoCortoDeLaFilaDeDias()}
-            </Text>
           </View>
+          <Text style={[letra.grande, { color: c.textStrong }]}>{tituloDelDia(fechaAGuardar)}</Text>
 
           {/* Spec 048 (#185): sin saber lo que cada día ya tiene, agendar lo podría borrar (E-208): no se deja hasta volver a leerlo. */}
           {sinLeerLaSemana && (
             <View style={{ gap: 6 }}>
-              <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>
+              <Text style={[letra.detalle, { color: c.textSoft }]}>
                 No pudimos leer lo que ya tienes agendado esta semana. Si agendas ahora, podrías borrarlo.
               </Text>
               {onVolverALeer && (
                 <Pressable onPress={onVolverALeer} accessibilityRole="button" style={estilos.accionDeFila}>
-                  <Text style={[t.small, { color: c.goldInk, fontSize: 15, fontFamily: fuentes.negrita }]}>Volver a leer</Text>
+                  <Text style={[letra.fila, { color: c.goldInk }]}>Volver a leer</Text>
                 </Pressable>
               )}
             </View>
           )}
 
-          {disponibles.map(({ eje, roca, acciones }) => (
-            <View key={eje} style={{ gap: 10 }}>
-              <Text style={[t.small, estilos.etiqueta, { color: c.goldInk }]}>
-                {ETIQUETA_EJE[eje]}  ·  {cuantasDe(eje)}/{MAXIMO_POR_EJE}
-              </Text>
-              <Text style={[t.small, { color: c.textSoft, fontSize: 14, lineHeight: 20 }]}>
+          {disponibles.map(({ eje, roca, acciones }) => {
+            /* Lo que el día ya tiene (#183, #185) se ve sin tener que abrir nada. */
+            const porDefecto = eje === abiertoAlEntrar || enEsperaDe(eje).length + delServidorDe(eje).length > 0;
+            const abierto = plegados[eje] ?? porDefecto;
+            const cuantas = cuantasDe(eje);
+            return (
+            <View key={eje} style={[estilos.seccion, { borderBottomColor: c.divider }]}>
+              <Presionable
+                onPress={() => setPlegados(previos => ({ ...previos, [eje]: !abierto }))}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: abierto }}
+                accessibilityLabel={`${ETIQUETA_EJE[eje]}, ${cuantas} de ${MAXIMO_POR_EJE} acciones`}
+                style={estilos.cabeceraDelEje}
+              >
+                <Icon name={iconoDelEje(eje)} size={TAMANO_ICONO.normal} color={abierto ? c.goldInk : c.textSoft} />
+                <Text style={[letra.fila, { flex: 1, color: abierto ? c.goldInk : c.textStrong }]}>
+                  {ETIQUETA_EJE[eje]}  ·  {cuantas}/{MAXIMO_POR_EJE}
+                </Text>
+                <View style={{ transform: [{ rotate: abierto ? '-90deg' : '90deg' }] }}>
+                  <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.textSoft} />
+                </View>
+              </Presionable>
+              {abierto ? (
+              <>
+              <Text style={[letra.detalle, { color: c.textSoft }]}>
                 {lineaDelEje({ titulo: roca.titulo, acciones: cuantasDe(eje), topeAlcanzado: cuantasDe(eje) >= MAXIMO_POR_EJE })}
               </Text>
               {/* Spec 048 (#185): lo que el servidor ya tiene en este día. Cuenta para las tres, la persona lo puede quitar (y deshacer) y,
@@ -475,14 +486,14 @@ export function AgendarAccionesModal({
                     <View style={{ flex: 1, paddingVertical: 8 }}>
                       <Text
                         style={[
-                          t.body,
-                          { color: c.textStrong, fontSize: 15, lineHeight: 21 },
+                          letra.texto,
+                          { color: c.textStrong },
                           quitada && { textDecorationLine: 'line-through' },
                         ]}
                       >
                         {agendada.titulo}
                       </Text>
-                      <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 2 }]}>{estado}</Text>
+                      <Text style={[letra.detalle, { color: c.textSoft, marginTop: 2 }]}>{estado}</Text>
                     </View>
                     <Pressable
                       onPress={() =>
@@ -494,7 +505,7 @@ export function AgendarAccionesModal({
                       accessibilityLabel={quitada ? `Deshacer: mantener ${agendada.titulo}` : `Quitar ${agendada.titulo} de ese día`}
                       style={[estilos.accionDeFila, { opacity: quitada && cuantasDe(eje) >= MAXIMO_POR_EJE ? 0.45 : 1 }]}
                     >
-                      <Text style={[t.small, { color: c.goldInk, fontSize: 14, fontFamily: fuentes.negrita }]}>
+                      <Text style={[letra.fila, { color: c.goldInk }]}>
                         {quitada ? 'Deshacer' : 'Quitar'}
                       </Text>
                     </Pressable>
@@ -513,8 +524,8 @@ export function AgendarAccionesModal({
                   >
                     <Icon name="hourglass" size={TAMANO_ICONO.normal} color={c.goldInk} />
                     <View style={{ flex: 1 }}>
-                      <Text style={[t.body, { color: c.textStrong, fontSize: 15, lineHeight: 21 }]}>{esperando.titulo}</Text>
-                      <Text style={[t.small, { color: c.textSoft, fontSize: 13, marginTop: 2 }]}>
+                      <Text style={[letra.texto, { color: c.textStrong }]}>{esperando.titulo}</Text>
+                      <Text style={[letra.detalle, { color: c.textSoft, marginTop: 2 }]}>
                         {hora ? `A las ${hora} · ${TEXTO_SE_GUARDARA}` : TEXTO_SE_GUARDARA}
                       </Text>
                     </View>
@@ -551,12 +562,12 @@ export function AgendarAccionesModal({
                         {elegida && <Icon name="check" size={TAMANO_ICONO.chico} color={c.onGold} />}
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={[t.body, { color: c.textStrong, fontSize: 15, lineHeight: 21 }]}>
+                        <Text style={[letra.texto, { color: c.textStrong }]}>
                           {accion.texto}
                         </Text>
                         {/* La que sugiere su diagnóstico: se dice de dónde viene, con texto (no solo color). */}
                         {accion.sugerida && (
-                          <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.media, fontSize: 13, marginTop: 2 }]}>
+                          <Text style={[letra.detalle, { color: c.goldInk, marginTop: 2 }]}>
                             Sugerida por tu diagnóstico
                           </Text>
                         )}
@@ -572,7 +583,7 @@ export function AgendarAccionesModal({
                           style={[estilos.chipDeOpcion, { borderColor: hora ? c.gold : c.border, backgroundColor: c.cardBgAlt }]}
                         >
                           <Icon name="clock" size={TAMANO_ICONO.chico} color={hora ? c.goldInk : c.textSoft} />
-                          <Text style={[t.body, estilos.textoDelChip, { color: hora ? c.goldInk : c.textSoft }]}>{hora ? `Hora · ${hora}` : 'Hora'}</Text>
+                          <Text style={[letra.fila, { color: hora ? c.goldInk : c.textSoft }]}>{hora ? `Hora · ${hora}` : 'Hora'}</Text>
                         </Presionable>
                         <Presionable
                           onPress={() => alternarPasos(clave, pasos.length)}
@@ -582,7 +593,7 @@ export function AgendarAccionesModal({
                           style={[estilos.chipDeOpcion, { borderColor: pasos.length > 0 ? c.gold : c.border, backgroundColor: c.cardBgAlt }]}
                         >
                           <Icon name="listChecks" size={TAMANO_ICONO.chico} color={pasos.length > 0 ? c.goldInk : c.textSoft} />
-                          <Text style={[t.body, estilos.textoDelChip, { color: pasos.length > 0 ? c.goldInk : c.textSoft }]}>
+                          <Text style={[letra.fila, { color: pasos.length > 0 ? c.goldInk : c.textSoft }]}>
                             {pasos.length > 0 ? `Pasos · ${pasos.length}` : 'Pasos'}
                           </Text>
                         </Presionable>
@@ -608,7 +619,7 @@ export function AgendarAccionesModal({
                         ))}
                         {pasos.length < MAXIMO_PASOS && (
                           <Pressable onPress={() => agregarPaso(clave)} style={estilos.accionDeFila}>
-                            <Text style={[t.small, { color: c.goldInk, fontSize: 14, fontFamily: fuentes.negrita }]}>
+                            <Text style={[letra.fila, { color: c.goldInk }]}>
                               {pasos.length === 0 ? '+ Agregar un paso' : '+ Otro paso'}
                             </Text>
                           </Pressable>
@@ -639,19 +650,43 @@ export function AgendarAccionesModal({
                     ]}
                   />
                   <Pressable onPress={() => agregarPropia(eje)} hitSlop={10}>
-                    <Text style={[t.small, { color: c.goldInk, fontSize: 15, fontFamily: fuentes.negrita }]}>
+                    <Text style={[letra.fila, { color: c.goldInk }]}>
                       Agregar
                     </Text>
                   </Pressable>
                 </View>
               )}
+              </>
+              ) : null}
             </View>
-          ))}
+            );
+          })}
+          {/* El botón va después de la lista, no pegado al borde (mockup). El día que se guarda es el del título de arriba. */}
+          <View style={{ gap: 6 }}>
+            <GoldButton
+              label={guardando ? 'Agendando…' : elegidas.length === 0 && quitadasDelDia > 0 ? 'Guardar cambios' : 'Guardar el día'}
+              onPress={guardar}
+              disabled={!puedeGuardar}
+              icon="check"
+              textStyle={letra.boton}
+            />
+            {sinNingunaAccion && (
+              <Text style={[letra.detalle, { color: c.textSoft, textAlign: 'center' }]}>
+                Un día tiene que quedar con al menos una acción: agrega otra o deshaz el cambio.
+              </Text>
+            )}
+            {recordatorios}
+          </View>
         </ScrollView>
       )}
 
     </HojaDesdeAbajo>
   );
+}
+
+function aFecha(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(a, m - 1, d, 12);
 }
 
 /** Una acción que el día ya tenía (la leyó el servidor o espera señal), tal como se manda al agendar ese día de nuevo (#185). */
@@ -669,20 +704,17 @@ function comoItemDelPlan(a: RocaDiariaApi) {
   };
 }
 
-/** Botones en tipo oración y a tamaño de lectura (`GoldButton` va en versales espaciadas por defecto). */
-const TEXTO_DE_BOTON = { fontSize: 15, letterSpacing: 0 } as const;
-
 const estilos = StyleSheet.create({
-  cuerpo: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 18 },
-  etiqueta: { fontFamily: fuentes.media, fontSize: 14, letterSpacing: 0 },
+  cuerpo: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16, gap: 14 },
+  seccion: { borderBottomWidth: 1, paddingBottom: 8, gap: 10 },
+  cabeceraDelEje: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
   enlacePie: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  opcion: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 12, padding: 14, minHeight: 56 },
+  opcion: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 14, padding: 14, minHeight: 56 },
   casilla: { width: 26, height: 26, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   /** «Quitar» / «Deshacer» al borde de una acción que el día ya tiene: toque de 48 de alto. */
   accionDeFila: { minHeight: 48, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
   botonHora: { minHeight: 48, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginLeft: 38 },
   opcionesDeLaAccion: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginLeft: 38 },
   chipDeOpcion: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 24, paddingHorizontal: 16 },
-  textoDelChip: { fontFamily: fuentes.media, fontSize: 15, lineHeight: 20, letterSpacing: 0 },
-  paso: { minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
+  paso: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 15, fontFamily: letra.texto.fontFamily },
 });

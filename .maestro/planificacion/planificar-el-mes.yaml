@@ -22,50 +22,36 @@ appId: com.renaser.app
 - takeScreenshot: PM01-fila-planificar-mi-mes
 - tapOn: "Planificar mi mes"
 - extendedWaitUntil:
-    visible: "Objetivo del mes"
+    visible: "Semanas del mes"
     timeout: 15000
 - assertVisible: "Mes 1"
 - assertVisible: "Mes 2"
 - assertVisible: "Mes 3"
-- assertVisible: "El mes en curso"
-- assertVisible: "Semanas"
-- assertVisible: "El objetivo de cada semana se arma el domingo\\."
+- assertVisible: "Semanas del mes"
 - takeScreenshot: PM02-hoja-del-mes-en-curso
 # Cambiar de mes: el rótulo y las semanas son las del mes elegido; las que no llegaron lo dicen.
 - tapOn: "Mes 3"
-- assertVisible: "Mes 3 · Semanas 9 a 13"
-- assertVisible: "Todavía no llega"
-- assertNotVisible: "El mes en curso"
+- assertVisible: ".*Semanas 9 a 13"
+- assertVisible: ".*Todavía no llega.*"
 - takeScreenshot: PM03-mes-3
 - tapOn: "Mes 1"
-- assertVisible: "Mes 1 · Semanas 1 a 4"
-- assertVisible: "Semana 1"
+- assertVisible: ".*Semanas 1 a 4"
+- assertVisible: "Semana 1.*"
 - takeScreenshot: PM04-mes-1
-# Salir del formulario sin guardar no cambia nada.
+# Cambiar de mes sin tocar «Guardar mi meta» no escribe nada.
 - tapOn: "Mes 3"
-- tapOn: "(Cambiar|Escribir la cifra) el objetivo de este mes"
-- extendedWaitUntil:
-    visible: "¿Dónde quieres estar al Día 90\\?"
-    timeout: 10000
-- takeScreenshot: PM05-formulario-del-mes-3
-- back
-- assertVisible: "Mes 3 · Semanas 9 a 13"
+- assertVisible: "Mi meta para el día 90.*"
 - assertNotVisible: "Tu objetivo del mes 3 quedó guardado\\."
 # Guardar el objetivo de un mes que todavía no llegó: se confirma en línea y queda como «Tu cifra».
-- tapOn: "(Cambiar|Escribir la cifra) el objetivo de este mes"
-- extendedWaitUntil:
-    visible: "¿Dónde quieres estar al Día 90\\?"
-    timeout: 10000
-- tapOn:
-    text: "Cifra del mes"
+- tapOn: "Cifra del mes"
 - eraseText: 10
 - inputText: "80"
 - hideKeyboard
-- tapOn: "Guardar"
+- tapOn: "Guardar mi meta"
 - extendedWaitUntil:
     visible: "Tu objetivo del mes 3 quedó guardado\\."
     timeout: 15000
-- assertVisible: "Al Día 90 · Tu cifra"
+- assertVisible: "Tu cifra · Puedes cambiarla"
 - takeScreenshot: PM06-mes-3-guardado
 # Tocar la semana de ahora cierra la hoja y abre «Organizar mi semana» (el asistente o «Agendar»), recién cuando la hoja se fue.
 - back
@@ -74,11 +60,11 @@ appId: com.renaser.app
     timeout: 15000
 - tapOn: "Planificar mi mes"
 - extendedWaitUntil:
-    visible: "El mes en curso"
+    visible: "Semanas del mes"
     timeout: 15000
 - tapOn: ".*Esta semana.*Toca para organizar tu semana\\.|.*Se arma hoy.*Toca para organizar tu semana\\."
 - extendedWaitUntil:
-    visible: "Agendar mis acciones|Plan de la semana.*"
+    visible: "Mi agenda|Plan de la semana.*"
     timeout: 15000
 - takeScreenshot: PM07-organizar-mi-semana
 - back

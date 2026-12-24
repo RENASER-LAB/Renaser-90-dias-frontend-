@@ -21,7 +21,7 @@ jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
   return { HojaDesdeAbajo: (p: PropsDeHoja) => (p.visible ? R.createElement(View, null, p.children, p.pie) : null) };
 });
 jest.mock('../../../habits/components/RuedaHoraPicker', () => ({ RuedaHoraPicker: () => null }));
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({ FilaDeDiasDelPlan: () => null }));
+jest.mock('../hojas/DiasDeLaAgenda', () => ({ DiasDeLaAgenda: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 
 import { AgendarAccionesModal } from '../AgendarAccionesModal';
@@ -78,8 +78,7 @@ describe('la primera acción del diagnóstico al agendar', () => {
 
   it('no se agenda sola: nada viene marcado y el botón sigue apagado hasta tocarla', () => {
     montar(sugerencia);
-    expect(textos().some(t => t.startsWith('Agendar ('))).toBe(false);
-    expect(textos()).toContain('Agendar');
+    expect(textos()).toContain('Guardar el día');
     expect(textos()).toContain('Negocio y dinero  ·  0/3');
     expect(textos()).toContain('Cuerpo  ·  0/3');
   });
@@ -90,7 +89,6 @@ describe('la primera acción del diagnóstico al agendar', () => {
     expect(fila).toBeDefined();
     act(() => fila!.props.onPress());
     expect(textos()).toContain('Negocio y dinero  ·  1/3');
-    expect(textos()).toContain('Agendar (1)');
   });
 
   it('solo aparece en SU eje: el otro eje con semana armada no ofrece nada sugerido', () => {

@@ -7,7 +7,7 @@
 # pantalla dice «Así lo planificaste. Ese día ya cerró.» y «Lo que hiciste ese día está en Yo → Mis evidencias.», sin ✓ ni candados.
 # Precondición: la cuenta tiene registros de AYER (los que dejó el día anterior; para verlos con ✓ y candado hace falta que el
 # servidor los devuelva) y, para que haya algo que tocar, al menos un hábito cumplido y uno sin cumplir ese día.
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # cuenta: aprendiz
 appId: com.renaser.app
 ---

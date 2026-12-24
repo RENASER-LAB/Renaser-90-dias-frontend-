@@ -32,17 +32,17 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [codigo-renaser-y-mi-radar.md](codigo-renaser-y-mi-radar.md) | Código Renaser (días 1–7) y Mi Radar (desde el día 8) | 7 |
 | [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 29 |
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
-| [hoy.md](hoy.md) | Hoy: tarjetas, frase del día, semáforo y lo que Hoy muestra | 8 |
-| [ingreso-y-onboarding.md](ingreso-y-onboarding.md) | Login, onboarding, ficha, diagnóstico, términos y el Día 1 | 12 |
+| [hoy.md](hoy.md) | Hoy: tarjetas, frase del día, semáforo y lo que Hoy muestra | 9 |
+| [ingreso-y-onboarding.md](ingreso-y-onboarding.md) | Login, onboarding, ficha, diagnóstico, términos y el Día 1 | 13 |
 | [kilometros-y-carrera.md](kilometros-y-carrera.md) | Kilómetros diarios: captura, pasos (Health Connect y Salud de Apple) y la carrera con GPS | 15 |
 | [liderazgo-y-administracion.md](liderazgo-y-administracion.md) | Mentor, líder de mentores, Administración, Alquimista y sus fichas | 20 |
 | [pagos.md](pagos.md) | Cronograma de pagos y «Mi ingreso» (spec 032) | 2 |
-| [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 18 |
+| [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 19 |
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 10 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
 | [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 21 |
-| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 35 |
-| [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 15 |
+| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 36 |
+| [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 16 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
 
 ## Entradas (la más nueva primero)
@@ -59,6 +59,15 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | 2026-12-23 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Corrección | Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340) | [alarmas.md](alarmas.md) |  |
+| 2026-12-24 | — | Cambio | login, «Solicitar acceso» y recuperación de contraseña: el diseño nuevo | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
+| 2026-12-23 | Plan | Cambio | tab `Plan`: la celebración animada al terminar el programa y al cerrar la semana, con música | [plan.md](plan.md) |  |
+| 2026-12-24 | Training | Corrección | tab `Training`: la lista ya no se borra cada vez que se vuelve | [training.md](training.md) |  |
+| 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Corrección | Hoy, Plan, Entrenar, Comunidad y Yo: cargan sin pedidos repetidos | [transversal.md](transversal.md) |  |
+| 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Cambio | los cinco tabs: la barra flotante y Áureo dorado | [transversal.md](transversal.md) |  |
+| 2026-12-23 | Plan | Corrección | tab `Plan`: las hojas, sin nada que el mockup no tenga | [plan.md](plan.md) |  |
+| 2026-12-23 | Yo | Cambio | tab `Yo`: el diseño «Pasos» del dueño en Yo, Ajustes, Tu semáforo y El Método (spec 063) | [yo.md](yo.md) |  |
+| 2026-12-23 | Hoy | Excepción | tabs `Hoy` y celebración: Bienvenida, Hoy como el mockup `hoy-fenix.html`, con Áureo (spec 063) | [hoy.md](hoy.md) |  |
+| 2026-12-22 | Plan | Cambio | tab `Plan`: la ruta con la piel del mockup `renaser-inicio.html` | [plan.md](plan.md) |  |
 | 2026-12-21 | Training, Yo | Corrección | tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335) | [alarmas.md](alarmas.md) |  |
 | 2026-12-21 | Hoy, Plan, Training, Comunidad, Yo | Cambio | Blanco puro en toda la app y botón dorado plano con Nunito | [transversal.md](transversal.md) |  |
 | 2026-12-21 | Training, Yo | Cambio | tab `Training` → Horario: cada hábito tiene su tono | [alarmas.md](alarmas.md) |  |

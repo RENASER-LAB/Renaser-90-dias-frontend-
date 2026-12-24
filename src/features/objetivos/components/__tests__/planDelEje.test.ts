@@ -9,6 +9,10 @@ import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } fro
  * son de `PlanScreen` (probados con `planRediseno` y `planSinMapa`).
  */
 
+/* PlanDelEje recuerda en el teléfono si la semana se ve en lista o en camino (spec 058 FR-018). */
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('../../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
   return {
@@ -17,12 +21,23 @@ jest.mock('../../../../theme/ThemeContext', () => {
 });
 jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const mockNavigate = jest.fn();
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }), useFocusEffect: () => undefined }));
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }), useFocusEffect: () => undefined, useIsFocused: () => true }));
 // «Recordatorios de tus acciones ›» (fila + hoja) tiene su propia prueba; acá solo importa dónde y cuándo se dibuja.
 const mockRecordatorios: { userId: string; rocas?: unknown }[] = [];
+let mockSincronizadores = 0;
 jest.mock('../RecordatoriosDeLasAcciones', () => ({
   RecordatoriosDeLasAcciones: (p: { userId: string; rocas?: unknown }) => {
     mockRecordatorios.push(p);
+    return null;
+  },
+  SincronizadorDeAlarmasDeLaRuta: () => {
+    const R = jest.requireActual<typeof import('react')>('react');
+    R.useEffect(() => {
+      mockSincronizadores += 1;
+      return () => {
+        mockSincronizadores -= 1;
+      };
+    }, []);
     return null;
   },
 }));
@@ -196,7 +211,9 @@ describe('con todo: la semana, las acciones del eje, 80/20 y el botón', () => {
     pulsar(botonCon('Tu 80/20'));
     const t = todo();
     expect(raiz!.root.findAll(x => x.props.accessibilityLabel === 'hoja Tu 80/20').length).toBeGreaterThan(0);
-    expect(t).toContain('la acción verde va primero');
+    // La explicación va plegada en «¿Cómo se calcula?» (mockup del 2026-12-22).
+    pulsar(botonCon('¿Cómo se calcula?'));
+    expect(todo()).toContain('la acción verde va primero');
     expect(t).toContain('Se abre al completar la primera');
     expect(t).toContain('Verde');
     expect(t).toContain('Amarilla');
@@ -443,5 +460,43 @@ describe('el toque del widget abre la hoja sobre Plan (spec 059 FR-015, #270)', 
     expect(plan).toContain('accionACumplir={accionACumplir}');
     // #280: el toque pide su propia lectura; con Plan ya enfocado, el foco no la trae y la hoja del segundo toque no se abría.
     expect(plan).toMatch(/setCompletarPedido\(\{ eje: [^\n]*desde: Date\.now\(\) \}\);\s*void recargarLasAccionesDeHoy\(\);/);
+  });
+});
+
+describe('Plan como ruta: un solo sincronizador de alarmas (spec 058)', () => {
+  // spec 058 FR-010
+  it('con «Planificar» y «Mi agenda» abiertas hay un solo sincronizador y las filas no escriben alarmas', () => {
+    mockDiaria = diaria({ hoy: [accion()] });
+    const ruta = { numeroMes: 1, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
+    montar({ ruta });
+    expect(mockSincronizadores).toBe(1);
+    mockLlamadas = 0;
+    act(() =>
+      raiz!.update(
+        React.createElement(PlanDelEje, { maestras: [], numeroSemana: 3, diaPrograma: mockDiaDePrograma, ejeAbierto: 'CUERPO', objetivoSugeridoDe: () => '', ruta, pedidoDeAjustes: 1 }),
+      ),
+    );
+    expect(mockSincronizadores).toBe(1);
+    expect(mockRecordatorios.length).toBeGreaterThan(0);
+    for (const fila of mockRecordatorios) expect((fila as { sincronizar?: boolean }).sincronizar).toBe(false);
+    const deMiAgenda = (mockPropsDeAgendar as { recordatorios?: React.ReactElement<{ sincronizar?: boolean }> }).recordatorios;
+    expect(deMiAgenda?.props.sincronizar).toBe(false);
+  });
+});
+
+describe('Plan como ruta: mientras las metas viajan', () => {
+  const ruta = { numeroMes: 1, onPlanificarMes: jest.fn(), onVerElMes: jest.fn(), alSaberLaSemana: jest.fn() };
+// El camino no se dibuja sin ancho: se mira qué estado recibe, que es lo que decide entre el esqueleto y «Escribe tus metas».
+  const estado = () => raiz!.root.findAll(n => typeof n.type !== 'string' && n.props?.estadoDeLaSemana !== undefined)[0]?.props.estadoDeLaSemana;
+
+  // spec 058 FR-018
+  it('no dice «Escribe tus metas» a quien quizá ya las tiene; al terminar de leer, sí si faltan', () => {
+    mockSemanal = semanal('bloqueada');
+    montar({ ruta, cargandoMetas: true });
+    expect(estado()).toBe('cargando');
+    act(() => raiz!.unmount());
+    mockLlamadas = 0;
+    montar({ ruta, cargandoMetas: false });
+    expect(estado()).toBe('bloqueada');
   });
 });

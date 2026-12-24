@@ -8,11 +8,13 @@
 # sea sábado ni domingo (con un cambio solo en la semana en curso hace falta al menos un día por delante). Los avisos que se van solos a
 # los 3 s («Queda con aviso nuevo…», «volvió al plan de siempre») NO se esperan: se comprueba lo que queda en pantalla.
 # corrido: 2026-12-22
-# antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA"
+# Una vez por semana y por hábito: al final toca «Ahora no» y la app recuerda ese descarte (mismo par de semanas y mismo cambio). Para repetirlo en la
+# misma semana, cambia HABITO y la línea `# antes:` por otro hábito de la dimensión.
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO "ESCRITURA LIBRE NOCTURNA" PHONE_FREE_DAY
 # cuenta: aprendiz
 appId: com.renaser.app
 env:
-  HABITO: "Escritura libre nocturna"
+  HABITO: "Día sin celular"
   DIMENSION: "Mente"
 ---
 - runFlow: ../comun/ya-adentro.yaml

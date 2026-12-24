@@ -360,3 +360,27 @@ sin servidor, relee, una lectura vieja no pisa), `whatsappConfirmadoEnYo` (la fi
   backend, que no se pidió).
 * **No cambia:** los interruptores, lo que se guarda, el servidor y los cinco tabs. Sin backend ni APK nativo.
 * **Pruebas:** Jest `textoDeLosAvisosApagados.test.ts` (fija el texto y que no vuelva a hablar de la bandeja).
+
+## Cambio — 2026-12-23 — tab `Yo`: el diseño «Pasos» del dueño en Yo, Ajustes, Tu semáforo y El Método (spec 063)
+
+El dueño dio el mockup `hoy-jornada.html` (propuesta «Pasos») y pidió esas pantallas «tal cual», con los colores de la app, Áureo en lugar
+del búho y sin círculos detrás de los íconos. Ninguna función ni destino se quita. Lo que cambia:
+
+* **Yo**: título con el engranaje, foto o iniciales centradas con aro dorado y el lápiz a la derecha, nombre, «formación · rol», tres cifras
+  centradas, la franja de la fase (dibujos de «Mi recorrido» de Plan, o el animal que configuró Administración) con «El Método →», «Día N de M»
+  con un tramo por fase, «Tu semáforo» con un aro por día, y «Mi proceso» con los íconos sueltos. Sin programa en marcha, la cifra que no existe
+  no se dibuja. La fase se escribe «Fase 2 de 4» (antes «Fase II de IV»); sus días se leen en El Método.
+* **Ajustes**: cierra con una X (se llama «Volver»), filas sin caja ni baldosa, detalle solo cuando es un dato de la persona, y el último grupo
+  es «Legal y cuenta» (privacidad, eliminar la cuenta y cerrar sesión). La tarjeta con nombre, correo y día que encabezaba Ajustes se quitó:
+  están en Yo y en Editar perfil. SER se dibuja con Áureo.
+* **Tu semáforo**: franja con el rango, el porcentaje, el color con su palabra y Áureo (celebra en verde, escucha en ámbar, descansa en rojo o
+  sin datos); siete barras que se tocan con el detalle del día; «¿Cómo se calcula?» plegable, donde quedan también los días con datos y cuándo
+  se calculó; semanas cerradas como lista (antes un gráfico); la pausa del staff. **El mensaje del día (spec 006) pasó de la fila de Yo a este
+  detalle, sin el sticker del búho.**
+* **El Método**: cabecera «El Método», un mosaico por fase con su animal, abre en la fase en curso y «Siguiente fase» con el botón dorado. Se
+  conservan las frases, los resúmenes, los puntos y los días de cada fase; la ayuda «Desliza para pasar de fase…» se quitó.
+* **Tu semáforo, directo** (pedido del dueño al verlo, 2026-12-23: «mucho texto no le gusta a la gente»): las semanas cerradas van en una línea
+  (fechas, punto y porcentaje), solo las que tienen datos y las cuatro últimas, con «Ver todas»; «¿Cómo se calcula?» es una frase y los tres
+  colores. Se quitaron la nota del cierre, los días con datos, la hora del cálculo y la palabra repetida junto a cada cifra (el lector de
+  pantalla la sigue diciendo).
+* **Sin el mensaje del día** en Yo ni en Tu semáforo («no la leen, quítala»). El servidor lo sigue mandando y la app lo ignora.

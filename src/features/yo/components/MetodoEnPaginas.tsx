@@ -1,31 +1,32 @@
-import { fuentes } from '../../../theme/fuentes';
-import React, { useState } from 'react';
-import { Platform, StyleSheet, Text, View, type AccessibilityActionEvent, type LayoutChangeEvent } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
-  Extrapolation,
-  interpolate,
   useAnimatedRef,
   useAnimatedScrollHandler,
-  useAnimatedStyle,
   useSharedValue,
-  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Icon, TAMANO_ICONO, type IconName } from '../../../components/Icon';
+import { GoldButton } from '../../../components/GoldButton';
+import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { useTheme } from '../../../theme/ThemeContext';
 import { space } from '../../../theme/tokens';
+import { fuentes } from '../../../theme/fuentes';
+import { PIEZAS_DE_NAVIDAD } from '../../objetivos/arte/dibujosDePlan';
+import { esNavidadEnPlan } from '../../objetivos/arte/paletaDePlan';
 import { entradaParaElLanzador } from '../../renasia/components/lugarDelLanzador';
+import type { AnimalParaLaTarjeta } from '../utils/animalConfigurado';
 
 export interface FaseDelMetodo {
   numero: number;
   titulo: string;
   rango: string;
-  icono: IconName;
   frase: string;
   resumen: string;
   puntos: string[];
+  /** El animal de la fase, con lo que configuró Administración encima del de la app. */
+  animal: AnimalParaLaTarjeta;
 }
 
 /** Entre una página y la siguiente. Con el relleno de la pantalla (24) asoman 12 px de la próxima. */
@@ -39,48 +40,34 @@ export function paginaEn(x: number, paso: number, total: number): number {
 }
 
 /**
- * Las cuatro fases de «El Método Renaser» como páginas que se deslizan con el dedo (rediseño de Yo,
- * 2026-10-05).
+ * Las cuatro fases de «El Método» (spec 063 FR-015, mockup «Pasos»): arriba un mosaico por fase con su animal, y debajo la fase elegida
+ * como una página (su bola con el animal, el nombre, la frase y lo que se hace), que también se desliza con el dedo.
  *
- * **Antes**: una sola tarjeta que «giraba» en 3D con el `Animated` de React Native
- * (`useNativeDriver: false`, en el hilo de JavaScript), dos flechas redondas y cuatro puntos de 8 px
- * que había que acertar con el dedo. **Ahora** (`animate-expo`, `apple-design`):
- *
- * - Es un `ScrollView` horizontal que engancha página por página (`snapToInterval`, y en la web el
- *   `scroll-snap` del CSS, que la rueda del mouse sí respeta). El dedo arrastra la página 1:1, el
- *   impulso decide adónde llega, y se puede agarrar y dar vuelta a mitad de camino: todo lo hace el
- *   desplazamiento del sistema, sin animación escrita a mano.
- * - Asoma el borde de la página siguiente: es lo que dice «esto se desliza» sin un texto que lo
- *   explique.
- * - Los puntos son solo un indicador: siguen al dedo (se enciende el de la página a la vista) en el
- *   hilo de la interfaz, y no se tocan. Para el lector de pantalla son un control ajustable: «Fase 2 de 4», y deslizar
- *   arriba o abajo cambia de fase.
- * - Debajo queda una sola acción escrita, «Siguiente fase», para quien no desliza. Entra de los dos
- *   lados lo justo para no meterse debajo del botón flotante de SER (prueba en Android del
- *   2026-10-05: en reposo quedaba a su altura y el orbe le tapaba el borde derecho). El hueco de
- *   abajo de la vista (`ESPACIO_PARA_LANZADOR`) no alcanzaba: solo despeja lo último al llegar al
- *   final. Entra de los dos lados y no solo del derecho para seguir centrado bajo los puntos.
- * - Los colores pastel a mano (`#90CAF9`, `#FFE082`…) se fueron: el amarillo no se veía sobre crema.
- *   Todo sale del tema.
+ * - Es un `ScrollView` horizontal que engancha página por página (`snapToInterval`; en la web, el `scroll-snap` del CSS). El dedo arrastra la
+ *   página 1:1 y se puede dar la vuelta a mitad de camino: todo lo hace el desplazamiento del sistema.
+ * - Los mosaicos son pestañas (48 o más de alto); el elegido lleva marco dorado y su estado «seleccionado», no solo color.
+ * - Abajo, «Siguiente fase» para quien no desliza. Entra de los dos lados lo justo para no meterse debajo del botón flotante de SER.
+ * - Abre en la fase en curso (`faseActual`); sin ella, en la primera.
  *
  * La página actual se le avisa a React solo cuando cambia (al cruzar la mitad), no en cada cuadro.
  */
-export function MetodoEnPaginas({ fases, margenLateral }: { fases: FaseDelMetodo[]; margenLateral: number }) {
+export function MetodoEnPaginas({ fases, margenLateral, faseActual }: { fases: FaseDelMetodo[]; margenLateral: number; faseActual?: number | null }) {
   const { c } = useTheme();
   const lista = useAnimatedRef<Animated.ScrollView>();
+  const total = fases.length;
+  const inicial = Math.max(0, fases.findIndex(f => f.numero === faseActual));
   const [anchoVisible, setAnchoVisible] = useState(0);
-  const [pagina, setPagina] = useState(0);
-  const desplazamiento = useSharedValue(0);
-  const paginaActual = useSharedValue(0);
+  const [pagina, setPagina] = useState(inicial);
+  const paginaActual = useSharedValue(inicial);
 
   const anchoPagina = Math.max(0, anchoVisible - margenLateral * 2);
-  const paso = anchoPagina + SEPARACION_PAGINAS;
-  const total = fases.length;
+  /* La separación no baja de los dos márgenes: así la fase vecina empieza fuera de la pantalla y no se asoma por el borde. */
+  const separacion = Math.max(SEPARACION_PAGINAS, margenLateral * 2);
+  const paso = anchoPagina + separacion;
   const ultima = pagina === total - 1;
 
   const alDesplazar = useAnimatedScrollHandler({
     onScroll: e => {
-      desplazamiento.set(e.contentOffset.x);
       const nueva = paginaEn(e.contentOffset.x, paso, total);
       if (nueva !== paginaActual.get()) {
         paginaActual.set(nueva);
@@ -91,15 +78,19 @@ export function MetodoEnPaginas({ fases, margenLateral }: { fases: FaseDelMetodo
 
   const irA = (indice: number) => {
     const destino = Math.max(0, Math.min(total - 1, indice));
+    paginaActual.set(destino);
+    setPagina(destino);
     lista.current?.scrollTo({ x: destino * paso, animated: true });
-  };
-
-  const alAccionAccesible = (evento: AccessibilityActionEvent) => {
-    irA(evento.nativeEvent.actionName === 'increment' ? pagina + 1 : pagina - 1);
   };
 
   return (
     <View style={{ gap: space.gap }}>
+      <View style={estilos.mosaicos} accessibilityRole="tablist">
+        {fases.map((fase, i) => (
+          <Mosaico key={fase.numero} fase={fase} activo={i === pagina} onPress={() => irA(i)} />
+        ))}
+      </View>
+
       <View
         onLayout={(e: LayoutChangeEvent) => setAnchoVisible(e.nativeEvent.layout.width)}
         style={{ marginHorizontal: -margenLateral }}
@@ -109,6 +100,7 @@ export function MetodoEnPaginas({ fases, margenLateral }: { fases: FaseDelMetodo
             ref={lista}
             horizontal
             showsHorizontalScrollIndicator={false}
+            contentOffset={{ x: inicial * paso, y: 0 }}
             snapToInterval={paso}
             snapToAlignment="start"
             decelerationRate="fast"
@@ -116,40 +108,57 @@ export function MetodoEnPaginas({ fases, margenLateral }: { fases: FaseDelMetodo
             onScroll={alDesplazar}
             scrollEventThrottle={16}
             style={Platform.OS === 'web' ? (ENGANCHE_WEB as object) : undefined}
-            contentContainerStyle={{ paddingHorizontal: margenLateral, gap: SEPARACION_PAGINAS }}
+            contentContainerStyle={{ paddingHorizontal: margenLateral, gap: separacion }}
           >
             {fases.map(fase => (
-              <PaginaDeFase key={fase.numero} fase={fase} ancho={anchoPagina} />
+              <PaginaDeFase key={fase.numero} fase={fase} ancho={anchoPagina} actual={fase.numero === faseActual} />
             ))}
           </Animated.ScrollView>
         ) : null}
       </View>
 
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="Fases del método"
-        accessibilityValue={{ text: `Fase ${pagina + 1} de ${total}` }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={alAccionAccesible}
-        style={estilos.puntos}
-      >
-        {fases.map((fase, i) => (
-          <Punto key={fase.numero} indice={i} paso={paso} desplazamiento={desplazamiento} />
-        ))}
+      <View style={{ marginHorizontal: entradaParaElLanzador(margenLateral) }}>
+        <GoldButton
+          label={ultima ? 'Volver a la fase 1' : 'Siguiente fase'}
+          icon={ultima ? undefined : 'arrow'}
+          iconPosition="right"
+          onPress={() => irA(ultima ? 0 : pagina + 1)}
+        />
       </View>
-
-      <Presionable
-        onPress={() => irA(ultima ? 0 : pagina + 1)}
-        accessibilityRole="button"
-        accessibilityLabel={ultima ? 'Volver a la fase 1' : 'Siguiente fase'}
-        contenedorStyle={{ marginHorizontal: entradaParaElLanzador(margenLateral) }}
-        style={[estilos.siguiente, { borderColor: c.borderStrong, backgroundColor: c.cardBg }]}
-      >
-        <Text style={[estilos.siguienteTexto, { color: c.textStrong }]}>{ultima ? 'Volver a la fase 1' : 'Siguiente fase'}</Text>
-        {ultima ? null : <Icon name="arrow" size={TAMANO_ICONO.chico} color={c.goldInk} />}
-      </Presionable>
     </View>
+  );
+}
+
+function Mosaico({ fase, activo, onPress }: { fase: FaseDelMetodo; activo: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Presionable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: activo }}
+      accessibilityLabel={`Fase ${fase.numero}, ${fase.titulo}`}
+      contenedorStyle={estilos.columna}
+      style={[estilos.mosaico, { borderColor: activo ? c.gold : c.divider, backgroundColor: activo ? c.goldWash : c.bg }]}
+    >
+      <AnimalDeLaFase animal={fase.animal} lado={50} />
+      <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={[estilos.nombreDelMosaico, { color: activo ? c.goldInk : c.textStrong }]}>
+        {`Fase ${fase.numero}`}
+      </Text>
+    </Presionable>
+  );
+}
+
+function AnimalDeLaFase({ animal, lado }: { animal: AnimalParaLaTarjeta; lado: number }) {
+  const [fallo, setFallo] = useState(false);
+  useEffect(() => setFallo(false), [animal.imagen]);
+  return (
+    <Image
+      source={fallo ? animal.imagenDeRespaldo : animal.imagen}
+      onError={() => setFallo(true)}
+      style={{ width: lado, height: lado }}
+      resizeMode="contain"
+      accessible={false}
+    />
   );
 }
 
@@ -157,34 +166,42 @@ export function MetodoEnPaginas({ fases, margenLateral }: { fases: FaseDelMetodo
 const ENGANCHE_WEB = { scrollSnapType: 'x mandatory' };
 const ALINEACION_WEB = { scrollSnapAlign: 'center' };
 
-function PaginaDeFase({ fase, ancho }: { fase: FaseDelMetodo; ancho: number }) {
+function PaginaDeFase({ fase, ancho, actual }: { fase: FaseDelMetodo; ancho: number; actual: boolean }) {
   const { c, t } = useTheme();
+  const navidad = esNavidadEnPlan();
   return (
-    <View
-      style={[
-        estilos.pagina,
-        { width: ancho, borderColor: c.border, backgroundColor: c.cardBg },
-        Platform.OS === 'web' ? (ALINEACION_WEB as object) : null,
-      ]}
-    >
+    <View style={[estilos.pagina, { width: ancho }, Platform.OS === 'web' ? (ALINEACION_WEB as object) : null]}>
       <View style={estilos.cabecera}>
-        <View style={[estilos.disco, { backgroundColor: c.goldWash }]}>
-          <Icon name={fase.icono} size={TAMANO_ICONO.grande} color={c.goldInk} />
+        <Text style={[estilos.rotulo, { color: c.textStrong }]}>{actual ? `Fase ${fase.numero} · Actual` : `Fase ${fase.numero}`}</Text>
+        <Text style={[estilos.rotulo, { color: c.textStrong }]}>{fase.rango.replace('–', ' al ')}</Text>
+      </View>
+
+      <View style={estilos.bola} importantForAccessibility="no-hide-descendants">
+        <View style={[estilos.cristal, { backgroundColor: c.goldWash, borderColor: c.ring3 }]}>
+          <AnimalDeLaFase animal={fase.animal} lado={140} />
+          {navidad ? (
+            <>
+              <Image source={PIEZAS_DE_NAVIDAD.pino} style={[estilos.pino, estilos.pinoIzquierdo]} resizeMode="contain" accessible={false} />
+              <Image source={PIEZAS_DE_NAVIDAD.pino} style={[estilos.pino, estilos.pinoDerecho]} resizeMode="contain" accessible={false} />
+            </>
+          ) : null}
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[t.small, estilos.rotulo, { color: c.goldInk }]}>{`Fase ${fase.numero} · ${fase.rango}`}</Text>
-          <Text accessibilityRole="header" style={[t.cardTitle, estilos.tituloFase, { color: c.textStrong }]}>
-            {fase.titulo}
-          </Text>
+        <View style={[estilos.base, { backgroundColor: c.goldInk }]}>
+          <Icon name="star" size={TAMANO_ICONO.chico} color={c.gold} />
         </View>
       </View>
-      <Text style={[estilos.frase, { color: c.goldInk }]}>{`“${fase.frase}”`}</Text>
-      <Text style={[t.body, { color: c.textSoft }]}>{fase.resumen}</Text>
-      <View style={{ gap: 10, paddingTop: 2 }}>
+
+      <Text accessibilityRole="header" style={[estilos.titulo, { color: c.textStrong }]}>
+        {fase.titulo}
+      </Text>
+      <Text style={[estilos.frase, { color: c.textSoft }]}>{`“${fase.frase}”`}</Text>
+
+      <View style={[estilos.leccion, { borderTopColor: c.divider }]}>
+        <Text style={[t.body, estilos.texto, { color: c.text }]}>{fase.resumen}</Text>
         {fase.puntos.map(punto => (
           <View key={punto} style={estilos.punto}>
             <View style={[estilos.vineta, { backgroundColor: c.gold }]} />
-            <Text style={[t.body, { flex: 1, color: c.textSoft }]}>{punto}</Text>
+            <Text style={[t.body, estilos.texto, { flex: 1, color: c.textSoft }]}>{punto}</Text>
           </View>
         ))}
       </View>
@@ -192,45 +209,24 @@ function PaginaDeFase({ fase, ancho }: { fase: FaseDelMetodo; ancho: number }) {
   );
 }
 
-/**
- * Un punto del indicador, como los de iOS: todos del mismo tamaño, y el de la página a la vista se
- * enciende de dorado. Se anima solo la opacidad de la capa dorada (gratis, en el hilo de la interfaz):
- * cambiar el ancho de un punto movería a sus vecinos en cada cuadro.
- */
-function Punto({ indice, paso, desplazamiento }: { indice: number; paso: number; desplazamiento: SharedValue<number> }) {
-  const { c } = useTheme();
-  const estilo = useAnimatedStyle(() => {
-    const distancia = paso > 0 ? Math.abs(desplazamiento.get() / paso - indice) : indice;
-    return { opacity: interpolate(distancia, [0, 1], [1, 0], Extrapolation.CLAMP) };
-  });
-  return (
-    <View style={[estilos.puntoIndicador, { backgroundColor: c.borderStrong }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, estilos.puntoIndicador, { backgroundColor: c.gold }, estilo]} />
-    </View>
-  );
-}
-
 const estilos = StyleSheet.create({
-  pagina: { borderWidth: 1, borderRadius: space.radius, padding: space.cardPad, gap: 13 },
-  cabecera: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  disco: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  rotulo: { fontFamily: fuentes.media, fontSize: 14 },
-  tituloFase: { fontSize: 19, lineHeight: 25 },
-  frase: { fontFamily: fuentes.regular, fontSize: 15, lineHeight: 22, fontStyle: 'italic' },
+  mosaicos: { flexDirection: 'row', gap: 7 },
+  columna: { flex: 1, minWidth: 0 },
+  mosaico: { minHeight: 81, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingVertical: 4, gap: 2 },
+  nombreDelMosaico: { fontFamily: fuentes.redondaFuerte, fontSize: 12.5, lineHeight: 16, letterSpacing: -0.3 },
+  pagina: { gap: 10 },
+  cabecera: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6, paddingHorizontal: 3 },
+  rotulo: { fontFamily: fuentes.redondaFuerte, fontSize: 14, lineHeight: 18, letterSpacing: -0.4 },
+  bola: { alignItems: 'center', marginTop: 4 },
+  cristal: { width: 165, height: 165, borderRadius: 83, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  pino: { position: 'absolute', bottom: 6, width: 46, height: 62 },
+  pinoIzquierdo: { left: 8 },
+  pinoDerecho: { right: 8 },
+  base: { width: 112, height: 24, marginTop: -8, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  titulo: { fontFamily: fuentes.redondaFuerte, fontSize: 26, lineHeight: 30, letterSpacing: -1.2, textAlign: 'center', marginTop: 6 },
+  frase: { fontFamily: fuentes.redonda, fontSize: 16.5, lineHeight: 22, letterSpacing: -0.4, textAlign: 'center', paddingHorizontal: 20 },
+  leccion: { borderTopWidth: 1, paddingTop: 14, marginTop: 6, gap: 10 },
+  texto: { fontFamily: fuentes.redonda, fontSize: 14.6, lineHeight: 20 },
   punto: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  vineta: { width: 6, height: 6, borderRadius: 3, marginTop: 8 },
-  puntos: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 24 },
-  puntoIndicador: { width: 8, height: 8, borderRadius: 4 },
-  siguiente: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: space.radiusSm,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  // `flexShrink`: en un teléfono angosto, con el botón más corto, el texto baja de línea en vez de salirse.
-  siguienteTexto: { fontFamily: fuentes.media, fontSize: 16, flexShrink: 1, textAlign: 'center' },
+  vineta: { width: 6, height: 6, borderRadius: 3, marginTop: 7 },
 });

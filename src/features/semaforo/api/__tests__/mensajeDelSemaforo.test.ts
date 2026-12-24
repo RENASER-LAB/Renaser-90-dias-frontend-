@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { aResumenHome } from '../../../home/api/homeApi';
 import { homeSchemas, validarRespuesta as validarHome } from '../../../home/api/homeSchemas';
 import { aSemaforoDeHoy, semaforoSchemas, validarRespuesta } from '../semaforoSchemas';
-import { stickerDelSemaforo } from '../../data/stickersDelSemaforo';
 
 /**
  * El mensaje del día que el backend suma (aditivo) al campo `semaforo` de `GET /api/v1/home` (spec 006,
@@ -46,10 +45,9 @@ describe('`/home.semaforo.mensaje`', () => {
     expect(leer({ ...SEMAFORO, mensaje: sinSticker }).mensaje).toEqual({ ...MENSAJE, sticker: null });
   });
 
-  it('un sticker que esta versión no conoce se conserva como nombre, pero no hay imagen: solo texto', () => {
+  it('un sticker que esta versión no conoce se conserva como nombre', () => {
     const semaforo = leer({ ...SEMAFORO, mensaje: { ...MENSAJE, sticker: 'violeta-bailando' } });
     expect(semaforo.mensaje?.sticker).toBe('violeta-bailando');
-    expect(stickerDelSemaforo(semaforo.mensaje?.sticker)).toBeNull();
   });
 
   it('un sticker que ni siquiera es texto no pierde el mensaje', () => {

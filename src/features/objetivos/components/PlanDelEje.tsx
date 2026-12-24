@@ -11,26 +11,37 @@ import type { CierreRocaSemanal, EjeObjetivo, ItemPlanDiario, ItemPlanSemanal, R
 import { EJES, ETIQUETA_EJE } from '../types/objetivos.types';
 import { accionesDelEje, agendadasDeDiasQueVienen, avanceDeLasAcciones, unirAcciones } from '../utils/planPrincipal';
 import type { SugerenciaDeAccion } from '../utils/accionesPropias';
+import { ventanaSemanalAbierta } from '../utils/ventanasDePlanificacion';
 import { semanaAPlanificar } from '../utils/periodoDelPrograma';
 import { AgendarAccionesModal } from './AgendarAccionesModal';
+import { HojaSemanaQueViene } from './HojaSemanaQueViene';
 import { PlanSemanalModal } from './PlanSemanalModal';
 import { RecordatoriosDeLasAcciones, SincronizadorDeAlarmasDeLaRuta } from './RecordatoriosDeLasAcciones';
 import { RevisionSemanalModal } from './RevisionSemanalModal';
 import { AccionesQueMuevenLaMeta, HojaOchentaVeinte, TarjetaEstaSemana, TarjetaOchentaVeinte } from './TarjetasDelPlan';
 import { ContenidoDeLaRuta } from './ContenidoDeLaRuta';
+import { useVistaDeLaSemana } from '../preferencias/vistaDeLaSemana';
 import { HojaPlanificaTusObjetivos } from './HojaPlanificaTusObjetivos';
+import { PantallaDeCelebracion } from '../celebracion/PantallaDeCelebracion';
+import { useCelebracionDeSemana } from '../celebracion/hooks/useCelebracionDeSemana';
 import type { PlanMensualDelEje } from '../api/planMensualApi';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
-import { fechasDeLaSemanaDelPrograma, rangoDeFechas } from '../utils/mesDelPrograma';
-import { loQueViene, metaEnPocasPalabras, objetivoCortoDelMes, type ItemDeLoQueViene, type NivelDeLaRuta } from '../utils/rutaDelPlan';
+import { fechasDeLaSemanaDelPrograma, rangoDeFechas, rangoDeLaHoja } from '../utils/mesDelPrograma';
+import { loQueViene, metaEnPocasPalabras, motivoDelCandado, objetivoCortoDelMes, type ItemDeLoQueViene, type NivelDeLaRuta } from '../utils/rutaDelPlan';
 
 /** Lo que `PlanScreen` le da a `PlanDelEje` solo cuando Plan se dibuja como ruta (spec 058). */
 export interface DatosDeLaRuta {
   numeroMes: number;
   planDelEje?: PlanMensualDelEje;
-  /** «Mes 1 · Semanas 1 a 4», lo de la fila «Planificar mi mes» de la hoja del engranaje. */
-  etiquetaDelMes: string | null;
   onPlanificarMes: () => void;
+  /** El plan del mes abierto en ese mes (una fila de «Lo que viene»). */
+  onVerElMes: (mes: number) => void;
+  /** «Mi meta» del eje (o su revisión); `undefined` si no hay nada que abrir (mismo criterio que la línea de la meta). */
+  onVerLaMeta?: () => void;
+  /** «Mi meta» solo si el eje tiene un avance que anotar. */
+  onActualizarAvance?: () => void;
+  /** La semana de ahora del eje, para «Mi meta»; `null` mientras no se sabe (nunca se dice «Sin armar» sin haberla leído). */
+  alSaberLaSemana: (semana: { numero: number; titulo: string | null; alAbrir: () => void } | null) => void;
 }
 
 /**
@@ -52,6 +63,7 @@ export interface DatosDeLaRuta {
  */
 export function PlanDelEje({
   maestras,
+  cargandoMetas = false,
   numeroSemana,
   diaPrograma,
   duracionDias,
@@ -83,6 +95,8 @@ export function PlanDelEje({
   /** Un contador: cada vez que sube, se abre «Planifica tus objetivos» (el engranaje de la cabecera). */
   pedidoDeAjustes?: number;
   maestras: RocaMaestraApi[];
+  /** Las metas se están leyendo y todavía no hay ninguna. */
+  cargandoMetas?: boolean;
   numeroSemana: number;
   diaPrograma: number;
   /** La duración del programa de esta persona (90 o 365): de ella sale la última semana. Sin dato, la de siempre. */
@@ -110,6 +124,8 @@ export function PlanDelEje({
   onDefinirObjetivos?: () => void;
 }) {
   const { user } = useAuth();
+  /* Lista o camino (2026-12-22): se recuerda por cuenta. */
+  const [vistaDeLaSemana, alternarVista] = useVistaDeLaSemana(user?.id);
   const semanal = useRocasSemanales(maestras);
   // El domingo se arma la semana que EMPIEZA (D-203): se lee aparte, y solo ese día.
   const semanaQueSeArma = semanaAPlanificar(diaPrograma, undefined, duracionDias);
@@ -184,10 +200,24 @@ export function PlanDelEje({
     setArmando(false);
     if (!resultado.ok) Alert.alert('Tu plan de la semana', resultado.mensaje);
   };
+  /* Spec 058 FR-029: una vez por semana, al cerrar la última área armada; no al volver a editarla. */
+  const celebracionDeSemana = useCelebracionDeSemana();
   const guardarRevision = async (cierre: CierreRocaSemanal) => {
     const roca = revisando ? semanal.deEje(revisando) : null;
     if (!roca) return;
+    /* Las otras áreas armadas y su nota, antes de guardar. */
+    const otras = semanal.porEje.filter(x => x.roca.id !== roca.id);
+    const esLaUltima = roca.autoevaluacionFin == null && otras.every(x => x.roca.autoevaluacionFin != null);
     const resultado = await semanal.cerrar(roca.id, cierre);
+    if (resultado.ok && revisando && esLaUltima) {
+      const notas = [...otras.map(x => x.roca.autoevaluacionFin as number), cierre.autoevaluacionFin];
+      celebracionDeSemana.preparar({
+        numeroSemana: roca.numeroSemana,
+        ejes: [...otras.map(x => x.eje), revisando],
+        nota: notas.reduce((suma, n) => suma + n, 0) / notas.length,
+        correccion: cierre.correccion,
+      });
+    }
     setRevisando(null);
     if (!resultado.ok) Alert.alert('Tu revisión', resultado.mensaje);
   };
@@ -218,7 +248,10 @@ export function PlanDelEje({
   }, [pedidoDeOrganizar]);
 
   /* #270: cumplir una acción de hoy sin salir de Plan. Con lo que el servidor ya confirmó se relee la lista: el nivel pasa a cumplido y la ruta avanza ahí mismo. */
-  const cumplirAqui = useCumplirUnaAccion({ alCumplida: async () => { alCumplirUna?.(); await diaria.recargar(); } });
+  const cumplirAqui = useCumplirUnaAccion({
+    variante: ruta ? 'plan' : undefined,
+    alCumplida: async () => { alCumplirUna?.(); await diaria.recargar(); },
+  });
 
   /* Un pedido de afuera (el widget) se atiende una vez: abre la misma hoja que tocar el nivel. */
   const cumplirRef = useRef(cumplirAqui.cumplir);
@@ -248,6 +281,11 @@ export function PlanDelEje({
   const rangoDeLaSemana = useMemo(() => {
     const fechas = fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
     return fechas ? rangoDeFechas(fechas) : null;
+  }, [numeroSemana, diaPrograma, hoy, duracionDias]);
+  /* El de la hoja del cierre va escrito como en el mockup: «21 – 27 de diciembre». */
+  const rangoDelCierre = useMemo(() => {
+    const fechas = fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
+    return fechas ? rangoDeLaHoja(fechas) : null;
   }, [numeroSemana, diaPrograma, hoy, duracionDias]);
   const itemsDeLoQueViene: ItemDeLoQueViene[] = useMemo(() => {
     if (!ruta) return [];
@@ -300,6 +338,27 @@ export function PlanDelEje({
     else setArmando(true);
   };
 
+  /* «Ver acción» y las filas pendientes del 80/20 abren lo mismo que tocar esa acción en la semana: nada nuevo (Ley IV incluida). */
+  const abrirDesdeElOchenta = (accion: RocaDiariaApi) => {
+    if (accion.bloqueada) Alert.alert('Todavía no', motivoDelCandado(accion.eje));
+    else tocarUna(accion, accion.fecha === hoyIso);
+  };
+
+  /* La semana de ahora del eje, para «Mi meta» (spec 058): solo cuando de verdad se leyó. */
+  const semanaConocida = !sinLecturaDeLaRuta && (semanal.estado === 'sin_planificar' || estaArmada(semanal));
+  const tituloDeAhora = rocaDeLaSemana?.titulo ?? null;
+  const editarRef = useRef(editarMiSemana);
+  editarRef.current = editarMiSemana;
+  const contarRef = useRef(ruta?.alSaberLaSemana);
+  contarRef.current = ruta?.alSaberLaSemana;
+  useEffect(() => {
+    contarRef.current?.(semanaConocida ? { numero: numeroSemana, titulo: tituloDeAhora, alAbrir: () => editarRef.current() } : null);
+  }, [semanaConocida, numeroSemana, tituloDeAhora]);
+
+  /* «La semana que viene», la hoja de su fila en «Lo que viene». Armarla solo con la ventana del domingo abierta. */
+  const [viendoLaQueViene, setViendoLaQueViene] = useState(false);
+  const sePuedeArmarLaQueViene = armaLaQueEmpieza && rocaQueEmpieza == null && queEmpieza.estado !== 'cargando' && ventanaSemanalAbierta();
+
   return (
     <View style={estilos.columna}>
       {ruta ? (
@@ -307,7 +366,8 @@ export function PlanDelEje({
           eje={ejeAbierto}
           acciones={delEje}
           hoyIso={hoyIso}
-          estadoDeLaSemana={semanal.estado}
+          /* Mientras las metas viajan no se sabe si faltan: sin esto, quien ya las tiene veía «Escribe tus metas» un instante. */
+          estadoDeLaSemana={cargandoMetas && semanal.estado === 'bloqueada' ? 'cargando' : semanal.estado}
           tituloDeLaSemana={rocaDeLaSemana?.titulo ?? null}
           revisada={rocaDeLaSemana?.autoevaluacionFin ?? null}
           puedeAgendar={puedeAgendar}
@@ -321,12 +381,17 @@ export function PlanDelEje({
           loQueViene={itemsDeLoQueViene}
           alTocarNivel={tocarNivel}
           alTocarLaFranja={editarMiSemana}
+          vista={vistaDeLaSemana}
+          alCambiarDeVista={alternarVista}
           alAbrirOchentaVeinte={() => {
             setVistaInicialDeLaHoja(undefined);
             setOchentaVeinte(true);
           }}
+          metaSeAbre={ruta.onVerLaMeta !== undefined}
           alTocarProximo={item => {
-            if (item.alTocar === 'armar') setArmando(true);
+            if (item.tipo === 'semana') setViendoLaQueViene(true);
+            else if (item.tipo === 'mes') ruta.onVerElMes(Number(item.clave.split('-')[1]));
+            else ruta.onVerLaMeta?.();
           }}
         />
       ) : (
@@ -382,15 +447,27 @@ export function PlanDelEje({
 
       {ruta ? (
         <>
-          {/* Las alarmas de las acciones se ponen al día con la hoja del engranaje cerrada; abierta lo hace su fila (`RecordatoriosDeLasAcciones`). */}
-          {!ajustes && hayPlanSemanal && user?.id ? <SincronizadorDeAlarmasDeLaRuta userId={user.id} rocas={rocasParaAlarmas} /> : null}
+          {/* Un solo sincronizador de alarmas en la ruta, siempre montado: las filas de «Planificar» y «Mi agenda» no escriben alarmas. */}
+          {hayPlanSemanal && user?.id ? <SincronizadorDeAlarmasDeLaRuta userId={user.id} rocas={rocasParaAlarmas} /> : null}
+          <HojaSemanaQueViene
+            visible={viendoLaQueViene}
+            alCerrar={() => setViendoLaQueViene(false)}
+            numeroSemana={numeroSemana + 1}
+            diaPrograma={diaPrograma}
+            duracionDias={duracionDias}
+            eje={ejeAbierto}
+            meta={maestras.find(m => m.eje === ejeAbierto)?.objetivo ?? null}
+            alVerLaMeta={ruta.onVerLaMeta}
+            alVerMiMes={ruta.onPlanificarMes}
+            alArmar={sePuedeArmarLaQueViene ? () => setArmando(true) : undefined}
+          />
           <HojaPlanificaTusObjetivos
             visible={ajustes}
             alCerrar={() => setAjustes(false)}
             tituloDeLaSemanaDe={eje => semanal.deEje(eje)?.titulo ?? null}
             acciones={todas}
             hoy={hoy}
-            etiquetaDelMes={ruta.etiquetaDelMes}
+            ejeAbierto={ETIQUETA_EJE[ejeAbierto]}
             alEditarLaSemana={editarMiSemana}
             alAgendar={() => abrirAgendar()}
             alPlanificarElMes={ruta.onPlanificarMes}
@@ -413,6 +490,8 @@ export function PlanDelEje({
         metaDelMes={metaDelMes}
         diaPrograma={diaPrograma}
         duracionDias={duracionDias}
+        alAbrirAccion={ruta ? abrirDesdeElOchenta : undefined}
+        alActualizarAvance={ruta?.onActualizarAvance}
       />
 
       {/* Arma la semana que se arma HOY (`seArma`): el domingo, la que empieza, con su número. */}
@@ -432,9 +511,14 @@ export function PlanDelEje({
         eje={revisando}
         roca={revisando ? semanal.deEje(revisando) : null}
         guardando={semanal.guardando}
+        rango={ruta ? rangoDelCierre : null}
         onGuardar={guardarRevision}
         onCerrar={() => setRevisando(null)}
+        alTerminarDeCerrar={() => void celebracionDeSemana.alCerrarseLaHoja()}
       />
+      {celebracionDeSemana.contenido ? (
+        <PantallaDeCelebracion contenido={celebracionDeSemana.contenido} alCerrar={celebracionDeSemana.cerrar} />
+      ) : null}
       {cumplirAqui.hoja}
       <AgendarAccionesModal
         visible={agendando}
@@ -443,6 +527,13 @@ export function PlanDelEje({
         sugerida={accionSugerida}
         guardando={diaria.guardando}
         onGuardar={guardarAcciones}
+        ejeInicial={ejeAbierto}
+        accionesDeLaSemana={todas}
+        recordatorios={
+          ruta && hayPlanSemanal && user?.id ? (
+            <RecordatoriosDeLasAcciones userId={user.id} rocas={rocasParaAlarmas} variante="enlace" sincronizar={false} />
+          ) : undefined
+        }
         onCerrar={() => setAgendando(false)}
         enEspera={enEsperaDeAgendar}
         abrirEnFecha={diaAlAgendar}

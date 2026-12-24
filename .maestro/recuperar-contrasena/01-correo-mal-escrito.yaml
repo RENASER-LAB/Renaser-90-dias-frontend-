@@ -1,0 +1,23 @@
+# Un correo mal escrito se avisa en el login y al recuperar la contraseña, sin llegar al servidor.
+# Precondición: sesión cerrada (login a la vista), la app ya abierta por adb (no hace `launchApp`, ver `.maestro/README.md`).
+# corrido: 2026-12-24
+appId: com.renaser.app
+---
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 60000
+- tapOn: "Correo electrónico"
+- inputText: "ana@renaser"
+- tapOn: "Ingresar"
+# El login conserva su mensaje de siempre; no llega al servidor.
+- assertVisible: "Por favor ingresa tu correo electrónico"
+- takeScreenshot: 01a-login-correo-mal
+- tapOn: "Recuperar la contraseña"
+- assertVisible: "¿Olvidaste tu contraseña\\?"
+# El correo escrito en el login llega puesto; se envía tal cual.
+- tapOn: "Enviar el código de recuperación"
+- assertVisible: "Por favor ingresa un correo electrónico válido"
+- assertNotVisible: "Ingresa tu código"
+- takeScreenshot: 01b-recuperar-correo-mal
+- tapOn: "Volver a iniciar sesión"
+- assertVisible: "Iniciar sesión"

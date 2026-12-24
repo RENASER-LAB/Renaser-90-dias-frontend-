@@ -1,6 +1,6 @@
 /**
- * La marca de la pestaña abierta (rediseño del 2026-12-14): una línea dorada arriba y un resplandor, por fuera del flujo. Reemplaza a la pastilla
- * `goldWash` del 2026-10-05. Sigue sin depender solo del color (claro y oscuro tienen el dorado y el gris a brillo parecido).
+ * La marca de la pestaña abierta (rediseño del 2026-12-23): un punto dorado bajo su nombre, dentro de una
+ * píldora que flota. Reemplaza a la línea con resplandor del 2026-12-14. Sigue sin depender solo del color: también cambia la forma.
  */
 import { describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
@@ -18,7 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { TabBar } from '../TabBar';
+import { SOLAPE, TabBar } from '../TabBar';
 import { Icon } from '../Icon';
 import { light } from '../../theme/tokens';
 
@@ -65,12 +65,34 @@ describe('la marca de la pestaña abierta', () => {
     expect(estilo(pestana(dibujar(0), 'Hoy'))).toEqual(estilo(pestana(dibujar(1), 'Hoy')));
   });
 
-  it('la línea es dorada y el ícono sigue de línea, sin relleno', () => {
+  // spec 063 FR-002
+  it('es un punto dorado; el ícono y el nombre van en dorado oscuro, sin fondo detrás y de línea', () => {
     const raiz = dibujar(0);
-    const linea = pastillas(raiz.root)[0].findAll(n => typeof n.type === 'string' && estilo(n)?.height === 3);
-    expect(linea.map(n => estilo(n).backgroundColor)).toEqual([light.gold]);
-    const [icono] = pestana(raiz, 'Hoy').findAll(n => n.type === Icon);
-    for (const tipo of [Path, Circle, Rect]) for (const trazo of icono.findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
+    expect(estilo(pastillas(raiz.root)[0])).toMatchObject({ backgroundColor: light.gold, width: 5, height: 5 });
+    const icono = (nombre: string) => pestana(raiz, nombre).findAll(n => n.type === Icon)[0];
+    expect(icono('Hoy').props.color).toBe(light.goldInk);
+    expect(icono('Plan').props.color).toBe(light.tabInactive);
+    for (const tipo of [Path, Circle, Rect]) for (const trazo of icono('Hoy').findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
+  });
+
+  it('el desvanecido es opaco justo donde termina la pantalla: si no, en oscuro se ve el corte detrás de la píldora', () => {
+    const [d] = dibujar(0).root.findAll(n => n.props.testID === 'desvanecido-de-la-barra');
+    expect(estilo(d)).toMatchObject({ top: 0, height: SOLAPE });
+    expect(d.props.colors).toEqual([`${light.bg}00`, light.bg]);
+    // Y por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
+    const [caja] = dibujar(0).root.findAll(n => n.props.testID === 'caja-de-la-barra');
+    expect(estilo(caja)).toMatchObject({ zIndex: 1, elevation: 1, shadowColor: 'transparent' });
+  });
+
+  it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {
+    expect(SOLAPE).toBeLessThan(36);
+  });
+
+  // spec 063 FR-001
+  it('la barra es una píldora flotante, la misma en las cinco pestañas', () => {
+    const pildora = (i: number) => estilo(dibujar(i).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string')[0]);
+    expect(pildora(0).borderRadius).toBeGreaterThanOrEqual(30);
+    for (let i = 1; i < RUTAS.length; i++) expect(pildora(i)).toEqual(pildora(0));
   });
 
   it('aparece sin animación (se cambia de pestaña decenas de veces al día)', () => {

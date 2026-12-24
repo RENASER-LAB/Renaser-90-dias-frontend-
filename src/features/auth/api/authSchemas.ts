@@ -28,6 +28,16 @@ export const usuarioApiSchema = z
     rolPersonalizado: z.object({ id: z.string().nullish(), nombre: z.string().nullish() }).passthrough().nullish(),
     /** Spec 022: la formación de la sesión. Se deja pasar tal cual y el mapper la lee con tolerancia (puede faltar). */
     formacion: z.unknown().optional(),
+    /** Spec 058 FR-028: solo lo manda `POST /users/me`. Tolerante: si falta o cambia, no hay celebración y el resto entra igual. */
+    traineeProfile: z
+      .object({
+        isProgramCompleted: z.boolean().nullish(),
+        programCompletedAt: z.string().nullish(),
+        postProgramDay: z.number().nullish(),
+      })
+      .passthrough()
+      .nullish()
+      .catch(null),
   })
   .passthrough();
 

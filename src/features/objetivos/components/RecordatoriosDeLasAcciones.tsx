@@ -13,6 +13,8 @@ import type { PreferenciasDeAcciones } from '../notificaciones/preferenciasPorDi
 import { RESUMEN_DE_LOS_RECORDATORIOS_POR_OMISION, resumenDeLosRecordatorios } from '../notificaciones/resumenDelRecordatorio';
 import type { RocaDiariaApi } from '../types/objetivos.types';
 import { RecordatorioDeAcciones } from './RecordatorioDeAcciones';
+import { letra } from './hojas/estiloDeHoja';
+import { FilaDeHoja } from './hojas/PiezasDeHoja';
 
 /**
  * «Recordatorios de tus acciones ›» en Plan (2026-10-31, E2E del rediseño: el bloque entero con «Cómo suena» empujaba «Tu 80/20» y
@@ -27,12 +29,24 @@ import { RecordatorioDeAcciones } from './RecordatorioDeAcciones';
  * - Sin alarmas locales (web, Expo Go) no se dibuja nada, como antes.
  * - Sin animaciones nuevas: la hoja es `HojaDesdeAbajo`; la fila, un `Presionable`.
  */
-export function RecordatoriosDeLasAcciones({ userId, rocas }: { userId: string; rocas?: RocaDiariaApi[] }) {
+export function RecordatoriosDeLasAcciones({
+  userId,
+  rocas,
+  variante = 'seccion',
+  sincronizar = true,
+}: {
+  /** `false` donde otro ya mantiene las alarmas al día (Plan como ruta): dos a la vez las escribirían dos veces. */
+  sincronizar?: boolean;
+  userId: string;
+  rocas?: RocaDiariaApi[];
+  /** Cómo se ve la fila: la de siempre, la de «Planificar» (una línea, como sus vecinas) o el enlace al pie de «Mi agenda». */
+  variante?: 'seccion' | 'hoja' | 'enlace';
+}) {
   const { c, t } = useTheme();
   const [abierta, setAbierta] = useState(false);
   const [prefs, setPrefs] = useState<PreferenciasDeAcciones | null>(null);
 
-  useAlarmasAlDiaConLasAcciones(userId, rocas);
+  useAlarmasAlDiaConLasAcciones(userId, sincronizar ? rocas : undefined);
 
   const leer = useCallback(() => {
     void preferenciasDeAcciones(userId).then(setPrefs).catch(() => undefined);
@@ -47,20 +61,39 @@ export function RecordatoriosDeLasAcciones({ userId, rocas }: { userId: string; 
 
   return (
     <>
-      <Presionable
-        onPress={() => setAbierta(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`Recordatorios de tus acciones. ${resumen}`}
-        contenedorStyle={estilos.contenedor}
-        style={[estilos.fila, { borderTopColor: c.divider }]}
-      >
-        <Icon name="bell" size={TAMANO_ICONO.normal} color={c.goldInk} />
-        <View style={estilos.textos}>
-          <Text style={[t.body, estilos.titulo, { color: c.textStrong }]}>Recordatorios de tus acciones</Text>
-          <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{resumen}</Text>
-        </View>
-        <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
-      </Presionable>
+      {variante === 'seccion' ? (
+        <Presionable
+          onPress={() => setAbierta(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Recordatorios de tus acciones. ${resumen}`}
+          contenedorStyle={estilos.contenedor}
+          style={[estilos.fila, { borderTopColor: c.divider }]}
+        >
+          <Icon name="bell" size={TAMANO_ICONO.normal} color={c.goldInk} />
+          <View style={estilos.textos}>
+            <Text style={[t.body, estilos.titulo, { color: c.textStrong }]}>Recordatorios de tus acciones</Text>
+            <Text style={[t.small, { color: c.textSoft, fontSize: 14 }]}>{resumen}</Text>
+          </View>
+          <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} />
+        </Presionable>
+      ) : variante === 'hoja' ? (
+        <FilaDeHoja
+          icono="bell"
+          titulo="Recordatorios"
+          onPress={() => setAbierta(true)}
+          accessibilityLabel={`Recordatorios de tus acciones. ${resumen}`}
+        />
+      ) : (
+        <Presionable
+          onPress={() => setAbierta(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Recordatorios de tus acciones. ${resumen}`}
+          style={estilos.enlace}
+        >
+          <Icon name="bell" size={TAMANO_ICONO.normal} color={c.goldInk} />
+          <Text style={[letra.fila, { color: c.goldInk }]}>Recordatorios</Text>
+        </Presionable>
+      )}
 
       <HojaDesdeAbajo
         visible={abierta}
@@ -70,6 +103,7 @@ export function RecordatoriosDeLasAcciones({ userId, rocas }: { userId: string; 
         }}
         titulo="Recordatorios de tus acciones"
         tamano="grande"
+        redondeada={variante !== 'seccion'}
       >
         <View style={estilos.cuerpoDeLaHoja}>
           <RecordatorioDeAcciones userId={userId} rocas={rocas} sincronizarConLaLista={false} />
@@ -89,6 +123,7 @@ const estilos = StyleSheet.create({
   contenedor: { marginTop: 14 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth },
   textos: { flex: 1, minWidth: 0, gap: 2 },
+  enlace: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   titulo: { fontSize: 16, lineHeight: 22, fontFamily: fuentes.media },
   cuerpoDeLaHoja: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24 },
 });

@@ -84,7 +84,7 @@ describe('TabBar al desplazar', () => {
     });
     act(() => barraInterior(raiz).props.onLayout({ nativeEvent: { layout: { height: 100 } } }));
     expect(estiloDeLaCaja(raiz).height).toBe(100);
-    expect(barra!.altoQueGana.value).toBe(76);
+    expect(barra!.altoQueGana.value).toBe(48); // 100 menos el borde seguro (24) y lo que se monta sobre la pantalla (28)
     act(() => barra!.fijarVisible(false));
     act(() => raiz.update(conBarra(0)));
     expect(barra!.escondida.value).toBe(1);

@@ -1,0 +1,22 @@
+# RP05 — Debajo de la semana: «Tu 80/20» y «Lo que viene» hasta el día final del plazo de la persona.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`.
+# spec 058 FR-009
+# cuenta: e2e-ap-web@renaser.test
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- scrollUntilVisible:
+    element: "Tu 80/20.*"
+    direction: DOWN
+    timeout: 60000
+- scrollUntilVisible:
+    element: "Lo que viene"
+    direction: DOWN
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Tu meta.*, día .*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: rp05-lo-que-viene

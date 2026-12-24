@@ -1071,3 +1071,25 @@ cálido. Eligió la **opción 1: blanco puro en toda la app**. Lo que cambia y n
 * **Interruptores** (`Interruptor`): riel verde al prenderlos, gris neutro apagados, y tres tamaños (normal, mediano y chico).
 
 **No cambian**: textos, funciones ni medidas de las demás pantallas; solo toman los colores. **Pruebas:** `fuenteUnica`, `goldButtonTipoOracion`, `interruptoresDeLaApp`. Hace falta un APK nuevo (dos fuentes).
+
+## Cambio por pedido del dueño — 2026-12-23 — los cinco tabs: la barra flotante
+
+* **Pedido del dueño:** la barra en píldora del mockup de Yo, «esto para toda la app, pero no ese sombreado». Igual en las cinco pestañas.
+* **La forma** salió de la barra de Uber que mostró: una píldora blanca más angosta que la pantalla, y el contenido se desvanece detrás.
+* **La marca de la abierta** la eligió entre cinco: dorado oscuro, nombre en negrita y un punto dorado debajo. Descartó el resplandor y todo
+  fondo detrás del ícono.
+* **No cambia:** al final de cada pantalla nada queda tapado (se monta 28 dp, menos que el relleno de 36), se esconde al desplazar, los nombres se ven siempre y no se anima.
+* **Áureo dorado** (`aureo-dorado.html`) es el pájaro de la app, con seis gestos y su gorro en Navidad (`features/fenix/components/Aureo.tsx`).
+
+## Corrección — 2026-12-23 — Hoy, Plan, Entrenar, Comunidad y Yo: cargan sin pedidos repetidos
+
+* **Pedido del dueño:** la app «demora en el emulador y no me agrada»; que las pantallas del aprendiz carguen rápido. Autoriza tocar los cinco tabs solo para eso.
+* **Lo que cambia y nada más:**
+  * Dos lecturas iguales que coinciden viajan como **un** pedido (`apiFetch`, lecturas en vuelo). No es una caché: al responder se olvida, y
+    cualquier escritura o cambio de sesión la vacía, así que lo leído después de guardar nunca salió antes de guardar. Antes `/home` salía dos veces
+    al abrir cada pestaña.
+  * El chat de SER cerrado ya no lee los hábitos de hoy (solo servían para el dictado con el panel abierto).
+  * Hoy: la rueda de carga sale al tirar o mientras no hay nada que mostrar; al volver a la pestaña se relee por detrás.
+* **No cambian:** diseño, textos, qué datos se muestran ni cuándo se releen al volver a una pestaña (gana el dato correcto).
+* **Pruebas:** `services/http/__tests__/lecturasEnVuelo`, `renasia/hooks/__tests__/frasesSoloConElChatAbierto`, `screens/__tests__/hoyRuedaSoloSinDatos`.
+  Solo JavaScript: no hace falta backend. Sin verificar en el emulador.

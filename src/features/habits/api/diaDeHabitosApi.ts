@@ -28,6 +28,15 @@ export function milisegundosDelDia(contexto: ContextoDelDia): number {
   return Date.parse(contexto.cierraEn) - Date.parse(contexto.ahoraServidor) - transcurrido;
 }
 
+/**
+ * ¿La lista que ya se tiene sigue siendo la de hoy? Mira los dos relojes y basta con que uno diga que el día cerró: el monotónico se detiene mientras el
+ * teléfono duerme (dejado toda la noche, diría que sigue siendo ayer) y el de pared lo puede cambiar la persona.
+ */
+export function elDiaSigueAbierto(contexto: ContextoDelDia): boolean {
+  const segunLaPared = Date.parse(contexto.cierraEn) - Date.parse(contexto.ahoraServidor) - Math.max(0, Date.now() - contexto.recibidoEn);
+  return Math.min(milisegundosDelDia(contexto), segunLaPared) > 0;
+}
+
 export async function obtenerDiaDeHabitos(): Promise<DiaDeHabitos> {
   // Anclado al inicio del pedido: el tiempo de viaje nunca prolonga un snapshot que ya venció.
   const recibidoEn = Date.now();

@@ -1,0 +1,43 @@
+# RPH06 — «Plan del mes»: el mes en curso, otro mes, la cifra propia y las semanas con candado.
+# Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-con-acciones`. El objetivo de Cuerpo con número (kg) y Día 1.
+# sin correr
+# cuenta: e2e-ap-web@renaser.test
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 058 FR-025
+- tapOn: "Planificar"
+- scrollUntilVisible:
+    element: "Plan del mes.*"
+    direction: DOWN
+- tapOn: "Plan del mes.*"
+- extendedWaitUntil:
+    visible: "Semanas del mes"
+    timeout: 15000
+- assertVisible: "Mes 1"
+- takeScreenshot: rph06-mes-en-curso
+- assertVisible: "Semana 1 · Actual"
+- assertNotVisible: "Mes 2"   # el mockup no lleva selector
+- back
+- scrollUntilVisible:
+    element: "Mes 2.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Mes 2.*"
+- extendedWaitUntil:
+    visible: "Mi meta para el día 60.*"
+    timeout: 15000
+- assertVisible: "Cada semana se abre el domingo anterior\\."
+- tapOn: "Cifra del mes"
+- eraseText: 10
+- inputText: "79"
+- hideKeyboard
+- tapOn: "Guardar mi meta"
+- extendedWaitUntil:
+    visible: "Tu cifra · Puedes cambiarla"
+    timeout: 20000
+- takeScreenshot: rph06-mes-2-con-mi-cifra

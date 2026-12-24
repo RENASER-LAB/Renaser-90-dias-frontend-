@@ -218,8 +218,14 @@ describe('caso 3 · CRUCE DE MEDIANOCHE: useActualizacionDelDia relee el día ex
     actualizar.mockClear();
     await act(async () => { cambiarEstado('background'); });
     expect(actualizar).not.toHaveBeenCalled();
+    // Vuelve antes de la medianoche: el día sigue abierto, se actualiza sin borrar la lista.
     await act(async () => { cambiarEstado('active'); });
-    expect(actualizar).toHaveBeenCalledTimes(1);
+    expect(actualizar.mock.calls).toEqual([[false]]);
+    // El teléfono duerme hasta pasada la medianoche: los temporizadores no corren, el reloj sí.
+    await act(async () => { cambiarEstado('background'); });
+    jest.setSystemTime(Date.parse(CIERRA_EL_DOMINGO) + 60_000);
+    await act(async () => { cambiarEstado('active'); });
+    expect(actualizar).toHaveBeenCalledTimes(2);
     expect(actualizar).toHaveBeenLastCalledWith(true);
   });
 

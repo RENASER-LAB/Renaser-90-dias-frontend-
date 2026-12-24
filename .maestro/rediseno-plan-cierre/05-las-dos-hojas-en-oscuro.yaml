@@ -1,0 +1,53 @@
+# RP05 — Con «Modo oscuro» prendido en Yo, las dos hojas salen oscuras, sin fondos blancos sueltos.
+# spec 058 FR-021 — las hojas siguen el modo elegido en Yo.
+# corrido: 2026-12-23
+# Se corre con: .maestro/correr.sh .maestro/rediseno-plan-cierre/05-las-dos-hojas-en-oscuro.yaml
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Modo oscuro"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Modo oscuro"
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Cierra tu día|Día cerrado"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Cierra tu día|Día cerrado"
+- extendedWaitUntil:
+    visible: "Guardar mi cierre|Guardar cambios"
+    timeout: 30000
+- takeScreenshot: RP05a-cierre-oscuro
+- tapOn: "Cerrar"
+- scrollUntilVisible:
+    element: "Tu 80/20"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Tu 80/20"
+- extendedWaitUntil:
+    visible: "Prioriza lo que más acerca tu meta\\."
+    timeout: 30000
+- takeScreenshot: RP05b-80-20-oscuro
+- tapOn: "Semana"
+- takeScreenshot: RP05c-semana-oscuro
+- tapOn: "Mes"
+- takeScreenshot: RP05d-mes-oscuro
+- tapOn: "Cerrar"
+# Se deja en claro, como estaba. Al bajar, la barra se escondió: se vuelve a abrir la app para tenerla.
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Modo oscuro"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Modo oscuro"

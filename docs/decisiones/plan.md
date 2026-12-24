@@ -605,3 +605,62 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 * **Ahora.** Cada vez que la hoja se abre arranca limpia: en la lista de acciones, sin acciones elegidas y con la rueda en su hora de partida (06:00).
 * **No cambia:** nada del diseño de Plan ni de la hoja; «Listo» y «Cancelar» siguen volviendo a la lista de la misma hoja abierta; las reglas de «Agendar» (tope de tres por eje, día reemplazado entero, lo que espera señal). Sin backend ni APK nativo.
 * **Pruebas:** Jest `agendarAccionesAlReabrir.test.ts` (falla contra el código anterior: reabre en «Elegir hora»); Maestro `plan-por-dia/05b-cerrar-la-hora-y-reabrir.yaml` (sin correr).
+
+## Cambio por pedido del dueño — 2026-12-22 — tab `Plan`: la ruta con la piel del mockup `renaser-inicio.html`
+
+* **Pedido del dueño (2026-12-22):** Plan **igual** a su mockup, con el mismo comportamiento y las mismas reglas de hoy, sin el botón de
+  la luna (el modo oscuro se activa en Yo y Plan lo sigue solo), y «solo la parte del plan nada más». Es otra piel de la ruta de la spec 058
+  (`plan.ruta`, FR-018 a FR-027); con la clave apagada, el Plan de siempre no cambia.
+* **Lo que se ve:** «Plan» con el acebo y «Planificar»; las tres pestañas subrayadas; la meta con su barra; la franja de la fase (abre «Mi
+  recorrido»); la semana en lista o en camino (se recuerda por cuenta y arranca en camino: «desde un inicio debe de aparecer la parte de la ruta»); «Cierra tu día», los cierres de la semana,
+  «Tu 80/20» y «Lo que viene». De noche en Navidad (1/12–6/1) Plan y su barra usan la paleta azul del mockup; las otras pestañas no cambian.
+* **Vuelve la fase a Plan.** El 2026-10-31 se había quitado «Fase actual» porque ya estaba en Yo; ahora es la franja. Las dos la leen con
+  `faseEnCurso`.
+* **Letra redondeada (Nunito) también en Plan**, además del Horario, «Nuevo hábito» y el botón dorado (regla §4).
+* **Donde no se copió el mockup:** los candados y su motivo se ven (Ley IV); los rótulos van en tipo oración («Fase 01 · Días 1–7», no en
+  mayúsculas); lo que no abre nada no lleva flecha (acciones cumplidas, meses, meta); las tarjetas de «Mi recorrido» no se tocan (en el
+  mockup abren un detalle de fase que la app no tiene); los textos de negocio son los de la app («2 minutos · opcional, no da puntos»,
+  «Prioriza lo que más acerca tu meta.») y se conserva la ayuda «Un día que terminó no se puede cerrar».
+* **La franja de la semana ya no tiene barra de avance** (el mockup solo muestra «2/5»); la cifra sigue haciendo su salto al cumplir (FR-014).
+* **El animal lo manda Administración (FR-020):** si configuró una imagen para la fase, la franja y «Mi recorrido» la muestran (como Yo); sin
+  configurar, o si no carga, sale el dibujo del mockup, con gorro en Navidad.
+* **Las hojas de Plan (FR-021, FR-025):** Planificar, Mi meta, Mi agenda (un eje desplegado), Editar mi semana, Cierre de semana, el mes, «La
+  semana que viene» (nueva: fechas, meta y plazos de la ventana del domingo) y «Registrar evidencia» con «Completar acción». No cambian
+  pedidos, validaciones, plazos ni mensajes del servidor. Las hojas de toda la app no cambian: la cabecera de Plan es una variante.
+* **«Cierra tu día»:** escena con la fecha, «N de M cumplidas» y una rayita por acción, motivos de dos en dos, lo cumplido plegado en
+  «Resumen del día», «Día cerrado» con lo de mañana y «Guardar cambios» si ya estaba cerrado. Siguen obligatorios el motivo y «¿Qué harás
+  mañana?»; la nota es opcional y no da puntos.
+* **«Tu 80/20»:** pestañas, dona con «% del impacto de hoy», selector de eje, color con su nombre, tarjeta de Áureo y «¿Cómo se calcula?»
+  plegado. «Ver acción» y las filas pendientes abren lo mismo que la semana; «Actualizar mi avance» abre «Mi meta» si hay avance que anotar.
+  Los cálculos y las fichas de mentor y líder no cambian.
+* **Recordatorios:** en la ruta hay un solo sincronizador de alarmas; las filas de «Planificar» y «Mi agenda» solo muestran y abren.
+
+## Corrección del dueño — 2026-12-23 — tab `Plan`: las hojas, sin nada que el mockup no tenga
+
+* **Lo que dijo:** sobre la hoja del mes, «así estaba en el html creo que revisa bien, ah te dije tal cual al html».
+* **El mes:** sin el selector «Mes 1 · 2 · 3», sin fechas ni textos de más; la semana de ahora lleva dibujo y se toca («Semana 1 · Actual»), las
+  otras son una línea con candado, su objetivo o «Sin objetivo». Los otros meses se abren desde «Lo que viene». Con `plan.ruta` apagada el
+  selector sigue, porque ahí es el único camino. «Guardar mi meta» sin cambios solo cierra: es opcional.
+* **Planificar:** el mes dice su eje y los recordatorios van sin resumen; se quitó la tarjeta de Áureo (las filas ya dicen «Sin armar»).
+* **Mi agenda, Registrar evidencia y Cierre de semana:** el botón va después del contenido, no pegado al borde; fuera «Elige el día y las
+  acciones», «Los días con candado…», «Se agenda para…», «Con una forma alcanza…» y «Vale solo…»; del 1 al 10 en una sola fila desde 360 dp.
+  «Empezaste en N» pasa al detalle de la semana. Las hojas de Entrenar no cambian.
+* **No cambia:** validaciones, plazos, pedidos al servidor ni lo que oye el lector de pantalla (fechas y estado de cada semana).
+* **Los animales de las fases, en grabado a tinta** (mono, gorila, caballo y águila; el dueño lo eligió entre tres estilos y descartó unos parecidos
+  a Áureo): en la franja, «Mi recorrido», Yo y El Método. Sin gorro en Navidad: la escena ya es navideña. Si Administración puso una imagen
+  propia para una fase, manda la suya (FR-020).
+
+## Cambio por pedido del dueño — 2026-12-23 — tab `Plan`: la celebración animada
+
+* **Qué aprobó:** la celebración animada de `plan-celebracion-animada.html`: una escena en video y, encima, el texto, las cifras y los botones con
+  los datos de la persona. Después pidió que lleve música (spec 058 FR-028 a FR-031).
+* **Cuándo sale, y en ningún otro momento:** una sola vez por programa, al abrir Plan con el programa terminado (meta cumplida o sin llegar al
+  100 %); y una sola vez por semana, al cerrar la última área que tenía la semana armada, con la hoja ya cerrada: las cifras son de la semana entera
+  (la nota, el promedio de las áreas) y con varias áreas no se nombra ninguna. Volver a editar una semana cerrada no la muestra. La del final se vuelve a ver desde «Mi recorrido» → «Ver mi celebración».
+* **Terminado de verdad:** el servidor gradúa al llegar al último día, que todavía se vive: cuenta desde el día siguiente, o el mismo día si ya no
+  queda ninguna acción pendiente. `postProgramDay` hoy no avanza en el servidor.
+* **La meta:** la escena grande sale solo si TODAS las metas con número de la persona llegaron al 100 % (el porcentaje del servidor, el mismo de
+  Plan); si no, la tranquila, con el avance de la principal. Regla recomendada por la sesión general: el dueño puede cambiarla.
+  «Lo que no hay no se dibuja».
+* **Música:** va aparte del video (mudo) para que respete el modo silencio del teléfono; suena a 0,8, se mezcla con lo que la persona escucha, tiene botón para silenciarla (se recuerda en el teléfono) y baja en 300 ms al
+  saltar o cerrar. Con «reducir movimiento», sin el módulo nativo o si el video falla: la imagen quieta y el texto, sin música.

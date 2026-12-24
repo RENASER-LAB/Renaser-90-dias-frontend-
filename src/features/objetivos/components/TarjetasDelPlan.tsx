@@ -1,27 +1,16 @@
 import { fuentes } from '../../../theme/fuentes';
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ControlSegmentado } from '../../../components/ControlSegmentado';
 import { GoldButton } from '../../../components/GoldButton';
-import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { useTheme } from '../../../theme/ThemeContext';
-import { obtenerOchentaVeinteDeLaPersona } from '../../ochenta-veinte/api/ochentaVeinteApi';
-import { PeriodoDelOchentaVeinte } from '../../ochenta-veinte/components/PeriodoDelOchentaVeinte';
-import { useOchentaVeinte } from '../../ochenta-veinte/hooks/useOchentaVeinte';
-import { VistaDeHoy, VistaDeLaSemana, VistaDelMes } from '../../ochenta-veinte/components/VistasDelOchentaVeinte';
-import type { AccionDelOchentaVeinte, CargarOchentaVeinte } from '../../ochenta-veinte/types/ochentaVeinte.types';
-import { diasDelProgramaDe } from '../utils/mesDelPrograma';
-import { mesDe, mesesDelProgramaDe } from '../utils/periodoDelPrograma';
 import type { RocaDiariaApi, RocaMaestraApi } from '../types/objetivos.types';
-import { ETIQUETA_EJE } from '../types/objetivos.types';
-import { estadoDeLaAccion, horaCortaDeLaAccion, textoDelEstado } from '../utils/accionesDeHoy';
 import { primeraClausula } from '../utils/cifraDelObjetivo';
 import { estaPorConfirmar } from '../utils/objetivosPorConfirmar';
 import { iconoDelEje } from '../utils/iconoDelEje';
-import { colorDePareto, etiquetaDeLaAccion, lineaDelObjetivo, NOMBRE_DEL_COLOR, partesDelObjetivo } from '../utils/planPrincipal';
+import { etiquetaDeLaAccion, lineaDelObjetivo, partesDelObjetivo } from '../utils/planPrincipal';
 import { usePlazoDelObjetivo } from '../context/PlazoDelObjetivo';
 import { ErrorDeCarga } from '../../sinRed/components/ErrorDeCarga';
 import { esTextoSinSenal } from '../../sinRed/utils/sinSenal';
@@ -412,149 +401,8 @@ export function TarjetaOchentaVeinte({ alAbrir }: { alAbrir: () => void }) {
   );
 }
 
-type VistaDeLaHoja = 'HOY' | 'SEMANA' | 'MES';
-
-const OPCIONES_DE_LA_HOJA: readonly { valor: VistaDeLaHoja; etiqueta: string }[] = [
-  { valor: 'HOY', etiqueta: 'Hoy' },
-  { valor: 'SEMANA', etiqueta: 'Semana' },
-  { valor: 'MES', etiqueta: 'Mes' },
-];
-
-/**
- * «Tu 80/20»: la regla de Pareto con las acciones de HOY del eje (la verde primero; las otras esperan con candado) y, desde la spec 031,
- * las vistas Semana y Mes: tus cifras del 80/20 y el análisis de SER cuando el periodo cierra. El control Hoy · Semana · Mes solo
- * aparece si el servidor ofrece las vistas nuevas (lo comprueba con la lectura de la semana en curso, que la vista Semana reusa): contra
- * un servidor anterior la hoja es la de siempre. La hoja no cambia la regla de Pareto, los candados ni los puntos.
- */
-export function HojaOchentaVeinte({
-  visible,
-  alCerrar,
-  eje,
-  deHoy,
-  vistaInicial,
-  alAgendar,
-  hoyIso = null,
-  agendadas = [],
-  maestra = null,
-  metaDelMes = null,
-  diaPrograma = 0,
-  duracionDias,
-}: {
-  visible: boolean;
-  alCerrar: () => void;
-  eje: RocaDiariaApi['eje'];
-  deHoy: readonly RocaDiariaApi[];
-  /** El día de hoy según el servidor, y lo agendado que Plan ya leyó (hoy, mañana y los días que vienen): lo que las vistas necesitan. */
-  hoyIso?: string | null;
-  agendadas?: readonly RocaDiariaApi[];
-  /** El objetivo de 90 días del eje y la cifra que el servidor da para este mes (Mes: «¿vas a llegar?»). */
-  maestra?: RocaMaestraApi | null;
-  metaDelMes?: number | null;
-  diaPrograma?: number;
-  duracionDias?: number | null;
-  /** El aviso «tu análisis está listo» abre la hoja directo en Semana o Mes. Sin él, se abre en Hoy. */
-  vistaInicial?: 'SEMANA' | 'MES';
-  /** «Agendar mis acciones»: cierra la hoja y abre el planificador. */
-  alAgendar?: () => void;
-}) {
-  const [vista, setVista] = useState<VistaDeLaHoja>('HOY');
-  /* Una función nueva cada vez que se abre: la lectura de la semana en curso es siempre del momento. Cerrada, no pide nada. */
-  const cargar = useMemo<CargarOchentaVeinte | null>(
-    () => (visible ? (tipo, inicio) => obtenerOchentaVeinteDeLaPersona(tipo, inicio) : null),
-    [visible],
-  );
-  const sonda = useOchentaVeinte(cargar, 'SEMANA', visible);
-  const hayVistasNuevas = !sonda.oculta && !!sonda.datos;
-  /* Mientras la sonda llega, una hoja que se abrió directo en Semana o Mes (el aviso) muestra «Cargando…» y no un parpadeo de «Hoy». */
-  const vistaVisible: VistaDeLaHoja = hayVistasNuevas || sonda.cargando ? vista : 'HOY';
-
-  useEffect(() => {
-    setVista(visible ? (vistaInicial ?? 'HOY') : 'HOY');
-  }, [visible, vistaInicial]);
-
-  const duracion = diasDelProgramaDe(duracionDias);
-  const diaEnQueTerminaElMes = Math.round((mesDe(diaPrograma, undefined, duracionDias) * duracion) / mesesDelProgramaDe(duracionDias));
-
-  const agendar = alAgendar
-    ? () => {
-        alCerrar();
-        alAgendar();
-      }
-    : undefined;
-
-  return (
-    <HojaDesdeAbajo
-      visible={visible}
-      alCerrar={alCerrar}
-      titulo="Tu 80/20"
-      subtitulo={vistaVisible === 'HOY' ? ETIQUETA_EJE[eje] : 'Todos tus ejes'}
-      tamano="grande"
-    >
-      <View style={estilos.cuerpoDeLaHoja}>
-        {hayVistasNuevas ? (
-          <ControlSegmentado opciones={OPCIONES_DE_LA_HOJA} valor={vistaVisible} onCambiar={setVista} />
-        ) : null}
-        {vistaVisible === 'HOY' ? (
-          <ReglaYAccionesDeHoy eje={eje} deHoy={deHoy} hoyIso={hoyIso} seFueron={sonda.datos?.cifras.lasQueSeFueron ?? []} alAgendar={agendar} />
-        ) : null}
-        {vistaVisible === 'SEMANA' ? (
-          <PeriodoDelOchentaVeinte
-            cargar={cargar}
-            tipo="SEMANA"
-            activo={visible}
-            alAgendar={agendar}
-            cifras={vistaDeLaSemana => <VistaDeLaSemana vista={vistaDeLaSemana} agendadas={agendadas} hoyIso={hoyIso} alAgendar={agendar} />}
-          />
-        ) : null}
-        {vistaVisible === 'MES' ? (
-          <PeriodoDelOchentaVeinte
-            cargar={cargar}
-            tipo="MES"
-            activo={visible}
-            alAgendar={agendar}
-            cifras={vistaDelMes => (
-              <VistaDelMes
-                vista={vistaDelMes}
-                eje={eje}
-                maestra={maestra}
-                metaDelMes={vistaDelMes.cerrado ? null : metaDelMes}
-                diaPrograma={diaPrograma}
-                diaEnQueTerminaElMes={diaEnQueTerminaElMes}
-                alAgendar={agendar}
-              />
-            )}
-          />
-        ) : null}
-      </View>
-    </HojaDesdeAbajo>
-  );
-}
-
-/** «Hoy»: el mensaje de inicio de la hoja y, debajo, la dona, la lista por impacto y la recomendación del fénix (spec 058 FR-016). */
-function ReglaYAccionesDeHoy({
-  eje,
-  deHoy,
-  hoyIso,
-  seFueron,
-  alAgendar,
-}: {
-  eje: RocaDiariaApi['eje'];
-  deHoy: readonly RocaDiariaApi[];
-  hoyIso: string | null;
-  seFueron: readonly AccionDelOchentaVeinte[];
-  alAgendar?: () => void;
-}) {
-  const { c, t } = useTheme();
-  return (
-    <>
-      <Text style={[t.body, { color: c.textStrong, fontSize: 17 }]}>Prioriza lo que más acerca tu meta.</Text>
-      <Text style={[t.body, { color: c.textSoft }]}>
-        Pocas acciones mueven casi todo tu avance. En cada eje la acción verde va primero: es la que más mueve la aguja.
-      </Text>
-      <VistaDeHoy eje={eje} deHoy={deHoy} hoyIso={hoyIso} seFueron={seFueron} alAgendar={alAgendar} />
-    </>
-  );
-}
+/** La hoja que abre esta tarjeta vive con lo demás del 80/20 (mockup del 2026-12-22). */
+export { HojaOchentaVeinte } from '../../ochenta-veinte/components/HojaOchentaVeinte';
 
 const estilos = StyleSheet.create({
   tarjeta: { borderWidth: 1, borderRadius: 16, padding: 17 },
@@ -585,5 +433,4 @@ const estilos = StyleSheet.create({
   tituloDeLaAccion: { fontSize: 16, lineHeight: 22, fontFamily: fuentes.media },
   marca: { width: 6, height: 34, borderRadius: 3 },
   medallon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  cuerpoDeLaHoja: { gap: 14, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 20 },
 });

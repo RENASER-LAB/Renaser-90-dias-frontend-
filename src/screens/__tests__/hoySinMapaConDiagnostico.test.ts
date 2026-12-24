@@ -29,9 +29,8 @@ describe('Hoy: la tarjeta de acciones y los objetivos', () => {
     expect(HOY).toMatch(/vistaDeLaAccionDeHoy\(\{\s*rocas: accionesDeHoy,\s*objetivos: objetivosDeNoventaDias,/);
   });
 
-  it('«Escribir mi objetivo» y «Confirmar» llevan a Plan; «Agendar en Plan» también', () => {
-    expect(HOY).toMatch(/alIrAPlan=\{\(\) => \(navigation as any\)\.navigate\('Plan'\)\}/);
-    expect(HOY).toMatch(/alAgendar=\{\(\) => \(navigation as any\)\.navigate\('Plan'\)\}/);
+  it('los pasos sin acción («Escribir mi objetivo», «Ver objetivos», «Agendar acciones») llevan a Plan', () => {
+    expect(HOY).toMatch(/alIrAPlan=\{\(\) => irA\('Plan'\)\}/);
   });
 
   it('deslizar para recargar también relee los objetivos', () => {
@@ -40,17 +39,17 @@ describe('Hoy: la tarjeta de acciones y los objetivos', () => {
 });
 
 describe('Hoy: el diagnóstico pendiente', () => {
-  it('su tarjeta va debajo del programa propio y antes de «Hábitos de hoy» y el Radar, y al tocarla abre el recorrido', () => {
+  it('su tarjeta va debajo del programa propio y antes de Comunidad, y al tocarla abre el recorrido', () => {
     expect(HOY).toMatch(/<TarjetaDelDiagnosticoPendiente alAbrir=\{\(\) => setDiagnosticoAbierto\(true\)\} \/>/);
     expect(HOY.indexOf('<TarjetaDelDiagnosticoPendiente')).toBeGreaterThan(HOY.indexOf('<FilaDelProgramaPropio'));
-    expect(HOY.indexOf('<TarjetaDelDiagnosticoPendiente')).toBeLessThan(HOY.indexOf('<TarjetaHabitoYRadar'));
+    expect(HOY.indexOf('<TarjetaDelDiagnosticoPendiente')).toBeLessThan(HOY.indexOf('<ComunidadEnHoy'));
   });
 
   it('abierto, el recorrido reemplaza a Hoy como un estado más (después de todos los hooks), sin dejar dos scrolls', () => {
     const inicio = HOY.indexOf('if (diagnosticoAbierto) {');
     expect(inicio).toBeGreaterThan(HOY.indexOf('const tocarOrbe'));
-    expect(inicio).toBeLessThan(HOY.indexOf('<ScreenHeader title="HOY" />'));
-    const bloque = HOY.slice(inicio, HOY.indexOf('return (\n    <SafeAreaView', inicio));
+    expect(inicio).toBeLessThan(HOY.indexOf('<SafeAreaView'));
+    const bloque = HOY.slice(inicio, HOY.indexOf('if (bienvenidaALaVista)', inicio));
     expect(bloque).toMatch(/<CompletarDiagnosticoScreen/);
     expect(bloque).toMatch(/onBack=\{\(\) => setDiagnosticoAbierto\(false\)\}/);
     expect(bloque).not.toContain('<ScrollView');

@@ -10,6 +10,8 @@ import type { CelebracionDeHoy } from './celebracionDelDia';
  *
  * Solo el estado, sin almacenamiento ni red: lo puede leer cualquier componente sin arrastrar AsyncStorage.
  */
+export type ConteoDeHoy = { completados: number; total: number };
+
 export type FaseDelMomento = { numero: number; nombre: string; animal: AnimalParaLaTarjeta };
 
 export type MomentoGrande = CelebracionDeHoy & {
@@ -17,6 +19,9 @@ export type MomentoGrande = CelebracionDeHoy & {
   /** Suma de los puntos que el servidor pagó por los hábitos de hoy; `null` si no se pudo leer. */
   puntosHoy: number | null;
   fase: FaseDelMomento | null;
+  /** Spec 063 FR-011: los hábitos y las acciones de hoy según `/home`. Ausente o `null` = no se sabe y no se muestra. */
+  habitosHoy?: ConteoDeHoy | null;
+  accionesHoy?: ConteoDeHoy | null;
 };
 
 let actual: MomentoGrande | null = null;

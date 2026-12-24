@@ -35,6 +35,8 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Prioriza lo que más acerca tu meta\\."
     timeout: 10000
+# La explicación va plegada (mockup del 2026-12-22).
+- tapOn: "¿Cómo se calcula\\?"
 - assertVisible: ".*la acción verde va primero.*"
 - takeScreenshot: P03c-hoja-80-20
 - back
@@ -50,7 +52,7 @@ appId: com.renaser.app
     timeout: 30000
 - tapOn: "Más opciones del objetivo"
 - extendedWaitUntil:
-    visible: "Tu objetivo de 90 días|Define tu objetivo de 90 días"
+    visible: "Mi meta|Define tu objetivo de 90 días"
     timeout: 10000
 - takeScreenshot: P03e-hoja-del-objetivo
 - back

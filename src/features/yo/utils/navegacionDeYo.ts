@@ -56,7 +56,7 @@ export const TITULO_DE_VISTA: Record<Exclude<VistaDeYo, 'main'>, string> = {
   onboarding: 'Mis documentos',
   pacto: 'El Pacto',
   terminos: 'Términos y condiciones',
-  metodo: 'El Método Renaser',
+  metodo: 'El Método',
   notificaciones: 'Notificaciones',
   alarmas: 'Alarmas',
   memoria_renasia: `Lo que ${NOMBRE_ACOMPANANTE} recuerda`,

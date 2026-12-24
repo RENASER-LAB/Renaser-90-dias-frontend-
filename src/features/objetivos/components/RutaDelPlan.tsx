@@ -1,14 +1,11 @@
-import { fuentes } from '../../../theme/fuentes';
-import React, { useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import React, { useEffect, useState } from 'react';
+import { Image, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type TextStyle } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import Animated, {
-  ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -16,14 +13,19 @@ import Animated, {
 
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
-import { CURVA_SALIDA, DURACION_MS } from '../../../theme/movimiento';
+import { Aureo } from '../../fenix/components/Aureo';
+import { fuentes } from '../../../theme/fuentes';
+import { CURVA_SALIDA } from '../../../theme/movimiento';
+import { useResponsive } from '../../../theme/responsive';
 import { useTheme } from '../../../theme/ThemeContext';
-import type { Palette } from '../../../theme/tokens';
 import { ErrorDeCarga } from '../../sinRed/components/ErrorDeCarga';
-import type { RocaMaestraApi } from '../types/objetivos.types';
+import { PIEZAS_DE_NAVIDAD, PIEZAS_DE_PLAN } from '../arte/dibujosDePlan';
+import { fondoDelCamino, PROPORCION_DEL_PAISAJE } from '../arte/fondoDelCamino';
+import { coloresPropiosDePlan, esNavidadEnPlan } from '../arte/paletaDePlan';
+import { useCascada, useEfectosDeUnaPieza } from '../hooks/useEfectosDeUnaPieza';
+import type { EjeObjetivo, RocaMaestraApi } from '../types/objetivos.types';
 import { estaPorConfirmar } from '../utils/objetivosPorConfirmar';
 import {
-  debeHacerLaCascada,
   DURACION_DE_CADA_NIVEL_EN_LA_CASCADA_MS,
   respiraElSiguiente,
   retrasoDeLaCascada,
@@ -33,35 +35,28 @@ import { primeraClausula } from '../utils/cifraDelObjetivo';
 import {
   anchoDeLaEtiqueta,
   posicionarLosNiveles,
-  textoDeLaCuenta,
   tramosDelCamino,
   type ItemDeLoQueViene,
   type NivelDeLaRuta,
   type NivelPosicionado,
 } from '../utils/rutaDelPlan';
+import { cuentaCorta, detalleEnPantalla, dibujoDelNivel, filaDeLoQueViene, rotuloDelNivel, seTocaElNivel, nivelQueAcompanaElFenix } from '../utils/vistaDeLaRuta';
+import { FilaDePlan } from './plan/FilaDePlan';
 
 /**
- * Plan como ruta de niveles (spec 058, R1 «Zigzag crema»). Aquí solo se dibuja; qué niveles hay y qué abre cada uno lo decide
- * `utils/rutaDelPlan` y lo conectan `PlanScreen` / `PlanDelEje`. Todo en el dorado de la app: los ejes se distinguen por su ícono.
+ * Plan como ruta de niveles (spec 058), con la piel del mockup `renaser-inicio.html` (2026-12-22). Aquí solo se dibuja; qué niveles hay y
+ * qué abre cada uno lo decide `utils/rutaDelPlan` y lo conectan `PlanScreen` / `PlanDelEje`.
  *
- * Los efectos (FR-014) animan solo `transform` y `opacity`, con valores compartidos de Reanimated (hilo de la interfaz). Con «Reducir
- * movimiento» del sistema nada se anima: los cambios son instantáneos (el háptico lo pone `useEfectosDeLaRuta`).
+ * Los efectos (FR-014) animan solo `transform` y `opacity` (`useEfectosDeUnaPieza`). Con «Reducir movimiento» del sistema nada se anima.
  */
 
-/** La cascada de entrada sale una sola vez por sesión: al abrir Plan por primera vez. */
-let cascadaYaSalio = false;
-
-const TAMANO_DEL_FENIX = 44;
-const FENIX = require('../../../../assets/rive/phoenix_alegre.png');
+const TAMANO_MAXIMO_DEL_FENIX = 98;
+const TAMANO_MINIMO_DEL_FENIX = 44;
 
 export type DisparoDeEfectos = { n: number; efectos: EfectosDeLaRuta };
 
-function sinMovimiento(reducido: boolean) {
-  return { reduceMotion: reducido ? ReduceMotion.Always : ReduceMotion.System };
-}
-
 /* ------------------------------------------------------------------------------------------------
- * La línea de la meta y el separador del mes
+ * La línea de la meta
  * ---------------------------------------------------------------------------------------------- */
 
 export function LineaDeLaMeta({
@@ -78,31 +73,31 @@ export function LineaDeLaMeta({
   /** Abre el editor de siempre (o la revisión, si está por confirmar). `undefined` = no hay nada que anotar. */
   alTocar?: () => void;
 }) {
-  const { c, t } = useTheme();
+  const { c } = useTheme();
   const porConfirmar = estaPorConfirmar(roca);
   const porcentaje = roca?.porcentaje ?? null;
   /* Sin meta escrita (y sin carga ni error) no hay línea: el nivel «Escribe tus metas» ya lo pide (2026-11-28). */
   if (!roca && !cargando && !error) return null;
   const contenido = (
-    <View style={[estilos.meta, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}>
+    <View style={estilos.meta}>
       <View style={estilos.filaMeta}>
-        <Icon name="flag" size={TAMANO_ICONO.normal} color={c.goldInk} />
+        <Icon name="flag" size={TAMANO_ICONO.normal} color={c.textStrong} />
         {cargando && !roca ? (
-          <Text style={[t.body, estilos.textoMeta, { color: c.textSoft }]}>Cargando tu objetivo…</Text>
+          <Text style={[estilos.textoMeta, { color: c.textSoft }]}>Cargando tu objetivo…</Text>
         ) : error && !roca ? (
-          <ErrorDeCarga mensaje={error} style={[t.body, estilos.textoMeta]} />
+          <ErrorDeCarga mensaje={error} style={estilos.textoMeta} />
         ) : roca ? (
-          <Text style={[t.body, estilos.textoMeta, estilos.negrita, { color: c.textStrong }]} numberOfLines={2}>
+          <Text style={[estilos.textoMeta, { color: c.textStrong }]} numberOfLines={2}>
             {primeraClausula(roca.objetivo)}
           </Text>
         ) : null}
-        {porcentaje != null ? <Text style={[t.cardTitle, estilos.cifras, { color: c.goldInk, fontSize: 17 }]}>{porcentaje}%</Text> : null}
+        {porcentaje != null ? <Text style={[estilos.porcentaje, { color: c.goldInk }]}>{porcentaje}%</Text> : null}
         {alTocar ? <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.chevron} /> : null}
       </View>
-      {porConfirmar ? <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.negrita }]}>Por confirmar</Text> : null}
+      {porConfirmar ? <Text style={[estilos.porConfirmar, { color: c.goldInk }]}>Por confirmar</Text> : null}
       {porcentaje != null ? (
         <View
-          style={[estilos.barraMeta, { backgroundColor: c.border }]}
+          style={[estilos.barraMeta, { backgroundColor: c.divider }]}
           accessible
           accessibilityRole="progressbar"
           accessibilityLabel={`Avance de tu objetivo: ${porcentaje} por ciento`}
@@ -122,10 +117,10 @@ export function LineaDeLaMeta({
 }
 
 /* ------------------------------------------------------------------------------------------------
- * La franja de la semana
+ * La cabecera de la semana: «Semana N · rango», el objetivo, «2/5» y el botón de lista o camino
  * ---------------------------------------------------------------------------------------------- */
 
-export function FranjaDeLaSemana({
+export function CabeceraDeLaSemana({
   numeroSemana,
   rango,
   titulo,
@@ -133,6 +128,8 @@ export function FranjaDeLaSemana({
   alTocar,
   disparo,
   mensajeSinTitulo,
+  vista,
+  alCambiarDeVista,
 }: {
   numeroSemana: number;
   rango: string | null;
@@ -142,96 +139,123 @@ export function FranjaDeLaSemana({
   alTocar?: () => void;
   disparo: DisparoDeEfectos;
   mensajeSinTitulo: string;
+  vista: 'lista' | 'camino';
+  /** Sin él no hay botón (no hay niveles que mostrar). */
+  alCambiarDeVista?: () => void;
 }) {
-  const { c, t } = useTheme();
+  const { c, mode } = useTheme();
   const reducido = useReducedMotion();
   const armada = titulo !== null;
-  const cuenta = armada ? textoDeLaCuenta(avance) : null;
-  const proporcion = avance.total > 0 ? avance.cumplidas / avance.total : 0;
-  const [anchoBarra, setAnchoBarra] = useState(0);
-  const progreso = useSharedValue(proporcion);
+  const cuenta = armada ? cuentaCorta(avance) : null;
   const pop = useSharedValue(1);
 
-  useEffect(() => {
-    progreso.set(reducido ? proporcion : withTiming(proporcion, { duration: DURACION_MS.avance, easing: CURVA_SALIDA }));
-  }, [proporcion, reducido, progreso]);
-  // La cifra «N de M» sube una vez por cada cambio real (`disparo.n`), no cada vez que se redibuja.
+  // La cifra sube una vez por cada cambio real (`disparo.n`), no cada vez que se redibuja.
   useEffect(() => {
     if (disparo.n === 0 || !disparo.efectos.cuentaSubio || reducido) return;
     pop.set(withSequence(withTiming(1.28, { duration: 90, easing: CURVA_SALIDA }), withSpring(1, { damping: 12, stiffness: 240 })));
   }, [disparo, reducido, pop]);
-
   const estiloCifra = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
-  const estiloRelleno = useAnimatedStyle(() => ({ transform: [{ translateX: (progreso.get() - 1) * anchoBarra }] }));
+  const colorCuenta = coloresPropiosDePlan(mode, esNavidadEnPlan()).cuenta;
 
-  const fondo = armada ? c.gold : c.cardBg;
-  const tinta = armada ? c.onGold : c.textStrong;
-  const contenido = (
-    <View style={[estilos.franja, { backgroundColor: fondo, borderColor: armada ? c.goldInk : c.border }]}>
-      <View style={estilos.filaFranja}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[t.small, estilos.rotuloFranja, { color: tinta }]}>{rango ? `Semana ${numeroSemana} · ${rango}` : `Semana ${numeroSemana}`}</Text>
-          <Text style={[t.body, estilos.negrita, { color: tinta, fontSize: 16, lineHeight: 22 }]} numberOfLines={3}>
-            {armada ? titulo : mensajeSinTitulo}
-          </Text>
-        </View>
-        {cuenta ? (
-          <Animated.View style={[estilos.cuenta, { backgroundColor: 'rgba(255,255,255,0.22)' }, estiloCifra]}>
-            <Text style={[t.cardTitle, estilos.cifras, { color: tinta, fontSize: 16 }]}>{cuenta}</Text>
-          </Animated.View>
-        ) : null}
-      </View>
-      {armada && avance.total > 0 ? (
-        <View
-          style={[estilos.barraFranja, { backgroundColor: 'rgba(255,255,255,0.28)' }]}
-          onLayout={(e: LayoutChangeEvent) => setAnchoBarra(e.nativeEvent.layout.width)}
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={`${avance.cumplidas} de ${avance.total} acciones cumplidas, de hoy a fin de semana`}
-        >
-          <Animated.View style={[estilos.rellenoFranja, { backgroundColor: tinta }, estiloRelleno]} />
-        </View>
-      ) : null}
+  const textos = (
+    <View style={estilos.textosDeSemana}>
+      <Text style={[estilos.rotuloSemana, { color: c.textSoft }]}>{rango ? `Semana ${numeroSemana} · ${rango}` : `Semana ${numeroSemana}`}</Text>
+      <Text style={[estilos.tituloSemana, { color: c.textStrong }]} numberOfLines={3}>
+        {armada ? titulo : mensajeSinTitulo}
+      </Text>
     </View>
   );
-  return alTocar ? (
-    <Presionable onPress={alTocar} accessibilityRole="button" accessibilityLabel={`${armada ? titulo : mensajeSinTitulo}. ${cuenta ?? ''} Abre el plan de la semana`.trim()}>
-      {contenido}
-    </Presionable>
-  ) : (
-    contenido
+
+  return (
+    <View style={estilos.cabeceraSemana}>
+      {alTocar ? (
+        <Presionable
+          onPress={alTocar}
+          accessibilityRole="button"
+          accessibilityLabel={`${armada ? titulo : mensajeSinTitulo}. Semana ${numeroSemana}. Abre el plan de la semana`}
+          contenedorStyle={estilos.flexible}
+        >
+          {textos}
+        </Presionable>
+      ) : (
+        <View style={estilos.flexible}>{textos}</View>
+      )}
+      {cuenta ? (
+        <Animated.View style={estiloCifra} accessible accessibilityLabel={`${avance.cumplidas} de ${avance.total} acciones cumplidas, de hoy a fin de semana`}>
+          <Text style={[estilos.cuenta, { color: colorCuenta }]}>{cuenta}</Text>
+        </Animated.View>
+      ) : null}
+      {alCambiarDeVista ? (
+        <Presionable
+          onPress={alCambiarDeVista}
+          accessibilityRole="button"
+          accessibilityLabel={vista === 'lista' ? 'Ver tu semana como camino' : 'Ver tu semana como lista'}
+          hitSlop={6}
+          style={[estilos.botonVista, { borderColor: c.border, backgroundColor: c.cardBg }]}
+        >
+          {vista === 'lista' ? (
+            <Image source={PIEZAS_DE_PLAN.mapa} style={estilos.dibujoDeVista} resizeMode="contain" accessible={false} />
+          ) : (
+            <Image source={PIEZAS_DE_PLAN.lista} style={estilos.dibujoDeVista} resizeMode="contain" accessible={false} />
+          )}
+        </Presionable>
+      ) : null}
+    </View>
   );
 }
 
 /* ------------------------------------------------------------------------------------------------
- * La ruta
+ * El camino
  * ---------------------------------------------------------------------------------------------- */
 
-function coloresDelNivel(nivel: NivelDeLaRuta, c: Palette) {
+/**
+ * El texto sobre el paisaje, sin recuadro: un halo del color del fondo, como los tres `text-shadow` del mockup. Android pinta una sola sombra
+ * por texto, así que el halo se refuerza con tres copias detrás, que el lector de pantalla no lee.
+ */
+function TextoConHalo({ halo, style, numberOfLines, children }: { halo: string; style: StyleProp<TextStyle>; numberOfLines: number; children: string }) {
+  const sombra = { textShadowColor: halo, textShadowOffset: { width: 0, height: 0 } };
+  return (
+    <View style={estilos.textoConHalo}>
+      {[16, 11, 7].map((radio, i) => (
+        <Text
+          key={i}
+          accessible={false}
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          numberOfLines={numberOfLines}
+          style={[style, estilos.copiaDelHalo, sombra, { textShadowRadius: radio }]}
+        >
+          {children}
+        </Text>
+      ))}
+      <Text numberOfLines={numberOfLines} style={[style, sombra, { textShadowRadius: 4 }]}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+function coloresDeLaPiedra(nivel: NivelDeLaRuta, oscuro: boolean, c: ReturnType<typeof useTheme>['c']) {
+  const canto = oscuro ? '#0A1822' : '#B9D3DD';
+  const clara = { frente: c.cardBgAlt, canto, borde: oscuro ? c.borderStrong : '#FFFFFF', halo: false };
   switch (nivel.tipo) {
     case 'cumplido':
-      return { frente: c.gold, fondo: c.goldInk, icono: c.onGold, borde: 'transparent', halo: false };
+      return { frente: '#079775', canto: '#05634D', borde: '#FFFFFF', halo: false };
     case 'siguiente':
-      return { frente: c.gold, fondo: c.goldInk, icono: c.onGold, borde: 'transparent', halo: true };
-    case 'porHacer':
-      return { frente: c.cardBgAlt, fondo: c.borderStrong, icono: c.goldInk, borde: c.borderStrong, halo: false };
-    case 'candado':
-      return { frente: c.divider, fondo: c.border, icono: c.tabInactive, borde: 'transparent', halo: false };
-    case 'arma':
     case 'metas':
-      return { frente: c.text, fondo: c.textStrong, icono: c.bg, borde: 'transparent', halo: true };
-    case 'mas':
-      return { frente: 'transparent', fondo: 'transparent', icono: c.goldInk, borde: c.gold, halo: false };
-    case 'cofre':
+    case 'arma':
+      return { frente: c.gold, canto: '#B46E00', borde: '#FFE7AE', halo: true };
+    case 'candado':
+      return { frente: c.placeholderB, canto, borde: oscuro ? c.borderStrong : '#FFFFFF', halo: false };
     default:
-      return nivel.abierto
-        ? { frente: c.gold, fondo: c.goldInk, icono: c.onGold, borde: 'transparent', halo: true }
-        : { frente: c.goldWash, fondo: c.borderStrong, icono: c.goldInk, borde: c.gold, halo: false };
+      return clara;
   }
 }
 
-function PiezaDeLaRuta({
+function PiezaDelCamino({
   item,
+  eje,
+  hoyIso,
   ancho,
   respira,
   retraso,
@@ -241,159 +265,103 @@ function PiezaDeLaRuta({
   alTocar,
 }: {
   item: NivelPosicionado;
+  eje: EjeObjetivo;
+  hoyIso: string | null;
   ancho: number;
   respira: boolean;
-  /** Retraso de la cascada de entrada en ms; `null` = sin cascada. */
   retraso: number | null;
-  /** Sube cuando este nivel acaba de cumplirse (0 = no). */
   pop: number;
   cofreSeAbrio: number;
   reducido: boolean;
   alTocar: (nivel: NivelDeLaRuta) => void;
 }) {
-  const { c, t } = useTheme();
+  const { c, mode } = useTheme();
+  const navidad = esNavidadEnPlan();
+  const oscuro = mode === 'dark';
   const { nivel, y, alto, ancho: lado, xPorCiento, etiquetaALaIzquierda } = item;
-  const col = coloresDelNivel(nivel, c);
+  const cumplido = nivel.tipo === 'cumplido';
+  const { estiloNodo, estiloEntrada, estiloSello, estiloBrillo } = useEfectosDeUnaPieza({ cumplido, respira, retraso, pop, cofreSeAbrio, reducido });
+  const col = coloresDeLaPiedra(nivel, oscuro, c);
   const centro = (xPorCiento / 100) * ancho;
   const anchoEtiqueta = anchoDeLaEtiqueta(item, ancho);
-  const hayTexto = nivel.titulo !== '';
-
-  const escala = useSharedValue(1);
-  const palomita = useSharedValue(nivel.tipo === 'cumplido' ? 1 : 0);
-  const entrada = useSharedValue(retraso === null ? 1 : 0);
-  const brillo = useSharedValue(0);
-
-  // La cascada de entrada: los niveles aparecen uno tras otro, todos dentro de 280 ms.
-  useEffect(() => {
-    if (retraso === null) return;
-    entrada.set(reducido ? 1 : withDelay(retraso, withTiming(1, { duration: DURACION_DE_CADA_NIVEL_EN_LA_CASCADA_MS, easing: CURVA_SALIDA })));
-    // Solo al montar: la cascada no se repite.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Un nivel cumplido sin «pop» (por ejemplo, el que ya estaba) se ve con su check puesto.
-  useEffect(() => {
-    if (nivel.tipo === 'cumplido' && pop === 0) palomita.set(1);
-    if (nivel.tipo !== 'cumplido') palomita.set(0);
-  }, [nivel.tipo, pop, palomita]);
-
-  // El «pop» al cumplirse: 0.9 → 1.08 → 1 con resorte suave, y el check se dibuja.
-  useEffect(() => {
-    if (pop === 0) return;
-    if (reducido) {
-      palomita.set(1);
-      return;
-    }
-    palomita.set(0);
-    palomita.set(withDelay(70, withTiming(1, { duration: 200, easing: CURVA_SALIDA })));
-    escala.set(withSequence(withTiming(0.9, { duration: 70, easing: CURVA_SALIDA }), withSpring(1.08, { damping: 11, stiffness: 260 }), withSpring(1, { damping: 16, stiffness: 200 })));
-  }, [pop, reducido, escala, palomita]);
-
-  // El cofre al abrirse: un rebote pequeño y un brillo dorado, una sola vez.
-  useEffect(() => {
-    if (cofreSeAbrio === 0 || reducido) return;
-    escala.set(withSequence(withTiming(0.88, { duration: 80, easing: CURVA_SALIDA }), withSpring(1.12, { damping: 9, stiffness: 240 }), withSpring(1, { damping: 14, stiffness: 200 })));
-    brillo.set(withSequence(withTiming(0.8, { duration: 140, easing: CURVA_SALIDA }), withTiming(0, { duration: 520, easing: CURVA_SALIDA })));
-  }, [cofreSeAbrio, reducido, escala, brillo]);
-
-  // El siguiente por hacer «respira» (1 → 1.04, lento) hasta que se toca.
-  const respirando = useSharedValue(1);
-  useEffect(() => {
-    if (respira && !reducido) {
-      respirando.set(withRepeat(withSequence(withTiming(1.04, { duration: 1500 }), withTiming(1, { duration: 1500 })), -1));
-    } else {
-      respirando.set(withTiming(1, { duration: 120, ...sinMovimiento(reducido) }));
-    }
-  }, [respira, reducido, respirando]);
-
-  const estiloNodo = useAnimatedStyle(() => ({ transform: [{ scale: escala.get() * respirando.get() }] }));
-  const estiloEntrada = useAnimatedStyle(() => ({ opacity: entrada.get(), transform: [{ translateY: (1 - entrada.get()) * 8 }] }));
-  const estiloCheck = useAnimatedStyle(() => ({ opacity: palomita.get(), transform: [{ scale: 0.4 + 0.6 * palomita.get() }] }));
-  const estiloBrillo = useAnimatedStyle(() => ({ opacity: brillo.get(), transform: [{ scale: 1 + (1 - brillo.get()) * 0.7 }] }));
-
-  /* #271: se ve tocable todo nivel que abre algo o que dice por qué no (el candado). Solo los cumplidos quedan quietos. */
-  const tocable = nivel.alTocar !== null || Boolean(nivel.motivo);
-  const rotulo = [nivel.titulo, nivel.detalle, nivel.tipo === 'cumplido' ? 'cumplida' : nivel.tipo === 'candado' ? 'con candado' : nivel.tipo === 'siguiente' ? 'la que sigue' : null]
-    .filter(Boolean)
-    .join(', ');
+  const sinPiedra = nivel.tipo === 'cofre';
+  /* El regalo de la semana ya revisada lleva el mismo check verde que una acción cumplida, como en el mockup. */
+  const conCheck = cumplido || (sinPiedra && nivel.abierto === true);
+  const detalle = detalleEnPantalla(nivel, hoyIso);
+  /* El último nivel cae sobre la nieve iluminada: de noche en Navidad va en tinta oscura con halo claro, como en el mockup. */
+  const sobreLaNieve = oscuro && navidad && nivel.tipo === 'cofre';
+  const halo = oscuro && !sobreLaNieve ? (navidad ? '#0C283E' : c.bg) : '#FFFFFF';
+  const tintaTitulo = sobreLaNieve ? '#092434' : c.textStrong;
+  const tintaDetalle = sobreLaNieve ? '#183844' : c.textSoft;
+  const alineado = etiquetaALaIzquierda ? ('right' as const) : ('left' as const);
 
   const dibujo = (
-    <View style={{ position: 'absolute', left: centro - lado / 2, top: 6, width: lado, height: alto + 5 }}>
-      {nivel.tipo === 'cofre' && nivel.abierto ? (
-        <Animated.View pointerEvents="none" style={[estilos.brillo, { backgroundColor: c.gold }, estiloBrillo]} />
-      ) : null}
+    <View style={{ position: 'absolute', left: centro - lado / 2, top: 6, width: lado, height: alto + 6 }}>
+      {sinPiedra && nivel.abierto ? <Animated.View pointerEvents="none" style={[estilos.brillo, { backgroundColor: c.gold }, estiloBrillo]} /> : null}
       {col.halo ? <View style={[estilos.halo, { backgroundColor: c.goldWash }]} /> : null}
-      <Animated.View style={[{ width: lado, height: alto + 5 }, estiloNodo]}>
-        <View style={{ position: 'absolute', top: 5, width: lado, height: alto, borderRadius: nivel.tipo === 'cofre' ? 16 : lado / 2, backgroundColor: col.fondo }} />
-        <View
-          style={[
-            estilos.frente,
-            {
-              width: lado,
-              height: alto,
-              borderRadius: nivel.tipo === 'cofre' ? 16 : lado / 2,
-              backgroundColor: col.frente,
-              borderColor: col.borde,
-              borderWidth: nivel.tipo === 'mas' ? 2 : col.borde === 'transparent' ? 0 : 3,
-              borderStyle: nivel.tipo === 'mas' ? 'dashed' : 'solid',
-            },
-          ]}
-        >
-          {nivel.tipo === 'cumplido' ? (
-            <Animated.View style={estiloCheck}>
-              <Icon name="check" size={TAMANO_ICONO.grande} color={col.icono} />
-            </Animated.View>
-          ) : (
-            <Icon name={nivel.icono} size={TAMANO_ICONO.grande} color={col.icono} />
-          )}
-        </View>
+      <Animated.View style={[{ width: lado, height: alto + 6 }, estiloNodo]}>
+        {sinPiedra ? (
+          <Image source={dibujoDelNivel(nivel, eje, navidad)} style={{ width: lado, height: alto + 6 }} resizeMode="contain" accessible={false} />
+        ) : (
+          <>
+            <View style={{ position: 'absolute', top: 6, width: lado, height: alto, borderRadius: lado / 2, backgroundColor: col.canto }} />
+            <View style={[estilos.frente, { width: lado, height: alto, borderRadius: lado / 2, backgroundColor: col.frente, borderColor: col.borde }]}>
+              {nivel.tipo === 'mas' ? (
+                <Icon name="plus" size={TAMANO_ICONO.grande} color={oscuro ? c.textStrong : '#27596A'} />
+              ) : (
+                <Image
+                  source={dibujoDelNivel(nivel, eje, navidad)}
+                  style={[estilos.dibujoDePiedra, nivel.tipo === 'candado' && estilos.dibujoApagado]}
+                  resizeMode="contain"
+                  accessible={false}
+                />
+              )}
+            </View>
+          </>
+        )}
+        {conCheck || nivel.tipo === 'candado' ? (
+          <Animated.View
+            style={[
+              estilos.sello,
+              { borderColor: '#FFFFFF', backgroundColor: conCheck ? coloresPropiosDePlan(mode, navidad).selloCumplido : c.cardBgAlt },
+              cumplido ? estiloSello : null,
+            ]}
+          >
+            <Icon name={conCheck ? 'check' : 'lock'} size={13} color={conCheck ? '#FFFFFF' : c.textStrong} />
+          </Animated.View>
+        ) : null}
       </Animated.View>
     </View>
   );
 
-  const etiqueta = hayTexto ? (
+  const etiqueta = nivel.titulo ? (
     <View
       style={[
         estilos.etiqueta,
-        { top: 6, height: alto, width: anchoEtiqueta },
+        { top: 0, height: alto + 12, width: anchoEtiqueta },
         etiquetaALaIzquierda ? { left: centro - lado / 2 - 8 - anchoEtiqueta, alignItems: 'flex-end' } : { left: centro + lado / 2 + 8, alignItems: 'flex-start' },
-        nivel.tipo === 'candado' ? { opacity: 0.6 } : null,
       ]}
     >
-      <Text
-        style={[
-          t.body,
-          estilos.tituloNivel,
-          { color: nivel.tipo === 'cumplido' ? c.textSoft : c.textStrong, textAlign: etiquetaALaIzquierda ? 'right' : 'left' },
-          nivel.tipo === 'cumplido' ? { textDecorationLine: 'line-through' } : null,
-        ]}
-        numberOfLines={2}
-      >
-        {nivel.titulo}
-      </Text>
-      {nivel.detalle ? (
-        <Text
-          style={[
-            t.small,
-            estilos.detalleNivel,
-            { color: nivel.tipo === 'siguiente' ? c.goldInk : c.textSoft, textAlign: etiquetaALaIzquierda ? 'right' : 'left' },
-            nivel.tipo === 'siguiente' ? { fontFamily: fuentes.negrita } : null,
-          ]}
-          numberOfLines={2}
-        >
-          {nivel.detalle}
-        </Text>
-      ) : null}
+      <View style={estilos.cajaDeEtiqueta}>
+        <TextoConHalo halo={halo} numberOfLines={2} style={[estilos.tituloNivel, nivel.grande && estilos.tituloGrande, { color: tintaTitulo, textAlign: alineado }]}>
+          {nivel.titulo}
+        </TextoConHalo>
+        {detalle ? (
+          <TextoConHalo halo={halo} numberOfLines={2} style={[estilos.detalleNivel, { color: tintaDetalle, textAlign: alineado }]}>
+            {detalle}
+          </TextoConHalo>
+        ) : null}
+      </View>
     </View>
   ) : null;
 
-  const fila = (
+  return (
     <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: y - 6, height: alto + 12 }, estiloEntrada]}>
-      {tocable ? (
+      {seTocaElNivel(nivel) ? (
         <Presionable
           onPress={() => alTocar(nivel)}
           accessibilityRole="button"
-          accessibilityLabel={rotulo}
+          accessibilityLabel={rotuloDelNivel(nivel)}
           contenedorStyle={StyleSheet.absoluteFill}
           style={StyleSheet.absoluteFill}
         >
@@ -401,23 +369,20 @@ function PiezaDeLaRuta({
           {etiqueta}
         </Presionable>
       ) : (
-        <View style={StyleSheet.absoluteFill} accessible accessibilityLabel={rotulo}>
+        <View style={StyleSheet.absoluteFill} accessible accessibilityLabel={rotuloDelNivel(nivel)}>
           {dibujo}
           {etiqueta}
         </View>
       )}
     </Animated.View>
   );
-  return fila;
 }
 
 /**
- * El caminito que une los niveles (2026-11-28): una curva suave por tramo, DETRÁS de los círculos. Lo recorrido va en dorado lleno y lo
- * que falta, punteado en el color del borde (colores del tema). Ocupa el mismo alto de la ruta, así que no mueve nada. Entra con un
- * fundido junto con la cascada (FR-014); con «Reducir movimiento», o sin cascada, ya está puesto. No recibe toques.
+ * La senda que une las piedras: una curva suave por tramo, DETRÁS de ellas, punteada en blanco; lo recorrido va en dorado. No recibe toques.
  */
-function CaminoDeLaRuta({ items, ancho, alto, retraso, reducido }: { items: NivelPosicionado[]; ancho: number; alto: number; retraso: number | null; reducido: boolean }) {
-  const { c } = useTheme();
+function SendaDelCamino({ items, ancho, alto, retraso, reducido }: { items: NivelPosicionado[]; ancho: number; alto: number; retraso: number | null; reducido: boolean }) {
+  const { mode } = useTheme();
   const opacidad = useSharedValue(retraso === null || reducido ? 1 : 0);
   useEffect(() => {
     if (retraso === null || reducido) {
@@ -431,48 +396,84 @@ function CaminoDeLaRuta({ items, ancho, alto, retraso, reducido }: { items: Nive
   const estilo = useAnimatedStyle(() => ({ opacity: opacidad.get() }));
   const tramos = tramosDelCamino(items, ancho);
   if (tramos.length === 0) return null;
+  const orilla = mode === 'dark' ? '#4C7189' : '#B9DCEB';
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: ancho, height: alto }, estilo]} accessible={false} importantForAccessibility="no-hide-descendants">
       <Svg width={ancho} height={alto}>
         {tramos.map(tramo => (
-          <Path
-            key={tramo.clave}
-            d={tramo.d}
-            fill="none"
-            stroke={tramo.recorrido ? c.gold : c.borderStrong}
-            strokeWidth={tramo.recorrido ? 5 : 3}
-            strokeLinecap="round"
-            strokeDasharray={tramo.recorrido ? undefined : '1 9'}
-          />
+          <Path key={tramo.clave} d={tramo.d} fill="none" stroke={tramo.recorrido ? '#F5AA19' : orilla} strokeWidth={13} strokeLinecap="round" />
+        ))}
+        {tramos.map(tramo => (
+          <Path key={`puntos-${tramo.clave}`} d={tramo.d} fill="none" stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round" strokeDasharray="1 11" />
         ))}
       </Svg>
     </Animated.View>
   );
 }
 
+/** El cielo y el paisaje detrás del camino, de borde a borde. */
+function PaisajeDelCamino({ ancho, alto }: { ancho: number; alto: number }) {
+  const { mode } = useTheme();
+  const { paisaje, cielo } = fondoDelCamino(mode === 'dark', esNavidadEnPlan());
+  if (!cielo || !paisaje || ancho === 0) return null;
+  const altoDelPaisaje = ancho / PROPORCION_DEL_PAISAJE;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Svg width={ancho} height={alto}>
+        <Defs>
+          <LinearGradient id="cieloDelCamino" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={cielo[0]} />
+            <Stop offset="0.35" stopColor={cielo[1]} />
+            <Stop offset={String(Math.max(0.36, Math.min(1, (alto - altoDelPaisaje) / alto)))} stopColor={cielo[2]} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width={ancho} height={alto} fill="url(#cieloDelCamino)" />
+      </Svg>
+      <Image source={paisaje} style={{ position: 'absolute', left: 0, bottom: 0, width: ancho, height: altoDelPaisaje }} resizeMode="stretch" />
+    </View>
+  );
+}
+
+/** Los pinos de los costados, solo en Navidad y solo donde no hay texto ni está Áureo (las mismas condiciones del mockup). */
+function PinosDelCamino({ items, ancho }: { items: readonly NivelPosicionado[]; ancho: number }) {
+  /* En un teléfono angosto taparían el texto. */
+  if (!esNavidadEnPlan() || ancho < 360) return null;
+  const [primero, , tercero] = items;
+  /* Con la etiqueta a la izquierda, el pino solo cabe si el texto es corto. */
+  const cabe = items.length >= 4 && tercero.nivel.tipo !== 'siguiente' && tercero.nivel.titulo.length < 14;
+  const izquierda = cabe ? tercero : null;
+  const derecha = primero?.nivel.tipo === 'cumplido' && primero.nivel.titulo.length < 21;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants">
+      {izquierda ? <Image source={PIEZAS_DE_NAVIDAD.pino} style={[estilos.pino, { left: ancho * 0.014, top: izquierda.y - 20, width: 45, height: 70 }]} resizeMode="contain" /> : null}
+      {derecha ? <Image source={PIEZAS_DE_NAVIDAD.pino} style={[estilos.pino, { right: ancho * 0.03, top: 10, width: 38, height: 59 }]} resizeMode="contain" /> : null}
+    </View>
+  );
+}
+
 export function RutaDelPlan({
   niveles,
+  eje,
+  hoyIso,
   disparo,
   alTocar,
 }: {
   niveles: readonly NivelDeLaRuta[];
+  eje: EjeObjetivo;
+  hoyIso: string | null;
   disparo: DisparoDeEfectos;
   alTocar: (nivel: NivelDeLaRuta) => void;
 }) {
   const reducido = useReducedMotion();
+  const { horizontalPadding } = useResponsive();
+  /** En tableta el paisaje no llega a los bordes de la pantalla: con esquinas redondas se lee como una lámina, no como un corte. */
+  const esTableta = useWindowDimensions().width >= 768;
   const [ancho, setAncho] = useState(0);
   const [tocado, setTocado] = useState<string | null>(null);
   const { items, alto } = posicionarLosNiveles(niveles);
-  const siguiente = niveles.find(n => n.tipo === 'siguiente')?.clave ?? null;
-
-  // La cascada: se decide una vez, cuando aparecen los niveles por primera vez en la sesión.
-  const decidida = useRef<boolean | null>(null);
-  if (decidida.current === null && niveles.length > 0) {
-    decidida.current = debeHacerLaCascada(cascadaYaSalio, true);
-    if (decidida.current) cascadaYaSalio = true;
-  }
-  const haceCascada = decidida.current === true;
-
+  const siguiente = nivelQueAcompanaElFenix(niveles);
+  const haceCascada = useCascada(niveles.length > 0);
+  const anchoTotal = ancho > 0 ? ancho + horizontalPadding * 2 : 0;
   const fenix = useFenix(items, siguiente, disparo, reducido, ancho);
 
   const tocar = (nivel: NivelDeLaRuta) => {
@@ -481,37 +482,46 @@ export function RutaDelPlan({
   };
 
   return (
-    <View style={{ height: alto, width: '100%' }} onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}>
-      {ancho > 0 ? <CaminoDeLaRuta items={items} ancho={ancho} alto={alto} retraso={haceCascada ? retrasoDeLaCascada(0, items.length) : null} reducido={reducido} /> : null}
-      {ancho > 0
-        ? items.map((item, i) => (
-            <PiezaDeLaRuta
-              key={item.nivel.clave}
-              item={item}
-              ancho={ancho}
-              respira={respiraElSiguiente(item.nivel.clave, siguiente, tocado)}
-              retraso={haceCascada ? retrasoDeLaCascada(i, items.length) : null}
-              pop={disparo.efectos.popDe.includes(item.nivel.clave) ? disparo.n : 0}
-              cofreSeAbrio={item.nivel.tipo === 'cofre' && disparo.efectos.cofreSeAbrio ? disparo.n : 0}
-              reducido={reducido}
-              alTocar={tocar}
-            />
-          ))
-        : null}
-      {fenix}
+    <View style={{ marginHorizontal: -horizontalPadding, paddingHorizontal: horizontalPadding, paddingBottom: 18, overflow: 'hidden', borderRadius: esTableta ? 24 : 0 }}>
+      <PaisajeDelCamino ancho={anchoTotal} alto={alto + 18} />
+      <PinosDelCamino items={items} ancho={anchoTotal} />
+      <View style={{ height: alto, width: '100%' }} onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}>
+        {ancho > 0 ? <SendaDelCamino items={items} ancho={ancho} alto={alto} retraso={haceCascada ? retrasoDeLaCascada(0, items.length) : null} reducido={reducido} /> : null}
+        {ancho > 0
+          ? items.map((item, i) => (
+              <PiezaDelCamino
+                key={item.nivel.clave}
+                item={item}
+                eje={eje}
+                hoyIso={hoyIso}
+                ancho={ancho}
+                respira={respiraElSiguiente(item.nivel.clave, siguiente, tocado)}
+                retraso={haceCascada ? retrasoDeLaCascada(i, items.length) : null}
+                pop={disparo.efectos.popDe.includes(item.nivel.clave) ? disparo.n : 0}
+                cofreSeAbrio={item.nivel.tipo === 'cofre' && disparo.efectos.cofreSeAbrio ? disparo.n : 0}
+                reducido={reducido}
+                alTocar={tocar}
+              />
+            ))
+          : null}
+        {fenix}
+      </View>
     </View>
   );
 }
 
-/** El fénix al costado del siguiente por hacer; al cumplirse una acción salta en arco hasta el nuevo siguiente (FR-014). */
+/** Áureo al costado del siguiente por hacer; al cumplirse una acción salta en arco hasta el nuevo siguiente (FR-014). */
 function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: DisparoDeEfectos, reducido: boolean, ancho: number) {
   const progreso = useSharedValue(1);
   const desvio = useSharedValue({ x: 0, y: 0 });
   const destino = items.find(i => i.nivel.clave === siguiente);
+  /* El fénix va del lado que no tiene etiqueta, del tamaño que quepa. */
   const posicion = (i: NivelPosicionado) => {
     const centro = (i.xPorCiento / 100) * ancho;
-    const x = i.etiquetaALaIzquierda ? centro + i.ancho / 2 + 2 : centro - i.ancho / 2 - TAMANO_DEL_FENIX - 2;
-    return { x: Math.max(0, Math.min(ancho - TAMANO_DEL_FENIX, x)), y: i.y - 6 };
+    const libre = i.etiquetaALaIzquierda ? ancho - centro - i.ancho / 2 : centro - i.ancho / 2;
+    const tamano = Math.round(Math.max(TAMANO_MINIMO_DEL_FENIX, Math.min(TAMANO_MAXIMO_DEL_FENIX, libre)));
+    const x = i.etiquetaALaIzquierda ? centro + i.ancho / 2 + 2 : centro - i.ancho / 2 - tamano - 2;
+    return { x: Math.max(0, Math.min(ancho - tamano, x)), y: Math.max(2, i.y + i.alto / 2 - tamano / 2), tamano };
   };
   useEffect(() => {
     const salto = disparo.efectos.saltoDelFenix;
@@ -533,10 +543,10 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
     return { transform: [{ translateX: d.x * (1 - p) }, { translateY: d.y * (1 - p) - 4 * 28 * p * (1 - p) }] };
   });
   if (!destino || ancho === 0) return null;
-  const { x, y } = posicion(destino);
+  const { x, y, tamano } = posicion(destino);
   return (
-    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: TAMANO_DEL_FENIX, height: TAMANO_DEL_FENIX }, estilo]}>
-      <Image source={FENIX} style={{ width: TAMANO_DEL_FENIX, height: TAMANO_DEL_FENIX }} resizeMode="contain" accessible={false} />
+    <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: tamano, height: tamano }, estilo]}>
+      <Aureo size={tamano} />
     </Animated.View>
   );
 }
@@ -545,32 +555,46 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
  * Lo que viene
  * ---------------------------------------------------------------------------------------------- */
 
-export function LoQueViene({ items, alTocar }: { items: readonly ItemDeLoQueViene[]; alTocar: (item: ItemDeLoQueViene) => void }) {
-  const { c, t } = useTheme();
+export function LoQueViene({
+  items,
+  eje,
+  metaSeAbre,
+  alTocar,
+}: {
+  items: readonly ItemDeLoQueViene[];
+  eje: EjeObjetivo;
+  /** La semana que viene y los meses siempre abren su hoja; el día final, solo si hay meta que abrir. */
+  metaSeAbre: boolean;
+  alTocar: (item: ItemDeLoQueViene) => void;
+}) {
+  const { c } = useTheme();
+  if (items.length === 0) return null;
+  let meses = 0;
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={[t.small, estilos.rotuloSeccion, { color: c.textSoft }]}>Lo que viene</Text>
-      {items.map(item => {
-        const esMeta = item.tipo === 'meta';
-        const tocable = item.alTocar !== null;
-        const fila = (
-          <View style={[estilos.proximo, { borderColor: c.border, backgroundColor: c.cardBg }]}>
-            <Icon name={esMeta ? 'flag' : tocable ? 'plus' : 'lock'} size={TAMANO_ICONO.normal} color={esMeta ? c.goldInk : c.tabInactive} />
-            <Text style={[t.body, estilos.tituloProximo, { color: esMeta ? c.goldInk : c.textStrong }]} numberOfLines={2}>
-              {item.titulo}
-            </Text>
-            <Text style={[t.small, { color: c.textSoft, flexShrink: 1, textAlign: 'right' }]} numberOfLines={2}>
-              {item.detalle}
-            </Text>
-          </View>
-        );
-        return tocable ? (
-          <Presionable key={item.clave} onPress={() => alTocar(item)} accessibilityRole="button" accessibilityLabel={`${item.titulo}, ${item.detalle}`}>
-            {fila}
-          </Presionable>
-        ) : (
-          <View key={item.clave} accessible accessibilityLabel={`${item.titulo}, ${item.detalle}`}>
-            {fila}
+    <View>
+      <Text style={[estilos.tituloSeccion, { color: c.textStrong }]} accessibilityRole="header">
+        Lo que viene
+      </Text>
+      {items.map((item, i) => {
+        const fila = filaDeLoQueViene(item, eje, item.tipo === 'mes' ? meses++ : meses);
+        return (
+          <View key={item.clave}>
+            {i > 0 ? (
+              <View style={estilos.puntos} pointerEvents="none" accessible={false}>
+                {[0, 1, 2].map(n => (
+                  <View key={n} style={[estilos.punto, { backgroundColor: c.borderStrong }]} />
+                ))}
+              </View>
+            ) : null}
+            <FilaDePlan
+              dibujo={PIEZAS_DE_PLAN[fila.dibujo]}
+              titulo={fila.titulo}
+              detalle={fila.detalle}
+              colorTitulo={fila.esMeta ? c.goldInk : undefined}
+              alto={68}
+              alTocar={item.tipo !== 'meta' || metaSeAbre ? () => alTocar(item) : undefined}
+              etiqueta={`${item.titulo}, ${item.detalle}`}
+            />
           </View>
         );
       })}
@@ -579,25 +603,36 @@ export function LoQueViene({ items, alTocar }: { items: readonly ItemDeLoQueVien
 }
 
 const estilos = StyleSheet.create({
-  cifras: { fontVariant: ['tabular-nums'] },
-  negrita: { fontFamily: fuentes.negrita },
-  meta: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 8, minHeight: 56 },
+  flexible: { flex: 1, minWidth: 0 },
+  meta: { gap: 8, paddingVertical: 8, minHeight: 48 },
   filaMeta: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  textoMeta: { flex: 1, fontSize: 16, lineHeight: 22 },
+  textoMeta: { flex: 1, fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 21, letterSpacing: -0.3 },
+  porcentaje: { fontFamily: fuentes.redondaFuerte, fontSize: 16, fontVariant: ['tabular-nums'] },
+  porConfirmar: { fontFamily: fuentes.redondaFuerte, fontSize: 13 },
   barraMeta: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  franja: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 10, minHeight: 56 },
-  filaFranja: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rotuloFranja: { fontFamily: fuentes.negrita, fontSize: 13, lineHeight: 18, letterSpacing: 0 },
-  cuenta: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
-  barraFranja: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  rellenoFranja: { height: '100%', width: '100%', borderRadius: 3 },
-  frente: { alignItems: 'center', justifyContent: 'center' },
-  halo: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -2, borderRadius: 40 },
-  brillo: { position: 'absolute', left: -14, right: -14, top: -14, bottom: -9, borderRadius: 40 },
-  etiqueta: { position: 'absolute', justifyContent: 'center', gap: 2 },
-  tituloNivel: { fontFamily: fuentes.seminegrita, fontSize: 14, lineHeight: 18 },
-  detalleNivel: { fontSize: 13, lineHeight: 17, fontVariant: ['tabular-nums'] },
-  rotuloSeccion: { fontFamily: fuentes.negrita, fontSize: 14, lineHeight: 20, letterSpacing: 0 },
-  proximo: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8 },
-  tituloProximo: { flex: 1, fontFamily: fuentes.media, fontSize: 15, lineHeight: 21 },
+  cabeceraSemana: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  textosDeSemana: { gap: 2 },
+  rotuloSemana: { fontFamily: fuentes.redonda, fontSize: 14, lineHeight: 18 },
+  tituloSemana: { fontFamily: fuentes.redondaFuerte, fontSize: 22, lineHeight: 27, letterSpacing: -0.5 },
+  cuenta: { fontFamily: fuentes.redondaFuerte, fontSize: 15, fontVariant: ['tabular-nums'] },
+  botonVista: { width: 40, height: 40, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  dibujoDeVista: { width: 28, height: 28 },
+  frente: { alignItems: 'center', justifyContent: 'center', borderWidth: 3 },
+  dibujoDePiedra: { width: 43, height: 42 },
+  dibujoApagado: { opacity: 0.4 },
+  sello: { position: 'absolute', right: -2, bottom: 0, width: 23, height: 23, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  halo: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -3, borderRadius: 48 },
+  brillo: { position: 'absolute', left: -14, right: -14, top: -14, bottom: -9, borderRadius: 48 },
+  etiqueta: { position: 'absolute', justifyContent: 'center' },
+  pino: { position: 'absolute' },
+  cajaDeEtiqueta: { width: '100%', paddingHorizontal: 4, paddingVertical: 3 },
+  /* A todo el ancho: medido a la justa, Android bajaba la última palabra a un segundo renglón que no se veía («Aparecen» sin «aquí»). */
+  textoConHalo: { alignSelf: 'stretch' },
+  copiaDelHalo: { position: 'absolute', left: 0, right: 0, top: 0 },
+  tituloNivel: { fontFamily: fuentes.redondaFuerte, fontSize: 16, lineHeight: 19, letterSpacing: -0.3 },
+  tituloGrande: { fontSize: 18, lineHeight: 21 },
+  detalleNivel: { fontFamily: fuentes.redonda, fontSize: 13.5, lineHeight: 17, fontVariant: ['tabular-nums'] },
+  tituloSeccion: { fontFamily: fuentes.redondaFuerte, fontSize: 21, lineHeight: 26, letterSpacing: -0.5, paddingTop: 8, paddingBottom: 4 },
+  puntos: { position: 'absolute', left: 22, top: -10, gap: 4, zIndex: 1 },
+  punto: { width: 3, height: 3, borderRadius: 2 },
 });

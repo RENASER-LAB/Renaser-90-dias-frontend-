@@ -26,6 +26,8 @@ const HOY = sinComentarios(leer('screens/HoyScreen.tsx'));
 /** Spec 016: «Hábitos de hoy» y el Radar viven en una tarjeta propia, fuera de `HoyScreen`. */
 const TARJETA_DE_HABITOS = sinComentarios(leer('features/home/components/TarjetaHabitoYRadar.tsx'));
 /** Los nombres de ícono que dibuja un archivo (`name="…"`). */
+const COMUNIDAD = sinComentarios(leer('features/home/components/ComunidadEnHoy.tsx'));
+const PIEZAS = ['CabeceraDeHoy', 'TiraDeLaSemana', 'TarjetaAccionDeHoy', 'MosaicoDeHoy', 'ComunidadEnHoy', 'BloqueDeVoz'].map(n => sinComentarios(leer(`features/home/components/${n}.tsx`)));
 const iconos = (codigo: string) => [...codigo.matchAll(/<Icon\s+name="(\w+)"/g)].map(m => m[1]);
 
 describe('Hoy: íconos', () => {
@@ -37,21 +39,17 @@ describe('Hoy: íconos', () => {
     expect(HOY).not.toMatch(/GoldCircle/);
   });
 
-  it('los nuevos: lista con tildes, imagen; el autor con foto o iniciales (el medidor y la llama se fueron con Coherencia y Racha)', () => {
-    const usados = iconos(HOY);
-    for (const nuevo of ['image', 'calendar']) {
-      expect({ nuevo, usado: usados.includes(nuevo) }).toEqual({ nuevo, usado: true });
-    }
-    // «Hábitos de hoy» sigue con la lista con tildes, ahora en su tarjeta (spec 016).
+  it('los de Hoy: lista con tildes en el mosaico de hábitos; el autor del Muro con foto o iniciales', () => {
     expect(TARJETA_DE_HABITOS).toContain('icono="listChecks"');
-    expect(HOY).toMatch(/<AvatarPersona[\s\S]*?avatarUrl=\{ultimaPublicacion\.authorAvatarUrl\}/);
+    expect(COMUNIDAD).toMatch(/<AvatarPersona[^>]*avatarUrl=\{publicacion\.authorAvatarUrl\}/);
   });
 
   it('los chevrons de «entrar» van a 16 (ninguno a 14) y los íconos a 16, 20 o 24', () => {
-    expect(HOY).not.toMatch(/name="chevron" size=\{14\}/);
-    const tamanos = [...HOY.matchAll(/<Icon\s+name="\w+"\s+size=\{([^}]+)\}/g)].map(m => m[1]);
-    expect(tamanos.length).toBeGreaterThan(3);
-    for (const t of tamanos) expect(['TAMANO_ICONO.chico', 'TAMANO_ICONO.normal', 'TAMANO_ICONO.grande']).toContain(t);
+    for (const codigo of PIEZAS) {
+      expect(codigo).not.toMatch(/name="chevron" size=\{14\}/);
+      const tamanos = [...codigo.matchAll(/<Icon\s+name="\w+"\s+size=\{([^}]+)\}/g)].map(m => m[1]);
+      for (const t of tamanos) expect(['TAMANO_ICONO.chico', 'TAMANO_ICONO.normal', 'TAMANO_ICONO.grande']).toContain(t);
+    }
   });
 
   it('Icon.tsx tiene el bloque de Hoy, en caja de 24, y sus nombres en el tipo', () => {
@@ -67,46 +65,39 @@ describe('Hoy: íconos', () => {
 });
 
 describe('Hoy: textos en tipo oración', () => {
-  it('sin versales espaciadas en el encabezado, las métricas y el orbe', () => {
-    for (const viejo of ['COHERENCIA', 'RACHA ACTUAL', '>DÍAS<', 'TU ACOMPAÑANTE', 'PROGRAMA ACTIVO', ' PTS', 'DÍA {', 'toUpperCase()']) {
+  it('sin versales espaciadas ni la cabecera de fase, día y puntos', () => {
+    for (const viejo of ['COHERENCIA', 'RACHA ACTUAL', '>DÍAS<', 'TU ACOMPAÑANTE', 'PROGRAMA ACTIVO', ' PTS', 'DÍA {', 'toUpperCase()', 'Tu acompañante<']) {
       expect({ viejo, esta: HOY.includes(viejo) }).toEqual({ viejo, esta: false });
     }
-    // Desde el 2026-10-31 Hoy ya no lleva la cabecera de fase, día y puntos (están en Yo): arriba va la frase del día.
     expect(HOY).not.toMatch(/Día \{diaConocido/);
     expect(HOY).not.toMatch(/\} pts/);
-    expect(HOY).toContain('<TarjetaConfrontacion diaPrograma={diaConocido} fechaDeHoy={fechaDeHoy} />');
-    expect(HOY).toMatch(/>\s*Tu acompañante\s*</);
   });
 
   it('la fecha del próximo evento ya no es la corta del sistema («5/10/26, 20:00»)', () => {
     expect(HOY).not.toMatch(/dateStyle: 'short'/);
-    expect(HOY).toMatch(/cuandoEsElEvento\(resumen\.proximoEvento\.iniciaEn\)/);
+    expect(HOY).toMatch(/cuandoEsElEvento\(evento\.iniciaEn\)/);
   });
 
-  it('la foto de la evidencia se cuenta como foto, no como «evidencia»', () => {
-    expect(HOY).toMatch(/' foto' : ' fotos'/);
-    expect(HOY).not.toMatch(/' evidencia' : ' evidencias'/);
+  it('la evidencia se cuenta en fotos, no en «evidencias»', () => {
+    expect(COMUNIDAD).toContain('fotos');
+    expect(COMUNIDAD).not.toMatch(/' evidencia' : ' evidencias'/);
   });
 });
 
 describe('Hoy: tacto', () => {
-  it('las tarjetas de Hoy responden al dedo (Presionable): evidencia y evento; la de acciones, con su botón dorado', () => {
-    const tarjetas = [...HOY.matchAll(/<Presionable\b/g)].length;
-    expect(tarjetas).toBeGreaterThanOrEqual(2);
-    // La tarjeta de acciones (2026-10-31) no es un botón entera: lo es su botón dorado, que se hunde al apretarlo.
-    expect(sinComentarios(leer('features/home/components/TarjetaAccionDeHoy.tsx'))).toMatch(/<GoldButton/);
+  it('lo que se toca en Hoy responde al dedo', () => {
+    expect([...COMUNIDAD.matchAll(/<Presionable\b/g)].length).toBeGreaterThanOrEqual(2);
+    expect(sinComentarios(leer('features/home/components/TarjetaAccionDeHoy.tsx'))).toMatch(/<Presionable/);
   });
 
-  it('el orbe vibra al empezar a escuchar y al cerrar la conversación manteniéndolo', () => {
+  it('la voz vibra al empezar a escuchar y al cerrar la conversación manteniendo', () => {
     expect(HOY).toMatch(/if \(tocarEmpiezaAEscuchar\(voz\.fase, voz\.disponible\)\) tacto\.seleccion\(\);\s*voz\.tocar\(\);/);
     expect(HOY).toMatch(/tacto\.mantener\(\);\s*terminarConversacion\(\);/);
-    expect(HOY).toMatch(/onTocar=\{tocarOrbe\}\s*onMantener=\{mantenerOrbe\}/);
   });
 
-  it('la tarjeta del semáforo también; las mitades de hábitos y Radar, con el fondo lavado de oro', () => {
+  it('la tarjeta del semáforo también; los mosaicos, con el fondo lavado de oro', () => {
     expect(sinComentarios(leer('features/semaforo/components/TarjetaSemaforoHoy.tsx'))).toMatch(/<Presionable/);
-    // Una mitad que se hundiera (escala) dentro de una tarjeta de bordes comunes se vería rota: responde con el fondo.
-    expect(TARJETA_DE_HABITOS).toMatch(/pressed \|\| destacada \? c\.goldWash/);
+    expect(sinComentarios(leer('features/home/components/MosaicoDeHoy.tsx'))).toMatch(/pressed \? c\.goldWash/);
   });
 });
 

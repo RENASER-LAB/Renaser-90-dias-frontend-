@@ -9,7 +9,14 @@ import { useFormacionDeLaSesion } from '../features/formaciones/context/Formacio
 import { llaveDeLasVistas } from '../features/formaciones/utils/vistaDeFormacion';
 import { PlazoDelObjetivoProvider } from '../features/objetivos/context/PlazoDelObjetivo';
 import { plazoDelObjetivo } from '../features/objetivos/utils/nombreDelObjetivo';
-import { useTheme } from '../theme/ThemeContext';
+import { ConPaleta, useTheme } from '../theme/ThemeContext';
+import { esNavidadEnPlan, paletaDePlan } from '../features/objetivos/arte/paletaDePlan';
+import { CabeceraDePlan } from '../features/objetivos/components/plan/CabeceraDePlan';
+import { PestanasDeEje } from '../features/objetivos/components/plan/PestanasDeEje';
+import { FranjaDeLaFase, HuecoDeLaFranja } from '../features/objetivos/components/plan/FranjaDeLaFase';
+import { MiRecorrido } from '../features/objetivos/components/plan/MiRecorrido';
+import type { FaseConDibujo } from '../features/objetivos/arte/dibujosDePlan';
+import { faseEnCurso } from '../features/home/utils/faseEnCurso';
 import { space } from '../theme/tokens';
 import { useResponsive } from '../theme/responsive';
 import { useSystemBackHandler } from '../hooks/useSystemBackHandler';
@@ -20,7 +27,7 @@ import { tacto } from '../utils/tacto';
 import { useReducedMotion } from 'react-native-reanimated';
 import { CierreEnPlan } from '../features/cierre/components/CierreEnPlan';
 import { ejeDeLasAcciones } from '../features/cierre/utils/ejeDeLasAcciones';
-import { useResumenHome } from '../features/home/hooks/useResumenHome';
+import { DIAS_DEL_PROGRAMA, useResumenHome } from '../features/home/hooks/useResumenHome';
 import { FilaDelProgramaPropio } from '../features/programa/components/FilaDelProgramaPropio';
 import { PlanSinPrograma } from '../features/programa/components/PlanSinPrograma';
 import { useFilaDelProgramaPropio } from '../features/programa/hooks/useFilaDelProgramaPropio';
@@ -51,6 +58,8 @@ import { vistaDelPlanSegunLaRuta } from '../features/objetivos/utils/vistaDelPla
 import { EsqueletoDeLaRuta } from '../features/objetivos/components/EsqueletoDeLaRuta';
 import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
 import { accionQueAbreElToque } from '../features/widget/utils/accionQueAbreElToque';
+import { PantallaDeCelebracion } from '../features/objetivos/celebracion/PantallaDeCelebracion';
+import { useCelebracionDelFinal } from '../features/objetivos/celebracion/hooks/useCelebracionDelFinal';
 import { LineaDeLaMeta } from '../features/objetivos/components/RutaDelPlan';
 
 // =========================================================================
@@ -132,7 +141,7 @@ export interface PlanHabit {
 const EJE_POR_DEFECTO: EjeObjetivo = 'CUERPO';
 
 export default function PlanScreen() {
-  const { c, t } = useTheme();
+  const { c: coloresDeLaApp, t, mode } = useTheme();
   const { isTablet, horizontalPadding, contentMaxWidth } = useResponsive();
   /* Spec 058: Plan como ruta de niveles solo si `plan.ruta` está prendida Y disponible para esta persona (nace apagada). Si no, Plan es el de siempre (FR-002). */
   const planRuta = useFuncionalidad(CLAVES.planRuta);
@@ -148,6 +157,10 @@ export default function PlanScreen() {
   });
   const rutaActiva = vistaDelPlan === 'ruta';
   const cargandoLaVista = vistaDelPlan === 'cargando';
+  /* La noche de Navidad de Plan (2026-12-22): otra paleta sobre el modo oscuro elegido en Yo, solo en la ruta. Fuera de eso, la de la app. */
+  const paleta = rutaActiva ? paletaDePlan(mode, esNavidadEnPlan()) : null;
+  const c = paleta ?? coloresDeLaApp;
+  const [enRecorrido, setEnRecorrido] = useState(false);
   /* El engranaje de la cabecera: sube el contador y `PlanDelEje` abre «Planifica tus objetivos». */
   const [pedidoDeAjustes, setPedidoDeAjustes] = useState(0);
 
@@ -166,10 +179,13 @@ export default function PlanScreen() {
    * > de ayer: en el paso del 34 al 35, Yo decía «Fase 3 · El Maestro Interno» y Plan seguía en «02 ·
    * > El Ciclo Alquímico». Ahora las dos pestañas leen el mismo hook y la misma cuenta (`faseEnCurso`).
    */
-  const { resumen } = useResumenHome();
+  const { resumen, cargando: cargandoElResumen } = useResumenHome();
   /* El plazo con el que se nombra el objetivo de ESTA persona («90 días», «3 meses», «1 año»); el resto de Plan lo lee del contexto. */
   const plazo = plazoDelObjetivo(resumen?.duracionDias, resumen?.formacion);
   const diaPrograma = resumen?.diaPrograma ?? 0;
+  /* La franja de la fase (2026-12-22): la fase la dice el servidor, igual que en Yo. Sin día o sin una fase conocida no se dibuja. */
+  const faseActual = faseEnCurso(resumen?.fase, resumen?.diaPrograma, resumen?.duracionDias);
+  const duracionDelPrograma = resumen?.duracionDias ?? DIAS_DEL_PROGRAMA;
   /* La misma fila compacta de Hoy (2026-11-01): quien no tiene programa («Haz tu programa de 90 días»), no empezó su programa o ya lo eligió y
      espera («Tu programa empieza el martes 3 de noviembre») lo ve arriba de Plan. Un solo hook y una sola función pura para las dos
      pantallas (`useFilaDelProgramaPropio`). Para quien ya está en su programa no existe y Plan es el de siempre. */
@@ -296,6 +312,15 @@ export default function PlanScreen() {
   /* Los objetivos que nacieron del diagnóstico y esperan confirmación (spec 026): tarjeta arriba y hoja para revisarlos. */
   const pendientes = useMemo(() => rocasPorConfirmar(objetivos.rocas, ejesOrdenados), [objetivos.rocas, ejesOrdenados]);
   const [revisando, setRevisando] = useState(false);
+  /* Lo que abre «la meta» del eje, con el mismo criterio que su línea: por confirmar, la revisión; fija y sin número, nada. */
+  const alTocarLaMeta = abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal();
+  /* Lo que las hojas de la ruta se piden entre sí (spec 058): la semana de ahora para «Mi meta» y el mes con el que se abre su plan. */
+  const [semanaDelEje, setSemanaDelEje] = useState<{ numero: number; titulo: string | null; alAbrir: () => void } | null>(null);
+  const [mesPedido, setMesPedido] = useState<number | undefined>(undefined);
+  const planificarElMes = (mes?: number) => {
+    setMesPedido(mes);
+    setPlanificandoMes(true);
+  };
   const confirmarObjetivos = async (items: ObjetivoParaConfirmar[]) => {
     const resultado = await objetivos.confirmar(items);
     if (resultado.ok) {
@@ -334,6 +359,11 @@ export default function PlanScreen() {
    */
   const route = useRoute();
   const navigation = useNavigation();
+  /* «Mi recorrido» se cierra al salir de Plan o si llega un aviso que abre algo de Plan. */
+  useEffect(() => (navigation as unknown as { addListener?: (e: string, f: () => void) => () => void }).addListener?.('blur', () => setEnRecorrido(false)), [navigation]);
+  useEffect(() => {
+    if (route.params) setEnRecorrido(false);
+  }, [route.params]);
   /* Spec 031: el aviso «tu análisis está listo» deja `abrirOchentaVeinte` (SEMANA o MES). Se consume una vez; la hoja se abre en cuanto
      el Plan del eje está montado (con el Mapa activo). */
   const [ochentaVeinteAlAbrir, setOchentaVeinteAlAbrir] = useState<'SEMANA' | 'MES' | null>(null);
@@ -375,6 +405,17 @@ export default function PlanScreen() {
     if (accion) setAccionACumplir({ accion, n: Date.now() });
   }, [completarPedido, accionesLeidasEn, falloLasAccionesDeHoy, rocasDeHoy]);
 
+  /* Spec 058 FR-028: la celebración del fin del programa, una sola vez; desde «Mi recorrido» se vuelve a ver. */
+  const celebracion = useCelebracionDelFinal({
+    userId: user?.id,
+    nombre: user?.name,
+    resumen,
+    ejes: ejesOrdenados,
+    rocas: objetivos.rocas,
+    rocasListas: !objetivos.cargando && !objetivos.error,
+    accionesDeHoy: { leidas: accionesLeidasEn > 0 && !falloLasAccionesDeHoy && rocasDeHoy !== null, rocas: rocasDeHoy ?? [] },
+  });
+
   // =========================================================================
   // GESTOS TÁCTILES DEL SISTEMA (BACKHANDLER)
   // =========================================================================
@@ -385,6 +426,13 @@ export default function PlanScreen() {
     }
     return false;
   }, revisando);
+  useSystemBackHandler(
+    useCallback(() => {
+      setEnRecorrido(false);
+      return true;
+    }, []),
+    enRecorrido,
+  );
 
   // =========================================================================
   // HANDLERS
@@ -441,6 +489,7 @@ export default function PlanScreen() {
       ejeDe={ejeDeLaAccion}
       puedeVerManana
       onVerManana={verMananaEnPlan}
+      comoRuta={vistaDelPlan !== 'anterior'}
     />
   ) : null;
 
@@ -454,13 +503,16 @@ export default function PlanScreen() {
     },
   ];
   return (
+    <ConPaleta paleta={paleta}>
     <PlazoDelObjetivoProvider duracionDias={resumen?.duracionDias} formacion={resumen?.formacion}>
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
       {/* Cabecera (2026-10-31, pedido del dueño: «en Plan replica este formato»): «Plan» grande y debajo, en dorado, la dirección
           de los 90 días. La maqueta traía una diana arriba a la derecha: no se dibuja, no tiene una acción clara. */}
       {rutaActiva ? (
         /* Como ruta: «Plan» con el engranaje, sin subtítulo (FR-003). */
-        <ScreenHeader title="Plan" right="settings" onPressRight={() => setPedidoDeAjustes(n => n + 1)} rotuloRight="Planificar" etiquetaRight="Planificar: tus objetivos, tus acciones y tus recordatorios" />
+        enRecorrido ? null : (
+          <CabeceraDePlan onPressRight={() => setPedidoDeAjustes(n => n + 1)} rotuloRight="Planificar" etiquetaRight="Planificar: tus objetivos, tus acciones y tus recordatorios" />
+        )
       ) : cargandoLaVista ? (
         <ScreenHeader title="Plan" />
       ) : (
@@ -470,12 +522,18 @@ export default function PlanScreen() {
         </>
       )}
 
+      {enRecorrido && rutaActiva ? (
+        <MiRecorrido fase={resumen?.fase} dia={diaPrograma} duracionDias={duracionDelPrograma} numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)} alVolver={() => setEnRecorrido(false)} alVerCelebracion={celebracion.terminado ? celebracion.abrir : undefined} />
+      ) : null}
+
+      {/* Plan sigue montado detrás de «Mi recorrido»: al volver está como se dejó y no se relee. */}
       <ScrollView
         {...barraAlDesplazar}
         ref={scrollRef}
         innerViewRef={interiorRef as React.RefObject<View>}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={estiloDelContenido}
+        style={enRecorrido && rutaActiva ? styles.escondido : undefined}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.pantalla}>
@@ -493,6 +551,9 @@ export default function PlanScreen() {
           {pendientes.length > 0 ? <TarjetaRevisaTusObjetivos cantidad={pendientes.length} alRevisar={() => setRevisando(true)} /> : null}
 
           {/* El eje elegido manda sobre todo lo de abajo; el de la prioridad principal de la persona va primero. */}
+          {rutaActiva ? (
+            <PestanasDeEje ejes={ejesOrdenados} valor={ejeAbierto} onCambiar={cambiarEje} />
+          ) : (
           <ControlSegmentado
             opciones={ejesOrdenados.map(eje => ({
               valor: eje,
@@ -505,6 +566,7 @@ export default function PlanScreen() {
             achicarTexto
             accessibilityLabel="Eje de tu plan"
           />
+          )}
 
           {!rutaActiva ? (
           <>
@@ -528,9 +590,20 @@ export default function PlanScreen() {
             cargando={objetivos.cargando}
             error={objetivos.error}
             plazo={plazo}
-            alTocar={abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal()}
+            alTocar={alTocarLaMeta}
           />
           {/* 2026-11-28: sin separador del mes; «Planificar mi mes» se abre desde el engranaje (HojaPlanificaTusObjetivos). */}
+          {faseActual && diaPrograma > 0 ? (
+            <FranjaDeLaFase
+              numero={faseActual.numero as FaseConDibujo}
+              nombre={faseActual.nombre}
+              dia={diaPrograma}
+              duracionDias={duracionDelPrograma}
+              alTocar={() => setEnRecorrido(true)}
+            />
+          ) : !resumen && cargandoElResumen ? (
+            <HuecoDeLaFranja />
+          ) : null}
           </>
           )}
 
@@ -541,6 +614,7 @@ export default function PlanScreen() {
           {/* d a g: «Esta semana», «Acciones que mueven la meta», «Tu 80/20» y «Organizar mi semana ›». */}
           <PlanDelEje
             maestras={objetivos.rocas}
+            cargandoMetas={objetivos.cargando && objetivos.rocas.length === 0}
             numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)}
             diaPrograma={diaPrograma}
             duracionDias={resumen?.duracionDias}
@@ -563,8 +637,11 @@ export default function PlanScreen() {
                 ? {
                     numeroMes: numeroMesDeLaRuta,
                     planDelEje: planDelEjeAbierto,
-                    etiquetaDelMes: resumen ? etiquetaDelMes(numeroMesDeLaRuta, resumen?.duracionDias) : null,
-                    onPlanificarMes: () => setPlanificandoMes(true),
+                    onPlanificarMes: () => planificarElMes(),
+                    onVerElMes: planificarElMes,
+                    onVerLaMeta: alTocarLaMeta,
+                    onActualizarAvance: rocaAbierta?.meta != null && !abiertaPorConfirmar ? () => openEditGoalModal() : undefined,
+                    alSaberLaSemana: setSemanaDelEje,
                   }
                 : undefined
             }
@@ -574,6 +651,27 @@ export default function PlanScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {celebracion.contenido ? (
+        <PantallaDeCelebracion
+          contenido={celebracion.contenido}
+          alCerrar={celebracion.cerrar}
+          acciones={{
+            compartir: celebracion.contenido.escena === 'final',
+            alVerMiRecorrido: rutaActiva ? () => { celebracion.cerrar(); setEnRecorrido(true); } : undefined,
+            alAnotarMiAvance:
+              celebracion.contenido.escena === 'casi' && celebracion.meta && !estaPorConfirmar(celebracion.meta)
+                ? () => {
+                    const eje = celebracion.meta?.eje;
+                    celebracion.cerrar();
+                    if (!eje) return;
+                    cambiarEje(eje);
+                    openEditGoalModal(eje);
+                  }
+                : undefined,
+          }}
+        />
+      ) : null}
 
       {/* HOJA: REVISAR Y CONFIRMAR LOS OBJETIVOS QUE NACIERON DEL DIAGNÓSTICO (spec 026) */}
       <HojaConfirmarObjetivos
@@ -594,6 +692,8 @@ export default function PlanScreen() {
         duracionDias={resumen?.duracionDias}
         guardando={objetivos.guardando}
         alGuardar={guardarDesdeLaHoja}
+        alPlanificarElMes={rutaActiva ? () => planificarElMes() : undefined}
+        semana={rutaActiva ? (semanaDelEje ?? undefined) : undefined}
       />
 
       {/* HOJA: PLANIFICAR MI MES (spec 028): el objetivo de cada mes del programa y sus semanas */}
@@ -606,6 +706,9 @@ export default function PlanScreen() {
         maestras={objetivos.rocas}
         planMensual={planMensual}
         onOrganizarSemana={() => setPedidoDeOrganizar(n => n + 1)}
+        mesInicial={mesPedido}
+        conSelector={!rutaActiva}
+        onVerLaMeta={rutaActiva ? alTocarLaMeta : undefined}
       />
 
       {/* HOJA: CORREGIR A MANO EL OBJETIVO DEL MES */}
@@ -630,6 +733,7 @@ export default function PlanScreen() {
       />
     </SafeAreaView>
     </PlazoDelObjetivoProvider>
+    </ConPaleta>
   );
 }
 

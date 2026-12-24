@@ -1,7 +1,7 @@
 # La hora de UN día de la semana (rediseño del 2026-12-21): tocar un día lo resalta y muestra la hora de cada uno; se guarda solo la de ese día, la fila dice
 # «Según el día» y «Dejar … como los demás días» lo deshace. Tocarlo otra vez (o «Volver a todos los días») vuelve al horario general.
 # Precondición: «Gimnasio» a la hora del catálogo (07:00) y sin cambios (lo deja la línea `# antes:`).
-# corrido: 2026-12-22
+# corrido: 2026-12-23
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM
 # cuenta: aprendiz
 appId: com.renaser.app

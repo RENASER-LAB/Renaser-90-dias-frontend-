@@ -1,3 +1,4 @@
+import { MESES as NOMBRES_DE_LOS_MESES } from '../../../components/fechaEnRuedas/logicaDeFecha';
 import type { EjeObjetivo, RocaMaestraApi, RocaSemanalApi } from '../types/objetivos.types';
 import {
   mesDeLaSemana,
@@ -94,6 +95,13 @@ export function fechasDelMes(mes: number, diaPrograma: number, hoy: Date, duraci
 /** `3 nov`. */
 export function fechaCorta(fecha: Date): string {
   return `${fecha.getDate()} ${MESES_CORTOS[fecha.getMonth()]}`;
+}
+
+/** `21 – 27 de diciembre` dentro de un mes; `28 dic – 3 ene` si cruza: el de las hojas de Plan (mockup del 2026-12-22). */
+export function rangoDeLaHoja({ desde, hasta }: FechasDeUnPeriodo): string {
+  return desde.getMonth() === hasta.getMonth()
+    ? `${desde.getDate()} – ${hasta.getDate()} de ${NOMBRES_DE_LOS_MESES[hasta.getMonth()]}`
+    : `${fechaCorta(desde)} – ${fechaCorta(hasta)}`;
 }
 
 /** `3 a 9 nov` dentro de un mes; `26 oct a 1 nov` si cruza. */

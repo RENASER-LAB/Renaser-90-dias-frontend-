@@ -32,7 +32,7 @@ jest.mock('../../../habits/components/RuedaHoraPicker', () => ({
     return null;
   },
 }));
-jest.mock('../../../habits/components/FilaDeDiasDelPlan', () => ({ FilaDeDiasDelPlan: () => null }));
+jest.mock('../hojas/DiasDeLaAgenda', () => ({ DiasDeLaAgenda: () => null }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: jest.fn(), logro: jest.fn(), error: jest.fn() } }));
 jest.mock('../../../habits/utils/semanaDelPlan', () => ({
   ...jest.requireActual<typeof import('../../../habits/utils/semanaDelPlan')>('../../../habits/utils/semanaDelPlan'),
@@ -93,12 +93,12 @@ describe('«Agendar mis acciones» al volver a abrirla (#261)', () => {
     cerrarConLaX();
     abrirLaHoja();
 
-    expect(textos()).toContain('Agendar mis acciones');
+    expect(textos()).toContain('Mi agenda');
     expect(textos()).not.toContain('Elegir hora');
     expect(textos()).not.toContain('Dejarla sin hora');
     expect(textos()).not.toContain('09:00');
     // Y la acción descartada tampoco quedó elegida.
-    expect(textos().some(t => t.startsWith('Agendar ('))).toBe(false);
+    expect(textos().some(t => /·  1\/3$/.test(t))).toBe(false);
   });
 
   it('al elegir la hora de otra acción después de reabrir, la rueda arranca limpia (no en la hora que se había movido)', () => {
@@ -125,7 +125,7 @@ describe('«Agendar mis acciones» al volver a abrirla (#261)', () => {
     act(() => filaCon(TEXTO_SUGERIDO)!.props.onPress());
     act(() => chipHora()!.props.onPress());
     act(() => filaCon('Cancelar')!.props.onPress());
-    expect(textos()).toContain('Agendar mis acciones');
-    expect(textos()).toContain('Agendar (1)');
+    expect(textos()).toContain('Mi agenda');
+    expect(textos().some(t => /·  1\/3$/.test(t))).toBe(true);
   });
 });
