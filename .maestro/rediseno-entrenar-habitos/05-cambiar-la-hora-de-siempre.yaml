@@ -1,7 +1,7 @@
 # Cambiar la hora con «Siempre» (rediseño del 2026-12-21): el botón dice «Guardar desde mañana» y es verdad. Hoy sigue a la hora de antes, en el Horario y en la
 # lista de Entrenar; mañana, a la nueva.
 # Precondición: «Jugo verde» a la hora del catálogo (09:00), sin cambios y pendiente hoy (lo dejan las líneas `# antes:`).
-# corrido: 2026-12-23
+# corrido: 2026-12-24
 # antes: .maestro/comun/horario-de-prueba.sh LIMPIO GREEN_JUICE; .maestro/comun/estado-de-hoy.sh PENDIENTE GREEN_JUICE
 # cuenta: aprendiz
 appId: com.renaser.app

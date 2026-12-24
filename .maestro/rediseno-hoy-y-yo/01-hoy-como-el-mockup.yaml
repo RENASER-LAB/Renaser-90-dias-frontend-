@@ -1,5 +1,6 @@
 # Spec 063 FR-005 a FR-008 y FR-010: Hoy con la cabecera de Áureo, la semana, «Siguiente acción», «Mi día», «Frase de hoy» y «Comunidad».
-# Precondición: aprendiz con programa, una acción agendada hoy sin cumplir y una evidencia en el Muro. Sin correr.
+# Precondición: aprendiz con programa, una acción agendada hoy sin cumplir y una evidencia en el Muro.
+# corrido: 2026-12-24
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE "accion:Enviar la propuesta al cliente"
 # cuenta: aprendiz
 appId: com.renaser.app
