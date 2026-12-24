@@ -66,10 +66,18 @@ describe('los dibujos de la pantalla', () => {
 
 describe('permisos y botones', () => {
   // spec 062 FR-018
-  it('declara la pantalla completa y sigue bloqueando dibujar sobre otras apps', () => {
+  it('declara lo que la alarma necesita para abrirse sola: bloqueado y en uso en otra app', () => {
     expect(app.expo.android.permissions).toContain('android.permission.USE_FULL_SCREEN_INTENT');
-    expect(app.expo.android.permissions).not.toContain('android.permission.SYSTEM_ALERT_WINDOW');
-    expect(app.expo.android.blockedPermissions).toContain('android.permission.SYSTEM_ALERT_WINDOW');
+    expect(app.expo.android.permissions).toContain('android.permission.SYSTEM_ALERT_WINDOW');
+  });
+
+  // spec 062 FR-027
+  it('con el teléfono en uso se abre sola, y al entrar a Renaser o apagar una se atiende la que sigue sonando', () => {
+    const nativo = leer(`${PANTALLA}/PantallaDeAlarma.kt`);
+    expect(nativo).toMatch(/if \(alInstante[^\n]*abrir\(contexto, aviso\.contentIntent\)/);
+    expect(nativo).toMatch(/enUso && \(appDelante \|\| pantallaDelante \|\| puedeSobreponerse\(contexto\)\)/);
+    expect(leer(`${PANTALLA}/../RenaserAlarmasModule.kt`)).toMatch(/OnActivityEntersForeground \{[^}]*abrirLaQueSuena/);
+    expect(leer(`${PANTALLA}/AlarmaActivity.kt`)).toMatch(/abrirLaQueSuena\(this\)\) return/);
   });
 
   // spec 062 FR-003
