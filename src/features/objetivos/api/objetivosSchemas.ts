@@ -92,7 +92,7 @@ export const objetivosSchemas = {
   rocasMaestras: z.array(rocaMaestraSchema),
   rocaSemanal: rocaSemanalSchema,
   rocasSemanales: z.array(rocaSemanalSchema),
-  /** De `GET /rocks/dashboard` solo lo de la semana en curso. */
+  /** De `GET /rocks` solo lo de la semana en curso. */
   semanaEnCurso: z.object({
     numeroSemana: z.number().int(),
     inicioSemana: z.string().nullish(),

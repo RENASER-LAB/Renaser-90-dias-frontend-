@@ -50,6 +50,18 @@ export function terminoElPrograma(
   return accionesDeHoy.leidas && accionesDeHoy.total > 0 && accionesDeHoy.pendientes === 0;
 }
 
+/** Hasta cuántos días después de terminar la celebración sale sola. */
+const DIAS_EN_QUE_SALE_SOLA = 7;
+
+/**
+ * ¿Terminó hace poco? A quien había terminado antes de que existiera la celebración no se le pone encima (dueño, 2026-12-24: «la pantalla
+ * de cierre no les pongan nada todavía»); la puede abrir desde «Mi recorrido».
+ */
+export function terminoHacePoco(completadoEn: string, ahora: Date): boolean {
+  const dias = (ahora.getTime() - new Date(completadoEn).getTime()) / 86_400_000;
+  return dias <= DIAS_EN_QUE_SALE_SOLA;
+}
+
 /** La meta de la celebración: la primera, en el orden de los ejes de la persona (su prioridad va primero), con un avance medible. */
 export function metaDelFinal(rocas: readonly RocaMaestraApi[], ejes: readonly EjeObjetivo[]): RocaMaestraApi | null {
   for (const eje of ejes) {

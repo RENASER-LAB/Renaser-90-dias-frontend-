@@ -25,6 +25,7 @@ const perfil = (completadoEn: string | null) => ({
   id: 'u1', email: 'a@b.c', role: 'TRAINEE', status: 'ACTIVE', fullName: 'Camila', avatarUrl: null, department: null,
   traineeProfile: { isProgramCompleted: completadoEn !== null, programCompletedAt: completadoEn, postProgramDay: 0 },
 });
+const haceDias = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
 const entrada = {
   userId: 'u1', nombre: 'Camila', ejes: ['CUERPO'] as const, rocas: [], rocasListas: true, accionesDeHoy: { leidas: true, rocas: [] },
   resumen: { inscrito: true, diaPrograma: 90, duracionDias: 90, rachaMaxima: 3, puntosLiga: 10 } as never,
@@ -46,12 +47,21 @@ async function montar(props = entrada) {
 beforeEach(async () => {
   await AsyncStorage.clear();
   mockMiPerfil.mockClear();
-  mockPerfil = perfil('2020-01-01T05:00:00Z');
+  mockPerfil = perfil(haceDias(2));
 });
 afterEach(() => act(() => raiz?.unmount()));
 
 // spec 058 FR-028
 describe('el final del programa', () => {
+  it('a quien terminó hace más de una semana no le sale sola, pero la puede abrir', async () => {
+    mockPerfil = perfil(haceDias(17));
+    await montar();
+    expect(valor.contenido).toBeNull();
+    expect(valor.terminado).toBe(true);
+    act(() => valor.abrir());
+    expect(valor.contenido?.ceja).toBe('Día 90 de 90');
+  });
+
   it('sale una sola vez por programa y se puede volver a ver', async () => {
     await montar();
     expect(valor.contenido?.ceja).toBe('Día 90 de 90');
@@ -66,7 +76,7 @@ describe('el final del programa', () => {
   it('un programa nuevo (otra fecha de graduación) vuelve a salir', async () => {
     await montar();
     act(() => raiz?.unmount());
-    mockPerfil = perfil('2020-06-01T05:00:00Z');
+    mockPerfil = perfil(haceDias(1));
     await montar();
     expect(valor.contenido).not.toBeNull();
   });

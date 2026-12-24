@@ -1,6 +1,6 @@
 /**
  * La celebración del fin del programa (spec 058 FR-028): sale sola una vez por programa, la primera vez que la persona abre Plan con el
- * programa terminado, y se puede volver a ver desde «Mi recorrido». El perfil (`POST /users/me`) solo se pide desde el último día.
+ * programa recién terminado, y se puede volver a ver desde «Mi recorrido». El perfil (`POST /users/me`) solo se pide desde el último día.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -15,6 +15,7 @@ import {
   contenidoDelFinal,
   metaDelFinal,
   terminoElPrograma,
+  terminoHacePoco,
   todasLasMetasCumplidas,
   type ContenidoDeCelebracion,
   type FinDelPrograma,
@@ -69,7 +70,7 @@ export function useCelebracionDelFinal({ userId, nombre, resumen, ejes, rocas, r
   const completadoEn = fin?.completadoEn ?? null;
 
   useEffect(() => {
-    if (!terminado || !rocasListas || !userId || !completadoEn) return undefined;
+    if (!terminado || !rocasListas || !userId || !completadoEn || !terminoHacePoco(completadoEn, new Date())) return undefined;
     let vigente = true;
     void yaVioElFinal(userId, completadoEn).then(vista => {
       if (!vigente || vista || !enfocado.current) return;

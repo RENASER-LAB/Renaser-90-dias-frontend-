@@ -669,8 +669,11 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
 
 * **Pedido textual:** «no la reinicies, que siga en el día que está, pero desbloqueado».
 * **Lo que cambia y nada más:** desde el último día del programa, Plan muestra y arma la semana real del calendario (la dice el servidor,
-  `GET /rocks/dashboard`), el domingo arma la que empieza, el camino sigue mostrando «la semana que viene» y en «Planificar mi mes» las
+  `GET /rocks`), el domingo arma la que empieza, el camino sigue mostrando «la semana que viene» y en «Planificar mi mes» las
   semanas del programa quedan como pasadas con sus fechas sin correrse. Los objetivos de siempre y su avance siguen a la vista.
-* **No cambian:** quien está en su programa, la celebración del fin, «Mi recorrido»; sin reinicio, sin ciclo nuevo, sin pantalla de cierre.
-* **Pruebas:** `src/features/objetivos/utils/__tests__/despuesDelPrograma.test.ts`. Spec 065.
+* **No cambian:** quien está en su programa, «Mi recorrido»; sin reinicio, sin ciclo nuevo, sin pantalla de cierre.
+* **La celebración del fin** ya no le sale sola a quien terminó hace más de 7 días (el dueño pidió no ponerles todavía una pantalla de cierre);
+  la abre desde «Mi recorrido». A quien termina ahora le sale como siempre.
+* **Pruebas:** `src/features/objetivos/utils/__tests__/despuesDelPrograma.test.ts`, `api/__tests__/semanaEnCurso.test.ts` y
+  `celebracion/__tests__/cuandoSale.test.ts`. Spec 065.
 * **Necesita:** backend (D-377) y versión 1.8.1.
