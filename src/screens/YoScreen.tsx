@@ -1935,7 +1935,8 @@ export default function YoScreen() {
           ]}
           showsVerticalScrollIndicator={false}
         >
-          <InterruptoresDeAvisos />
+          {/* Spec 065: «Avisos de tus hábitos» es solo para quien ya terminó su programa. */}
+          <InterruptoresDeAvisos terminoSuPrograma={user?.finDelPrograma?.completado === true} />
         </ScrollView>
       )}
 
