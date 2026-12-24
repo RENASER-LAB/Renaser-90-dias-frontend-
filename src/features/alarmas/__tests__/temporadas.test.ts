@@ -45,27 +45,30 @@ describe('qué se ofrece', () => {
   });
 
   // spec 062 FR-026
-  it('los cuatro primeros tonos ya no se ofrecen, pero a quien eligió uno le sigue sonando y lo ve marcado', () => {
+  it('los cuatro primeros tonos y los de relajar ya no se ofrecen, pero a quien eligió uno le sigue sonando y lo ve marcado', () => {
     const retirados = SONIDOS.filter(s => s.retirado).map(s => s.clave);
-    expect(retirados).toEqual(['alertar-amanecer', 'alertar-marimba', 'alertar-campana', 'alertar-kalimba']);
+    expect(retirados).toEqual([
+      'alertar-amanecer', 'alertar-marimba', 'alertar-campana', 'alertar-kalimba',
+      'relajar-cuenco', 'relajar-campanitas', 'relajar-lluvia', 'relajar-ruido-marron',
+    ]);
     for (const clave of retirados) {
       expect(sonidosQueSeOfrecen('sistema', DICIEMBRE).map(s => s.clave)).not.toContain(clave);
       expect(sonidosQueSeOfrecen(clave, DICIEMBRE).map(s => s.clave)).toContain(clave);
-      expect(canalDeAlarma('habitos', clave).sonidoDelCanal).toMatch(/^alertar_/);
+      expect(canalDeAlarma('habitos', clave).sonidoDelCanal).toMatch(/^(alertar|relajar)_/);
     }
   });
 
   it('las flechas del Horario solo los recorren en temporada', () => {
     expect(tonosDelHorario('sistema', DICIEMBRE).slice(-2)).toEqual(DE_NAVIDAD);
     for (const clave of DE_NAVIDAD) expect(tonosDelHorario('sistema', MARZO)).not.toContain(clave);
-    expect(tonoVecino('sistema', -1, MARZO)).toBe('relajar-ruido-marron');
+    expect(tonoVecino('sistema', -1, MARZO)).toBe('alertar-imparable');
     expect(tonoVecino('sistema', -1, DICIEMBRE)).toBe('navidad-noche-de-paz');
   });
 
   it('fuera de temporada, el vigente sigue en la lista del Horario; al cambiarlo ya no vuelve', () => {
     expect(tonosDelHorario('navidad-cascabeles', MARZO).filter(t => DE_NAVIDAD.includes(t))).toEqual(['navidad-cascabeles']);
     expect(tonoVecino('navidad-cascabeles', 1, MARZO)).toBe('sistema');
-    expect(tonoVecino('navidad-cascabeles', -1, MARZO)).toBe('relajar-ruido-marron');
+    expect(tonoVecino('navidad-cascabeles', -1, MARZO)).toBe('alertar-imparable');
     expect(tonoVecino('sistema', -1, MARZO)).not.toBe('navidad-cascabeles');
   });
 });

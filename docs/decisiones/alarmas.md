@@ -651,6 +651,17 @@ nombre que le puso (`nombreEnElAviso`). Los que ya estaban programados se corrig
 hábito renombrado dice la frase genérica. Al quitar el nombre propio, el del catálogo vuelve la próxima vez que se abre la app.
 
 **Pruebas:** `nombreEnLosAvisos`.
+## Cambio por pedido del dueño — 2026-12-24 — tab `Yo` → Alarmas: directa, con menos texto y sin los tonos que no despiertan
+
+«Optimiza el Alarmas, mucho texto, y quita los que no sirven». Lo que cambia y nada más:
+
+* **Una fila por alarma**, con las filas de Ajustes: Despertar (su hora se toca ahí mismo), Eventos a los que vas, Acciones de tus objetivos y, si hay cronograma, Pagos. Las acciones y los
+  pagos se abren al tocarlos; adentro es el mismo control de siempre, con «Cómo suena» en cuatro botones.
+* **Tono: una línea por tono**, sin títulos ni descripciones (quedan para el lector de pantalla). Se quitó «Probar el sonido»: cada uno tiene su ▶.
+* **Ya no se ofrecen Cuenco, Campanitas, Lluvia ni Ruido marrón** (spec 062 FR-026): arrancan casi en silencio. Como los cuatro del 2026-12-23, a quien eligió uno le suena igual y lo ve marcado.
+* **«Alarmas a la hora exacta» solo aparece si falta el permiso.** La guía de batería es una fila más.
+
+**Pruebas:** `seccionAlarmasDirecta`, `selectorDeSonido`, `temporadas`. Visto en el emulador: al elegir otro tono, la alarma ya puesta cambia de tono y conserva su hora.
 ## Corrección por pedido del dueño — 2026-12-24 — tab `Training`: la alarma se abre sola apenas suena, encima de todo
 
 «No debería: apenas suena, aparecer la pantalla y sobreponerse a todo para deslizar». Con el teléfono en uso, Android cambiaba la pantalla completa por un
