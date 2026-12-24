@@ -156,8 +156,9 @@ describe('el login', () => {
   });
 
   it('Áureo se encoge en un teléfono bajo, para que el formulario siga entrando', () => {
-    expect(tamanoDeAureo('saluda', 560)).toBe(106);
-    expect(tamanoDeAureo('saluda', 400)).toBe(96);
+    expect(tamanoDeAureo('saluda', 640)).toBe(122);
+    // En un teléfono bajo (320 × 568) se achica para que la contraseña y «¿Olvidaste tu contraseña?» se vean sin deslizar.
+    expect(tamanoDeAureo('saluda', 568)).toBe(52);
     expect(tamanoDeAureo('saluda', 1200)).toBe(176);
     expect(tamanoDeAureo('celebra', 844)).toBe(253);
     expect(tamanoDeAureo('celebra', 1200)).toBe(260);

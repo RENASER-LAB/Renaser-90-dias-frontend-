@@ -42,7 +42,7 @@ import { EntradaEscalonada } from '../features/auth/components/EntradaEscalonada
 import { RegistroPorPasos } from '../features/auth/components/RegistroPorPasos';
 import { MarcoDelIngreso } from '../features/auth/components/MarcoDelIngreso';
 import { TituloDelIngreso } from '../features/auth/components/TituloDelIngreso';
-import { ANCHO_DEL_INGRESO, tamanoDeAureo, useMargenDelIngreso } from '../features/auth/hooks/useMargenDelIngreso';
+import { ANCHO_DEL_INGRESO, ES_VENTANA_BAJA, tamanoDeAureo, useMargenDelIngreso } from '../features/auth/hooks/useMargenDelIngreso';
 import { Aureo } from '../features/fenix/components/Aureo';
 import { ListoDelRegistro } from '../features/auth/components/ListoDelRegistro';
 import {
@@ -1340,7 +1340,7 @@ export default function LoginScreen() {
 
               <EntradaEscalonada indice={1}>
                 {/* Lo que se sacude cuando el ingreso se rechaza. */}
-                <Animated.View style={[styles.campos, styles.camposDelLogin, sacudida.estilo]}>
+                <Animated.View style={[styles.campos, styles.camposDelLogin, altoDeLaVentana < ES_VENTANA_BAJA && styles.camposApretados, sacudida.estilo]}>
                   <CampoDelIngreso
                     ref={correoRef}
                     testID="campo-email"
@@ -1476,6 +1476,7 @@ const styles = StyleSheet.create({
   textoAviso: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   campos: { gap: 16 },
   camposDelLogin: { paddingTop: 20 },
+  camposApretados: { paddingTop: 6, gap: 10 },
   camposDelPaso: { paddingTop: 24 },
   ojo: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   /* Pegado a la contraseña (el `gap` de 16 menos 10) y a la derecha; 48 de alto táctil. */
