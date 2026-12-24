@@ -1,6 +1,6 @@
 import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 import { useTheme } from '../../../theme/ThemeContext';
 import { Icon, type IconName } from '../../../components/Icon';
 
@@ -51,7 +51,7 @@ export function CampoDelIngreso({
           placeholderTextColor={c.textSoft}
           editable={editable}
           {...propsDelCampo}
-          style={[styles.texto, { color: editable ? c.text : c.textSoft }]}
+          style={[styles.texto, SIN_RECUADRO_DEL_NAVEGADOR, { color: editable ? c.text : c.textSoft }]}
         />
         {accesorio}
       </View>
@@ -59,6 +59,12 @@ export function CampoDelIngreso({
     </View>
   );
 }
+
+/**
+ * En la web el navegador dibuja su propio recuadro negro dentro del campo enfocado. Acá sobra: el foco ya lo dice el borde dorado
+ * del recuadro, que cumple el contraste.
+ */
+const SIN_RECUADRO_DEL_NAVEGADOR = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 /** El mensaje de error bajo un campo. Se anuncia solo al lector de pantalla cuando aparece. */
 export function MensajeBajoElCampo({ texto }: { texto: string }) {
@@ -78,6 +84,7 @@ const styles = StyleSheet.create({
   grupo: { gap: 6 },
   rotulo: { fontFamily: fuentes.redondaFuerte, fontSize: 14 },
   recuadro: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 16, paddingLeft: 16, paddingRight: 4, height: 56, gap: 10 },
-  texto: { flex: 1, fontSize: 16, fontFamily: fuentes.regular, height: '100%', paddingVertical: 0, paddingRight: 10 },
+  // `minWidth: 0`: en la web un campo no baja de su ancho propio y, con el ojo al lado, aplastaba el ícono hasta desaparecerlo.
+  texto: { flex: 1, minWidth: 0, fontSize: 16, fontFamily: fuentes.regular, height: '100%', paddingVertical: 0, paddingRight: 10 },
   mensaje: { fontFamily: fuentes.regular, fontSize: 13.5, lineHeight: 19 },
 });
