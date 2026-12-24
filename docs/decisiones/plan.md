@@ -664,3 +664,13 @@ En el Día 1 con línea base 82 y avance 80,5, «Tu 80/20 · Mes» decía «A es
   «Lo que no hay no se dibuja».
 * **Música:** va aparte del video (mudo) para que respete el modo silencio del teléfono; suena a 0,8, se mezcla con lo que la persona escucha, tiene botón para silenciarla (se recuerda en el teléfono) y baja en 300 ms al
   saltar o cerrar. Con «reducir movimiento», sin el módulo nativo o si el video falla: la imagen quieta y el texto, sin música.
+
+## Decisión del dueño — 2026-12-24 — tab `Plan`, quien termina su programa sigue planificando
+
+* **Pedido textual:** «no la reinicies, que siga en el día que está, pero desbloqueado».
+* **Lo que cambia y nada más:** desde el último día del programa, Plan muestra y arma la semana real del calendario (la dice el servidor,
+  `GET /rocks/dashboard`), el domingo arma la que empieza, el camino sigue mostrando «la semana que viene» y en «Planificar mi mes» las
+  semanas del programa quedan como pasadas con sus fechas sin correrse. Los objetivos de siempre y su avance siguen a la vista.
+* **No cambian:** quien está en su programa, la celebración del fin, «Mi recorrido»; sin reinicio, sin ciclo nuevo, sin pantalla de cierre.
+* **Pruebas:** `src/features/objetivos/utils/__tests__/despuesDelPrograma.test.ts`. Spec 065.
+* **Necesita:** backend (D-377) y versión 1.8.1.

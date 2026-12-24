@@ -1,4 +1,5 @@
 import type { IconName } from '../../../components/Icon';
+import { llegoAlUltimoDia, MAXIMA_SEMANA_DEL_SERVIDOR } from './despuesDelPrograma';
 import { minutosDeLaHora } from '../../training/utils/listaDelDia';
 import type { MesDelPlan, PlanMensualDelEje } from '../api/planMensualApi';
 import { ETIQUETA_EJE, type EjeObjetivo, type RocaDiariaApi } from '../types/objetivos.types';
@@ -368,7 +369,9 @@ export function loQueViene(e: EntradaDeLoQueViene): ItemDeLoQueViene[] {
   const items: ItemDeLoQueViene[] = [];
   const ultimaSemana = semanasDelProgramaDe(e.duracionDias);
   const siguiente = e.numeroSemana + 1;
-  if (siguiente <= ultimaSemana) {
+  // Desde el último día las semanas siguen (2026-12-24): la que viene existe aunque pase de la última del programa.
+  const tope = llegoAlUltimoDia(e.diaPrograma, e.duracionDias) ? MAXIMA_SEMANA_DEL_SERVIDOR : ultimaSemana;
+  if (siguiente <= tope) {
     const fechas = fechasDeLaSemanaDelPrograma(siguiente, e.diaPrograma, e.hoy, e.duracionDias);
     const rango = fechas ? ` · ${rangoDeFechas(fechas)}` : '';
     items.push({

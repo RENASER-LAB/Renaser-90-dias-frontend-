@@ -75,9 +75,11 @@ interface Props {
   conSelector?: boolean;
   /** Solo para probar. */
   hoy?: Date;
+  /** La semana según el servidor cuando ya pasó del programa (2026-12-24): todas las del programa quedan como pasadas. */
+  semanaActual?: number;
 }
 
-export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionDias, maestras, planMensual, onOrganizarSemana, onVerLaMeta, mesInicial, conSelector = false, hoy: hoyDePrueba }: Props) {
+export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionDias, maestras, planMensual, onOrganizarSemana, onVerLaMeta, mesInicial, conSelector = false, hoy: hoyDePrueba, semanaActual }: Props) {
   const { c } = useTheme();
   /* «Hoy» se fija al abrir: si el reloj cruza la medianoche con la hoja abierta, las semanas no se corren a mitad de una lectura. */
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,7 +103,7 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  const semanas = useMemo(() => semanasDeLaHoja(mes, diaPrograma, hoy, duracionDias), [mes, diaPrograma, hoy, duracionDias]);
+  const semanas = useMemo(() => semanasDeLaHoja(mes, diaPrograma, hoy, duracionDias, semanaActual), [mes, diaPrograma, hoy, duracionDias, semanaActual]);
   const { deLaSemana } = useObjetivosSemanalesDelMes({
     activo: visible,
     semanas: semanas.filter(s => s.seLee).map(s => s.numero),
@@ -214,9 +216,9 @@ export function PlanDelMesModal({ visible, alCerrar, eje, diaPrograma, duracionD
             <FilaDeLaSemana
               key={semana.numero}
               semana={semana}
-              estado={estadoDeLaSemana(semana.numero, diaPrograma, hoy, semana.seLee ? deLaSemana(semana.numero) : undefined, duracionDias)}
+              estado={estadoDeLaSemana(semana.numero, diaPrograma, hoy, semana.seLee ? deLaSemana(semana.numero) : undefined, duracionDias, semanaActual)}
               titulo={semana.seLee ? deLaSemana(semana.numero)?.titulo ?? null : null}
-              organizable={sePuedeOrganizar(semana.numero, diaPrograma, hoy, duracionDias)}
+              organizable={sePuedeOrganizar(semana.numero, diaPrograma, hoy, duracionDias, semanaActual)}
               alOrganizar={organizar}
             />
           ))}
