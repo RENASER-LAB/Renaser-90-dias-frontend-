@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated from 'react-native-reanimated';
 import { useTheme } from '../theme/ThemeContext';
-import { useResponsive } from '../theme/responsive';
 import { useSystemBackHandler } from '../hooks/useSystemBackHandler';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, mensajeDeError } from '../services/http/apiClient';
@@ -37,13 +36,14 @@ import { useRecuperacionContrasena } from '../features/auth/hooks/useRecuperacio
 import { useDisponibilidadCorreo } from '../features/auth/hooks/useDisponibilidadCorreo';
 import { CodigoOtpInput, LARGO_CODIGO } from '../features/auth/components/CodigoOtpInput';
 import { desplazamientoParaVerElCampo } from '../features/auth/utils/campoBajoElTeclado';
-import { topeDeAltoParaElFormulario } from '../features/auth/utils/cabeceraDelIngreso';
-import { CabeceraDelIngreso } from '../features/auth/components/CabeceraDelIngreso';
 import { CampoDelIngreso, MensajeBajoElCampo } from '../features/auth/components/CampoDelIngreso';
 import { BotonDelIngreso } from '../features/auth/components/BotonDelIngreso';
 import { EntradaEscalonada } from '../features/auth/components/EntradaEscalonada';
 import { RegistroPorPasos } from '../features/auth/components/RegistroPorPasos';
-import { EncabezadoDePaso } from '../features/auth/components/EncabezadoDePaso';
+import { MarcoDelIngreso } from '../features/auth/components/MarcoDelIngreso';
+import { TituloDelIngreso } from '../features/auth/components/TituloDelIngreso';
+import { ANCHO_DEL_INGRESO, tamanoDeAureo, useMargenDelIngreso } from '../features/auth/hooks/useMargenDelIngreso';
+import { Aureo } from '../features/fenix/components/Aureo';
 import { ListoDelRegistro } from '../features/auth/components/ListoDelRegistro';
 import {
   pasosDelRegistro,
@@ -78,13 +78,10 @@ type AuthStep =
 /** `register` es la vista «Solicitar acceso» (antes la pestaña «Crear cuenta»). */
 type Tab = 'login' | 'register';
 /** Bajo qué campo va el mensaje de error del formulario; `null`, al final de los campos. */
-type CampoDelError = 'email' | 'password' | null;
+type CampoDelError = 'email' | 'password' | 'confirm' | null;
 
 /** Menos que esto no es un teclado en pantalla (ver `tecladoAbierto`). */
 const ALTO_MINIMO_DE_UN_TECLADO = 120;
-
-/** El relleno de abajo del scroll en el formulario: lo que queda entre el último renglón y el pie fijo. */
-const AIRE_DE_ABAJO_DEL_FORMULARIO = 16;
 
 /** Aire bajo el campo enfocado en el formulario: lo que mide «¿Olvidaste tu contraseña?» y su separación. */
 const MARGEN_EN_EL_FORMULARIO = 56;
@@ -97,11 +94,10 @@ const MARGEN_EN_EL_FORMULARIO = 56;
 type CampoMedible = Exclude<NativeSyntheticEvent<TargetedEvent>['target'], number | undefined>;
 
 export default function LoginScreen() {
-  /* Sin `mode`/`toggle` desde el 2026-10-05: el botón de luna se quitó del login (el modo oscuro
-     se elige en Yo). `isShort`/`isSmall` se fueron con el logotipo de texto: la cabecera nueva
-     calcula su alto sola (`cabeceraDelIngreso`). */
+  /* Sin botón de luna desde el 2026-10-05: el modo oscuro se elige en Yo. */
   const { c, t } = useTheme();
-  const { isTablet, horizontalPadding } = useResponsive();
+  const { horizontalPadding } = useMargenDelIngreso();
+  const { height: altoDeLaVentana } = useWindowDimensions();
   const {
     login,
     register,
@@ -284,6 +280,10 @@ export default function LoginScreen() {
     };
   }, []);
 
+  const alDesplazarLaLista = (evento: NativeSyntheticEvent<NativeScrollEvent>) => {
+    desplazamientoDeLaLista.current = evento.nativeEvent.contentOffset.y;
+  };
+
   const desenfocarCampo = () => {
     setFocusedField(null);
     campoEnfocado.current = null;
@@ -296,16 +296,6 @@ export default function LoginScreen() {
    */
   const alAcomodarLaLista = (evento: LayoutChangeEvent) => {
     const alto = evento.nativeEvent.layout.height;
-    /* Lo que se ve del scroll con el pie del formulario y SIN teclado es el mayor alto que tiene en
-       esta pantalla (el teclado solo lo achica). Con los otros pasos no hay pie y mide más: no
-       cuentan. Si cambia la ventana (plegable) se vuelve a empezar. */
-    if (step === 'form') {
-      setAltoLibre(previo => {
-        const libre =
-          previo.ventana === altoDeLaVentana ? Math.max(previo.libre, Math.round(alto)) : Math.round(alto);
-        return previo.ventana === altoDeLaVentana && previo.libre === libre ? previo : { ventana: altoDeLaVentana, libre };
-      });
-    }
     const encogio = altoDeLaLista.current > 0 && alto < altoDeLaLista.current;
     altoDeLaLista.current = alto;
     if (encogio) asegurarCampoVisible(alto);
@@ -341,11 +331,6 @@ export default function LoginScreen() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [campoDelError, setCampoDelError] = useState<CampoDelError>(null);
   const sacudida = useSacudida();
-  /* Medidas para que el formulario del login quepa entero sin desplazar (ver
-     `topeDeAltoParaElFormulario`): lo que se ve del scroll y lo que mide el cuerpo sin avisos. */
-  const { height: altoDeLaVentana } = useWindowDimensions();
-  const [altoLibre, setAltoLibre] = useState({ ventana: 0, libre: 0 });
-  const [altoDelCuerpo, setAltoDelCuerpo] = useState(0);
 
   /**
    * El ingreso no se pudo: el mensaje va debajo del campo que hay que corregir, el borde de ese
@@ -362,6 +347,14 @@ export default function LoginScreen() {
        (visto en el emulador): se lleva la lista hasta el final, que es justo el mensaje y ese
        enlace. Sin teclado el formulario entra entero y esto no mueve nada. */
     setTimeout(() => listaRef.current?.scrollToEnd({ animated: true }), 60);
+  };
+
+  /** Lo mismo en la recuperación y en el código, sin tocar el desplazamiento del login. */
+  const fallar = (mensaje: string, campo: CampoDelError = null) => {
+    setErrorMessage(mensaje);
+    setCampoDelError(campo);
+    tacto.error();
+    sacudida.sacudir();
   };
 
   /**
@@ -425,6 +418,7 @@ export default function LoginScreen() {
     if (step === 'forgot_otp' || step === 'forgot_new_password') {
       setErrorMessage(null);
       setSuccessMessage(null);
+      setCampoDelError(null);
       setOtpCode('');
       setPassword('');
       setConfirmPassword('');
@@ -626,7 +620,7 @@ export default function LoginScreen() {
   const handleVerifyOtp = async () => {
     setErrorMessage(null);
     if (otpCode.length !== LARGO_CODIGO) {
-      setErrorMessage('Por favor ingresa los 6 dígitos del código');
+      fallar('Por favor ingresa los 6 dígitos del código');
       return;
     }
 
@@ -638,7 +632,7 @@ export default function LoginScreen() {
       setOtpCode('');
       setPasoDelRegistro(indiceDelPaso + 1);
     } catch (error) {
-      setErrorMessage(mensajeDeError(error, 'Código inválido o expirado. Inténtalo de nuevo.'));
+      fallar(mensajeDeError(error, 'Código inválido o expirado. Inténtalo de nuevo.'));
       descartarCodigo();
     } finally {
       setLoading(false);
@@ -692,9 +686,10 @@ export default function LoginScreen() {
   const handleForgotPasswordSubmit = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
+    setCampoDelError(null);
 
     if (!email.trim() || !email.includes('@')) {
-      setErrorMessage('Por favor ingresa un correo electrónico válido');
+      fallar('Por favor ingresa un correo electrónico válido', 'email');
       return;
     }
 
@@ -710,7 +705,7 @@ export default function LoginScreen() {
       setSuccessMessage(null);
       setTimeout(() => otpInputRef.current?.focus(), 300);
     } catch (error) {
-      setErrorMessage(mensajeDeError(error, 'No pudimos enviar el código. Intenta más tarde.'));
+      fallar(mensajeDeError(error, 'No pudimos enviar el código. Intenta más tarde.'), 'email');
     } finally {
       setLoading(false);
     }
@@ -741,7 +736,7 @@ export default function LoginScreen() {
   const handleVerifyForgotOtp = async () => {
     setErrorMessage(null);
     if (otpCode.length !== LARGO_CODIGO) {
-      setErrorMessage('Por favor ingresa los 6 dígitos del código');
+      fallar('Por favor ingresa los 6 dígitos del código');
       return;
     }
 
@@ -754,7 +749,7 @@ export default function LoginScreen() {
       setShowPassword(false);
       setStep('forgot_new_password');
     } catch (error) {
-      setErrorMessage(mensajeDeError(error, 'Código inválido o expirado. Inténtalo de nuevo.'));
+      fallar(mensajeDeError(error, 'Código inválido o expirado. Inténtalo de nuevo.'));
       descartarCodigo();
     } finally {
       setLoading(false);
@@ -764,9 +759,11 @@ export default function LoginScreen() {
   /** Paso 3: la misma regla de contraseña que el alta, validada antes de gastar la llamada. */
   const handleChangePassword = async () => {
     setErrorMessage(null);
+    setCampoDelError(null);
     const errorDeValidacion = validarContrasenaNueva(password, confirmPassword);
     if (errorDeValidacion) {
-      setErrorMessage(errorDeValidacion);
+      // Con la contraseña bien de largo, lo que falla es la repetición.
+      fallar(errorDeValidacion, validarContrasenaNueva(password, password) ? 'password' : 'confirm');
       return;
     }
 
@@ -779,7 +776,7 @@ export default function LoginScreen() {
     } catch (error) {
       // El token es de un solo uso: si venció o ya se usó, reintentar con la misma contraseña
       // nunca va a funcionar. El mensaje tiene que decir la única salida real.
-      setErrorMessage(mensajeDeError(error, 'No pudimos cambiar tu contraseña. Vuelve a pedir un código.'));
+      fallar(mensajeDeError(error, 'No pudimos cambiar tu contraseña. Vuelve a pedir un código.'));
     } finally {
       setLoading(false);
     }
@@ -883,82 +880,72 @@ export default function LoginScreen() {
     }
   };
 
-  /* El login es la única vista con la cabecera alta; «Solicitar acceso» y los pasos que siguen
-     (código, recuperación, acuse) llevan la baja, con la flecha para volver. */
-  const enElLogin = step === 'form' && activeTab === 'login';
-  /* Un aviso de error o de éxito agranda el cuerpo un rato: no es lo que hay que dejar libre. */
-  const alMedirElCuerpo = (evento: LayoutChangeEvent) => {
-    if (enElLogin && !errorMessage && !successMessage) setAltoDelCuerpo(Math.round(evento.nativeEvent.layout.height));
-  };
-  const topeDeLaCabecera = enElLogin
-    ? topeDeAltoParaElFormulario({
-        variante: 'alta',
-        altoLibre: altoLibre.ventana === altoDeLaVentana ? altoLibre.libre : 0,
-        altoDelCuerpo,
-        aireDeAbajo: AIRE_DE_ABAJO_DEL_FORMULARIO,
-      })
-    : undefined;
-  const anchoDelContenido = {
-    paddingHorizontal: horizontalPadding,
-    maxWidth: isTablet ? 460 : undefined,
-    alignSelf: isTablet ? ('center' as const) : ('stretch' as const),
-    width: isTablet ? ('100%' as const) : undefined,
-  };
-
-
   /**
-   * La pantalla del código, la misma para el alta y para recuperar la contraseña (pedido del dueño del 06/11: «mucho texto, más limpio»):
-   * «Ingresa tu código», una línea con a dónde se envió, las seis casillas, una línea chica «¿No te llegó? Reenviar» (y a los 60 s
-   * «· Por WhatsApp», spec 043) y «Confirmar». Volver es la flecha de la cabecera. Todo en tipo oración y sin versalitas.
+   * La pantalla del código, la misma para el alta y para recuperar la contraseña: el título, a dónde se envió, las seis casillas,
+   * «¿No te llegó? Reenviar» (y a los 60 s «· Por WhatsApp», spec 043) y «Confirmar» fijo abajo (mockup del 2026-12-24).
    */
   function pantallaDelCodigo(o: {
+    titulo: string;
     linea: string;
     onReenviar: () => void;
     onConfirmar: () => void;
     etiquetaConfirmar: string;
     whatsapp: ReturnType<typeof useOfertaDeWhatsApp>;
     flujo: 'registro' | 'recuperacion';
-    titulo?: string;
+    alVolver: () => void;
+    etiquetaVolver?: string;
+    actual?: number;
+    total?: number;
   }) {
-    const completo = otpCode.length === LARGO_CODIGO;
     return (
-      <View style={styles.pantallaDelCodigo}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.tituloDelCodigo, o.titulo ? styles.tituloDelPaso : null, { color: c.textStrong }]}
-        >
-          {o.titulo ?? 'Ingresa tu código'}
-        </Text>
-        <Text style={[t.body, styles.lineaDelCodigo, { color: c.textSoft }]}>{o.linea}</Text>
+      <MarcoDelIngreso
+        alVolver={o.alVolver}
+        etiquetaVolver={o.etiquetaVolver}
+        actual={o.actual}
+        total={o.total}
+        pie={
+          <BotonDelIngreso
+            etiqueta="Confirmar"
+            accesibilidad={o.etiquetaConfirmar}
+            cargando={loading}
+            apagado={otpCode.length !== LARGO_CODIGO}
+            onPress={o.onConfirmar}
+          />
+        }
+      >
+        <TituloDelIngreso titulo={o.titulo} linea={o.linea} />
 
-        <CodigoOtpInput
-          codigo={otpCode}
-          onChange={codigo => {
-            setOtpCode(codigo);
-            if (codigo.length === LARGO_CODIGO) {
-              setErrorMessage(null);
+        <Animated.View style={sacudida.estilo}>
+          <CodigoOtpInput
+            variante="ingreso"
+            conError={errorMessage !== null}
+            codigo={otpCode}
+            onChange={codigo => {
+              setOtpCode(codigo);
+              // Al corregir, el aviso se va.
+              if (codigo.length > 0) setErrorMessage(null);
+            }}
+            inputRef={otpInputRef}
+            segundosParaReenviar={resendTimer}
+            puedeReenviar={canResend}
+            onReenviar={o.onReenviar}
+            deshabilitado={loading}
+            otraOpcion={
+              o.whatsapp.visible && o.whatsapp.estado !== 'enviado' ? (
+                <EnlaceDeWhatsApp
+                  flujo={o.flujo}
+                  estado={o.whatsapp.estado}
+                  enmascarado={o.whatsapp.enmascarado}
+                  onEnviar={() => void o.whatsapp.enviar()}
+                />
+              ) : undefined
             }
-          }}
-          inputRef={otpInputRef}
-          segundosParaReenviar={resendTimer}
-          puedeReenviar={canResend}
-          onReenviar={o.onReenviar}
-          deshabilitado={loading}
-          otraOpcion={
-            o.whatsapp.visible && o.whatsapp.estado !== 'enviado' ? (
-              <EnlaceDeWhatsApp
-                flujo={o.flujo}
-                estado={o.whatsapp.estado}
-                enmascarado={o.whatsapp.enmascarado}
-                onEnviar={() => void o.whatsapp.enviar()}
-              />
-            ) : undefined
-          }
-        />
+          />
+        </Animated.View>
         <LineaDeWhatsApp mensaje={o.whatsapp.mensaje} error={o.whatsapp.error} />
 
         {errorMessage ? (
-          <Text accessibilityLiveRegion="polite" style={[t.small, styles.avisoDelCodigo, { color: c.danger }]}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[t.small, styles.avisoDelCodigo, { color: c.danger }]}>
             {errorMessage}
           </Text>
         ) : successMessage ? (
@@ -966,56 +953,23 @@ export default function LoginScreen() {
             {successMessage}
           </Text>
         ) : null}
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={o.etiquetaConfirmar}
-          onPress={o.onConfirmar}
-          disabled={loading || !completo}
-          style={[styles.submitBtn, { shadowColor: c.gold, opacity: completo ? 1 : 0.65 }]}
-        >
-          <LinearGradient colors={c.goldGrad} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={styles.gradientBtn}>
-            {loading ? (
-              <ActivityIndicator color={c.onGold} size="small" />
-            ) : (
-              <Text style={[styles.textoConfirmar, { color: c.onGold }]}>Confirmar</Text>
-            )}
-          </LinearGradient>
-        </Pressable>
-      </View>
+      </MarcoDelIngreso>
     );
   }
 
-  /* «Solicitar acceso» por pasos, el código del alta y el «Listo» llevan fondo liso (spec 051); el login y la recuperación, la cabecera de siempre. */
   if (enVerificacion) {
-    return (
-      <View style={[styles.raiz, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.raiz}>
-          <EncabezadoDePaso
-            actual={indiceDelPaso + 1}
-            total={pasosDeRegistro.length}
-            alVolver={volverEnElRegistro}
-            horizontalPadding={horizontalPadding}
-          />
-          <ScrollView
-            style={styles.raiz}
-            contentContainerStyle={[styles.scrollContent, anchoDelContenido, { paddingTop: 16, paddingBottom: insets.bottom + 28 }]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {pantallaDelCodigo({
-              titulo: canalWhatsapp ? 'Verifica tu correo o WhatsApp' : 'Verifica tu correo',
-              linea: `Te lo enviamos a ${email.trim()}`,
-              onReenviar: handleResendOtp,
-              onConfirmar: handleVerifyOtp,
-              etiquetaConfirmar: 'Verificar el código',
-              whatsapp: whatsappDelAlta,
-              flujo: 'registro',
-            })}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </View>
-    );
+    return pantallaDelCodigo({
+      titulo: canalWhatsapp ? 'Verifica tu correo o WhatsApp' : 'Verifica tu correo',
+      linea: `Te lo enviamos a ${email.trim()}`,
+      onReenviar: handleResendOtp,
+      onConfirmar: handleVerifyOtp,
+      etiquetaConfirmar: 'Verificar el código',
+      whatsapp: whatsappDelAlta,
+      flujo: 'registro',
+      alVolver: volverEnElRegistro,
+      actual: indiceDelPaso + 1,
+      total: pasosDeRegistro.length,
+    });
   }
   if (step === 'form' && activeTab === 'register') {
     return (
@@ -1062,442 +1016,161 @@ export default function LoginScreen() {
     );
   }
 
-  return (
-    /*
-      REDISEÑO DEL 2026-10-05 (pedido del dueño, con la imagen de cabecera que generó él): el fénix
-      a sangre arriba, fundido con el fondo en un degradado largo (`CabeceraDelIngreso`), el
-      formulario sobre fondo liso y el botón fijo abajo, en la zona del pulgar. Lo que se fue y por
-      qué:
-
-      - **Las pestañas «Iniciar sesión / Crear cuenta»** como navegación principal: crear cuenta pasó
-        a ser una vista propia, «Solicitar acceso», a la que se llega desde el pie. La lógica del
-        alta no cambió (sigue siendo por solicitud aprobada, con el mismo hook y las mismas
-        validaciones); sólo cambió la puerta.
-      - **El botón de luna/sol**: la pantalla sigue el modo que la persona eligió en Yo → «Modo
-        oscuro» (queda guardado en el teléfono), como el resto de la app desde el 2026-09-18. Si
-        nunca eligió, el claro: `app.json` fija `userInterfaceStyle: "light"`, así que el tema del
-        sistema hoy no llega a la app.
-      - **«Google · Próximamente», el separador «o accede con» y la frase del pie**: un botón que
-        no hace nada y una frase que repetía la marca. `handleSocialLogin` y el paso de
-        confirmación social quedan intactos para cuando Google vuelva (como pasó con Apple).
-      - **«Recordarme»: no se agregó**, porque la app ya mantiene la sesión abierta (el token queda
-        guardado en el teléfono y sólo se cierra con «Cerrar sesión» o si vence en el servidor).
-
-      Sin `SafeAreaView`: la imagen tiene que llegar detrás de la barra de estado. El borde seguro
-      de arriba lo respeta la flecha de volver (`insets.top`) y el de abajo, el pie.
-    */
-    <View style={[styles.raiz, { backgroundColor: c.bg }]}>
-      {/*
-        `behavior` en las dos plataformas: ver el bloque «QUE EL TECLADO NO TAPE EL CAMPO…». La
-        vista empieza en el borde de arriba de la pantalla (ya no hay `SafeAreaView` encima), así
-        que no hace falta compensar la barra de estado: el desfase es 0 en las dos plataformas.
-      */}
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.raiz}>
-        <ScrollView
-          ref={listaRef}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: step === 'form' ? AIRE_DE_ABAJO_DEL_FORMULARIO : insets.bottom + 28 },
-          ]}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          onLayout={alAcomodarLaLista}
-          onScroll={(evento: NativeSyntheticEvent<NativeScrollEvent>) => {
-            desplazamientoDeLaLista.current = evento.nativeEvent.contentOffset.y;
-          }}
-          scrollEventThrottle={16}
-        >
-          <CabeceraDelIngreso
-            variante={enElLogin ? 'alta' : 'baja'}
-            altoMaximo={topeDeLaCabecera}
-            alVolver={enElLogin ? undefined : step === 'form' ? () => irA('login') : handleBack}
+  if (step === 'forgot') {
+    return (
+      <MarcoDelIngreso
+        alVolver={handleBack}
+        etiquetaVolver="Volver a iniciar sesión"
+        listaRef={listaRef}
+        alAcomodar={alAcomodarLaLista}
+        alDesplazar={alDesplazarLaLista}
+        pie={
+          <BotonDelIngreso
+            etiqueta="Enviarme un código"
+            accesibilidad="Enviar el código de recuperación"
+            cargando={loading}
+            onPress={() => void handleForgotPasswordSubmit()}
           />
+        }
+      >
+        <TituloDelIngreso titulo="¿Olvidaste tu contraseña?" linea="Te enviamos un código de 6 dígitos." />
+        <Animated.View style={[styles.campos, styles.camposDelPaso, sacudida.estilo]}>
+          <CampoDelIngreso
+            etiqueta="Correo registrado"
+            accessibilityLabel="Correo electrónico"
+            icono="mail"
+            enfocado={focusedField === 'forgot_email'}
+            conError={errorMessage !== null}
+            value={email}
+            onChangeText={setEmail}
+            placeholder="tucorreo@ejemplo.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="send"
+            onSubmitEditing={() => void handleForgotPasswordSubmit()}
+            onFocus={evento => enfocarCampo('forgot_email', evento)}
+            onBlur={desenfocarCampo}
+            autoFocus
+            debajo={errorMessage ? <MensajeBajoElCampo texto={errorMessage} /> : null}
+          />
+        </Animated.View>
+      </MarcoDelIngreso>
+    );
+  }
 
-          <View style={[styles.cuerpo, anchoDelContenido]} onLayout={alMedirElCuerpo}>
-          {/* ========================================================================= */}
-          {/* VISTA 1: INICIAR SESIÓN / SOLICITAR ACCESO                                 */}
-          {/* ========================================================================= */}
-          {step === 'form' && (
-            <>
-              {/* La `key` con la pestaña hace que el título y los campos vuelvan a entrar al pasar
-                  de una vista a la otra; dentro de una misma vista no se vuelve a animar nada. */}
-              <EntradaEscalonada key={`titulo-${activeTab}`} indice={0}>
-                <Text accessibilityRole="header" style={[styles.titulo, { color: c.textStrong }]}>
-                  Iniciar sesión
-                </Text>
-                <View style={[styles.subrayadoDelTitulo, { backgroundColor: c.gold }]} />
-              </EntradaEscalonada>
+  if (step === 'forgot_otp') {
+    return pantallaDelCodigo({
+      titulo: 'Ingresa tu código',
+      // «Si tu correo tiene cuenta»: el backend no dice si el correo existe, y la pantalla tampoco.
+      linea: `Si tu correo tiene cuenta, te lo enviamos a ${email.trim()}`,
+      onReenviar: handleResendForgotOtp,
+      onConfirmar: handleVerifyForgotOtp,
+      etiquetaConfirmar: 'Verificar el código de recuperación',
+      whatsapp: whatsappDeLaRecuperacion,
+      flujo: 'recuperacion',
+      alVolver: handleBack,
+      etiquetaVolver: 'Volver a iniciar sesión',
+    });
+  }
 
-              <EntradaEscalonada key={`campos-${activeTab}`} indice={1}>
-                {/* Lo que se sacude cuando el ingreso se rechaza. */}
-                <Animated.View style={[styles.campos, sacudida.estilo]}>
-                  {/* Avisos que llegan desde otro paso: «contraseña actualizada» (D-102) o «ya
-                      tenías una solicitud en revisión» (login social). */}
-                  {successMessage ? (
-                    <View style={[styles.alertBox, { backgroundColor: c.goldWash, borderColor: c.borderStrong }]}>
-                      <Text style={[t.small, { color: c.goldInk, textAlign: 'center' }]}>{successMessage}</Text>
-                    </View>
-                  ) : null}
-
-                  <CampoDelIngreso
-                    ref={correoRef}
-                    testID="campo-email"
-                    etiqueta="Correo electrónico"
-                    icono="mail"
-                    enfocado={focusedField === 'email'}
-                    conError={errorMessage !== null && campoDelError === 'email'}
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="tucorreo@ejemplo.com"
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="email"
-                    textContentType="username"
-                    returnKeyType="next"
-                    submitBehavior="submit"
-                    onSubmitEditing={() => contrasenaRef.current?.focus()}
-                    onFocus={evento => enfocarCampo('email', evento)}
-                    onBlur={desenfocarCampo}
-                    debajo={
-                      <>
-                        {errorMessage && campoDelError === 'email' ? <MensajeBajoElCampo texto={errorMessage} /> : null}
-                      </>
-                    }
-                  />
-
-                  <CampoDelIngreso
-                    ref={contrasenaRef}
-                    testID="campo-password"
-                    etiqueta="Contraseña"
-                    icono="lock"
-                    enfocado={focusedField === 'password'}
-                    conError={errorMessage !== null && campoDelError === 'password'}
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder="Tu contraseña"
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="current-password"
-                    textContentType="password"
-                    returnKeyType="go"
-                    submitBehavior="blurAndSubmit"
-                    onSubmitEditing={() => void handleFormSubmit()}
-                    onFocus={evento => enfocarCampo('password', evento)}
-                    onBlur={desenfocarCampo}
-                    accesorio={
-                      /* 44 × 44 de área táctil dentro del recuadro de 52: se acierta sin apuntar. */
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={showPassword ? 'Ocultar la contraseña' : 'Mostrar la contraseña'}
-                        onPress={() => setShowPassword(!showPassword)}
-                        style={styles.ojo}
-                      >
-                        <Icon name={showPassword ? 'eyeOff' : 'eye'} size={18} color={c.tabInactive} />
-                      </Pressable>
-                    }
-                    debajo={
-                      errorMessage && campoDelError === 'password' ? <MensajeBajoElCampo texto={errorMessage} /> : null
-                    }
-                  />
-
-                  {activeTab === 'login' && (
-                    <Pressable
-                      hitSlop={{ left: 12, right: 8 }}
-                      accessibilityRole="button"
-                      accessibilityLabel="Recuperar la contraseña"
-                      onPress={() => {
-                        setErrorMessage(null);
-                        setSuccessMessage(null);
-                        setStep('forgot');
-                      }}
-                      style={styles.olvido}
-                    >
-                      {({ pressed }) => (
-                        <Text style={[t.small, styles.textoOlvido, { color: c.goldInk, opacity: pressed ? 0.6 : 1 }]}>
-                          ¿Olvidaste tu contraseña?
-                        </Text>
-                      )}
-                    </Pressable>
-                  )}
-
-                  {/* Un error que no es de un campo en particular (las validaciones del alta, un
-                      fallo al enviar el código) va al final de los campos, junto al botón. */}
-                  {errorMessage && campoDelError === null ? <MensajeBajoElCampo texto={errorMessage} /> : null}
-                </Animated.View>
-              </EntradaEscalonada>
-
-              {/*
-                "ACCESO DIRECTO (MODO DEMO)" retirado (2026-09-05, pedido del dueno del proyecto).
-
-                No era un atajo de UI: `demoLogin` (AuthContext) entraba a la app SIN ninguna
-                llamada al servidor — fijaba USUARIO_DEMO_EXISTENTE en estado local y marcaba el
-                onboarding como completo. Cualquiera que abriera la app quedaba adentro con esa
-                identidad, y como el actor viaja hoy en el header X-Actor-Id, el backend lo
-                atendia como a ese usuario.
-
-                `demoLogin`/`demoNewUser` siguen declarados en AuthContext y ya no los llama
-                nadie. Conviene borrarlos antes de publicar: sin caller son inertes, pero es un
-                bypass de autenticacion esperando a que alguien lo vuelva a cablear.
-              */}
-              {/*
-                Ingreso con Apple retirado (2026-09-05) y Google retirado de la vista (2026-10-05;
-                del 2026-09-23 al 2026-10-05 se mostró apagado como «Google · Próximamente»).
-
-                OJO PARA CUANDO VUELVAN: en iOS, si la app ofrece cualquier otro login social, las
-                reglas de la App Store EXIGEN ofrecer también "Sign in with Apple". El backend ya
-                tiene su lado resuelto (`renaser.auth.apple.*`) y `loginWithGoogle`/`loginWithApple`
-                siguen en AuthContext; `handleSocialLogin` y la vista 5 (confirmar datos) siguen
-                acá: volver a prenderlos es agregar el botón que llame a `handleSocialLogin`.
-              */}
-            </>
-          )}
-          {/* ========================================================================= */}
-          {/* VISTA 3: RECUPERACIÓN DE CONTRASEÑA (FORMULARIO)                          */}
-          {/* ========================================================================= */}
-          {step === 'forgot' && (
-            <View style={[styles.card, { backgroundColor: c.cardBg, borderColor: c.border }]}>
-              <View style={{ alignItems: 'center', gap: 6 }}>
-                <MicroLabel>Seguridad y acceso</MicroLabel>
-                <Text style={[t.sectionTitle, { color: c.text, textAlign: 'center', marginTop: 4 }]}>
-                  ¿OLVIDASTE TU CONTRASEÑA?
-                </Text>
-                <Text style={[t.small, { color: c.textSoft, textAlign: 'center', lineHeight: 19, marginTop: 4 }]}>
-                  Ingresa tu correo y te enviaremos un código de 6 dígitos para elegir una contraseña nueva.
-                </Text>
-              </View>
-
-              {errorMessage ? (
-                <View style={[styles.alertBox, { backgroundColor: 'rgba(217, 83, 79, 0.08)', borderColor: 'rgba(217, 83, 79, 0.25)' }]}>
-                  <Text style={[t.small, { color: c.danger, textAlign: 'center' }]}>{errorMessage}</Text>
-                </View>
-              ) : null}
-
-              <View style={styles.inputGroup}>
-                <MicroLabel>Correo registrado</MicroLabel>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    {
-                      borderColor: focusedField === 'forgot_email' ? c.gold : c.border,
-                      backgroundColor: c.cardBgAlt,
-                    },
-                  ]}
-                >
-                  <Icon name="mail" size={17} color={focusedField === 'forgot_email' ? c.goldInk : c.tabInactive} />
-                  <TextInput
-                    value={email}
-                    accessibilityLabel="Correo electrónico"
-                    onChangeText={setEmail}
-                    placeholder="tucorreo@ejemplo.com"
-                    placeholderTextColor={c.tabInactive}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="email"
-                    textContentType="emailAddress"
-                    returnKeyType="send"
-                    onSubmitEditing={() => void handleForgotPasswordSubmit()}
-                    onFocus={evento => enfocarCampo('forgot_email', evento)}
-                    onBlur={desenfocarCampo}
-                    style={[styles.input, { color: c.text, fontFamily: fuentes.regular }]}
-                    autoFocus
-                  />
-                </View>
-              </View>
-
-              {/* Botón Enviar Enlace */}
+  if (step === 'forgot_new_password') {
+    return (
+      <MarcoDelIngreso
+        alVolver={handleBack}
+        etiquetaVolver="Volver a iniciar sesión"
+        listaRef={listaRef}
+        alAcomodar={alAcomodarLaLista}
+        alDesplazar={alDesplazarLaLista}
+        pie={
+          <View>
+            <BotonDelIngreso
+              etiqueta="Guardar y volver al login"
+              accesibilidad="Cambiar la contraseña"
+              cargando={loading}
+              onPress={() => void handleChangePassword()}
+            />
+            {/* El código ya se consumió: «atrás» es pedir otro, no volver a las casillas. */}
+            <Presionable
+              accessibilityRole="button"
+              accessibilityLabel="Volver al paso anterior"
+              onPress={handleBack}
+              style={styles.enlaceDelPie}
+            >
+              <Text style={[styles.textoEnlace, { color: c.goldInk }]}>Pedir otro código</Text>
+            </Presionable>
+          </View>
+        }
+      >
+        <TituloDelIngreso
+          titulo="Elige tu nueva contraseña"
+          linea={`Mínimo ${MIN_CONTRASENA} caracteres. Al guardarla se cierran todas tus sesiones abiertas.`}
+        />
+        <Animated.View style={[styles.campos, styles.camposDelPaso, sacudida.estilo]}>
+          <CampoDelIngreso
+            etiqueta="Nueva contraseña"
+            accessibilityLabel="Contraseña"
+            icono="lock"
+            enfocado={focusedField === 'forgot_password'}
+            conError={errorMessage !== null && campoDelError === 'password'}
+            value={password}
+            onChangeText={setPassword}
+            placeholder={`Mínimo ${MIN_CONTRASENA} caracteres`}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            onFocus={evento => enfocarCampo('forgot_password', evento)}
+            onBlur={desenfocarCampo}
+            autoFocus
+            accesorio={
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Enviar el código de recuperación"
-                onPress={handleForgotPasswordSubmit}
-                disabled={loading}
-                style={[styles.submitBtn, { shadowColor: c.gold }]}
+                accessibilityLabel={showPassword ? 'Ocultar la contraseña' : 'Mostrar la contraseña'}
+                onPress={() => setShowPassword(!showPassword)}
+                style={styles.ojo}
               >
-                <LinearGradient
-                  colors={c.goldGrad}
-                  start={{ x: 0.1, y: 0 }}
-                  end={{ x: 0.9, y: 1 }}
-                  style={styles.gradientBtn}
-                >
-                  {loading ? (
-                    <ActivityIndicator color={c.onGold} size="small" />
-                  ) : (
-                    <Text style={[t.cardTitle, { color: c.onGold, letterSpacing: 0.1, fontFamily: fuentes.media, fontSize: 15 }]}>
-                      ENVIARME UN CÓDIGO
-                    </Text>
-                  )}
-                </LinearGradient>
+                <Icon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={c.textSoft} />
               </Pressable>
+            }
+            debajo={errorMessage && campoDelError === 'password' ? <MensajeBajoElCampo texto={errorMessage} /> : null}
+          />
+          <CampoDelIngreso
+            etiqueta="Confirmar contraseña"
+            icono="lock"
+            enfocado={focusedField === 'forgot_confirm'}
+            conError={errorMessage !== null && campoDelError === 'confirm'}
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Repite tu contraseña nueva"
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onFocus={evento => enfocarCampo('forgot_confirm', evento)}
+            onBlur={desenfocarCampo}
+            onSubmitEditing={handleChangePassword}
+            debajo={errorMessage && campoDelError === 'confirm' ? <MensajeBajoElCampo texto={errorMessage} /> : null}
+          />
+          {errorMessage && campoDelError === null ? <MensajeBajoElCampo texto={errorMessage} /> : null}
+        </Animated.View>
+      </MarcoDelIngreso>
+    );
+  }
 
-              {/* Botón de Retorno al Login */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Volver a iniciar sesión"
-                onPress={handleReturnToLogin}
-                style={[styles.returnLoginBtn, { borderColor: c.border }]}
-              >
-                <Icon name="arrowLeft" size={14} color={c.textSoft} />
-                <Text style={[t.micro, { color: c.textSoft, letterSpacing: 1.5 }]}>
-                  VOLVER AL INICIO DE SESIÓN
-                </Text>
-              </Pressable>
-            </View>
-          )}
-
-          {/* ========================================================================= */}
-          {/* VISTA 4: RECUPERACIÓN — CÓDIGO DE 6 DÍGITOS (D-102)                        */}
-          {/* ========================================================================= */}
-          {step === 'forgot_otp' &&
-            pantallaDelCodigo({
-              // «Si tu correo tiene cuenta»: el backend no dice si el correo existe, y la pantalla tampoco.
-              linea: `Si tu correo tiene cuenta, te lo enviamos a ${email.trim()}`,
-              onReenviar: handleResendForgotOtp,
-              onConfirmar: handleVerifyForgotOtp,
-              etiquetaConfirmar: 'Verificar el código de recuperación',
-              whatsapp: whatsappDeLaRecuperacion,
-              flujo: 'recuperacion',
-            })}
-
-          {/* ========================================================================= */}
-          {/* VISTA 4b: RECUPERACIÓN — CONTRASEÑA NUEVA (D-102)                          */}
-          {/* ========================================================================= */}
-          {step === 'forgot_new_password' && (
-            <View style={[styles.card, { backgroundColor: c.cardBg, borderColor: c.border }]}>
-              <View style={{ alignItems: 'center', gap: 6 }}>
-                <MicroLabel>Código verificado</MicroLabel>
-                <Text style={[t.sectionTitle, { color: c.text, textAlign: 'center', marginTop: 4 }]}>
-                  ELIGE TU NUEVA CONTRASEÑA
-                </Text>
-                <Text style={[t.small, { color: c.textSoft, textAlign: 'center', lineHeight: 19, marginTop: 4 }]}>
-                  Mínimo {MIN_CONTRASENA} caracteres. Al guardarla se cierran todas tus sesiones abiertas.
-                </Text>
-              </View>
-
-              {errorMessage ? (
-                <View style={[styles.alertBox, { backgroundColor: 'rgba(217, 83, 79, 0.08)', borderColor: 'rgba(217, 83, 79, 0.25)' }]}>
-                  <Text style={[t.small, { color: c.danger, textAlign: 'center' }]}>{errorMessage}</Text>
-                </View>
-              ) : null}
-
-              <View style={styles.inputGroup}>
-                <MicroLabel>Nueva contraseña</MicroLabel>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    {
-                      borderColor: focusedField === 'forgot_password' ? c.gold : c.border,
-                      backgroundColor: c.cardBgAlt,
-                    },
-                  ]}
-                >
-                  <Icon name="lock" size={17} color={focusedField === 'forgot_password' ? c.goldInk : c.tabInactive} />
-                  <TextInput
-                    value={password}
-                    accessibilityLabel="Contraseña"
-                    onChangeText={setPassword}
-                    placeholder={`Mínimo ${MIN_CONTRASENA} caracteres`}
-                    placeholderTextColor={c.tabInactive}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="new-password"
-                    textContentType="newPassword"
-                    onFocus={evento => enfocarCampo('forgot_password', evento)}
-                    onBlur={desenfocarCampo}
-                    style={[styles.input, { color: c.text, fontFamily: fuentes.regular }]}
-                    autoFocus
-                  />
-                  <Pressable
-                      hitSlop={14}
-                      accessibilityRole="button"
-                      accessibilityLabel={showPassword ? 'Ocultar la contraseña' : 'Mostrar la contraseña'}
-                      onPress={() => setShowPassword(!showPassword)}
-                    >
-                    <Icon
-                      name={showPassword ? 'eyeOff' : 'eye'}
-                      size={17}
-                      color={c.tabInactive}
-                    />
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <MicroLabel>Confirmar contraseña</MicroLabel>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    {
-                      borderColor: focusedField === 'forgot_confirm' ? c.gold : c.border,
-                      backgroundColor: c.cardBgAlt,
-                    },
-                  ]}
-                >
-                  <Icon name="lock" size={17} color={focusedField === 'forgot_confirm' ? c.goldInk : c.tabInactive} />
-                  <TextInput
-                    value={confirmPassword}
-                    accessibilityLabel="Confirmar contraseña"
-                    onChangeText={setConfirmPassword}
-                    placeholder="Repite tu contraseña nueva"
-                    placeholderTextColor={c.tabInactive}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    autoComplete="new-password"
-                    textContentType="newPassword"
-                    returnKeyType="go"
-                    onFocus={evento => enfocarCampo('forgot_confirm', evento)}
-                    onBlur={desenfocarCampo}
-                    onSubmitEditing={handleChangePassword}
-                    style={[styles.input, { color: c.text, fontFamily: fuentes.regular }]}
-                  />
-                </View>
-              </View>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cambiar la contraseña"
-                onPress={handleChangePassword}
-                disabled={loading}
-                style={[styles.submitBtn, { shadowColor: c.gold }]}
-              >
-                <LinearGradient
-                  colors={c.goldGrad}
-                  start={{ x: 0.1, y: 0 }}
-                  end={{ x: 0.9, y: 1 }}
-                  style={styles.gradientBtn}
-                >
-                  {loading ? (
-                    <ActivityIndicator color={c.onGold} size="small" />
-                  ) : (
-                    <Text style={[t.cardTitle, { color: c.onGold, letterSpacing: 0.1, fontFamily: fuentes.media, fontSize: 15 }]}>
-                      GUARDAR Y VOLVER AL LOGIN
-                    </Text>
-                  )}
-                </LinearGradient>
-              </Pressable>
-
-              {/* El código ya se consumió: "atrás" es pedir otro, no volver a las casillas */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Volver al paso anterior"
-                onPress={handleBack}
-                style={[styles.returnLoginBtn, { borderColor: c.border }]}
-              >
-                <Icon name="arrowLeft" size={14} color={c.textSoft} />
-                <Text style={[t.micro, { color: c.textSoft, letterSpacing: 1.5 }]}>
-                  PEDIR OTRO CÓDIGO
-                </Text>
-              </Pressable>
-            </View>
-          )}
-
-          {/* ========================================================================= */}
-          {/* VISTA 5: CONFIRMAR DATOS DEL ALTA SOCIAL (SEGUNDO PASO, D-65)              */}
-          {/* ========================================================================= */}
-          {step === 'social_confirmar' && (
+  /*
+    Confirmar los datos del alta social (D-65). Hoy no se llega: Google y Apple no se muestran (2026-10-05). `handleSocialLogin`, este
+    paso y `loginWithGoogle`/`loginWithApple` se quedan: volver a prenderlos es agregar el botón que llame a `handleSocialLogin`.
+    OJO: en iOS, si se ofrece otro ingreso social, la App Store exige también «Sign in with Apple».
+  */
+  if (step === 'social_confirmar') {
+    return (
+      <MarcoDelIngreso alVolver={handleReturnToLogin} etiquetaVolver="Volver a iniciar sesión">
             <View style={[styles.card, { backgroundColor: c.cardBg, borderColor: c.border }]}>
               <View style={{ alignItems: 'center', gap: 6 }}>
                 <MicroLabel>Verificado por Google</MicroLabel>
@@ -1628,180 +1301,197 @@ export default function LoginScreen() {
                 </Text>
               </Pressable>
             </View>
-          )}
+      </MarcoDelIngreso>
+    );
+  }
 
+  /*
+    El login (mockup aprobado el 2026-12-24, `docs/mockups/ingreso-nuevo.html`): Áureo saluda arriba (reemplaza la foto del fénix),
+    «Iniciar sesión», los dos campos y, FUERA del scroll, «Ingresar», «Solicitar acceso» y la Política de privacidad (D-245).
+    `behavior` en las dos plataformas: ver el bloque «QUE EL TECLADO NO TAPE EL CAMPO…».
+  */
+  return (
+    <View style={[styles.raiz, { backgroundColor: c.bg, paddingTop: insets.top }]}>
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.raiz}>
+        <ScrollView
+          ref={listaRef}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          onLayout={alAcomodarLaLista}
+          onScroll={alDesplazarLaLista}
+          scrollEventThrottle={16}
+        >
+          <View style={[styles.cuerpo, { paddingHorizontal: horizontalPadding, paddingTop: Math.min(28, Math.round(altoDeLaVentana * 0.02)) }]}>
+            <View style={styles.columna}>
+              <EntradaEscalonada indice={0}>
+                <Aureo gesto="saluda" size={tamanoDeAureo('saluda', altoDeLaVentana)} etiqueta="Áureo te saluda" style={styles.aureo} />
+                <View style={styles.titulo}>
+                  <TituloDelIngreso titulo="Iniciar sesión" centrado />
+                </View>
+              </EntradaEscalonada>
+
+              {/* Avisos que llegan desde otro paso: «contraseña actualizada» (D-102) o «ya tenías una solicitud en revisión». */}
+              {successMessage ? (
+                <View accessibilityLiveRegion="polite" style={[styles.aviso, { backgroundColor: c.goldWash }]}>
+                  <Text style={[t.small, styles.textoAviso, { color: c.goldInk }]}>{successMessage}</Text>
+                </View>
+              ) : null}
+
+              <EntradaEscalonada indice={1}>
+                {/* Lo que se sacude cuando el ingreso se rechaza. */}
+                <Animated.View style={[styles.campos, styles.camposDelLogin, sacudida.estilo]}>
+                  <CampoDelIngreso
+                    ref={correoRef}
+                    testID="campo-email"
+                    etiqueta="Correo electrónico"
+                    icono="mail"
+                    enfocado={focusedField === 'email'}
+                    conError={errorMessage !== null && campoDelError === 'email'}
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="tucorreo@ejemplo.com"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    textContentType="username"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => contrasenaRef.current?.focus()}
+                    onFocus={evento => enfocarCampo('email', evento)}
+                    onBlur={desenfocarCampo}
+                    debajo={errorMessage && campoDelError === 'email' ? <MensajeBajoElCampo texto={errorMessage} /> : null}
+                  />
+
+                  <CampoDelIngreso
+                    ref={contrasenaRef}
+                    testID="campo-password"
+                    etiqueta="Contraseña"
+                    icono="lock"
+                    enfocado={focusedField === 'password'}
+                    conError={errorMessage !== null && campoDelError === 'password'}
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Tu contraseña"
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="current-password"
+                    textContentType="password"
+                    returnKeyType="go"
+                    submitBehavior="blurAndSubmit"
+                    onSubmitEditing={() => void handleFormSubmit()}
+                    onFocus={evento => enfocarCampo('password', evento)}
+                    onBlur={desenfocarCampo}
+                    accesorio={
+                      /* 48 × 48 de área táctil dentro del recuadro de 56: se acierta sin apuntar. */
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={showPassword ? 'Ocultar la contraseña' : 'Mostrar la contraseña'}
+                        onPress={() => setShowPassword(!showPassword)}
+                        style={styles.ojo}
+                      >
+                        <Icon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={c.textSoft} />
+                      </Pressable>
+                    }
+                    debajo={
+                      errorMessage && campoDelError === 'password' ? <MensajeBajoElCampo texto={errorMessage} /> : null
+                    }
+                  />
+
+                  <Pressable
+                    hitSlop={{ left: 12, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Recuperar la contraseña"
+                    onPress={() => {
+                      setErrorMessage(null);
+                      setSuccessMessage(null);
+                      setCampoDelError(null);
+                      setStep('forgot');
+                    }}
+                    style={styles.olvido}
+                  >
+                    {({ pressed }) => (
+                      <Text style={[styles.textoEnlace, { color: c.goldInk, opacity: pressed ? 0.6 : 1 }]}>
+                        ¿Olvidaste tu contraseña?
+                      </Text>
+                    )}
+                  </Pressable>
+
+                  {/* Un error que no es de un campo en particular va al final de los campos, junto al botón. */}
+                  {errorMessage && campoDelError === null ? <MensajeBajoElCampo texto={errorMessage} /> : null}
+                </Animated.View>
+              </EntradaEscalonada>
+            </View>
           </View>
         </ScrollView>
 
-        {/*
-          El pie: el botón principal y el cambio de vista, FUERA del scroll. Así queda siempre a la
-          vista, abajo, donde llega el pulgar, y sube con el teclado (el `KeyboardAvoidingView`
-          achica el scroll, no el pie). Los otros pasos (código, recuperación, acuse) siguen con
-          sus botones dentro de su tarjeta, como antes.
-        */}
-        {step === 'form' && (
-          <View
-            style={[
-              styles.pie,
-              anchoDelContenido,
-              // Con el teclado arriba el borde seguro de abajo queda detrás del teclado: basta un aire corto.
-              { paddingBottom: tecladoAbierto ? 12 : Math.max(insets.bottom, 12) },
-            ]}
-          >
-            {/* Fundido sobre el borde de abajo del scroll, justo encima del pie: avisa que hay más
-                campos debajo (en «Solicitar acceso» el último queda bajo el pliegue) sin una raya
-                dura. El mismo recurso que `MarcoDePaso` en el onboarding. */}
-            <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, c.bg]} style={styles.fundidoInferior} />
-            <EntradaEscalonada key={`pie-${activeTab}`} indice={2} style={styles.pieAdentro}>
-              <BotonDelIngreso
-                etiqueta="Ingresar"
-                cargando={loading}
-                onPress={() => void handleFormSubmit()}
-              />
-              {tecladoAbierto ? null : (
-                <Presionable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    activeTab === 'login' ? '¿No tienes cuenta? Solicitar acceso' : '¿Ya tienes cuenta? Iniciar sesión'
-                  }
-                  onPress={() => irA(activeTab === 'login' ? 'register' : 'login')}
-                  style={styles.cambioDeVista}
-                >
-                  <Text style={[t.body, styles.textoCambio, { color: c.textSoft }]}>
-                    {activeTab === 'login' ? '¿No tienes cuenta? ' : '¿Ya tienes cuenta? '}
-                    <Text style={[styles.textoCambioFuerte, { color: c.goldInk }]}>
-                      {activeTab === 'login' ? 'Solicitar acceso' : 'Iniciar sesión'}
-                    </Text>
-                  </Text>
-                </Presionable>
-              )}
-              {/* D-245: la Política de Privacidad a mano antes de entrar o pedir acceso (Google
-                  Play). Una línea chica en tipo oración y en el gris del texto secundario, debajo
-                  del cambio de vista, para no competir con él ni con «Ingresar»; se esconde con el
-                  teclado igual que la línea de arriba. Abre la página estática `public/privacidad/`. */}
-              {tecladoAbierto ? null : (
-                <Presionable
-                  accessibilityRole="link"
-                  accessibilityLabel="Política de privacidad"
-                  onPress={() => void abrirPoliticaDePrivacidad()}
-                  hitSlop={6}
-                  style={styles.enlacePrivacidad}
-                >
-                  <Text style={[t.small, styles.textoPrivacidad, { color: c.textSoft }]}>Política de privacidad</Text>
-                </Presionable>
-              )}
-            </EntradaEscalonada>
-          </View>
-        )}
+        {/* El pie, FUERA del scroll: queda abajo, donde llega el pulgar, y sube con el teclado. */}
+        <View style={[styles.pie, { paddingHorizontal: horizontalPadding, paddingBottom: tecladoAbierto ? 12 : Math.max(insets.bottom, 8) }]}>
+          {/* Fundido sobre el borde de abajo del scroll: avisa que hay más debajo sin una raya dura. */}
+          <LinearGradient pointerEvents="none" colors={[`${c.bg}00`, c.bg]} style={styles.fundidoInferior} />
+          <EntradaEscalonada indice={2} style={styles.columna}>
+            <BotonDelIngreso etiqueta="Ingresar" cargando={loading} onPress={() => void handleFormSubmit()} />
+            {tecladoAbierto ? null : (
+              <Presionable
+                accessibilityRole="button"
+                accessibilityLabel="¿No tienes cuenta? Solicitar acceso"
+                onPress={() => irA('register')}
+                style={styles.cambioDeVista}
+              >
+                <Text style={[t.body, styles.textoCambio, { color: c.textSoft }]}>
+                  {'¿No tienes cuenta? '}
+                  <Text style={[styles.textoCambioFuerte, { color: c.goldInk }]}>Solicitar acceso</Text>
+                </Text>
+              </Presionable>
+            )}
+            {/* D-245: la Política de Privacidad a mano antes de entrar o pedir acceso (Google Play). */}
+            {tecladoAbierto ? null : (
+              <Presionable
+                accessibilityRole="link"
+                accessibilityLabel="Política de privacidad"
+                onPress={() => void abrirPoliticaDePrivacidad()}
+                style={styles.enlacePrivacidad}
+              >
+                <Text style={[t.small, { color: c.textSoft }]}>Política de privacidad</Text>
+              </Presionable>
+            )}
+          </EntradaEscalonada>
+        </View>
       </KeyboardAvoidingView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  /** El WhatsApp de «Solicitar acceso» (spec 043) entre el correo y la contraseña. */
-  campoWhatsapp: { width: '100%' },
-  pantallaDelCodigo: { width: '100%', gap: 8, paddingTop: 8 },
-  tituloDelCodigo: { fontFamily: fuentes.negrita, fontSize: 24, letterSpacing: -0.3 },
-  /* El título del paso del código del alta, del mismo tamaño que el de los otros pasos. */
-  tituloDelPaso: { fontFamily: fuentes.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.8, marginBottom: 8 },
-  lineaDelCodigo: { fontSize: 16, marginBottom: 4 },
-  avisoDelCodigo: { fontSize: 15, textAlign: 'center' },
-  textoConfirmar: { fontFamily: fuentes.negrita, fontSize: 16, letterSpacing: 0 },
-  raiz: {
-    flex: 1,
-  },
-  scrollContent: {
-    /* `flexGrow: 1` lo pide la regla §2 de .arnes/AGENTS.md para un contenedor de scroll fluido. El `paddingBottom`
-       (en la vista, según haya pie o no) es el aire que permite que el último campo llegue a
-       acomodarse sobre el teclado sin chocar contra el final del contenido. */
-    flexGrow: 1,
-  },
-  /* Antes `topBar`, `backBtn`, `themeBtn`, `heroSection`, `selectorModo`, `passwordHeader`,
-     `socialSection`, `dividerRow`, `divLine`, `bigSocialBtn`, `demoSection`, `demoBtn` y
-     `footerText`: todo lo de la cabecera vieja, el control segmentado, Google y el pie de marca,
-     que se fueron con el rediseño del 2026-10-05. */
-  /* Sin aire arriba: el título se mete en el final del degradado de la cabecera
-     (`solapeDelTitulo`), donde el fondo ya tapa la imagen. */
-  cuerpo: {
-    paddingTop: 0,
-  },
-  /* La serif del tema en grande, con el tracking cerrado de los títulos de display
-     (`apple-design` §15: el texto grande pide tracking negativo). */
-  titulo: {
-    fontFamily: fuentes.display,
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -0.8,
-  },
-  subrayadoDelTitulo: {
-    width: 36,
-    height: 2,
-    borderRadius: 1,
-    marginTop: 10,
-    marginBottom: 26,
-  },
-  campos: {
-    gap: 18,
-  },
-  ojo: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  /* Pegado a la contraseña (el `gap` de 18 menos 12) y a la derecha. */
-  /* 48 de alto táctil (2026-10-31); el -12 deja el texto donde estaba con los 44 y el -10. */
-  olvido: {
-    alignSelf: 'flex-end',
-    minHeight: 48,
-    justifyContent: 'center',
-    marginTop: -12,
-  },
-  textoOlvido: {
-    fontFamily: fuentes.media,
-  },
-  fundidoInferior: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: -16,
-    height: 16,
-  },
-  pie: {
-    paddingTop: 10,
-  },
-  pieAdentro: {
-    gap: 2,
-  },
-  cambioDeVista: {
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textoCambio: {
-    textAlign: 'center',
-    fontSize: 15,
-  },
-  textoCambioFuerte: {
-    fontFamily: fuentes.media,
-  },
-  /* 32 de alto más el `hitSlop` de 6 arriba y abajo: 44 táctiles sin agrandar el pie. */
-  enlacePrivacidad: {
-    alignSelf: 'center',
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  textoPrivacidad: {
-    fontSize: 13,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
-  },
+  raiz: { flex: 1 },
+  /* `flexGrow: 1` lo pide la regla §2 para un contenedor de scroll fluido; el `paddingBottom` es el aire sobre el pie fijo. */
+  scrollContent: { flexGrow: 1, paddingBottom: 12 },
+  cuerpo: { width: '100%' },
+  columna: { width: '100%', maxWidth: ANCHO_DEL_INGRESO, alignSelf: 'center' },
+  aureo: { alignSelf: 'center' },
+  titulo: { marginTop: 8 },
+  aviso: { marginTop: 16, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 16 },
+  textoAviso: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  campos: { gap: 16 },
+  camposDelLogin: { paddingTop: 20 },
+  camposDelPaso: { paddingTop: 24 },
+  ojo: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  /* Pegado a la contraseña (el `gap` de 16 menos 10) y a la derecha; 48 de alto táctil. */
+  olvido: { alignSelf: 'flex-end', minHeight: 48, justifyContent: 'center', marginTop: -10, paddingHorizontal: 4 },
+  textoEnlace: { fontFamily: fuentes.redondaFuerte, fontSize: 15, textAlign: 'center' },
+  enlaceDelPie: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  avisoDelCodigo: { fontSize: 14, textAlign: 'center', marginTop: 6 },
+  fundidoInferior: { position: 'absolute', left: 0, right: 0, top: -16, height: 16 },
+  pie: { paddingTop: 8 },
+  cambioDeVista: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  textoCambio: { textAlign: 'center', fontSize: 15 },
+  textoCambioFuerte: { fontFamily: fuentes.redondaFuerte },
+  enlacePrivacidad: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  /* De aquí abajo, solo el paso de confirmación del alta social (hoy sin botón que lo abra). */
   card: {
-    /* Sin `borderWidth` a proposito (2026-09-14): el fondo y los campos ya dan toda la estructura
-       que hace falta. Desde el 2026-10-05 la usan solo los pasos que siguen al formulario (código,
-       recuperación, confirmación social y acuse). */
+    /* Sin `borderWidth` a proposito (2026-09-14): el fondo y los campos ya dan toda la estructura que hace falta. */
     borderRadius: 20,
     paddingHorizontal: 4,
     paddingVertical: 8,
@@ -1857,14 +1547,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 11,
     marginTop: 4,
-  },
-  successIconWrap: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
   },
 });

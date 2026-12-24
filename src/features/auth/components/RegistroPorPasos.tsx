@@ -1,22 +1,20 @@
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../../theme/ThemeContext';
-import { useResponsive } from '../../../theme/responsive';
 import { Icon } from '../../../components/Icon';
-import { Checkbox } from '../../../components/Checkbox';
 import { Presionable } from '../../../components/Presionable';
 import { PhoneCountryInput } from '../../../components/PhoneCountryInput';
 import { tacto } from '../../../utils/tacto';
 import { abrirPoliticaDePrivacidad } from '../../legal/enlacesLegales';
 import { CampoDelIngreso, MensajeBajoElCampo } from './CampoDelIngreso';
 import { BotonDelIngreso } from './BotonDelIngreso';
-import { EncabezadoDePaso } from './EncabezadoDePaso';
+import { MarcoDelIngreso } from './MarcoDelIngreso';
+import { TituloDelIngreso } from './TituloDelIngreso';
+import { CasillaDeTerminos } from './CasillaDeTerminos';
 import { EntradaEscalonada } from './EntradaEscalonada';
 import { useSacudida } from '../hooks/useSacudida';
-import { useTecladoAbierto } from '../hooks/useTecladoAbierto';
 import type { EstadoDisponibilidadCorreo } from '../hooks/useDisponibilidadCorreo';
 import {
   AYUDA_DE_LA_CONTRASENA,
@@ -29,10 +27,10 @@ import {
 } from '../utils/registroPorPasos';
 
 /**
- * «Solicitar acceso» por pasos (spec 051, pedido del dueño del 12/11): un grupo de campos por pantalla, fondo liso (sin
- * el fénix), solo el título grande, y el botón fijo abajo, SOBRE el teclado.
+ * «Solicitar acceso» por pasos (spec 051, pedido del dueño del 12/11): un grupo de campos por pantalla, fondo liso,
+ * solo el título grande, y el botón fijo abajo, SOBRE el teclado (aspecto del mockup del 2026-12-24).
  *
- * El teclado nunca tapa el campo ni el botón: el `KeyboardAvoidingView` achica la zona (el campo va arriba, dentro del
+ * El teclado nunca tapa el campo ni el botón: el marco achica la zona (el campo va arriba, dentro del
  * scroll) y el botón vive fuera del scroll, así que sube con el teclado. Si un paso no cabe en lo que queda (la
  * contraseña, con su medidor y los términos, en un teléfono chico), solo ese contenido se desplaza.
  *
@@ -65,9 +63,6 @@ export function RegistroPorPasos({
   alVolver: () => void;
 }) {
   const { c, t } = useTheme();
-  const { isTablet, isShort, horizontalPadding } = useResponsive();
-  const insets = useSafeAreaInsets();
-  const tecladoAbierto = useTecladoAbierto();
   const sacudida = useSacudida();
   const [verContrasena, setVerContrasena] = useState(false);
   const [enfocado, setEnfocado] = useState<string | null>(null);
@@ -104,37 +99,15 @@ export function RegistroPorPasos({
   const colorDeFuerza = fuerza === 1 ? c.danger : fuerza === 2 ? c.goldInk : c.success;
 
   return (
-    <View style={[styles.raiz, { backgroundColor: c.bg, paddingTop: insets.top }]}>
-      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={0} style={styles.raiz}>
-        <EncabezadoDePaso
-          actual={indice + 1}
-          total={total}
-          alVolver={alVolver}
-          horizontalPadding={horizontalPadding}
-        />
-
-        <ScrollView
-          ref={listaRef}
-          style={styles.raiz}
-          contentContainerStyle={[
-            styles.contenido,
-            { paddingHorizontal: horizontalPadding },
-            isTablet && styles.contenidoTablet,
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+    <MarcoDelIngreso
+      actual={indice + 1}
+      total={total}
+      alVolver={alVolver}
+      listaRef={listaRef}
+      pie={<BotonDelIngreso etiqueta={ultimo ? 'Crear mi cuenta' : 'Continuar'} cargando={cargando} onPress={alContinuar} />}
+    >
           <EntradaEscalonada key={`paso-${paso}`} indice={0}>
-            <Text
-              accessibilityRole="header"
-              style={[
-                styles.titulo,
-                { color: c.textStrong, fontSize: isShort ? 28 : 32, lineHeight: isShort ? 34 : 38 },
-                tecladoAbierto && isShort && styles.tituloCompacto,
-              ]}
-            >
-              {TITULO_DEL_PASO[paso]}
-            </Text>
+            <TituloDelIngreso titulo={TITULO_DEL_PASO[paso]} />
 
             <Animated.View style={[styles.campos, sacudida.estilo]}>
               {paso === 'nombre' ? (
@@ -227,6 +200,7 @@ export function RegistroPorPasos({
                 <View>
                   <PhoneCountryInput
                     label=""
+                    variante="ingreso"
                     value={datos.whatsapp}
                     onChange={whatsapp => alCambiar({ whatsapp })}
                     error={errorEn('whatsapp') ?? undefined}
@@ -265,7 +239,7 @@ export function RegistroPorPasos({
                         onPress={() => setVerContrasena(v => !v)}
                         style={styles.ojo}
                       >
-                        <Icon name={verContrasena ? 'eyeOff' : 'eye'} size={20} color={c.tabInactive} />
+                        <Icon name={verContrasena ? 'eyeOff' : 'eye'} size={20} color={c.textSoft} />
                       </Presionable>
                     }
                     debajo={errorEn('contrasena') ? <MensajeBajoElCampo texto={errorEn('contrasena')!} /> : null}
@@ -285,60 +259,43 @@ export function RegistroPorPasos({
                       {TEXTO_DE_FUERZA[fuerza]}
                     </Text>
                   </View>
-                  <Text style={[t.small, { color: c.textSoft }]}>{AYUDA_DE_LA_CONTRASENA}</Text>
+                  <Text style={[t.small, styles.ayuda, { color: c.textSoft }]}>{AYUDA_DE_LA_CONTRASENA}</Text>
 
-                  <Checkbox
-                    checked={datos.aceptaTerminos}
-                    onToggle={aceptaTerminos => alCambiar({ aceptaTerminos })}
-                    title="Acepto los términos"
-                    style={errorEn('terminos') ? { borderColor: c.danger } : undefined}
-                  />
-                  {errorEn('terminos') ? <MensajeBajoElCampo texto={errorEn('terminos')!} /> : null}
+                  <View style={styles.terminos}>
+                    <CasillaDeTerminos
+                      marcada={datos.aceptaTerminos}
+                      conError={errorEn('terminos') !== null}
+                      alCambiar={aceptaTerminos => alCambiar({ aceptaTerminos })}
+                    />
+                    {errorEn('terminos') ? <MensajeBajoElCampo texto={errorEn('terminos')!} /> : null}
                   <Presionable
                     accessibilityRole="link"
                     accessibilityLabel="Leer la política de privacidad"
                     onPress={() => void abrirPoliticaDePrivacidad()}
-                    hitSlop={6}
                     style={styles.enlace}
                   >
                     <Text style={[t.small, styles.textoDelEnlace, { color: c.goldInk }]}>Leer la política de privacidad</Text>
                   </Presionable>
+                  </View>
                 </>
               ) : null}
 
               {errorEn('general') ? <MensajeBajoElCampo texto={errorEn('general')!} /> : null}
             </Animated.View>
           </EntradaEscalonada>
-        </ScrollView>
-
-        {/* Fuera del scroll: sube con el teclado y nunca queda tapado. */}
-        <View
-          style={[
-            styles.pie,
-            { paddingHorizontal: horizontalPadding, paddingBottom: tecladoAbierto ? 12 : Math.max(insets.bottom, 12) },
-            isTablet && styles.contenidoTablet,
-          ]}
-        >
-          <BotonDelIngreso etiqueta={ultimo ? 'Crear mi cuenta' : 'Continuar'} cargando={cargando} onPress={alContinuar} />
-        </View>
-      </KeyboardAvoidingView>
-    </View>
+    </MarcoDelIngreso>
   );
 }
 
 const styles = StyleSheet.create({
-  raiz: { flex: 1 },
-  contenido: { flexGrow: 1, paddingTop: 24, paddingBottom: 16 },
-  contenidoTablet: { maxWidth: 560, width: '100%', alignSelf: 'center' },
-  titulo: { fontFamily: fuentes.display, letterSpacing: -0.8, marginBottom: 24 },
-  tituloCompacto: { fontSize: 26, lineHeight: 31, marginBottom: 14 },
-  campos: { gap: 18 },
-  ojo: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  campos: { gap: 16, paddingTop: 24 },
+  ojo: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   medidor: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -6 },
   segmentosDeFuerza: { flex: 1, flexDirection: 'row', gap: 6 },
-  segmentoDeFuerza: { flex: 1, height: 4, borderRadius: 2 },
-  textoDeFuerza: { fontFamily: fuentes.media, minWidth: 72, textAlign: 'right' },
-  enlace: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  textoDelEnlace: { fontFamily: fuentes.media, textDecorationLine: 'underline' },
-  pie: { paddingTop: 10 },
+  segmentoDeFuerza: { flex: 1, height: 5, borderRadius: 3 },
+  textoDeFuerza: { fontFamily: fuentes.redondaFuerte, fontSize: 13, minWidth: 72, textAlign: 'right' },
+  ayuda: { fontSize: 13.5, marginTop: -8 },
+  terminos: { gap: 6 },
+  enlace: { alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
+  textoDelEnlace: { fontFamily: fuentes.redondaFuerte, fontSize: 14, textDecorationLine: 'underline' },
 });

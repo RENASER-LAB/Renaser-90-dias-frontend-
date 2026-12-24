@@ -33,7 +33,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 29 |
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
 | [hoy.md](hoy.md) | Hoy: tarjetas, frase del día, semáforo y lo que Hoy muestra | 9 |
-| [ingreso-y-onboarding.md](ingreso-y-onboarding.md) | Login, onboarding, ficha, diagnóstico, términos y el Día 1 | 12 |
+| [ingreso-y-onboarding.md](ingreso-y-onboarding.md) | Login, onboarding, ficha, diagnóstico, términos y el Día 1 | 13 |
 | [kilometros-y-carrera.md](kilometros-y-carrera.md) | Kilómetros diarios: captura, pasos (Health Connect y Salud de Apple) y la carrera con GPS | 15 |
 | [liderazgo-y-administracion.md](liderazgo-y-administracion.md) | Mentor, líder de mentores, Administración, Alquimista y sus fichas | 20 |
 | [pagos.md](pagos.md) | Cronograma de pagos y «Mi ingreso» (spec 032) | 2 |
@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-24 | — | Cambio | login, «Solicitar acceso» y recuperación de contraseña: el diseño nuevo | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-23 | Plan | Cambio | tab `Plan`: la celebración animada al terminar el programa y al cerrar la semana, con música | [plan.md](plan.md) |  |
 | 2026-12-24 | Training | Corrección | tab `Training`: la lista ya no se borra cada vez que se vuelve | [training.md](training.md) |  |
 | 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Corrección | Hoy, Plan, Entrenar, Comunidad y Yo: cargan sin pedidos repetidos | [transversal.md](transversal.md) |  |

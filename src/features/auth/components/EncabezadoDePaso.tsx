@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../../theme/ThemeContext';
+import { fuentes } from '../../../theme/fuentes';
+import { ANCHO_DEL_INGRESO } from '../hooks/useMargenDelIngreso';
 import { Icon } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 
@@ -25,17 +27,16 @@ export function EncabezadoDePaso({
   accesibilidadVolver?: string;
   horizontalPadding: number;
 }) {
-  const { c, t } = useTheme();
+  const { c } = useTheme();
   const conAvance = actual !== undefined && total !== undefined;
 
   return (
-    <View style={[styles.fila, { paddingHorizontal: horizontalPadding }]}>
+    <View style={[styles.fila, { paddingHorizontal: horizontalPadding, maxWidth: ANCHO_DEL_INGRESO + 2 * horizontalPadding }]}>
       <Presionable
-        hitSlop={4}
         accessibilityRole="button"
         accessibilityLabel={accesibilidadVolver}
         onPress={alVolver}
-        style={[styles.volver, { borderColor: c.border, backgroundColor: c.cardBgAlt }]}
+        style={[styles.volver, { backgroundColor: c.discoNeutro }]}
       >
         <Icon name="arrowLeft" size={20} color={c.goldInk} />
       </Presionable>
@@ -58,7 +59,7 @@ export function EncabezadoDePaso({
               />
             ))}
           </View>
-          <Text style={[t.small, styles.contador, { color: c.textSoft }]}>{`${actual} de ${total}`}</Text>
+          <Text style={[styles.contador, { color: c.textSoft }]}>{`${actual} de ${total}`}</Text>
         </>
       ) : null}
     </View>
@@ -66,33 +67,9 @@ export function EncabezadoDePaso({
 }
 
 const styles = StyleSheet.create({
-  fila: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    minHeight: 52,
-  },
-  volver: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentos: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 6,
-  },
-  segmento: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-  },
-  contador: {
-    fontVariant: ['tabular-nums'],
-    minWidth: 40,
-    textAlign: 'right',
-  },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, width: '100%', alignSelf: 'center' },
+  volver: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  segmentos: { flex: 1, flexDirection: 'row', gap: 6 },
+  segmento: { flex: 1, height: 5, borderRadius: 3 },
+  contador: { fontFamily: fuentes.redondaFuerte, fontSize: 13, fontVariant: ['tabular-nums'], minWidth: 40, textAlign: 'right' },
 });
