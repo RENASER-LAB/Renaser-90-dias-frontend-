@@ -1,0 +1,10 @@
+# SD02 — Quien terminó su programa y ayer perdió su audio tiene Pastilla hoy, también pasado el mediodía, y sus respuestas cuentan.
+# spec 065 FR-001
+# spec 065 FR-003
+# antes: .maestro/seguir-despues/datos.sh 17 PASTILLA_RENACER
+# cuenta: aprendiz
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../training-por-hora/05-pastilla.yaml
+- takeScreenshot: SD02-pastilla-registrada

@@ -1,0 +1,23 @@
+# SD04 — Quien terminó su programa encuentra «Avisos de tus hábitos» apagado en Yo → Alarmas, lo prende y sigue prendido al volver.
+# spec 065 FR-024
+# spec 065 FR-025
+# antes: .maestro/seguir-despues/datos.sh 17
+# cuenta: aprendiz
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "Yo"
+- scrollUntilVisible:
+    element: "Alarmas.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Alarmas.*"
+- scrollUntilVisible:
+    element: "Avisos de tus hábitos.*"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: SD04a-apagado
+- tapOn: "Avisos de tus hábitos.*"
+- waitForAnimationToEnd
+- takeScreenshot: SD04b-prendido

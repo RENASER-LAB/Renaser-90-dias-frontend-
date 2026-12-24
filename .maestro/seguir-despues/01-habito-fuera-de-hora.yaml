@@ -1,0 +1,25 @@
+# SD01 — Quien terminó su programa registra un hábito pasada su hora: no vence, se registra normal y sale de la lista.
+# «JUGO VERDE» es de las 9:00; el flujo se corre pasado el mediodía. Después se mira en la base que quedó opcional y con sus puntos completos.
+# spec 065 FR-020
+# spec 065 FR-021
+# antes: .maestro/seguir-despues/datos.sh 17 GREEN_JUICE
+# cuenta: aprendiz
+# sin correr
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- assertNotVisible: "(?i).*venci[óo].*"
+- takeScreenshot: SD01a-lista-despues-del-programa
+- scrollUntilVisible:
+    element: "(?i).*JUGO VERDE.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- tapOn: "(?i).*JUGO VERDE.*"
+- runFlow: ../comun/tomar-foto.yaml
+- runFlow: ../comun/cerrar-aviso-dev.yaml
+- extendedWaitUntil:
+    notVisible: "(?i)09:00, JUGO VERDE.*"
+    timeout: 20000
+- takeScreenshot: SD01b-registrado
