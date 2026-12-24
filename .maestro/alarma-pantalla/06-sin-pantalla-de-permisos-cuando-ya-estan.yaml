@@ -1,0 +1,27 @@
+# 06 — Con todos los permisos dados, Renaser abre directo: no sale «Activa tus alarmas», y prender una alarma no muestra ninguna hoja.
+# Precondición: Despertar con hora y con la alarma APAGADA (lo deja la línea `# antes:`).
+# corrido: 2026-12-24
+# cuenta: aprendiz
+# antes: .maestro/comun/horario-de-prueba.sh A_LAS_0600 WAKE_UP && .maestro/alarma-pantalla/permisos.sh
+# spec 062 FR-029
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- extendedWaitUntil:
+    visible: "Activa tus alarmas"
+    timeout: 6000
+    optional: true
+- assertNotVisible: "Activa tus alarmas"
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Alarmas"
+    direction: DOWN
+- tapOn: "Alarmas"
+- tapOn: "Alarma de despertar"
+- extendedWaitUntil:
+    visible: "Que tu alarma aparezca en la pantalla"
+    timeout: 6000
+    optional: true
+- assertNotVisible: "Que tu alarma aparezca en la pantalla"
+- takeScreenshot: 06a-prendida-sin-hoja

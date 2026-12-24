@@ -1,0 +1,43 @@
+# 05 — Si falta un permiso, al abrir Renaser sale «Activa tus alarmas». «Ahora no» la cierra, vuelve a salir al abrir de nuevo y,
+# en Android, prender una alarma ya no muestra la hoja de antes.
+# Precondición: Despertar con hora y con la alarma APAGADA (lo deja la línea `# antes:`); falta solo «pantalla completa».
+# corrido: 2026-12-24
+# cuenta: aprendiz
+# antes: .maestro/comun/horario-de-prueba.sh A_LAS_0600 WAKE_UP && .maestro/alarma-pantalla/permisos.sh sin-pantalla-completa
+# spec 062 FR-029
+# spec 062 FR-015
+appId: com.renaser.app
+---
+- extendedWaitUntil:
+    visible: "Activa tus alarmas"
+    timeout: 60000
+- assertVisible: "Notificaciones en pantalla completa, falta activar"
+- assertVisible: "Activar Notificaciones en pantalla completa"
+- assertVisible: "Ahora no"
+- takeScreenshot: 05a-activa-tus-alarmas
+- tapOn: "Ahora no"
+- assertNotVisible: "Activa tus alarmas"
+- runFlow: ../comun/ya-adentro.yaml
+# Abrir de nuevo (con la app cerrada del todo): sale otra vez.
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Activa tus alarmas"
+    timeout: 90000
+- tapOn: "Ahora no"
+- runFlow: ../comun/ya-adentro.yaml
+# Prender Despertar en Yo → Alarmas: en Android no sale la hoja «Que tu alarma aparezca en la pantalla».
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Alarmas"
+    direction: DOWN
+- tapOn: "Alarmas"
+- tapOn: "Alarma de despertar"
+- extendedWaitUntil:
+    visible: "Que tu alarma aparezca en la pantalla"
+    timeout: 6000
+    optional: true
+- assertNotVisible: "Que tu alarma aparezca en la pantalla"
+- takeScreenshot: 05b-prendida-sin-hoja

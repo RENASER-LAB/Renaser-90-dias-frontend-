@@ -1,7 +1,7 @@
 #!/bin/bash
 # preparar.sh <CLAVE_DE_SISTEMA | accion:TÍTULO> [permitir|negar]
-# Deja una alarma a ~4 minutos en la base LOCAL de pruebas (la app la programa al abrirse) y pone el permiso de pantalla
-# completa como se pide. Mismas variables y seguros que `comun/estado-de-hoy.sh`. La hora es la del emulador.
+# Deja una alarma a ~4 minutos en la base LOCAL de pruebas (la app la programa al abrirse) y deja dados los permisos de las
+# alarmas (con `negar`, todos menos el de pantalla completa). Mismas variables y seguros que `comun/estado-de-hoy.sh`. La hora es la del emulador.
 set -eu
 QUE=${1:?falta el hábito (GYM, WAKE_UP…) o accion:Título}
 PERMISO=${2:-permitir}
@@ -9,8 +9,8 @@ CONTENEDOR=${E2E_CONTENEDOR:-renaser-db}
 BASE=${E2E_BASE:-renaser_e2e_final}
 CORREO=${E2E_CORREO:-ef-aprendiz-escuela@renaser.test}
 case "$BASE" in renaser_e2e*) ;; *) echo "la base $BASE no es de pruebas (renaser_e2e*)" >&2; exit 2;; esac
-modo=$([ "$PERMISO" = negar ] && echo deny || echo allow)
-adb shell appops set com.renaser.app USE_FULL_SCREEN_INTENT "$modo"
+# Con los demás permisos dados, la pantalla «Activa tus alarmas» no tapa la app (spec 062 FR-029).
+"$(dirname "$0")/permisos.sh" $([ "$PERMISO" = negar ] && echo sin-pantalla-completa)
 segundos=$(adb shell date +%s | tr -d '\r')
 HORA=$(TZ=America/Lima date -d "@$((segundos + 240))" +%H:%M)
 sql() { docker exec -i "$CONTENEDOR" psql -U postgres -d "$BASE" -v ON_ERROR_STOP=1 -At -c "set search_path=renaser; $1"; }
