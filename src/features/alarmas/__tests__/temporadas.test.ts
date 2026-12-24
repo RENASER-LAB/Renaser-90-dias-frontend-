@@ -40,8 +40,19 @@ describe('cuándo es Navidad', () => {
 describe('qué se ofrece', () => {
   it('en temporada, los de Navidad; fuera, ninguno', () => {
     expect(DE_NAVIDAD).toEqual(['navidad-cascabeles', 'navidad-noche-de-paz']);
-    expect(sonidosQueSeOfrecen('sistema', DICIEMBRE)).toEqual(SONIDOS);
-    expect(sonidosQueSeOfrecen('sistema', MARZO)).toEqual(SONIDOS.filter(s => !s.temporada));
+    expect(sonidosQueSeOfrecen('sistema', DICIEMBRE)).toEqual(SONIDOS.filter(s => !s.retirado));
+    expect(sonidosQueSeOfrecen('sistema', MARZO)).toEqual(SONIDOS.filter(s => !s.temporada && !s.retirado));
+  });
+
+  // spec 062 FR-026
+  it('los cuatro primeros tonos ya no se ofrecen, pero a quien eligió uno le sigue sonando y lo ve marcado', () => {
+    const retirados = SONIDOS.filter(s => s.retirado).map(s => s.clave);
+    expect(retirados).toEqual(['alertar-amanecer', 'alertar-marimba', 'alertar-campana', 'alertar-kalimba']);
+    for (const clave of retirados) {
+      expect(sonidosQueSeOfrecen('sistema', DICIEMBRE).map(s => s.clave)).not.toContain(clave);
+      expect(sonidosQueSeOfrecen(clave, DICIEMBRE).map(s => s.clave)).toContain(clave);
+      expect(canalDeAlarma('habitos', clave).sonidoDelCanal).toMatch(/^alertar_/);
+    }
   });
 
   it('las flechas del Horario solo los recorren en temporada', () => {
@@ -60,9 +71,9 @@ describe('qué se ofrece', () => {
 });
 
 describe('quien ya lo eligió lo conserva', () => {
-  it('lo guardado se lee igual en cualquier fecha, y una clave que la app no conoce vuelve al del teléfono', () => {
+  it('lo guardado se lee igual en cualquier fecha, y una clave que la app no conoce vuelve al de fábrica', () => {
     expect(leerPreferencias('{"eventosActivas":true,"sonido":"navidad-cascabeles"}').sonido).toBe('navidad-cascabeles');
-    expect(leerPreferencias('{"eventosActivas":true,"sonido":"pascua-campanas"}').sonido).toBe('sistema');
+    expect(leerPreferencias('{"eventosActivas":true,"sonido":"pascua-campanas"}').sonido).toBe('alertar-nuevo-dia');
   });
 
   it('su canal y su archivo no dependen de la fecha, con y sin vibración', () => {

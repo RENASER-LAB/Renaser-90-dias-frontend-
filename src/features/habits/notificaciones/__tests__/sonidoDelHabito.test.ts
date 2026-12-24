@@ -49,7 +49,14 @@ beforeEach(async () => {
 });
 
 describe('sonido de los recordatorios de hábitos', () => {
-  it('sin elegir nada, el sonido del teléfono por el canal que vibra (E-641: el de antes no vibra)', async () => {
+  it('sin elegir nada, «Nuevo día» por el canal que vibra (E-641: el de antes no vibra)', async () => {
+    await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [10]);
+    expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-alertar-nuevo-dia-vib');
+    expect(mockProgramadas[0].content.sound).toBe('alertar_nuevo_dia.mp3');
+  });
+
+  it('quien eligió «El del teléfono» suena con él, por el canal que vibra', async () => {
+    await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
     await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [10]);
     expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-vib');
     expect(mockProgramadas[0].content.sound).toBe(true);

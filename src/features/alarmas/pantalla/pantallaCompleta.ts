@@ -18,6 +18,8 @@ export interface PantallaCompleta {
   seApagoDeslizando(identificador: string): boolean;
   /** El hábito o la acción (`habito:{id}`, `accion:{id}`) se cumplió o se quedó sin alarma. */
   quitar(clave: string): void;
+  /** El modo elegido en Yo: la alarma se dibuja sin la app abierta y no puede preguntárselo. */
+  usarTema(oscuro: boolean): void;
   /** Cierre de sesión. */
   quitarTodas(): void;
 }
@@ -29,6 +31,7 @@ export interface ModuloDePantalla {
   seApagoDeslizando?(identificador: string): boolean;
   quitarPantalla?(clave: string): void;
   quitarTodasLasPantallas?(): void;
+  usarTemaEnLaPantalla?(oscuro: boolean): void;
 }
 
 let modulo: ModuloDePantalla | null | undefined;
@@ -64,6 +67,7 @@ const deAndroid: PantallaCompleta = {
   abrirAjuste: () => intentar(() => void nativo()?.abrirAjusteDePantallaCompleta?.(), undefined),
   seApagoDeslizando: id => intentar(() => nativo()?.seApagoDeslizando?.(id) === true, false),
   quitar: clave => intentar(() => nativo()?.quitarPantalla?.(clave), undefined),
+  usarTema: oscuro => intentar(() => nativo()?.usarTemaEnLaPantalla?.(oscuro), undefined),
   quitarTodas: () => intentar(() => nativo()?.quitarTodasLasPantallas?.(), undefined),
 };
 

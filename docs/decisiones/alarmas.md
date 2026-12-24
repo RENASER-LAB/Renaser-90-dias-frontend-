@@ -586,6 +586,7 @@ alarmas que la persona programa). No se agrega `SYSTEM_ALERT_WINDOW`.
 
 Pruebas: Jest con marca `spec 062`, flujos `.maestro/alarma-pantalla/` (sin correr). **Pide APK nuevo**; sin backend.
 
+
 ## Decisión — 2026-12-22 — tabs `Training`, `Plan` y `Yo`: la alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024)
 
 El dueño pidió la parte de iPhone de la alarma en pantalla completa. En iOS 26 o más el **último aviso del día** de cada
@@ -613,3 +614,21 @@ entonces quita su notificación. Swift en `modules/renaser-alarmas/ios`; `plugin
 Intents del pod en la app.
 
 **Sin compilar** (no hay Mac) y sin probar en un iPhone. Pide versión nativa nueva.
+
+## Cambio por pedido del dueño — 2026-12-23 — tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos
+
+El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegirlos, y que los cuatro primeros dejen de ofrecerse. Lo que cambia y nada más:
+
+* **El tono de fábrica es «Nuevo día»** (antes «El del teléfono»): hábitos, acciones de los objetivos y eventos de quien nunca eligió (spec 062 FR-025).
+  Una clave guardada que la app no conoce también cae en «Nuevo día».
+* **Lo ya programado pasa al tono nuevo al abrir la app**, con los mismos ids y las mismas horas. Hábitos y acciones los pasa la puesta al día que junta
+  avisos; los eventos no se rehacían solos y tienen su paso (`ponerLasAlarmasDeEventosEnSuCanal`). En iPhone lo ya programado no se comprobó.
+* **«Amanecer», «Marimba», «Campanas» y «Kalimba» ya no se ofrecen** (spec 062 FR-026). Sus archivos y canales siguen: a quien eligió uno le suena igual y lo ve marcado.
+* **El botón de escuchar cambia de signo** (pedido del dueño): ▶ pasa a ⏸ mientras suena, tocarlo lo calla y al terminar vuelve a ▶. En el Horario del hábito y
+  en Yo → Alarmas (`useEscucharTono`, prueba `botonDeEscucharTono`).
+* **No cambian:** quien eligió «El del teléfono» u otro tono, el repaso de los domingos, el Código Renaser, los pagos y los avisos del servidor.
+* **Límite:** el teléfono guarda todas las preferencias juntas. Quien prendió o apagó «alarmas de eventos» antes de hoy quedó con «El del teléfono» guardado
+  y cuenta como si lo hubiera elegido.
+
+**Pruebas:** `tonoDeFabrica`, `temporadas`, `selectorDeSonido`, `sonidosElegibles`. Las de vibración, días y agrupación parten de quien eligió «El del teléfono».
+El flujo `rediseno-entrenar-habitos/08` quedó sin correr. Sin probar en un teléfono.

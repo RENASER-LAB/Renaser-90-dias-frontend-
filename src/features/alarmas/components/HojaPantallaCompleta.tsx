@@ -14,8 +14,11 @@ import { alPedirLaPantalla } from '../pantalla/permisoDePantalla';
  * alarma (`ofrecerPantallaCompleta`). Con «Ahora no» la alarma suena como siempre, en una notificación.
  */
 export function HojaPantallaCompleta() {
-  const { c, t } = useTheme();
+  const { c, t, mode } = useTheme();
   const [visible, setVisible] = useState(false);
+
+  // Está montada siempre (`App.tsx`): es quien le avisa a la alarma en qué modo dibujarse, al abrir la app y al cambiarlo en Yo.
+  useEffect(() => pantallaCompleta.usarTema(mode === 'dark'), [mode]);
 
   useEffect(() => {
     let espera: ReturnType<typeof setTimeout> | undefined;

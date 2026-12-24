@@ -32,6 +32,7 @@ import java.util.Locale
 object PantallaDeAlarma {
   private const val ETIQUETA = "RenaserAlarmas"
   private const val SUFIJO_CANAL = "-alarma"
+  private const val SUFIJO_CANAL_A_LA_VISTA = "-alarma-a-la-vista"
   private const val CANAL_POSPUESTA = "alarma-pospuesta"
   private const val CANAL_SIN_ATENDER = "alarma-sin-atender"
   private const val SIN_ATENDER_MS = 5 * 60_000L
@@ -79,21 +80,33 @@ object PantallaDeAlarma {
 
   /** La llama el parche de `expo-notifications` por reflexión: no cambiar el nombre ni los parámetros. */
   @JvmStatic
-  fun adornar(contexto: Context, original: Notification, datos: String, tag: String, id: Int): Notification = try {
-    armar(contexto.applicationContext, Aviso(original, tag, id, datos)) ?: original
+  fun adornar(contexto: Context, original: Notification, datos: String, tag: String, id: Int): Notification =
+    adornarCon(contexto, original, datos, tag, id, aLaVista = false)
+
+  private fun adornarCon(
+    contexto: Context, original: Notification, datos: String, tag: String, id: Int, aLaVista: Boolean,
+  ): Notification = try {
+    armar(contexto.applicationContext, Aviso(original, tag, id, datos), aLaVista) ?: original
   } catch (e: Exception) {
     Log.w(ETIQUETA, "La alarma sale como notificación: " + e.javaClass.simpleName)
     original
   }
 
-  private fun armar(contexto: Context, aviso: Aviso): Notification? {
+  /**
+   * `recoverBuilder` escribe sobre el MISMO aviso que recibe. Sin la copia, posponer le cambiaba el título y el destino al
+   * original: al volver y deslizar, la app no sabía qué registro abrir (E2E del 2026-12-23).
+   */
+  private fun sobreUnaCopia(contexto: Context, original: Notification): Notification.Builder =
+    Notification.Builder.recoverBuilder(contexto, original.clone())
+
+  private fun armar(contexto: Context, aviso: Aviso, aLaVista: Boolean): Notification? {
     if (!permitida(contexto) || enLlamada(contexto)) return null
     val base = avisos(contexto).getNotificationChannel(aviso.original.channelId) ?: return null
     // La persona apagó ese canal en los ajustes del teléfono: se respeta.
     if (base.importance == NotificationManager.IMPORTANCE_NONE) return null
-    val canal = canalDeAlarma(contexto, base)
+    val canal = canalDeAlarma(contexto, base, aLaVista)
     val pantalla = abrirPantalla(contexto, aviso)
-    val armado = Notification.Builder.recoverBuilder(contexto, aviso.original)
+    val armado = sobreUnaCopia(contexto, aviso.original)
       .setChannelId(canal)
       .setCategory(Notification.CATEGORY_ALARM)
       .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -112,12 +125,14 @@ object PantallaDeAlarma {
 
   /**
    * El canal gemelo con uso de ALARMA, copiado del canal por el que iba a salir: mismo tono y misma vibración. Así vale
-   * para cada tono, voz y temporada sin listarlos, y los canales de siempre no se tocan.
+   * para cada tono, voz y temporada sin listarlos, y los canales de siempre no se tocan. Con la pantalla de alarma ya abierta
+   * («Volver a la alarma») suena igual, pero sin el aviso flotante que la taparía.
    */
-  private fun canalDeAlarma(contexto: Context, base: NotificationChannel): String {
-    val id = base.id + SUFIJO_CANAL
+  private fun canalDeAlarma(contexto: Context, base: NotificationChannel, aLaVista: Boolean): String {
+    val id = base.id + if (aLaVista) SUFIJO_CANAL_A_LA_VISTA else SUFIJO_CANAL
     if (avisos(contexto).getNotificationChannel(id) != null) return id
-    val canal = NotificationChannel(id, "${base.name}, en pantalla", NotificationManager.IMPORTANCE_HIGH)
+    val canal = NotificationChannel(id, "${base.name}, en pantalla",
+      if (aLaVista) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_HIGH)
     val atributos = AudioAttributes.Builder()
       .setUsage(AudioAttributes.USAGE_ALARM)
       .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -186,7 +201,7 @@ object PantallaDeAlarma {
     val canal = NotificationChannel(CANAL_POSPUESTA, "Alarmas pospuestas", NotificationManager.IMPORTANCE_LOW)
     avisos(contexto).createNotificationChannel(canal)
     val nombre = JSONObject(datos.datos).optString("nombre")
-    val silenciosa = Notification.Builder.recoverBuilder(contexto, datos.original)
+    val silenciosa = sobreUnaCopia(contexto, datos.original)
       .setChannelId(CANAL_POSPUESTA)
       .setContentTitle("Pospuesta, suena a las ${horaDe(suenaEn)}")
       .setContentText(nombre)
@@ -200,13 +215,13 @@ object PantallaDeAlarma {
   }
 
   /** Vuelve a publicar el MISMO aviso, otra vez como alarma (o como siempre, si ya no se puede). */
-  fun sonarDeNuevo(contexto: Context, datos: Aviso) {
+  fun sonarDeNuevo(contexto: Context, datos: Aviso, aLaVista: Boolean = false) {
     // Se canceló mientras tanto (cumplido, pausado, sesión cerrada): no suena.
     if (Estados.leer(contexto, datos.tag)?.pospuesta != true) return
     desprogramar(contexto, ACCION_REPETIR, datos.tag)
     avisos(contexto).cancel(etiquetaPospuesta(datos.tag), datos.id)
     Estados.borrar(contexto, datos.tag)
-    avisos(contexto).notify(datos.tag, datos.id, adornar(contexto, datos.original, datos.datos, datos.tag, datos.id))
+    avisos(contexto).notify(datos.tag, datos.id, adornarCon(contexto, datos.original, datos.datos, datos.tag, datos.id, aLaVista))
   }
 
   /** Nadie la atendió: deja de sonar y queda como una notificación normal. */
@@ -219,7 +234,7 @@ object PantallaDeAlarma {
     canal.setSound(null, null)
     canal.enableVibration(false)
     avisos(contexto).createNotificationChannel(canal)
-    val normal = Notification.Builder.recoverBuilder(contexto, datos.original)
+    val normal = sobreUnaCopia(contexto, datos.original)
       .setChannelId(CANAL_SIN_ATENDER)
       .setOnlyAlertOnce(true)
       .build()

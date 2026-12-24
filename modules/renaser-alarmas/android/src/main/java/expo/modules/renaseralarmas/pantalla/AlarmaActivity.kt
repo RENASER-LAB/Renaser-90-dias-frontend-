@@ -147,6 +147,7 @@ class AlarmaActivity : Activity() {
 
   private fun sonando(): View {
     val datos = JSONObject(aviso.datos)
+    val pantalla = columna()
     val columna = columna()
 
     val barra = LinearLayout(this).apply { setPadding(estilo.dp(26), estilo.dp(16), estilo.dp(26), 0) }
@@ -171,8 +172,8 @@ class AlarmaActivity : Activity() {
       },
       fila(20),
     )
-    // Lo de abajo va pegado al borde.
-    columna.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+    // Los botones van pegados al borde y nunca ceden: lo que se achica si falta alto es lo de arriba.
+    pantalla.addView(Encaje(this, columna), LinearLayout.LayoutParams(-1, 0, 1f))
 
     val abajo = columna().apply { setPadding(estilo.dp(22), estilo.dp(16), estilo.dp(22), estilo.dp(34)) }
     abajo.addView(
@@ -183,7 +184,7 @@ class AlarmaActivity : Activity() {
       fila(),
     )
     abajo.addView(Riel(estilo) { apagar() }, LinearLayout.LayoutParams(-1, estilo.dp(72)).apply { topMargin = estilo.dp(14) })
-    columna.addView(abajo, fila())
+    pantalla.addView(abajo, fila())
 
     val es = Locale("es", "PE")
     actualizar = {
@@ -193,7 +194,7 @@ class AlarmaActivity : Activity() {
       fecha.text = SimpleDateFormat("EEEE d 'de' MMMM", es).format(ahora).replaceFirstChar { it.titlecase(es) }
       dial.hora = calendario.get(Calendar.HOUR_OF_DAY) + calendario.get(Calendar.MINUTE) / 60f
     }
-    return columna
+    return pantalla
   }
 
   private fun pospuesta(suenaEn: Long): View {
@@ -213,7 +214,7 @@ class AlarmaActivity : Activity() {
     }, fila(14))
     columna.addView(
       estilo.boton("Volver a la alarma", 16f, estilo.boton, estilo.sobreBoton, 16f, 52) {
-        PantallaDeAlarma.sonarDeNuevo(this, aviso)
+        PantallaDeAlarma.sonarDeNuevo(this, aviso, aLaVista = true)
         revisar()
       },
       fila(20),

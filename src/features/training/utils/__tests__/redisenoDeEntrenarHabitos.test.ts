@@ -131,13 +131,14 @@ describe('Hábito creado', () => {
 describe('Tono ‹ ›', () => {
   it('recorre los tonos de melodía y da la vuelta; «Voz» y «Solo vibrar» son botones de al lado, no tonos', () => {
     const TONOS_DEL_HORARIO = tonosDelHorario('sistema');
-    expect(TONOS_DEL_HORARIO).toContain('alertar-amanecer');
+    expect(TONOS_DEL_HORARIO).toContain('alertar-nuevo-dia');
+    expect(TONOS_DEL_HORARIO).not.toContain('alertar-amanecer');
     expect(TONOS_DEL_HORARIO).not.toContain('voz');
     expect(TONOS_DEL_HORARIO).not.toContain('vibrar');
     const ultimo = TONOS_DEL_HORARIO[TONOS_DEL_HORARIO.length - 1];
     expect(tonoVecino(TONOS_DEL_HORARIO[0], -1)).toBe(ultimo);
     expect(tonoVecino(ultimo, 1)).toBe(TONOS_DEL_HORARIO[0]);
-    expect(tonoVecino(tonoVecino('alertar-kalimba', 1), -1)).toBe('alertar-kalimba');
+    expect(tonoVecino(tonoVecino('alertar-imparable', 1), -1)).toBe('alertar-imparable');
     // Quien venía con «Voz» entra por el primero.
     expect(tonoVecino('voz', 1)).toBe(TONOS_DEL_HORARIO[0]);
   });
