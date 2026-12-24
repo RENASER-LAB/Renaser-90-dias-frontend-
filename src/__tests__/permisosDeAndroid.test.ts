@@ -1,7 +1,7 @@
 /**
  * Permisos de Android que la app declara y los que NO debe llevar (spec 060, cumplimiento de tiendas).
  * Se prueba sin generar el proyecto: `app.json` manda. Origen: revisión del manifiesto del AAB 136 (versionCode 136, targetSdk 36),
- * que traía `SYSTEM_ALERT_WINDOW` y `WRITE_EXTERNAL_STORAGE` de la plantilla de Expo sin que la app los use.
+ * que traía `SYSTEM_ALERT_WINDOW` y `WRITE_EXTERNAL_STORAGE` de la plantilla de Expo sin que la app los usara. Desde el 2026-12-24 el primero sí se usa: la alarma.
  */
 import { describe, expect, it } from '@jest/globals';
 import fs from 'fs';
@@ -14,9 +14,17 @@ const bloqueados: string[] = android.blockedPermissions ?? [];
 
 describe('permisos de Android en app.json', () => {
   // spec 060 FR-010
-  it('bloquea SYSTEM_ALERT_WINDOW: ninguna pantalla se dibuja sobre otras apps (riesgo de tapjacking, ANDROID-OVERLAY-TAPJACKING)', () => {
-    expect(bloqueados).toContain('android.permission.SYSTEM_ALERT_WINDOW');
-    expect(pedidos).not.toContain('android.permission.SYSTEM_ALERT_WINDOW');
+  it('SYSTEM_ALERT_WINDOW es solo para abrir la pantalla de la alarma: ninguna ventana se dibuja sobre otras apps (riesgo de tapjacking)', () => {
+    expect(pedidos).toContain('android.permission.SYSTEM_ALERT_WINDOW');
+    expect(bloqueados).not.toContain('android.permission.SYSTEM_ALERT_WINDOW');
+    const kotlin = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => {
+        const ruta = path.join(dir, e.name);
+        if (e.isDirectory()) return e.name === 'build' ? [] : kotlin(ruta);
+        return /\.(kt|java)$/.test(e.name) ? [ruta] : [];
+      });
+    const queDibujan = kotlin(path.join(raiz, 'modules')).filter(a => /TYPE_APPLICATION_OVERLAY|TYPE_SYSTEM_ALERT|WindowManager[^\n]*\.addView/.test(fs.readFileSync(a, 'utf-8')));
+    expect(queDibujan).toEqual([]);
   });
 
   // spec 060 FR-011

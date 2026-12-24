@@ -579,7 +579,7 @@ Cómo: un solo programador (`expo-notifications`); `scripts/arreglar-pantalla-de
 de alarma.
 
 **Play Console**: antes de publicar hay que declarar `USE_FULL_SCREEN_INTENT` (la app usa la pantalla completa para
-alarmas que la persona programa). No se agrega `SYSTEM_ALERT_WINDOW`.
+alarmas que la persona programa). `SYSTEM_ALERT_WINDOW` se agregó el 2026-12-24 (entrada de esa fecha, abajo).
 
 > **Corrige la spec 007** (alarmas confiables), que dejaba fuera la pantalla completa porque Play la restringe a apps de
 > reloj y llamadas.
@@ -603,3 +603,18 @@ El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegi
 
 **Pruebas:** `tonoDeFabrica`, `temporadas`, `selectorDeSonido`, `sonidosElegibles`. Las de vibración, días y agrupación parten de quien eligió «El del teléfono».
 El flujo `rediseno-entrenar-habitos/08` quedó sin correr. Sin probar en un teléfono.
+
+## Corrección por pedido del dueño — 2026-12-24 — tab `Training`: la alarma se abre sola apenas suena, encima de todo
+
+«No debería: apenas suena, aparecer la pantalla y sobreponerse a todo para deslizar». Con el teléfono en uso, Android cambiaba la pantalla completa por un
+aviso flotante que había que tocar, y con la pantalla ya abierta una segunda alarma quedaba como aviso encima.
+
+- Dentro de Renaser la pantalla se abre sola, sin permisos. En otra app hace falta «Mostrar sobre otras apps»: se pide en la hoja «Que tu alarma aparezca
+  en la pantalla», que ya existía. Sin él, sale el aviso flotante como antes, y al entrar a Renaser se abre la alarma que siga sonando.
+- Con dos alarmas, la pantalla pasa a la última; al apagarla se atiende la otra y recién con la última se abre la app.
+- A quien ya tenía alarmas antes de actualizar, la hoja se le ofrece una sola vez al abrir.
+
+> **Revierte** la spec 060 FR-010, que bloqueaba `SYSTEM_ALERT_WINDOW`. Se usa solo para abrir la pantalla de la alarma: la app no dibuja ventanas sobre
+> otras apps, y `permisosDeAndroid.test.ts` falla si alguien lo hace.
+
+Pruebas: Jest con marca `spec 062 FR-027`. **Pide APK nuevo**; sin backend. iPhone no cambia.

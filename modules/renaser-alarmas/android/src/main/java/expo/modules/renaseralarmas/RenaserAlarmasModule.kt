@@ -101,6 +101,33 @@ class RenaserAlarmasModule : Module() {
 
     // --- Spec 062: la alarma en pantalla completa ---
 
+    OnCreate {
+      PantallaDeAlarma.appDelante = appContext.currentActivity?.hasWindowFocus() == true
+    }
+
+    // Entrar a Renaser con una alarma sonando lleva a su pantalla.
+    OnActivityEntersForeground {
+      PantallaDeAlarma.appDelante = true
+      appContext.reactContext?.let { PantallaDeAlarma.abrirLaQueSuena(it) }
+    }
+
+    OnActivityEntersBackground {
+      PantallaDeAlarma.appDelante = false
+    }
+
+    /** ¿Puede la alarma ponerse encima de otra app con el teléfono en uso? */
+    Function("puedeSobreponerse") {
+      val contexto = appContext.reactContext ?: return@Function null
+      PantallaDeAlarma.puedeSobreponerse(contexto)
+    }
+
+    Function("abrirAjusteDeSobreponerse") {
+      val contexto = appContext.currentActivity ?: appContext.reactContext ?: return@Function false
+      val intento = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + contexto.packageName))
+      if (appContext.currentActivity == null) intento.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      intentarAbrir(contexto, intento, false)
+    }
+
     /** `false` solo si Android 14+ no concedió la pantalla completa. */
     Function("puedeUsarPantallaCompleta") {
       val contexto = appContext.reactContext ?: return@Function null
