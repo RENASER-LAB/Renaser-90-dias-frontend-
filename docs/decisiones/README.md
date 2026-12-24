@@ -52,6 +52,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | 2026-12-23 | Training, Yo | Corrección | tabs `Training` y `Yo` → Alarmas: en iPhone, cambiar el tono alcanza a las alarmas ya programadas (issue #341) | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Plan, Yo | Cambio | La alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024) | [alarmas.md](alarmas.md) |  |
 | 2026-12-23 | Training | Corrección | tab `Training`: el aviso de un hábito dice su nombre como en la app (issue #344) | [alarmas.md](alarmas.md) |  |
+| 2026-12-22 | Training, Plan, Yo | Cambio | La alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024) | [alarmas.md](alarmas.md) |  |
 | 2026-12-24 | Training | Corrección | tab `Training`: la alarma se abre sola apenas suena, encima de todo | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Plan, Yo | Cambio | La alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062) | [alarmas.md](alarmas.md) |  |
 | 2026-12-23 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos | [alarmas.md](alarmas.md) |  |
