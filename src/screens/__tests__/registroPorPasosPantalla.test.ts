@@ -311,6 +311,8 @@ describe('«Solicitar acceso» por pasos', () => {
 
     expect(titulo(r)).toBe('Listo, Ana');
     expect(textos(r)).toContain('Te avisaremos cuando aprueben tu acceso.');
+    // Áureo celebra en «Listo».
+    expect(r.root.findAll(n => n.props.gesto === 'celebra')[0].props.etiqueta).toBe('Áureo celebra');
     await act(async () => tocable(r, 'Ir al inicio').props.onPress());
     expect(titulo(r)).toBe('Iniciar sesión');
   });

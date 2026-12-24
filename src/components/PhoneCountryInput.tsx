@@ -25,6 +25,8 @@ interface PhoneCountryInputProps {
   autoFocus?: boolean;
   returnKeyType?: 'next' | 'done';
   onSubmitEditing?: () => void;
+  /** El aspecto de «Solicitar acceso» (mockup del 2026-12-24): cajas grises de 56. Sin él, el de la Ficha y Yo. */
+  variante?: 'ingreso';
 }
 
 const claveDePais = (pais: PhoneCountry) => `${pais.iso}-${pais.code}-${pais.name}`;
@@ -49,9 +51,12 @@ export function PhoneCountryInput({
   autoFocus,
   returnKeyType,
   onSubmitEditing,
+  variante,
 }: PhoneCountryInputProps) {
   const { c, t } = useTheme();
   const campoNumero = useRef<TextInput>(null);
+  const ingreso = variante === 'ingreso';
+  const [enfocado, setEnfocado] = useState(false);
   useEnfocarAlLlegar(campoNumero, Boolean(autoFocus));
   const [hojaAbierta, setHojaAbierta] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,14 +106,17 @@ export function PhoneCountryInput({
 
   return (
     <View style={styles.container}>
-      <View style={styles.labelGroup}>
-        {Boolean(label) && <MicroLabel>{label}</MicroLabel>}
-        {helperText && (
-          <Text style={[t.small, { color: c.textSoft, fontSize: 12, lineHeight: 16, marginTop: 2 }]}>{helperText}</Text>
-        )}
-      </View>
+      {/* En el ingreso no hay rótulo ni ayuda (el título de la pantalla ya dice qué se pide): sin el hueco que dejarían. */}
+      {ingreso ? null : (
+        <View style={styles.labelGroup}>
+          {Boolean(label) && <MicroLabel>{label}</MicroLabel>}
+          {helperText && (
+            <Text style={[t.small, { color: c.textSoft, fontSize: 12, lineHeight: 16, marginTop: 2 }]}>{helperText}</Text>
+          )}
+        </View>
+      )}
 
-      <View style={styles.inputRow}>
+      <View style={[styles.inputRow, ingreso && styles.filaDelIngreso]}>
         <Presionable
           onPress={() => {
             setSearchQuery('');
@@ -117,10 +125,14 @@ export function PhoneCountryInput({
           accessibilityRole="button"
           accessibilityLabel={`Código de país: ${selectedCountry.name}, ${selectedCountry.code}`}
           accessibilityHint="Abre la lista de países"
-          style={[styles.countryPill, { borderColor: c.borderStrong, backgroundColor: c.cardBgAlt }]}
+          style={[
+            styles.countryPill,
+            { borderColor: c.borderStrong, backgroundColor: c.cardBgAlt },
+            ingreso && [styles.cajaDelIngreso, { borderColor: 'transparent', backgroundColor: c.discoNeutro }],
+          ]}
         >
           <Text style={styles.flagText}>{selectedCountry.flag}</Text>
-          <Text style={[t.body, { color: c.textStrong, fontFamily: fuentes.media, fontSize: 16 }]}>
+          <Text style={[t.body, { color: c.textStrong, fontFamily: ingreso ? fuentes.redondaFuerte : fuentes.media, fontSize: 16 }]}>
             {selectedCountry.code}
           </Text>
           <View style={styles.flechaAbajo}>
@@ -132,6 +144,10 @@ export function PhoneCountryInput({
           style={[
             styles.phoneInputWrap,
             { borderColor: error ? c.danger : c.borderStrong, backgroundColor: c.cardBgAlt },
+            ingreso && [
+              styles.cajaDelIngreso,
+              { borderColor: error ? c.danger : enfocado ? c.gold : 'transparent', backgroundColor: enfocado ? c.bg : c.discoNeutro },
+            ],
           ]}
         >
           <TextInput
@@ -147,13 +163,22 @@ export function PhoneCountryInput({
             ref={campoNumero}
             returnKeyType={returnKeyType}
             onSubmitEditing={onSubmitEditing}
+            onFocus={() => setEnfocado(true)}
+            onBlur={() => setEnfocado(false)}
             maxLength={selectedCountry.maxDigits || 12}
             style={[styles.phoneTextInput, { color: c.textStrong, fontFamily: fuentes.regular }]}
           />
         </View>
       </View>
 
-      {error && <Text style={[t.small, { color: c.danger, fontSize: 11.5, marginTop: 2 }]}>{error}</Text>}
+      {error && (
+        <Text
+          accessibilityRole={ingreso ? 'alert' : undefined}
+          style={[t.small, { color: c.danger, fontSize: 11.5, marginTop: 2 }, ingreso && styles.errorDelIngreso]}
+        >
+          {error}
+        </Text>
+      )}
 
       <HojaDeOpciones<PhoneCountry>
         visible={hojaAbierta}
@@ -198,6 +223,9 @@ const styles = StyleSheet.create({
     height: 52,
     gap: 6,
   },
+  filaDelIngreso: { gap: 10 },
+  cajaDelIngreso: { height: 56, borderRadius: 16 },
+  errorDelIngreso: { fontSize: 13.5, lineHeight: 19 },
   flagText: {
     fontSize: 20,
   },

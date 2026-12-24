@@ -724,3 +724,29 @@ departamento, ciudad y distrito con eso. Toca la Ficha Inicial (onboarding), no 
 * **No cambia:** lo que se manda al servidor (el departamento sigue sin mandarse), la cascada y sus listas, el borrador local (si existe, manda como siempre), «Ciudad requerida» / «Distrito requerido», los cinco tabs.
   Sin backend, sin migración y sin APK nativo.
 * **Pruebas:** Jest `ubicacionAlRetomarLaFicha.test.ts` (la deducción, la ciudad ambigua o fuera del catálogo que se conserva y la regla pura); Maestro `ficha-inicial/02-retomar-con-el-departamento.yaml` (sin correr).
+
+## Cambio por pedido del dueño — 2026-12-24 — login, «Solicitar acceso» y recuperación de contraseña: el diseño nuevo
+
+Pedido del dueño: «el login, el registrarse y el me olvidé la contraseña, de acuerdo al color que cambiamos». Aprobó el mockup
+`docs/mockups/ingreso-nuevo.html`. Reemplaza el «login nuevo pospuesto» de noviembre y, en el aspecto, el rediseño del 2026-10-05.
+
+**Lo que cambia y nada más:**
+
+* **Login:** Áureo saluda en lugar de la foto del fénix (con gorro en Navidad, la misma regla de `Aureo`) y se encoge en pantallas bajas.
+  Fondo liso, campos grises de 56 sin borde (dorado al enfocar, rojo con error) y botón dorado plano sin sombra. Se borraron la cabecera,
+  su ilustración de respaldo y `assets/login/`.
+* **«Solicitar acceso»:** los mismos pasos con el mismo aspecto. En la pantalla del código, «Confirmar» queda fijo abajo (apagado hasta
+  tener los 6 dígitos). En «Listo», Áureo celebra.
+* **Recuperación:** tres pantallas con la flecha arriba (se quitó el botón «Volver al inicio de sesión»), el título en tipo oración y los
+  errores bajo su campo. «Guardar y volver al login» y «Pedir otro código» conservan su texto.
+* En el código y en la recuperación, un error sacude y vibra como ya hacían el login y el registro, y el aviso del código se va al escribir.
+* **Excepciones de este diseño a las reglas generales:** los títulos, rótulos y enlaces del ingreso van en Nunito (`fuentes.redondaFuerte`),
+  y los márgenes laterales son 16 / 24 / 32 (`useMargenDelIngreso`) en vez de 14 / 18 / 32.
+
+**No cambian:** los campos, las validaciones, los textos de error, los pedidos al servidor, los reenvíos (45 s y «Por WhatsApp» a los 60 s),
+el mínimo de 12 caracteres, los términos, la Política de privacidad, «Ver el estado de mi solicitud», los identificadores y etiquetas que
+usan las pruebas, ni los cinco tabs. Google y Apple siguen ocultos (su código se queda). La confirmación del alta social, a la que hoy no se
+llega, conserva su aspecto. Sin backend ni migración; nada nativo.
+
+**Pruebas:** Jest `loginConAureo.test.ts`, `registroPorPasosPantalla.test.ts` y `loginCodigoPorWhatsApp.test.ts`. Los flujos de Maestro del
+ingreso no necesitaron cambios de texto y **no se corrieron** con el diseño nuevo.
