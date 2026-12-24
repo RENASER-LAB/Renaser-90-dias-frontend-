@@ -88,6 +88,8 @@ const deIphone: PantallaCompleta = {
   abrirAjuste: () => void pedirPermisoDeIphone().catch(() => undefined),
   seApagoDeslizando: () => false,
   quitar: clave => intentar(() => alarmKit()?.quitarPantalla(clave), undefined),
+  // La alerta de iPhone la dibuja el sistema, con su propio modo.
+  usarTema: () => undefined,
   quitarTodas: () => intentar(() => alarmKit()?.quitarTodasLasPantallas(), undefined),
 };
 
@@ -98,5 +100,6 @@ export const pantallaCompleta: PantallaCompleta = {
   abrirAjuste: () => esta().abrirAjuste(),
   seApagoDeslizando: id => esta().seApagoDeslizando(id),
   quitar: clave => esta().quitar(clave),
+  usarTema: oscuro => esta().usarTema(oscuro),
   quitarTodas: () => esta().quitarTodas(),
 };
