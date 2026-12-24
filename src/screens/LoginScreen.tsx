@@ -42,6 +42,7 @@ import { EntradaEscalonada } from '../features/auth/components/EntradaEscalonada
 import { RegistroPorPasos } from '../features/auth/components/RegistroPorPasos';
 import { MarcoDelIngreso } from '../features/auth/components/MarcoDelIngreso';
 import { TituloDelIngreso } from '../features/auth/components/TituloDelIngreso';
+import { tieneFormaDeCorreo } from '../features/auth/utils/formaDeCorreo';
 import { ANCHO_DEL_INGRESO, ES_VENTANA_BAJA, tamanoDeAureo, useMargenDelIngreso } from '../features/auth/hooks/useMargenDelIngreso';
 import { Aureo } from '../features/fenix/components/Aureo';
 import { ListoDelRegistro } from '../features/auth/components/ListoDelRegistro';
@@ -581,7 +582,7 @@ export default function LoginScreen() {
       // debajo del campo que hay que corregir, con la sacudida y la vibración de error. Lo que
       // responde el servidor (credenciales, cuenta suspendida, demasiados intentos…) va bajo la
       // contraseña, que es lo que la persona vuelve a escribir.
-      if (!email.trim() || !email.includes('@')) {
+      if (!tieneFormaDeCorreo(email)) {
         rechazarIngreso('Por favor ingresa tu correo electrónico', 'email');
         return;
       }
@@ -688,7 +689,7 @@ export default function LoginScreen() {
     setSuccessMessage(null);
     setCampoDelError(null);
 
-    if (!email.trim() || !email.includes('@')) {
+    if (!tieneFormaDeCorreo(email)) {
       fallar('Por favor ingresa un correo electrónico válido', 'email');
       return;
     }

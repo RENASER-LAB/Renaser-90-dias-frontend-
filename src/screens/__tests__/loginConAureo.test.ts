@@ -272,6 +272,17 @@ describe('la recuperación de contraseña', () => {
     expect(mockError).toHaveBeenCalledTimes(1);
   });
 
+  it('un correo mal escrito se dice en la app, sin preguntarle al servidor (contestaba «email: debe ser una dirección…»)', async () => {
+    const r = montar();
+    act(() => tocable(r, 'Recuperar la contraseña').props.onPress());
+    act(() => campo(r, 'Correo electrónico').props.onChangeText('ana@renaser.testana@renaser.test'));
+    await act(async () => {
+      tocable(r, 'Enviar el código de recuperación').props.onPress();
+    });
+    expect(textos(r)).toContain('Por favor ingresa un correo electrónico válido');
+    expect(mockEnviarCodigoReset).not.toHaveBeenCalled();
+  });
+
   it('«Las contraseñas no coinciden» va bajo la confirmación, no arriba', async () => {
     mockEnviarCodigoReset.mockResolvedValue(undefined);
     const r = montar();
