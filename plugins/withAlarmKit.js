@@ -8,8 +8,9 @@ const { IOSConfig, withXcodeProject } = require('expo/config-plugins');
 
 const ARCHIVO = 'PaqueteDeIntentsDeRenaser.swift';
 
+// `internal import`: así lo importa el `ExpoModulesProvider.swift` que genera Expo, y Swift no deja mezclarlo con un `import` a secas.
 const CONTENIDO = `import AppIntents
-import RenaserAlarmas
+internal import RenaserAlarmas
 
 @available(iOS 17.0, *)
 struct PaqueteDeIntentsDeLaApp: AppIntentsPackage {
