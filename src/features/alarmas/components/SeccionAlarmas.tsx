@@ -1,11 +1,11 @@
 import { fuentes } from '../../../theme/fuentes';
 import { ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { Alert } from '../../../components/Alerta';
 import { Interruptor } from '../../../components/Interruptor';
-import { BotonSecundario } from '../../../components/Legible';
+import { Presionable } from '../../../components/Presionable';
 import { useTheme } from '../../../theme/ThemeContext';
 import * as habitsApi from '../../habits/api/habitsApi';
 import { HoraPickerModal } from '../../habits/components/HoraPickerModal';
@@ -25,7 +25,6 @@ import {
   type PreferenciasDeAlarmas,
 } from '../preferenciasDeAlarmas';
 import { useEscucharTono } from '../hooks/useEscucharTono';
-import { probarSonido } from '../probarSonido';
 import { alarmaPuestaEnEsteTelefono, cambiarAlarmaDeDespertar } from '../alarmaDeDespertar';
 import { pasarAlarmasAlSonido } from '../cambioDeSonido';
 import { textoDelCambioDeDespertar } from '../textoDelCambioDeDespertar';
@@ -33,6 +32,7 @@ import { type SonidoDeAlarma } from '../sonidoDeAlarma';
 import { RecordatorioDeAcciones } from '../../objetivos/components/RecordatorioDeAcciones';
 import type { PagosDeLaPersona } from '../../pagos/api/pagosSchemas';
 import { ControlDeRecordatoriosDePago } from '../../pagos/components/ControlDeRecordatoriosDePago';
+import { FilaDeAjuste, GrupoDeAjustes } from '../../yo/components/FilasDeAjustes';
 import { AvisoAlarmaExacta } from './AvisoAlarmaExacta';
 import { GuiaDeBateria } from './GuiaDeBateria';
 import { SelectorDeSonido } from './SelectorDeSonido';
@@ -60,6 +60,9 @@ interface Despertar {
  * del hábito `WAKE_UP` (las mismas preferencias de siempre, `habit-preferences`), y lo demás vive en
  * el teléfono (`preferenciasDeAlarmas`).
  *
+ * > **Cambiado 2026-12-24 (pedido del dueño: «mucho texto»).** Una fila por alarma con su interruptor; las acciones y los pagos se abren al tocarlos, y los tonos
+ * > van en una lista sin explicaciones. Se quitó «Probar el sonido»: cada tono ya tiene su ▶.
+ *
  * Desde 2026-09-27 (decisión del dueño) el sonido se elige en `SelectorDeSonido`: los cuatro de
  * siempre, y los grupos «Para alertar» y «Para relajar», cada opción con ▶ para escucharla antes de
  * elegirla (`escucharSonido`). La «Voz» es la de Dora y en los hábitos dice su nombre.
@@ -74,6 +77,9 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
   const [ocupado, setOcupado] = useState(false);
   /** «Escuchar» (2026-09-27): oír una opción antes de elegirla. No cambia lo elegido. */
   const tono = useEscucharTono();
+  /** Lo que se abre al tocar su fila: así la pantalla entra de un vistazo. */
+  const [abierta, setAbierta] = useState<'acciones' | 'pagos' | null>(null);
+  const alternar = (cual: 'acciones' | 'pagos') => setAbierta(previa => (previa === cual ? null : cual));
 
   const cargarDespertar = useCallback(async () => {
     try {
@@ -207,91 +213,83 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
     }
   };
 
-  const probar = async () => {
-    tono.callar();
-    if (!(await probarSonido(prefs.sonido))) {
-      Alert.alert('No se pudo probar', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
-    }
-  };
-
-  const texto = [estilos.cuerpo, { color: c.textSoft }];
-  const caja = [estilos.caja, { borderColor: c.border, backgroundColor: c.cardBg }];
   const hayDespertar = despertar !== null && typeof despertar !== 'string';
 
   return (
-    <View style={{ gap: 18 }}>
+    <View style={{ gap: 24 }}>
       <AvisoAlarmaExacta />
-      <GuiaDeBateria />
-      <View style={{ gap: 8 }}>
-        <Text style={[estilos.titulo, { color: c.textStrong }]}>Despertar</Text>
-        {despertar === null ? <Text style={texto}>Cargando…</Text> : null}
-        {despertar === 'sin_habito' ? <Text style={texto}>Todavía no tienes el hábito de despertar en tu plan.</Text> : null}
-        {despertar === 'fallo' ? (
-          <View style={{ gap: 8 }}>
-            <Text style={[texto, { color: c.danger }]}>No se pudo leer tu hora de despertar.</Text>
-            <BotonSecundario etiqueta="Reintentar" onPress={() => void cargarDespertar()} />
-          </View>
-        ) : null}
-        {hayDespertar ? (
-          <View style={caja}>
-            <View style={estilos.fila}>
-              <View style={{ flex: 1 }}>
-                <Text style={[estilos.nombre, { color: c.textStrong }]}>
-                  {despertar.hora ? `Alarma a las ${despertar.hora}` : 'Sin hora elegida'}
-                </Text>
-                <Text style={texto}>
-                  {!despertar.alarmaPuesta ? 'Apagada en este teléfono.' : despertar.soloAlgunosDias ? 'Suena algunos días.' : 'Suena todos los días.'}
-                </Text>
-              </View>
-              <Interruptor
-                valor={despertar.alarmaPuesta}
-                deshabilitado={ocupado}
-                onCambiar={v => void cambiarDespertar(v)}
-                etiqueta="Alarma de despertar"
-              />
-            </View>
-            <View style={{ paddingBottom: 14 }}>
-              <BotonSecundario etiqueta="Cambiar hora" icono="clock" deshabilitado={ocupado} onPress={() => setEligiendoHora(true)} />
-            </View>
-          </View>
-        ) : null}
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <Text style={[estilos.titulo, { color: c.textStrong }]}>Eventos</Text>
-        <View style={caja}>
-          <View style={estilos.fila}>
-            <View style={{ flex: 1 }}>
-              <Text style={[estilos.nombre, { color: c.textStrong }]}>Alarma de los eventos a los que vas</Text>
-              <Text style={texto}>Cuando dices «Voy», suena antes de que empiece.</Text>
-            </View>
-            <Interruptor
-              valor={prefs.eventosActivas}
-              onCambiar={v => void cambiarEventos(v)}
-              etiqueta="Alarma de los eventos a los que vas"
+      <View>
+        <GrupoDeAjustes>
+          {hayDespertar ? (
+            <FilaDeAjuste
+              icono="alarmClock"
+              titulo="Despertar"
+              detalle={despertar.alarmaPuesta && despertar.soloAlgunosDias ? 'Algunos días' : null}
+              accesorio={
+                <View style={estilos.controles}>
+                  <Presionable
+                    onPress={() => setEligiendoHora(true)}
+                    disabled={ocupado}
+                    accessibilityRole="button"
+                    accessibilityLabel={despertar.hora ? `Cambiar la hora de despertar, ${despertar.hora}` : 'Elegir la hora de despertar'}
+                    style={estilos.hora}
+                  >
+                    <Text style={[estilos.textoDeLaHora, { color: c.goldInk }]}>{despertar.hora || 'Elegir hora'}</Text>
+                  </Presionable>
+                  <Interruptor
+                    valor={despertar.alarmaPuesta}
+                    deshabilitado={ocupado}
+                    onCambiar={v => void cambiarDespertar(v)}
+                    etiqueta="Alarma de despertar"
+                  />
+                </View>
+              }
             />
-          </View>
+          ) : null}
+          {despertar === 'fallo' ? (
+            <FilaDeAjuste icono="alarmClock" titulo="Despertar" detalle="No se pudo leer tu hora. Toca para reintentar" sinChevron onPress={() => void cargarDespertar()} />
+          ) : null}
+          <FilaDeAjuste
+            icono="calendar"
+            titulo="Eventos a los que vas"
+            accesorio={
+              <Interruptor valor={prefs.eventosActivas} onCambiar={v => void cambiarEventos(v)} etiqueta="Alarma de los eventos a los que vas" />
+            }
+          />
+          <FilaDeAjuste
+            icono="target"
+            titulo="Acciones de tus objetivos"
+            etiqueta={`Acciones de tus objetivos, ${abierta === 'acciones' ? 'ocultar' : 'ver'} sus avisos`}
+            onPress={() => alternar('acciones')}
+          />
+          {/* Spec 032: solo con un cronograma de pagos (quien no tiene nada que recordar no ve la fila). Es el mismo control que abre «Mi ingreso». */}
+          {pagos?.modo === 'CON_CRONOGRAMA' ? (
+            <FilaDeAjuste
+              icono="wallet"
+              titulo="Pagos"
+              etiqueta={`Pagos, ${abierta === 'pagos' ? 'ocultar' : 'ver'} sus recordatorios`}
+              onPress={() => alternar('pagos')}
+            />
+          ) : null}
+          {Platform.OS === 'android' ? <GuiaDeBateria enFila /> : null}
+        </GrupoDeAjustes>
+      </View>
+
+      {abierta === 'acciones' ? (
+        <View style={{ gap: 12 }}>
+          <Text accessibilityRole="header" style={[estilos.titulo, { color: c.textStrong }]}>Acciones de tus objetivos</Text>
+          <RecordatorioDeAcciones userId={userId} tonoDeYo={prefs.sonido} directo />
         </View>
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <Text style={[estilos.titulo, { color: c.textStrong }]}>Acciones de tus objetivos</Text>
-        <RecordatorioDeAcciones userId={userId} tonoDeYo={prefs.sonido} />
-      </View>
-
-      {/* Spec 032: solo con un cronograma de pagos (quien no tiene nada que recordar no ve la sección). Es el mismo control que abre «Mi ingreso». */}
-      {pagos?.modo === 'CON_CRONOGRAMA' ? (
-        <View style={{ gap: 8 }}>
-          <Text style={[estilos.titulo, { color: c.textStrong }]}>Recordatorios de pago</Text>
+      ) : null}
+      {abierta === 'pagos' && pagos ? (
+        <View style={{ gap: 12 }}>
+          <Text accessibilityRole="header" style={[estilos.titulo, { color: c.textStrong }]}>Pagos</Text>
           <ControlDeRecordatoriosDePago userId={userId} pagos={pagos} />
         </View>
       ) : null}
 
-      <View style={{ gap: 8 }}>
-        <Text style={[estilos.titulo, { color: c.textStrong }]}>Sonido</Text>
-        <Text style={texto}>Para todas tus alarmas: hábitos, despertar, eventos y acciones de tus objetivos.</Text>
-        {/* «▶» con el selector de texto (U+FE0E): sin él, Android lo pinta como el emoji ▶️. */}
-        <Text style={texto}>Toca ▶{'\uFE0E'} para escuchar cada uno antes de elegirlo.</Text>
+      <View style={{ gap: 4 }}>
+        <Text accessibilityRole="header" style={[estilos.titulo, { color: c.textStrong }]}>Tono</Text>
         <SelectorDeSonido
           elegido={prefs.sonido}
           ocupado={ocupado}
@@ -299,7 +297,6 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
           onEscuchar={s => void tono.alternar(s)}
           sonando={tono.sonando}
         />
-        <BotonSecundario etiqueta="Probar el sonido" icono="play" onPress={() => void probar()} />
       </View>
 
       {hayDespertar ? (
@@ -316,9 +313,9 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
 }
 
 const estilos = StyleSheet.create({
-  titulo: { fontFamily: fuentes.media, fontSize: 19, lineHeight: 25 },
+  titulo: { fontFamily: fuentes.seminegrita, fontSize: 19, lineHeight: 25 },
   cuerpo: { fontFamily: fuentes.regular, fontSize: 16, lineHeight: 23 },
-  nombre: { fontFamily: fuentes.media, fontSize: 17, lineHeight: 22 },
-  caja: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14 },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 12 },
+  controles: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  hora: { minHeight: 48, minWidth: 56, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  textoDeLaHora: { fontFamily: fuentes.seminegrita, fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
 });
