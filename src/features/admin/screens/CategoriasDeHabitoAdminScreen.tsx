@@ -207,7 +207,7 @@ function FilaDeCategoria({
         style={estilos.cuerpo}
       >
         <View style={[estilos.baldosa, { backgroundColor: c.goldWash }]}>
-          <Icon name={iconoDeCategoria(categoria.icon)} size={TAMANO_ICONO.normal} color={c.gold} />
+          <Icon name={iconoDeCategoria(categoria.icon)} size={TAMANO_ICONO.normal} color={c.goldInk} />
         </View>
         <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
           <Text numberOfLines={2} style={[t.body, { color: c.textStrong, fontSize: 16, fontFamily: fuentes.media }]}>

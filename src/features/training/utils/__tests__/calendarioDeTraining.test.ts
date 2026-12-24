@@ -457,7 +457,7 @@ describe('caso 7 · «Pausar solo hoy»', () => {
     );
     expect(contarElDia(items)).toEqual({ hechos: 1, total: 1 });
     expect(puntosDeHoy(items)).toBe(6);
-    expect(textoDelResumenDeHoy(1, 1, 6)).toBe('1 de 1 hecho · 6 pts');
+    expect(textoDelResumenDeHoy(1, 1)).toBe('1 de 1 hábito cumplido');
   });
 
   it('PAUSA: y no deja atrasado a otro por su hora (el pausado no cuenta como «el siguiente»)', () => {
@@ -678,8 +678,8 @@ describe('caso 9 · pasado el día 90 (graduado), sin día del programa, sin fas
     expect(claves(lista.sinHora)).toEqual(roto.map(x => x.clave));
     expect(lista.marcaDelPrimero).toBeNull();
     expect(contarElDia([])).toEqual({ hechos: 0, total: 0 });
-    expect(textoDelResumenDeHoy(0, 0, 0)).toBe('Hoy no tienes nada planificado.');
-    expect(esTextoLimpio(textoDelResumenDeHoy(3, 3, 0))).toBe(true);
+    expect(textoDelResumenDeHoy(0, 0)).toBe('Hoy no tienes nada planificado.');
+    expect(esTextoLimpio(textoDelResumenDeHoy(3, 3))).toBe(true);
     expect(minutosDeAhora(NaN)).toBeNaN(); // documentado: `Date` inválido; el reloj del teléfono nunca da NaN
   });
 

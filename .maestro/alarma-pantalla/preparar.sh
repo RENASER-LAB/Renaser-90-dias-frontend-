@@ -1,0 +1,27 @@
+#!/bin/bash
+# preparar.sh <CLAVE_DE_SISTEMA | accion:TÍTULO> [permitir|negar]
+# Deja una alarma a ~4 minutos en la base LOCAL de pruebas (la app la programa al abrirse) y pone el permiso de pantalla
+# completa como se pide. Mismas variables y seguros que `comun/estado-de-hoy.sh`. La hora es la del emulador.
+set -eu
+QUE=${1:?falta el hábito (GYM, WAKE_UP…) o accion:Título}
+PERMISO=${2:-permitir}
+CONTENEDOR=${E2E_CONTENEDOR:-renaser-db}
+BASE=${E2E_BASE:-renaser_e2e_final}
+CORREO=${E2E_CORREO:-ef-aprendiz-escuela@renaser.test}
+case "$BASE" in renaser_e2e*) ;; *) echo "la base $BASE no es de pruebas (renaser_e2e*)" >&2; exit 2;; esac
+modo=$([ "$PERMISO" = negar ] && echo deny || echo allow)
+adb shell appops set com.renaser.app USE_FULL_SCREEN_INTENT "$modo"
+segundos=$(adb shell date +%s | tr -d '\r')
+HORA=$(TZ=America/Lima date -d "@$((segundos + 240))" +%H:%M)
+sql() { docker exec -i "$CONTENEDOR" psql -U postgres -d "$BASE" -v ON_ERROR_STOP=1 -At -c "set search_path=renaser; $1"; }
+QUIEN="(select id from usuarios where email='$CORREO')"
+if [ "${QUE#accion:}" != "$QUE" ]; then
+  titulo=${QUE#accion:}; titulo=${titulo//\'/\'\'}
+  sql "update rocas_diarias set hora_inicio='$HORA', completada=false, completada_en=null, puntos_otorgados=0 where participante_id=$QUIEN and titulo='$titulo' and fecha=(now() at time zone 'America/Lima')::date"
+else
+  clave=${QUE//\'/\'\'}
+  .maestro/comun/horario-de-prueba.sh "A_LAS_${HORA/:/}" "$clave"
+  sql "update preferencias_horario set recordatorio_activo=true, minutos_recordatorio=0 where participante_id=$QUIEN and habito_id in (select id from habitos where clave_sistema='$clave' or titulo='$clave')"
+  .maestro/comun/estado-de-hoy.sh PENDIENTE "$clave"
+fi
+echo "alarma de $QUE a las $HORA"

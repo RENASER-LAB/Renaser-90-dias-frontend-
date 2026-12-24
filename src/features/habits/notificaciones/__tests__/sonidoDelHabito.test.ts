@@ -5,6 +5,7 @@
  * teléfono», así que elegir «Voz» en Yo → Alarmas no cambiaba ningún hábito salvo Despertar.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -32,6 +33,11 @@ jest.mock('expo-notifications', () => ({
 import * as recordatorios from '../recordatoriosDeHabito';
 import { guardarPreferenciasDeAlarmas } from '../../../alarmas/preferenciasDeAlarmas';
 
+/* Issue #340: estas pruebas son de un teléfono Android (canales y MP3); Jest arranca como iPhone, donde el aviso nombra el CAF. */
+beforeEach(() => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+});
+
 const USUARIO = 'u-1';
 /** `JUGO VERDE` del catálogo (V4 del backend), uno de los dos que se pueden renombrar. */
 const JUGO_VERDE = '00006bd5-ab74-4317-b022-ae2e3a878d55';
@@ -43,7 +49,14 @@ beforeEach(async () => {
 });
 
 describe('sonido de los recordatorios de hábitos', () => {
-  it('sin elegir nada, el sonido del teléfono por el canal que vibra (E-641: el de antes no vibra)', async () => {
+  it('sin elegir nada, «Nuevo día» por el canal que vibra (E-641: el de antes no vibra)', async () => {
+    await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [10]);
+    expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-alertar-nuevo-dia-vib');
+    expect(mockProgramadas[0].content.sound).toBe('alertar_nuevo_dia.mp3');
+  });
+
+  it('quien eligió «El del teléfono» suena con él, por el canal que vibra', async () => {
+    await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
     await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [10]);
     expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-vib');
     expect(mockProgramadas[0].content.sound).toBe(true);
@@ -62,8 +75,8 @@ describe('sonido de los recordatorios de hábitos', () => {
     await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'voz' });
     await recordatorios.programar(USUARIO, JUGO_VERDE, 'JUGO VERDE', '09:00', [10, 0]);
     expect(mockProgramadas.map(p => [p.content.title, p.content.sound, p.trigger.channelId])).toEqual([
-      ['En 10 min: JUGO VERDE', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
-      ['JUGO VERDE', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
+      ['En 10 min: Jugo verde', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
+      ['Jugo verde', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
     ]);
   });
 

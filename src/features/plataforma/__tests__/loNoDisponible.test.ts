@@ -303,7 +303,7 @@ describe('las pantallas esconden lo no disponible (código)', () => {
     const comunidad = leer('src/screens/ComunidadScreen.tsx');
     expect(comunidad).toMatch(/seccionesDisponibles\(SECCIONES, esDisponible\)/);
     expect(comunidad).toMatch(/const seccionActiva = seccionQueSeMuestra\(seccionElegida, seccionesVisibles\);/);
-    expect(comunidad).toMatch(/\{seccionesVisibles\.map\(s => \{/);
+    expect(comunidad).toMatch(/<FilaDeSecciones\s+secciones=\{seccionesVisibles\}/);
     expect(comunidad).toMatch(/if \(comunidadSinSecciones\) \{[\s\S]*?<SeccionNoDisponible/);
     expect(comunidad).toMatch(/\{publicarEnElMuro\.disponible && publicarEnElMuro\.prendida \? \(/);
     expect(comunidad).toMatch(/conversacionesDisponibles\(conversations, esDisponible\)/);
@@ -333,7 +333,8 @@ describe('las pantallas esconden lo no disponible (código)', () => {
     // «Eliminar mi cuenta» nunca se esconde (Google Play): sin la pantalla de la app, abre la página pública.
     expect(yo).not.toMatch(/\{esDisponible\(CLAVES\.cuentaEliminar\) \? \(\s*<FilaDeAjuste/);
     expect(yo).toMatch(/esDisponible\(CLAVES\.cuentaEliminar\) \? setEliminandoCuenta\(true\) : void abrirEliminarCuentaEnLaWeb\(\)/);
-    expect(leer('src/features/renasia/components/RenasiaLauncher.tsx')).toMatch(/!hayChatEnPantalla && chatDeSer\.disponible &&/);
+    expect(leer('src/features/renasia/components/RenasiaLauncher.tsx')).toMatch(/!hayChatEnPantalla && !serEnLaCabecera && chatDeSer\.disponible &&/);
+    expect(leer('src/features/renasia/components/BotonDeSerEnLaCabecera.tsx')).toMatch(/if \(!chatDeSer\.disponible\) return null;/);
     expect(leer('src/features/renasia/screens/RenasiaPanel.tsx')).toMatch(/if \(visible && !serDisponible\) onClose\(\);/);
     expect(leer('src/features/admin/screens/MasOpcionesScreen.tsx')).toMatch(/enLaApp\.filter\(item => esDisponible\(item\.clave\)\)/);
   });

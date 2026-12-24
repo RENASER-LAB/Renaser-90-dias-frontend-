@@ -28,7 +28,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Archivo | Qué guarda | Entradas |
 |---|---|---|
-| [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 9 |
+| [alarmas.md](alarmas.md) | Alarmas y recordatorios: specs 007–010, voces, canales, el puente de #33 | 14 |
 | [codigo-renaser-y-mi-radar.md](codigo-renaser-y-mi-radar.md) | Código Renaser (días 1–7) y Mi Radar (desde el día 8) | 7 |
 | [comunidad.md](comunidad.md) | Comunidad: Muro, chat, Tribu, Eventos, Cursos y Ranking | 29 |
 | [formaciones.md](formaciones.md) | Formaciones (Escuela, Diplomado, Certificación): specs 022–025, 035 y el plazo de cada formación | 8 |
@@ -40,8 +40,8 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | [plan.md](plan.md) | Plan: objetivos, semana, mes, 80/20, Cierra tu día y el Mapa (retirado) | 18 |
 | [ser-y-fenix.md](ser-y-fenix.md) | SER (el acompañante), el orbe, el fénix y las celebraciones | 10 |
 | [soporte-ti.md](soporte-ti.md) | Soporte TI: interruptores, despliegue, roles personalizados y «ver como» (spec 002) | 2 |
-| [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 20 |
-| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 33 |
+| [training.md](training.md) | Training: lista por hora, hábitos, evidencias y el editor Planificar | 21 |
+| [transversal.md](transversal.md) | Lo que tocó varios tabs a la vez: diseño, fuentes, barra de pestañas, velocidad, CI y arreglos de E2E | 35 |
 | [yo.md](yo.md) | Yo: Ajustes, fase, evidencias, Caja, emergencia, perfil, cuenta y privacidad | 15 |
 | [reglas-historial.md](reglas-historial.md) | Las reglas de `AGENTS.md` tal como estaban, con sus notas «Corregido» | — |
 
@@ -49,6 +49,20 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-23 | Training, Yo | Corrección | tabs `Training` y `Yo` → Alarmas: en iPhone, cambiar el tono alcanza a las alarmas ya programadas (issue #341) | [alarmas.md](alarmas.md) |  |
+| 2026-12-22 | Training, Plan, Yo | Cambio | La alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024) | [alarmas.md](alarmas.md) |  |
+| 2026-12-23 | Training | Corrección | tab `Training`: el aviso de un hábito dice su nombre como en la app (issue #344) | [alarmas.md](alarmas.md) |  |
+| 2026-12-22 | Training, Plan, Yo | Cambio | La alarma en iPhone con AlarmKit (spec 062, FR-019 a FR-024) | [alarmas.md](alarmas.md) |  |
+| 2026-12-24 | Training | Corrección | tab `Training`: la alarma se abre sola apenas suena, encima de todo | [alarmas.md](alarmas.md) |  |
+| 2026-12-22 | Training, Plan, Yo | Cambio | La alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062) | [alarmas.md](alarmas.md) |  |
+| 2026-12-23 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos | [alarmas.md](alarmas.md) |  |
+| 2026-12-22 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada | [alarmas.md](alarmas.md) |  |
+| 2026-12-22 | Training, Yo | Corrección | Yo → Alarmas y Training: en iPhone suena el tono elegido (issue #340) | [alarmas.md](alarmas.md) |  |
+| 2026-12-21 | Training, Yo | Corrección | tab `Training` y Yo → Alarmas: un solo aviso por hábito, y un hábito en pausa ya no suena (issue #335) | [alarmas.md](alarmas.md) |  |
+| 2026-12-21 | Hoy, Plan, Training, Comunidad, Yo | Cambio | Blanco puro en toda la app y botón dorado plano con Nunito | [transversal.md](transversal.md) |  |
+| 2026-12-21 | Training, Yo | Cambio | tab `Training` → Horario: cada hábito tiene su tono | [alarmas.md](alarmas.md) |  |
+| 2026-12-21 | Training | Cambio | Rediseño de Entrenar → hábitos tal cual el mockup `entrenar-nuevo-habito.html`: ilustraciones, Tus prácticas, vista de una dimensión, Horario y Nuevo hábito | [training.md](training.md) |  |
+| 2026-12-14 | Training, Comunidad, Yo, Hoy, Plan | Cambio | Rediseño de Entrenar, Comunidad (Muro) y Yo según el mockup `aprendiz.html`; los colores del mockup pasan a ser la regla de toda la app | [transversal.md](transversal.md) | sí |
 | 2026-12-01 | Ingreso | Corrección | Login: al volver de segundo plano con la sesión vencida ya no sale en blanco (issue #317) | [ingreso-y-onboarding.md](ingreso-y-onboarding.md) |  |
 | 2026-12-01 | Training | Corrección | Al cerrar sesión, cambiar de cuenta o vencerse la sesión, el contador de km y la carrera con GPS ya no siguen contando ni se heredan (issue #241) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |
 | 2026-12-01 | Training | Corrección | Carrera con GPS: si otra cuenta empieza la suya en el mismo teléfono, la que estaba a medias ya no se pisa: vuelve cuando entra su dueño (issue #315) | [kilometros-y-carrera.md](kilometros-y-carrera.md) |  |

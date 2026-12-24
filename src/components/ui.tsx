@@ -33,12 +33,12 @@ export function AvatarPersona({
     <View
       style={[
         dim,
-        { backgroundColor: c.cardBgAlt, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' },
+        { backgroundColor: c.goldWash, alignItems: 'center', justifyContent: 'center' },
         style,
       ]}
       accessibilityLabel={nombre ?? undefined}
     >
-      <Text style={{ fontFamily: fuentes.negrita, color: c.goldInk, fontSize: Math.max(11, Math.round(size * 0.38)) }}>
+      <Text style={{ fontFamily: fuentes.seminegrita, color: c.goldInk, fontSize: Math.max(11, Math.round(size * 0.32)) }}>
         {inicialesDe(nombre)}
       </Text>
     </View>
@@ -118,6 +118,7 @@ export function ScreenHeader({
   extra,
   onPressExtra,
   etiquetaExtra,
+  antes,
 }: {
   title: string;
   right?: IconName;
@@ -130,6 +131,8 @@ export function ScreenHeader({
   extra?: IconName;
   onPressExtra?: () => void;
   etiquetaExtra?: string;
+  /** Lo primero de la derecha: el globo que abre a SER (`BotonDeSerEnLaCabecera`) en Entrenar, Comunidad y Yo (2026-12-14). */
+  antes?: React.ReactNode;
 }) {
   const { c, t } = useTheme();
   const { horizontalPadding } = useResponsive();
@@ -138,11 +141,12 @@ export function ScreenHeader({
       <Text style={[t.screenTitle, { color: c.text, flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit>
         {title}
       </Text>
-      {(right && onPressRight) || (extra && onPressExtra) ? (
+      {antes || (right && onPressRight) || (extra && onPressExtra) ? (
         <View style={styles.headerActions}>
+          {antes}
           {extra && onPressExtra ? (
             <Pressable hitSlop={12} onPress={onPressExtra} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel={etiquetaExtra}>
-              <Icon name={extra} size={extra === 'dots' ? 19 : TAMANO_ICONO.grande} color={c.textSoft} />
+              <Icon name={extra} size={extra === 'dots' ? 19 : TAMANO_ICONO.grande} color={antes ? c.textStrong : c.textSoft} />
             </Pressable>
           ) : null}
           {right && onPressRight ? (
@@ -155,7 +159,7 @@ export function ScreenHeader({
           >
             {/* Los íconos de cabecera van a 24 (2026-10-05, tamaños de uso 16/20/24); los tres
                 puntos de Yo se quedan como estaban. */}
-            <Icon name={right} size={right === 'dots' ? 19 : TAMANO_ICONO.grande} color={right === 'dots' ? c.textSoft : c.goldInk} />
+            <Icon name={right} size={right === 'dots' ? 19 : TAMANO_ICONO.grande} color={right === 'dots' ? c.textSoft : antes ? c.textStrong : c.goldInk} />
             {rotuloRight ? <Text style={[t.body, styles.rotuloDelBoton, { color: c.goldInk }]}>{rotuloRight}</Text> : null}
           </Pressable>
           ) : null}

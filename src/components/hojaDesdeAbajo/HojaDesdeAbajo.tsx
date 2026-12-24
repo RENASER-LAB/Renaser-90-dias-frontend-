@@ -86,6 +86,8 @@ export interface HojaDesdeAbajoProps {
    */
   alTerminarDeCerrar?: () => void;
   titulo: string;
+  /** El título más grande (21), como en las hojas de Entrenar (mockup del 2026-12-21). */
+  tituloGrande?: boolean;
   /** Una línea bajo el título; p. ej. la fecha que se está eligiendo, en vivo. */
   subtitulo?: string;
   /**
@@ -134,6 +136,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
   if (visible) ultimaAbierta.current = props;
   const {
     titulo,
+    tituloGrande = false,
     subtitulo,
     tamano = 'contenido',
     bajoElTitulo,
@@ -406,7 +409,7 @@ export function HojaDesdeAbajo(props: HojaDesdeAbajoProps) {
                       ref={titulo$}
                       accessibilityRole="header"
                       numberOfLines={2}
-                      style={[t.cardTitle, styles.titulo, { color: c.textStrong }]}
+                      style={[t.cardTitle, styles.titulo, tituloGrande && styles.tituloGrande, { color: c.textStrong }]}
                     >
                       {titulo}
                     </Text>
@@ -516,6 +519,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
   },
+  tituloGrande: { fontSize: 21, lineHeight: 27, letterSpacing: -0.6 },
   volver: {
     width: 44,
     height: 44,

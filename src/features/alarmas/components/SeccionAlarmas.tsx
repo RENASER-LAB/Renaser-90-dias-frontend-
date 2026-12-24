@@ -1,4 +1,5 @@
 import { fuentes } from '../../../theme/fuentes';
+import { ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +11,7 @@ import * as habitsApi from '../../habits/api/habitsApi';
 import { HoraPickerModal } from '../../habits/components/HoraPickerModal';
 import * as recordatorios from '../../habits/notificaciones/recordatoriosDeHabito';
 import { cambiarHoraDelHabito } from '../../habits/utils/cambioDeHora';
+import { avisoDeTodosLosDias } from '../../training/utils/alarmaDeLaFila';
 import { DIAS_A_LA_VISTA, listarProximos } from '../../eventos/api/eventosApi';
 import {
   cancelarTodasLasAlarmasDeEventos,
@@ -22,7 +24,9 @@ import {
   PREFERENCIAS_POR_DEFECTO,
   type PreferenciasDeAlarmas,
 } from '../preferenciasDeAlarmas';
-import { escucharSonido, probarSonido } from '../probarSonido';
+import { useEscucharTono } from '../hooks/useEscucharTono';
+import { probarSonido } from '../probarSonido';
+import { alarmaPuestaEnEsteTelefono, cambiarAlarmaDeDespertar } from '../alarmaDeDespertar';
 import { pasarAlarmasAlSonido } from '../cambioDeSonido';
 import { textoDelCambioDeDespertar } from '../textoDelCambioDeDespertar';
 import { type SonidoDeAlarma } from '../sonidoDeAlarma';
@@ -45,6 +49,8 @@ interface Despertar {
   recordatorioServidor: { activo: boolean; minutosAntes: number | null };
   /** Si ESTE teléfono tiene la alarma puesta. */
   alarmaPuesta: boolean;
+  /** No todos los días tienen el mismo aviso (se eligió así en su Horario): decir «todos los días» sería falso. */
+  soloAlgunosDias: boolean;
 }
 
 /**
@@ -66,6 +72,8 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
   const [despertar, setDespertar] = useState<Despertar | null | 'sin_habito' | 'fallo'>(null);
   const [eligiendoHora, setEligiendoHora] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  /** «Escuchar» (2026-09-27): oír una opción antes de elegirla. No cambia lo elegido. */
+  const tono = useEscucharTono();
 
   const cargarDespertar = useCallback(async () => {
     try {
@@ -76,14 +84,14 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
         return;
       }
       const pref = preferencias.find(p => p.habitId === habito.id);
-      const antelaciones = await recordatorios.antelacionesDe(userId, habito.id);
       setDespertar({
         habitoId: habito.id,
         titulo: habito.title,
         hora: pref?.triggerTime ? pref.triggerTime.slice(0, 5) : '',
         limitTime: pref?.limitTime ?? null,
         recordatorioServidor: { activo: pref?.reminderEnabled ?? false, minutosAntes: pref?.reminderMinutesBefore ?? null },
-        alarmaPuesta: antelaciones.length > 0,
+        alarmaPuesta: await alarmaPuestaEnEsteTelefono(userId, habito.id),
+        soloAlgunosDias: (pref?.weekdays?.length ?? 0) > 0 && avisoDeTodosLosDias(pref) === null,
       });
     } catch {
       setDespertar('fallo');
@@ -108,7 +116,7 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
     await guardarPreferenciasDeAlarmas(userId, nuevas);
   };
 
-  /** Despertar: prender = alarma a la hora exacta; apagar = sin alarma. El servidor se entera (E-2). */
+  /** Despertar: prender = alarma a la hora exacta; apagar = sin alarma. El servidor se entera (E-2), con el mismo dato que la lista de Entrenar. */
   const cambiarDespertar = async (encender: boolean) => {
     if (!despertar || typeof despertar === 'string') return;
     if (encender && !despertar.hora) {
@@ -118,12 +126,12 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
     setOcupado(true);
     try {
       const recordatorio = encender ? { activo: true, minutosAntes: 0 } : { activo: false, minutosAntes: null };
-      await habitsApi.cambiarHorario(despertar.habitoId, `${despertar.hora}:00`, despertar.limitTime, recordatorio);
-      const ok = await recordatorios.programar(userId, despertar.habitoId, despertar.titulo, despertar.hora, encender ? [0] : []);
+      const ok = await cambiarAlarmaDeDespertar(userId, despertar, encender);
+      if (encender && ok) void ofrecerPantallaCompleta();
       if (encender && !ok) {
         Alert.alert('Falta el permiso', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
       }
-      setDespertar({ ...despertar, recordatorioServidor: recordatorio, alarmaPuesta: encender && ok });
+      setDespertar({ ...despertar, recordatorioServidor: recordatorio, alarmaPuesta: encender && ok, soloAlgunosDias: false });
     } catch {
       Alert.alert('No se pudo guardar', 'Intenta de nuevo en unos segundos.');
     } finally {
@@ -182,12 +190,13 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
   /** Cambiar el sonido cambia el canal (Android), así que se reprograma lo que ya estaba puesto. */
   const cambiarSonido = async (sonido: SonidoDeAlarma) => {
     if (sonido === prefs.sonido) return;
+    const anterior = prefs.sonido;
     setOcupado(true);
     try {
       await guardarPrefs({ ...prefs, sonido });
       // Todos los hábitos —Despertar incluido— y las acciones de los objetivos pasan al canal nuevo tal
       // cual están programados, y los que coinciden vuelven a sonar como uno solo (`cambioDeSonido.ts`).
-      await pasarAlarmasAlSonido(userId, sonido, despertar && typeof despertar !== 'string' ? despertar : null);
+      await pasarAlarmasAlSonido(userId, sonido, despertar && typeof despertar !== 'string' ? despertar : null, Date.now(), anterior);
       try {
         await reprogramarConSonidoNuevo(userId, await listarProximos(Date.now()));
       } catch {
@@ -199,15 +208,9 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
   };
 
   const probar = async () => {
+    tono.callar();
     if (!(await probarSonido(prefs.sonido))) {
       Alert.alert('No se pudo probar', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
-    }
-  };
-
-  /** «Escuchar» (2026-09-27): oír una opción antes de elegirla. No cambia lo elegido. */
-  const escuchar = async (sonido: SonidoDeAlarma) => {
-    if (!(await escucharSonido(sonido))) {
-      Alert.alert('No se pudo reproducir', 'Este teléfono no tiene permiso para avisarte. Actívalo en los ajustes del teléfono.');
     }
   };
 
@@ -236,7 +239,9 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
                 <Text style={[estilos.nombre, { color: c.textStrong }]}>
                   {despertar.hora ? `Alarma a las ${despertar.hora}` : 'Sin hora elegida'}
                 </Text>
-                <Text style={texto}>{despertar.alarmaPuesta ? 'Suena todos los días.' : 'Apagada en este teléfono.'}</Text>
+                <Text style={texto}>
+                  {!despertar.alarmaPuesta ? 'Apagada en este teléfono.' : despertar.soloAlgunosDias ? 'Suena algunos días.' : 'Suena todos los días.'}
+                </Text>
               </View>
               <Interruptor
                 valor={despertar.alarmaPuesta}
@@ -291,7 +296,8 @@ export function SeccionAlarmas({ userId, pagos = null }: { userId: string; /** S
           elegido={prefs.sonido}
           ocupado={ocupado}
           onElegir={s => void cambiarSonido(s)}
-          onEscuchar={s => void escuchar(s)}
+          onEscuchar={s => void tono.alternar(s)}
+          sonando={tono.sonando}
         />
         <BotonSecundario etiqueta="Probar el sonido" icono="play" onPress={() => void probar()} />
       </View>

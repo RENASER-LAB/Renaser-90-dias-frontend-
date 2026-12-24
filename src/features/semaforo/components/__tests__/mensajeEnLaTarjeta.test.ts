@@ -115,9 +115,10 @@ describe('la tarjeta del semáforo con el mensaje del día', () => {
     const r = tarjeta(SEMAFORO);
     expect(r.root.findAll(n => n.type === MensajeDelSemaforo)).toHaveLength(0);
     expect(stickers(r)).toHaveLength(0);
-    expect(textos(r)).toContain('Tu semáforo · últimos 7 días');
-    expect(textos(r)).toContain('Requiere atención');
-    expect(textos(r)).toContain('6 de 7 días con datos');
+    expect(textos(r)).toEqual(expect.arrayContaining(['Tu semáforo', 'Últimos 7 días']));
+    expect(textos(r).some(x => x.startsWith('Requiere atención · '))).toBe(true);
+    // «6 de 7 días con datos» lo sigue diciendo la etiqueta (y el detalle); en la fila ya no se dibuja (2026-12-14).
+    expect(r.root.findAll(n => /6 de 7 días con datos/.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
     /* Lo único que suma el mensaje es SU texto: con él, la tarjeta dice lo mismo más una línea. */
     const sinMensaje = textos(r);
     act(() => raiz?.unmount());
@@ -152,7 +153,7 @@ describe('MensajeDelSemaforo', () => {
   it('el texto es de tamaño de lectura (15, regular) y va en el color de texto del tema', () => {
     const r = dibujar(React.createElement(MensajeDelSemaforo, { mensaje: MENSAJE }));
     const texto = r.root.findAll(n => (n.type as unknown) === 'Text')[0];
-    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.regular, fontSize: 15, color: '#1E1B18' });
+    expect(StyleSheet.flatten(texto.props.style)).toMatchObject({ fontFamily: fuentes.regular, fontSize: 15, color: '#242321' });
   });
 
   /* > Corregido 2026-10-19 (E2E en el emulador): el fundido con un valor compartido en un `useEffect` dejaba el

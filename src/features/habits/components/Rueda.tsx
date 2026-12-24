@@ -1,6 +1,6 @@
 import { fuentes } from '../../../theme/fuentes';
-import React, { useEffect, useRef, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '../../../theme/ThemeContext';
 
@@ -19,15 +19,19 @@ import { useTheme } from '../../../theme/ThemeContext';
  *
  * Sin dependencias nuevas: es un `ScrollView` con `snapToInterval` (nada de paquetes nativos
  * mientras se prueba por Expo Go).
+ *
+ * **También se toca** (2026-12-21, mockup de Entrenar: «Desliza o toca un número para elegirlo»): un toque en un número lleva la rueda hasta él. Es la
+ * forma de elegir sin deslizar, para quien no puede hacer el gesto o usa el lector de pantalla.
  */
 
 /** Cuanto tiene que quedarse quieta la rueda antes de avisarle al formulario. */
 const MS_QUIETO = 140;
 
 const ALTO_ITEM = 44;
-const FILAS_VISIBLES = 3;
-const ALTO_RUEDA = ALTO_ITEM * FILAS_VISIBLES;
-const PADDING_VERTICAL = ALTO_ITEM * Math.floor(FILAS_VISIBLES / 2);
+/** Cuántos números se ven a la vez: tres (la de siempre) o cinco (la hoja «Hora del hábito»). */
+export type FilasDeLaRueda = 3 | 5;
+/** `lineas`: la de siempre, entre dos rayas doradas. `franja`: la de Entrenar (mockup del 2026-12-21), con fondo dorado suave y letra redondeada. */
+export type VarianteDeLaRueda = 'lineas' | 'franja';
 
 function aDosDigitos(n: number): string {
   return String(n).padStart(2, '0');
@@ -36,13 +40,56 @@ function aDosDigitos(n: number): string {
 export interface RuedaProps {
   /** Qué elige esta columna. Es lo que lee el lector de pantalla: la rueda solo muestra números. */
   etiqueta: string;
+  /** Cómo se dice un valor suelto («Hora 08»). Sin él se usa `etiqueta`. */
+  nombreDelValor?: string;
   valores: number[];
   valorInicial: number;
   onCambiar: (valor: number) => void;
+  filas?: FilasDeLaRueda;
+  variante?: VarianteDeLaRueda;
 }
 
-export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps) {
+/** Un número de la rueda. Va aparte y memorizado: al deslizar solo se vuelven a dibujar los dos que cambian, no los sesenta. */
+const Numero = React.memo(function Numero({ valor, nombre, elegido, variante, alTocar }: {
+  valor: number;
+  nombre: string;
+  elegido: boolean;
+  variante: VarianteDeLaRueda;
+  alTocar: (valor: number) => void;
+}) {
   const { c, t } = useTheme();
+  return (
+    <Pressable
+      onPress={() => alTocar(valor)}
+      accessibilityRole="button"
+      accessibilityLabel={`${nombre} ${aDosDigitos(valor)}`}
+      accessibilityState={{ selected: elegido }}
+      style={styles.numero}
+    >
+      <Text
+        style={[
+          t.cardTitle,
+          variante === 'franja' ? {
+            fontSize: elegido ? 27 : 20,
+            letterSpacing: -0.5,
+            color: elegido ? c.textStrong : c.textSoft,
+            opacity: elegido ? 1 : 0.55,
+            fontFamily: elegido ? fuentes.redondaFuerte : fuentes.redonda,
+          } : {
+            fontSize: elegido ? 30 : 20,
+            color: elegido ? c.goldInk : c.textSoft,
+            opacity: elegido ? 1 : 0.5,
+            fontFamily: elegido ? fuentes.negrita : fuentes.regular,
+          },
+        ]}
+      >
+        {aDosDigitos(valor)}
+      </Text>
+    </Pressable>
+  );
+});
+
+export function Rueda({ etiqueta, nombreDelValor, valores, valorInicial, onCambiar, filas = 3, variante = 'lineas' }: RuedaProps) {
   const scrollRef = useRef<ScrollView>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [seleccionado, setSeleccionado] = useState(valorInicial);
@@ -105,15 +152,29 @@ export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps
     temporizador.current = setTimeout(() => onCambiar(valor), MS_QUIETO);
   };
 
+  /**
+   * Un toque en un número: la rueda se desliza hasta él y el formulario se entera en el acto. El resaltado lo mueve el propio deslizamiento
+   * (`onScroll`), como cuando se hace con el dedo. Se corta el aviso que estuviera esperando: traería el valor de antes del toque.
+   */
+  const avisar = useRef(onCambiar);
+  avisar.current = onCambiar;
+  const elegir = useCallback((valor: number) => {
+    if (temporizador.current) clearTimeout(temporizador.current);
+    scrollRef.current?.scrollTo({ y: Math.max(0, valores.indexOf(valor)) * ALTO_ITEM, animated: true });
+    avisar.current(valor);
+  }, [valores]);
+
   return (
     <ScrollView
       ref={scrollRef}
       accessibilityLabel={etiqueta}
-      style={{ height: ALTO_RUEDA }}
+      style={{ height: ALTO_ITEM * filas }}
+      // Dentro de un scroll más grande (el Horario), la rueda se queda con su propio deslizamiento en Android.
+      nestedScrollEnabled
       showsVerticalScrollIndicator={false}
       snapToInterval={ALTO_ITEM}
       decelerationRate="fast"
-      contentContainerStyle={{ paddingVertical: PADDING_VERTICAL }}
+      contentContainerStyle={{ paddingVertical: ALTO_ITEM * Math.floor(filas / 2) }}
       contentOffset={{ x: 0, y: indiceDe(valorInicial) * ALTO_ITEM }}
       onScroll={onScroll}
       scrollEventThrottle={16}
@@ -121,21 +182,7 @@ export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps
       onScrollEndDrag={onFinDeScroll}
     >
       {valores.map(v => (
-        <View key={v} style={{ height: ALTO_ITEM, alignItems: 'center', justifyContent: 'center' }}>
-          <Text
-            style={[
-              t.cardTitle,
-              {
-                fontSize: v === seleccionado ? 30 : 20,
-                color: v === seleccionado ? c.goldInk : c.textSoft,
-                opacity: v === seleccionado ? 1 : 0.5,
-                fontFamily: v === seleccionado ? fuentes.negrita : fuentes.regular,
-              },
-            ]}
-          >
-            {aDosDigitos(v)}
-          </Text>
-        </View>
+        <Numero key={v} valor={v} nombre={nombreDelValor ?? etiqueta} elegido={v === seleccionado} variante={variante} alTocar={elegir} />
       ))}
     </ScrollView>
   );
@@ -148,22 +195,26 @@ export function Rueda({ etiqueta, valores, valorInicial, onCambiar }: RuedaProps
  * En web tambien: se habia apagado cuando la rueda se reemplazo por un `<select>`, y sin ella el
  * diseño pierde justo la pieza que dice cual de los tres numeros es el que cuenta.
  */
-export function FranjaCentral() {
+export function FranjaCentral({ filas = 3, variante = 'lineas' }: { filas?: FilasDeLaRueda; variante?: VarianteDeLaRueda }) {
   const { c } = useTheme();
   return (
     <View
       pointerEvents="none"
-      style={[styles.franjaCentral, { top: ALTO_ITEM, height: ALTO_ITEM, borderColor: c.gold }]}
+      style={[
+        styles.franjaCentral,
+        { top: ALTO_ITEM * Math.floor(filas / 2), height: ALTO_ITEM },
+        variante === 'franja' ? { backgroundColor: c.goldWash, borderRadius: 11 } : [styles.lineas, { borderColor: c.gold }],
+      ]}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  numero: { height: ALTO_ITEM, alignItems: 'center', justifyContent: 'center' },
   franjaCentral: {
     position: 'absolute',
     left: 0,
     right: 0,
-    borderTopWidth: 1.5,
-    borderBottomWidth: 1.5,
   },
+  lineas: { borderTopWidth: 1.5, borderBottomWidth: 1.5 },
 });

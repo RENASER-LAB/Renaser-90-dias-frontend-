@@ -1,0 +1,22 @@
+# 06 — Con el permiso dado, prender una alarma no muestra ninguna hoja.
+# Precondición: Despertar con hora y con la alarma APAGADA.
+# corrido: 2026-12-23
+# cuenta: aprendiz
+# antes: adb shell appops set com.renaser.app USE_FULL_SCREEN_INTENT allow
+# spec 062 FR-014
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "YO"
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Alarmas"
+    direction: DOWN
+- tapOn: "Alarmas"
+# Prender Despertar en Yo → Alarmas (la cuenta necesita su hora elegida y la alarma apagada).
+- tapOn: "Alarma de despertar"
+- extendedWaitUntil:
+    visible: "Que tu alarma aparezca en la pantalla"
+    timeout: 6000
+    optional: true
+- assertNotVisible: "Que tu alarma aparezca en la pantalla"

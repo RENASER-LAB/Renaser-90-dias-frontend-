@@ -1,0 +1,80 @@
+# Cambiar la hora con «Siempre» (rediseño del 2026-12-21): el botón dice «Guardar desde mañana» y es verdad. Hoy sigue a la hora de antes, en el Horario y en la
+# lista de Entrenar; mañana, a la nueva.
+# Precondición: «Jugo verde» a la hora del catálogo (09:00), sin cambios y pendiente hoy (lo dejan las líneas `# antes:`).
+# corrido: 2026-12-22
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO GREEN_JUICE; .maestro/comun/estado-de-hoy.sh PENDIENTE GREEN_JUICE
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Jugo verde, a las 09:00"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Jugo verde, a las 09:00"
+- extendedWaitUntil:
+    visible: "Hora 09:00. Toca para cambiarla"
+    timeout: 15000
+- tapOn: "Hora 09:00. Toca para cambiarla"
+- tapOn: "Hora 10"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 10:00 · todos los días"
+    timeout: 10000
+- tapOn: "Hora 11"
+- extendedWaitUntil:
+    visible: "Guardar desde mañana: 11:00 · todos los días"
+    timeout: 10000
+- assertVisible: "Ahora: 09:00"
+- takeScreenshot: E05a-hora-nueva
+- tapOn: "Guardar desde mañana: 11:00.*"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 20000
+# Al reabrir: la de hoy y, bajo cada día, la nueva (la franja «Desde el…» se quitó el 2026-12-22).
+- tapOn: "Jugo verde, a las .*"
+- extendedWaitUntil:
+    visible: "(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) [0-9]+, 11:00.*"
+    timeout: 15000
+- assertVisible: "Ahora: 09:00"
+- takeScreenshot: E05b-desde-cuando
+- back
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "Cuerpo: .* de .* cumplidos hoy"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: ".* de .* hábitos? cumplidos?"
+    timeout: 20000
+# Hoy no se movió.
+- scrollUntilVisible:
+    element: "09:00, Jugo verde.*"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: E05c-hoy-sigue-igual
+# Mañana ya va a la nueva (el domingo la semana siguiente no está en la tira: no se mira).
+- runScript: ../comun/dias-de-la-semana.js
+- runFlow:
+    when:
+      true: ${output.hayPosterior == 'si'}
+    commands:
+      - scrollUntilVisible:
+          element: "${output.manana}"
+          direction: UP
+          timeout: 30000
+      - tapOn: "${output.manana}"
+      - scrollUntilVisible:
+          element: "11:00.*Jugo verde.*|Jugo verde"
+          direction: DOWN
+          timeout: 30000
+      - assertVisible: "11:00.*"
+      - takeScreenshot: E05d-manana-a-la-nueva

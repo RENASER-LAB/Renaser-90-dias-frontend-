@@ -1,6 +1,6 @@
 # 01 — KILÓMETROS DIARIOS (D-226): Training (lista por hora, spec 014) → su fila → («Tomar foto» si el hábito trae guía) →
 # hoja «Tomar foto / Elegir de la galería» (#41) → «Tomar foto» → foto → «¿Cuántos km recorriste hoy?» → 3,5 → sale de la
-# lista y queda en «N hechos hoy».
+# lista y queda en «N registros completados».
 # Precondición: el aprendiz tiene el hábito en su día de hoy y sin registrar; fotos en local (fotos-local + adb reverse).
 # Lo de días anteriores no importa: el flujo mide cuánto sube el total.
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE DAILY_KM
@@ -50,10 +50,10 @@ appId: com.renaser.app
     notVisible: "(?i)[0-9:]+, KILÓMETROS DIARIOS(, Te toca ahora|, Lo que sigue)?"
     timeout: 30000
 - scrollUntilVisible:
-    element: ".* hechos? hoy"
-    direction: DOWN
+    element: ".* registros? completados?"
+    direction: UP
     timeout: 30000
-- tapOn: ".* hechos? hoy"
+- tapOn: ".* registros? completados?"
 - scrollUntilVisible:
     element: "(?i).*KILÓMETROS DIARIOS, hecho"
     direction: DOWN

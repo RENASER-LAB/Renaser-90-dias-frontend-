@@ -6,15 +6,15 @@ appId: com.renaser.app
 - runFlow: ../comun/ya-adentro.yaml
 - tapOn: "YO"
 - extendedWaitUntil:
-    visible: "Tu evolución"
+    visible: "Coherencia"
     timeout: 30000
 - assertNotVisible: "Evidencia"
 - assertNotVisible: "Tu cumplimiento · últimos .* días"
 - assertVisible: "Coherencia"
 - assertVisible: "Racha"
-- assertVisible: "Tu semáforo · últimos 7 días"
+- assertVisible: "Tu semáforo"
 - takeScreenshot: Y05a-yo-con-semaforo
-- tapOn: "Tu semáforo · últimos 7 días"
+- tapOn: "Tu semáforo"
 # El detalle es largo: «Cómo se calcula» y «Semanas cerradas» van al final, se baja hasta ellos.
 - scrollUntilVisible:
     element: ".*(Cómo se calcula|Semanas cerradas).*"
@@ -23,7 +23,7 @@ appId: com.renaser.app
 - takeScreenshot: Y05b-detalle-del-semaforo
 - back
 - extendedWaitUntil:
-    visible: "Tu evolución"
+    visible: "Coherencia"
     timeout: 10000
 # «Mis evidencias» sigue en Ajustes → Tu proceso.
 - tapOn: "Ajustes"

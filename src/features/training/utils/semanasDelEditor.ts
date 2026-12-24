@@ -81,6 +81,14 @@ export function rangoCortoDeLaSemana(lunesIso: string): string {
   return fraseDeLaSemana(lunesIso).replace(' al ', '–');
 }
 
+const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
+
+/** «21 dic – 27 dic»: la semana entre las flechas del Horario (mockup del 2026-12-21). El lector de pantalla oye `rotuloDeLaSemana`. */
+export function rangoLargoDeLaSemana(lunesIso: string): string {
+  const dia = (iso: string) => `${Number(iso.slice(8, 10))} ${MES_CORTO[Number(iso.slice(5, 7)) - 1]}`;
+  return `${dia(lunesIso)} – ${dia(sumarDiasIso(lunesIso, 6))}`;
+}
+
 /**
  * La primera semana con cambios propios que todavía se pueden ver y cambiar, o `null` si ninguna tiene (el editor abre en «Siempre»).
  * Sale de las fechas con fila propia que manda `GET /habit-preferences` (`dateOverrides`); las de hoy y las pasadas no cuentan: ya no

@@ -92,9 +92,9 @@ describe('la tarjeta del Muro', () => {
 
   it('«Me gusta»: ícono de 20 y texto de 14, gris sin reacción y dorado con ella', () => {
     const sin = boton(dibujar(publicacion()), 'Reaccionar a la publicacion');
-    expect(iconosDe(sin)[0]).toEqual(expect.objectContaining({ name: 'thumbsUp', size: 20, color: light.textSoft }));
+    expect(iconosDe(sin)[0]).toEqual(expect.objectContaining({ name: 'heart', size: 20, color: light.textSoft }));
     const con = boton(dibujar(publicacion({ userReaction: 'like' })), 'Quitar reaccion');
-    expect(iconosDe(con)[0]).toEqual(expect.objectContaining({ name: 'thumbsUp', size: 20, color: light.goldInk }));
+    expect(iconosDe(con)[0]).toEqual(expect.objectContaining({ name: 'heart', size: 20, color: light.goldInk }));
     expect(con.props.accessibilityState).toEqual({ selected: true });
     const etiqueta = con.findAll(n => n.type === 'Text')[0];
     expect([etiqueta.props.children].flat().join('')).toBe('Me gusta');
@@ -109,7 +109,7 @@ describe('la tarjeta del Muro', () => {
   it('la chapa de reacciones está en el resumen, ANTES que los comentarios y que las acciones', () => {
     const raiz = dibujar(publicacion());
     const chapa = boton(raiz, /reacciones\. Toca para ver/);
-    expect(iconosDe(chapa)[0]).toEqual(expect.objectContaining({ name: 'thumbsUp', size: 16 }));
+    expect(iconosDe(chapa)[0]).toEqual(expect.objectContaining({ name: 'heart', size: 16 }));
     // El orden en que se dibujan: chapa → «N comentarios» → Me gusta → Comentar → Compartir. Antes la
     // chapa iba al final, después de «Compartir», contra el borde donde flota el botón de SER.
     const orden = raiz.root.findAll(() => true);

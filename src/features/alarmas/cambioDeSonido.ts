@@ -1,3 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
 import {
   asegurarCanal,
   cargarNotificaciones,
@@ -5,13 +8,18 @@ import {
   habitoDelAviso,
   recordatoriosPorHabito,
   sonidoDe,
+  sonidoPropioDe,
 } from '../habits/notificaciones/recordatoriosDeHabito';
-import { idsDeRecordatoriosDeAcciones } from '../objetivos/notificaciones/recordatoriosDeAcciones';
+import { idsDeRecordatoriosDeAcciones, instantesPorAviso } from '../objetivos/notificaciones/recordatoriosDeAcciones';
+import { idsDeAlarmasDeEventos } from '../eventos/notificaciones/alarmasDeEventos';
 import { idsDeRepeticionesDeAcciones } from '../objetivos/notificaciones/repeticionesDeAcciones';
 import { agruparAvisosQueCoinciden } from './avisosJuntos';
+import { cambiarElSonidoDeLosMovidos, conElDisparadorPedido } from './pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from './preferenciasDeAlarmas';
 import { planDeRearmado, type AlarmaProgramada, type PedidoDeRearmado } from './rearmarAlarmas';
 import {
+  canalDeAlarma,
+  SONIDO_POR_DEFECTO,
   SUFIJO_CON_VIBRACION,
   SUFIJO_SIN_VIBRACION,
   type CanalDeAlarma,
@@ -136,13 +144,17 @@ export async function cambiarSonidoDeLasProgramadas(
   ids: string[],
   canal: CanalPara,
   ahoraMs: number = Date.now(),
+  /** Solo iPhone: cuándo suena cada una de fecha, para las programadas antes de que se anotaran. */
+  instantes?: ReadonlyMap<string, number>,
 ): Promise<number> {
   const N = cargarNotificaciones();
   if (!N || ids.length === 0) return 0;
   try {
-    const programadas = (await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[];
+    // Issue #341: en iPhone, con el disparador que se pidió; el que iOS devuelve no sirve para volver a programar.
+    const programadas = await conElDisparadorPedido((await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[], instantes);
     const propias = new Set(ids);
     const canalDe = comoFuncion(canal);
+    await cambiarElSonidoDeLosMovidos(propias, p => canalDe(p as AlarmaProgramada).sonidoDelAviso);
     // Cada canal tiene que existir antes de programar contra él (uno por sonido y, con «Voz», por hábito).
     const canales = new Map(programadas.filter(p => propias.has(p?.identifier)).map(p => {
       const c = canalDe(p);
@@ -201,7 +213,7 @@ export async function ponerLasAlarmasDeHabitosEnSuCanal(userId: string, ahoraMs:
     }
     return await cambiarSonidoDeLasProgramadas(
       ids,
-      canalDelHabitoProgramado(habitoDeLaAlarma, habitoId => (habitoId && tonos.get(habitoId)) || 'sistema'),
+      canalDelHabitoProgramado(habitoDeLaAlarma, habitoId => (habitoId && tonos.get(habitoId)) || SONIDO_POR_DEFECTO),
       ahoraMs,
     );
   } catch {
@@ -239,30 +251,99 @@ export async function ponerLasAlarmasDeAccionesEnSuCanal(userId: string, ahoraMs
   }
 }
 
-/** Los recordatorios de todos los hábitos de la persona: cada uno a su canal del sonido nuevo. */
-export async function cambiarSonidoDeLosHabitos(
-  userId: string,
-  sonido: SonidoDeAlarma,
-  ahoraMs: number = Date.now(),
-): Promise<number> {
+/**
+ * Las alarmas de eventos que siguen con «El del teléfono» sin que la persona lo haya elegido (2026-12-23, spec 062 FR-025) pasan a su tono, con la
+ * misma fecha y el mismo texto. Las de hábitos y acciones ya las pasa `agruparAvisosQueCoinciden` en cada puesta al día; las de eventos no se
+ * rehacen solas (`planDeSincronizacion` solo mira la fecha), así que sin esto seguirían con el de antes. A quien eligió «El del teléfono» no se
+ * le toca nada. Devuelve cuántas pasó.
+ */
+export async function ponerLasAlarmasDeEventosEnSuCanal(userId: string, ahoraMs: number = Date.now()): Promise<number> {
+  const N = cargarNotificaciones();
+  if (!N) return 0;
+  try {
+    const tono = (await preferenciasDeAlarmas(userId)).sonido;
+    const delTelefono = canalDeAlarma('eventos', 'sistema').id;
+    const nuevo = canalDeAlarma('eventos', tono);
+    if (nuevo.id === delTelefono) return 0;
+    const guardados = new Set(await idsDeAlarmasDeEventos(userId));
+    if (guardados.size === 0) return 0;
+    const programadas = (await N.getAllScheduledNotificationsAsync()) as AlarmaProgramada[];
+    const ids = programadas
+      .filter(p => guardados.has(p?.identifier) && (p.trigger as { channelId?: unknown } | null)?.channelId === delTelefono)
+      .map(p => p.identifier);
+    return await cambiarSonidoDeLasProgramadas(ids, nuevo, ahoraMs);
+  } catch {
+    return 0;
+  }
+}
+
+/** Las alarmas de hábitos ya programadas en este teléfono: id de la alarma → hábito. Con `soloDe`, las de ese hábito. */
+async function alarmasDeLosHabitos(userId: string, soloDe?: string): Promise<Map<string, string>> {
   const habitoDeLaAlarma = new Map<string, string>();
+  const sumar = (id: string, habitoId: string) => {
+    if (soloDe === undefined || habitoId === soloDe) habitoDeLaAlarma.set(id, habitoId);
+  };
   for (const [habitoId, ids] of await recordatoriosPorHabito(userId)) {
-    for (const id of ids) habitoDeLaAlarma.set(id, habitoId);
+    for (const id of ids) sumar(id, habitoId);
   }
   // Spec 009: las repeticiones («Repetir si no la atiendo») no están entre los ids guardados del hábito, pero también
   // suenan con el tono elegido. Se cargan acá adentro: ese módulo importa al de hábitos, igual que este.
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { repeticionesProgramadas } = require('../habits/notificaciones/repeticiones') as typeof import('../habits/notificaciones/repeticiones');
-    for (const [id, habitoId] of await repeticionesProgramadas()) habitoDeLaAlarma.set(id, habitoId);
+    for (const [id, habitoId] of await repeticionesProgramadas()) sumar(id, habitoId);
   } catch {
     // Sin repeticiones que pasar, el resto del cambio de sonido sigue igual.
   }
+  return habitoDeLaAlarma;
+}
+
+/**
+ * Los recordatorios de todos los hábitos de la persona: cada uno a su canal del sonido nuevo.
+ *
+ * > **Cambiado 2026-12-21.** Un hábito con tono PROPIO (Horario → Tono) lo conserva: el sonido de Yo → Alarmas es el de los que no eligieron
+ * > uno. Antes el único con tono propio era Despertar, que lo llevaba siempre igual al general (ver `pasarAlarmasAlSonido`).
+ */
+export async function cambiarSonidoDeLosHabitos(
+  userId: string,
+  sonido: SonidoDeAlarma,
+  ahoraMs: number = Date.now(),
+): Promise<number> {
+  const habitoDeLaAlarma = await alarmasDeLosHabitos(userId);
+  const propios = new Map<string, SonidoDeAlarma>();
+  for (const habitoId of new Set(habitoDeLaAlarma.values())) {
+    const propio = await sonidoPropioDe(userId, habitoId);
+    if (propio) propios.set(habitoId, propio);
+  }
   return cambiarSonidoDeLasProgramadas(
+    [...habitoDeLaAlarma.keys()],
+    canalDelHabitoProgramado(habitoDeLaAlarma, habitoId => (habitoId && propios.get(habitoId)) || sonido),
+    ahoraMs,
+  );
+}
+
+/**
+ * Horario → «Tono ‹ Amanecer ›» (rediseño de Entrenar, 2026-12-21): el tono de UN hábito, sin tocar los demás. Lo recuerda el teléfono —como el de
+ * Yo → Alarmas— y pasa en el acto las alarmas que ese hábito ya tiene programadas, con la misma hora y el mismo texto. Elegir el mismo tono
+ * que el general le quita el propio: vuelve a seguir a Yo → Alarmas. No llama al servidor.
+ */
+export async function cambiarSonidoDeUnHabito(
+  userId: string,
+  habitoId: string,
+  sonido: SonidoDeAlarma,
+  ahoraMs: number = Date.now(),
+): Promise<number> {
+  const general = (await preferenciasDeAlarmas(userId)).sonido;
+  await fijarSonido(userId, habitoId, sonido === general ? null : sonido);
+  const habitoDeLaAlarma = await alarmasDeLosHabitos(userId, habitoId);
+  if (habitoDeLaAlarma.size === 0) return 0;
+  const cambiadas = await cambiarSonidoDeLasProgramadas(
     [...habitoDeLaAlarma.keys()],
     canalDelHabitoProgramado(habitoDeLaAlarma, sonido),
     ahoraMs,
   );
+  await agruparAvisosQueCoinciden(userId, ahoraMs);
+  return cambiadas;
 }
 
 /** El hábito de Despertar tal como lo muestra Yo → Alarmas. */
@@ -282,13 +363,22 @@ export async function pasarAlarmasAlSonido(
   sonido: SonidoDeAlarma,
   despertar: DespertarDeYo | null,
   ahoraMs: number = Date.now(),
+  /** El sonido que estaba elegido antes de este cambio. */
+  anterior?: SonidoDeAlarma,
 ): Promise<void> {
   // Despertar guarda su sonido (lo respeta todo `programar` posterior) y se pasa con los demás hábitos.
   //
   // > **Corregido 2026-09-28 (E-412).** Se reprogramaba aparte con `despertar.hora`, la hora de HOY, y
   // > eso borraba un cambio de hora con fecha (D-217): con «12:00 desde mañana», elegir otro sonido lo
   // > dejaba en «06:00 todos los días». `cambiarSonidoDeLosHabitos` conserva cada disparador tal cual.
-  if (despertar) await fijarSonido(userId, despertar.habitoId, sonido);
+  //
+  // > **Cambiado 2026-12-21.** Cada hábito puede tener su tono (Horario → Tono). Hasta hoy Despertar llevaba guardado el general como si fuera suyo: si es
+  // > el de antes del cambio, lo estaba siguiendo y se le quita para que lo siga de verdad; si es otro, lo eligió la persona y se respeta.
+  if (despertar) {
+    const propio = await sonidoPropioDe(userId, despertar.habitoId);
+    const loEligio = propio !== null && anterior !== undefined && propio !== anterior;
+    if (!loEligio) await fijarSonido(userId, despertar.habitoId, null);
+  }
   await cambiarSonidoDeLosHabitos(userId, sonido, ahoraMs);
   // Spec 010: cada alarma de las acciones conserva SU combinación (sin vibración, solo vibrar, voz); las repeticiones
   // («Repetir si no la atiendo») no están entre los ids guardados, pero también suenan con el tono elegido.
@@ -296,6 +386,30 @@ export async function pasarAlarmasAlSonido(
     [...(await idsDeRecordatoriosDeAcciones(userId)), ...(await idsDeRepeticionesDeAcciones())],
     canalDelObjetivoProgramado(sonido),
     ahoraMs,
+    await instantesPorAviso(userId),
   );
   await agruparAvisosQueCoinciden(userId, ahoraMs);
+}
+
+const CLAVE_DE_LOS_TONOS_EN_IPHONE = 'renaser.alarmas.iphone.tonos.';
+
+/**
+ * Una sola vez por cuenta, en iPhone (issue #341): lo programado antes de esta versión nombra un MP3 —que iOS no toca (#340)— o el tono de fábrica de antes,
+ * y ningún cambio lo reescribía. Se vuelve a programar con el tono que le toca a cada uno, a la misma hora. Devuelve si le tocó correr.
+ */
+export async function ponerLosTonosEnIphoneUnaVez(
+  userId: string,
+  ahoraMs: number = Date.now(),
+  plataforma: string = Platform.OS,
+): Promise<boolean> {
+  if (plataforma !== 'ios' || !cargarNotificaciones()) return false;
+  try {
+    const clave = `${CLAVE_DE_LOS_TONOS_EN_IPHONE}${userId}`;
+    if (await AsyncStorage.getItem(clave)) return false;
+    await pasarAlarmasAlSonido(userId, (await preferenciasDeAlarmas(userId)).sonido, null, ahoraMs);
+    await AsyncStorage.setItem(clave, '1');
+    return true;
+  } catch {
+    return false;
+  }
 }

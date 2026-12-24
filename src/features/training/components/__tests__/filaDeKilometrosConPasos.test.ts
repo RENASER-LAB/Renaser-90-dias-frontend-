@@ -20,6 +20,7 @@ import { ProveedorDePasosDeLaLista, type PasosDeLaLista } from '../../../pasos/c
 import type { VistaDeKilometros } from '../../../pasos/utils/vistaDeKilometros';
 import type { ItemDelDia } from '../../utils/itemsDelDia';
 import type { ModoDeLaFila } from '../../utils/filaDelDia';
+import { Icon } from '../../../../components/Icon';
 import { FilaDelDia } from '../FilaDelDia';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,18 +74,20 @@ afterEach(() => {
 });
 
 describe('la fila de «Kilómetros diarios» con pasos', () => {
-  it('sin proveedor (un backend anterior o un día anterior) es la fila de siempre: sin enlace, con «Subir»', () => {
+  it('sin proveedor (un backend anterior o un día anterior) es la fila de siempre: sin enlace, con la cámara', () => {
     montar(null);
     expect(textos()).toContain('Kilómetros diarios');
-    expect(textos()).toContain('Subir');
+    // Desde el 2026-12-14 la captura es la cámara de la derecha, sin la palabra «Subir».
+    expect(raiz!.root.findAll(n => n.type === Icon && n.props.name === 'camera').length).toBeGreaterThan(0);
     expect(textos()).not.toContain('Cuenta tus pasos solo');
   });
 
-  it('sin conectar: el enlace «Cuenta tus pasos solo ›» bajo el nombre, y «Subir» sigue ahí como respaldo', () => {
+  it('sin conectar: el enlace «Cuenta tus pasos solo ›» bajo el nombre, y la cámara sigue ahí como respaldo', () => {
     const pasos = pasosDe({ modo: 'ofrecer', soporte: 'disponible' });
     montar(pasos);
     expect(textos()).toContain('Cuenta tus pasos solo');
-    expect(textos()).toContain('Subir');
+    // Desde el 2026-12-14 la captura es la cámara de la derecha, sin la palabra «Subir».
+    expect(raiz!.root.findAll(n => n.type === Icon && n.props.name === 'camera').length).toBeGreaterThan(0);
     act(() => porEtiqueta('Cuenta tus pasos solo').props.onPress());
     expect(pasos.onConectar).toHaveBeenCalledTimes(1);
     expect(onAbrir).not.toHaveBeenCalled();
@@ -146,7 +149,8 @@ describe('la fila de «Kilómetros diarios» con pasos', () => {
   it('otra fila de Training no cambia nunca, aunque haya pasos', () => {
     const otro = habit({ id: 'r-otro', habitoId: 'h-otro', title: 'Gimnasio', systemKey: 'GYM' });
     montar(pasosDe(avance(5.4, true)), item(otro, { titulo: 'Gimnasio' }));
-    expect(textos()).toContain('Subir');
+    // Desde el 2026-12-14 la captura es la cámara de la derecha, sin la palabra «Subir».
+    expect(raiz!.root.findAll(n => n.type === Icon && n.props.name === 'camera').length).toBeGreaterThan(0);
     expect(textos()).not.toContain('Registrar');
     expect(textos()).not.toContain('Meta lista');
   });

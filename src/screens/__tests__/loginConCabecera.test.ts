@@ -133,8 +133,8 @@ describe('el login con cabecera', () => {
     // La imagen de la cabecera y el degradado que la funde con el fondo (no un corte sólido).
     expect(r.root.findAll(n => (n.type as unknown) === 'ExpoImage')).toHaveLength(1);
     const degradado = r.root.findAll(n => n.props.testID === 'cabecera-degradado' && Array.isArray(n.props.colors))[0];
-    expect(degradado.props.colors[0]).toBe('#FCFBF900');
-    expect(degradado.props.colors[degradado.props.colors.length - 1]).toBe('#FCFBF9FF');
+    expect(degradado.props.colors[0]).toBe('#FFFFFF00');
+    expect(degradado.props.colors[degradado.props.colors.length - 1]).toBe('#FFFFFFFF');
   });
 
   it('ya no tiene la luna, ni Google «Próximamente», ni «o accede con», ni las pestañas', () => {

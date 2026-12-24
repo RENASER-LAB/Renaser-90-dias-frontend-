@@ -2,6 +2,7 @@
 # completada abre el resumen «¿Qué entendiste de la clase?» y, al enviar, la clase sale de la lista. (Si la lección no está
 # completada, «Ver la clase» lleva a la lección en Comunidad → Cursos, como siempre.)
 # Precondición: la Clase diaria PENDIENTE (la deja la línea `# antes:`) y la lección del día ya completada (en la base clonada lo está tras el E2E manual).
+# corrido: 2026-12-22
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE DAILY_CLASS
 # cuenta: aprendiz
 appId: com.renaser.app

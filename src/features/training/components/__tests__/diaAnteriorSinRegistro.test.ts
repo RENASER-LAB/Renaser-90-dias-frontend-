@@ -182,10 +182,10 @@ afterEach(() => {
 });
 
 describe('HOY: lo que ofrece la lista (la línea base de las pruebas de abajo)', () => {
-  it('los dos llevan «Subir» y ninguno el círculo (pedido del dueño, 30/10); tocar el que exige foto abre su registro', async () => {
+  it('el opcional lleva su botón de subir y ninguno el círculo (30/10; desde el 14/12 es solo la cámara); tocar el que exige foto abre su registro', async () => {
     await montar();
     expect(casillas(raiz!)).toHaveLength(0);
-    expect(textos(raiz!)).toContain('Subir');
+    expect(raiz!.root.findAll(n => typeof n.props.onPress === 'function' && /^Subir evidencia de /.test(String(n.props.accessibilityLabel))).length).toBeGreaterThan(0);
     await pulsar(conEtiqueta(raiz!, 'Ducha fría'));
     expect(onRegistrar).toHaveBeenCalledTimes(1);
     expect(onRegistrar.mock.calls[0][0].id).toBe('foto');

@@ -1,0 +1,70 @@
+# Rediseño de Entrenar → hábitos (2026-12-21). La alarma de Despertar se prende y se apaga desde la lista de Cuerpo y desde Yo → Alarmas, y las dos pantallas
+# dicen siempre lo mismo. Antes escribían en lugares distintos: apagarla en una no se veía en la otra, y una alarma prendida en Yo se callaba sola.
+# Precondición: aprendiz con Despertar a las 06:00 y sin avisos (línea `# antes:`), y el permiso de notificaciones dado.
+# corrido: 2026-12-22
+# antes: .maestro/comun/horario-de-prueba.sh A_LAS_0600 WAKE_UP
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Despertar, a las 06:00"
+    timeout: 15000
+- assertVisible:
+    text: "Alarma de Despertar"
+    checked: false
+# Se prende en la lista…
+- tapOn: "Alarma de Despertar"
+- runFlow:
+    when:
+      visible: "(?i)ahora no"
+    commands:
+      - tapOn: "(?i)ahora no"
+- extendedWaitUntil:
+    visible: ".*Con alarma"
+    timeout: 15000
+- takeScreenshot: E09a-prendida-en-la-lista
+- back
+- extendedWaitUntil:
+    visible: "Cuerpo: .* de .* cumplidos hoy"
+    timeout: 15000
+- back
+# … y Yo → Alarmas lo dice.
+- tapOn: "YO"
+- extendedWaitUntil:
+    visible: "Ajustes.*"
+    timeout: 15000
+- tapOn: "Ajustes.*"
+- extendedWaitUntil:
+    visible: "Perfil"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Alarmas"
+    direction: DOWN
+- tapOn: "Alarmas"
+- extendedWaitUntil:
+    visible: "Suena todos los días\\."
+    timeout: 15000
+- takeScreenshot: E09b-prendida-en-yo
+# Se apaga en Yo…
+- tapOn: "Alarma de despertar"
+- extendedWaitUntil:
+    visible: "Apagada en este teléfono\\."
+    timeout: 15000
+- takeScreenshot: E09c-apagada-en-yo
+- back
+- back
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+# … y la lista también la ve apagada.
+- extendedWaitUntil:
+    visible: "Despertar, a las 06:00"
+    timeout: 15000
+- assertVisible:
+    text: "Alarma de Despertar"
+    checked: false
+- takeScreenshot: E09d-apagada-en-la-lista

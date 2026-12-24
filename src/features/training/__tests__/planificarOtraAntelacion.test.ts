@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import React from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { Presionable } from '../../../components/Presionable';
-import { HojaDesdeAbajo } from '../../../components/hojaDesdeAbajo/HojaDesdeAbajo';
+import { PantallaCompleta } from '../../../components/PantallaCompleta';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { DiaDeLaSemanaApi, PreferenciaHabitoApi } from '../../habits/types/habits.types';
@@ -33,6 +33,8 @@ type FilaProps = {
   avisoDelDia?: (dia: string) => { largo: string; sinAviso: boolean } | null;
 };
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../theme/tokens')>('../../../theme/tokens');
   return {
@@ -75,7 +77,10 @@ jest.mock('../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../habits/notificaciones/alarmasDeLaPausa', () => ({ callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined }));
 jest.mock('../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: () => mockSemana(),
@@ -89,6 +94,7 @@ jest.mock('../../habits/api/habitsApi', () => ({
 }));
 
 import { PlanificarDimensionModal } from '../components/PlanificarDimensionModal';
+import { abrirRuedaYAvisos, quitarLosAvisos } from './ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -150,6 +156,7 @@ async function abrirElHabito(r: ReactTestRenderer) {
     filas[filas.length - 1].props.onPress();
   });
   await esperar();
+  await abrirRuedaYAvisos(r);
 }
 
 async function marcar(...dias: string[]) {
@@ -164,7 +171,19 @@ const boton = (r: ReactTestRenderer, etiqueta: string): ReactTestInstance[] =>
   r.root.findAll(n => typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string'
     && n.props.accessibilityLabel.startsWith(etiqueta));
 
+/** Las opciones del «+» se cierran mientras se cambia un aviso: si no están, se cierra esa fila («Listo») y se vuelven a abrir. */
+async function conLasOpciones(r: ReactTestRenderer) {
+  for (let i = 0; i < 2 && boton(r, 'Otra antelación').length === 0; i += 1) {
+    const [b] = [...boton(r, 'Listo'), ...boton(r, 'Añadir o quitar avisos')];
+    if (!b) return;
+    await act(async () => {
+      b.props.onPress();
+    });
+  }
+}
+
 async function tocar(r: ReactTestRenderer, etiqueta: string) {
+  await conLasOpciones(r);
   const [b] = boton(r, etiqueta);
   expect(b).toBeDefined();
   await act(async () => {
@@ -184,18 +203,13 @@ async function pulsarGuardar(r: ReactTestRenderer) {
   await esperar();
 }
 
-/** Las pastillas del recordatorio que están elegidas, por su nombre y sin repetir (cada una es un `Presionable` con su `Pressable`). */
+/** Los avisos puestos, leídos de sus horas («Aviso a las 06:45, 15 min antes»): se ven siempre, con las opciones abiertas o no. */
 function elegidas(r: ReactTestRenderer): string[] {
-  const nombres = new Set<string>();
-  for (const n of r.root.findAll(x => typeof x.props.onPress === 'function' && x.props.accessibilityState?.selected === true)) {
-    const etiqueta = String(n.props.accessibilityLabel ?? '');
-    if (/^(\d+ min antes|\d+ h antes|A la hora exacta)/.test(etiqueta)) nombres.add(etiqueta.replace(', activado', ''));
-    else if (n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0) nombres.add('Sin aviso');
-  }
-  return [...nombres];
+  const nombres = new Set(boton(r, 'Aviso a las ').map(n => String(n.props.accessibilityLabel).replace(/^Aviso a las \d{2}:\d{2}, /, '')));
+  return [...nombres].map(n => (n === 'a la hora' ? 'A la hora exacta' : n));
 }
 
-const FILA = 'fila-otra-antelacion';
+const FILA = 'fila-de-un-aviso';
 const filaDeOtra = (r: ReactTestRenderer): ReactTestInstance | undefined =>
   r.root.findAll(n => n.props.testID === FILA)[0];
 const textoDeLaFila = (r: ReactTestRenderer): string => {
@@ -215,14 +229,11 @@ async function pulsar(r: ReactTestRenderer, etiqueta: string) {
     botonDeLaFila(r, etiqueta).props.onPress();
   });
 }
-async function tocarSinAviso(r: ReactTestRenderer) {
-  const [sinAviso] = r.root.findAll(n => typeof n.props.onPress === 'function'
-    && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0);
-  await act(async () => { sinAviso.props.onPress(); });
-}
+const tocarSinAviso = (r: ReactTestRenderer) => quitarLosAvisos(r);
 const tocarOtra = (r: ReactTestRenderer) => tocar(r, 'Otra antelación');
 
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   for (const m of [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockFijarHora, mockFijarAviso, mockQuitarDia, mockCambiarHorario, mockProgramar, mockProgramarDiferido, mockFilaDias]) {
     m.mockClear();
   }
@@ -271,11 +282,11 @@ describe('tocar «Otra»', () => {
     expect(botonDeLaFila(r, 'Cinco minutos más')).toBeDefined();
   });
 
-  it('sin avisos: agrega y marca 15 min antes (y «Sin aviso» deja de estar marcado)', async () => {
+  it('sin avisos: agrega y marca 15 min antes', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarSinAviso(r);
-    expect(elegidas(r)).toEqual(['Sin aviso']);
+    expect(elegidas(r)).toEqual([]);
     expect(filaDeOtra(r)).toBeUndefined();
     await tocarOtra(r);
     expect(elegidas(r)).toEqual(['15 min antes']);
@@ -304,18 +315,18 @@ describe('tocar «Otra»', () => {
     expect(textoDeLaFila(r)).toContain('20 min antes');
   });
 
-  it('volver a tocar «Otra» solo cierra la fila y el aviso queda; otro toque la abre sin sumar otro', async () => {
+  it('«Listo» cierra la fila y el aviso queda; tocar «Otro» de nuevo suma el siguiente (20)', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarOtra(r);
     expect(filaDeOtra(r)).toBeDefined();
-    await tocarOtra(r);
+    const [listo] = boton(r, 'Listo');
+    await act(async () => { listo.props.onPress(); });
     expect(filaDeOtra(r)).toBeUndefined();
     expect(ordenadas(r)).toEqual(['10 min antes', '15 min antes']);
     await tocarOtra(r);
-    expect(filaDeOtra(r)).toBeDefined();
-    expect(textoDeLaFila(r)).toContain('15 min antes');
-    expect(ordenadas(r)).toEqual(['10 min antes', '15 min antes']);
+    expect(textoDeLaFila(r)).toContain('20 min antes');
+    expect(ordenadas(r)).toEqual(['10 min antes', '15 min antes', '20 min antes']);
   });
 
   it('sin ningún valor libre no suma nada y no abre la fila', async () => {
@@ -339,13 +350,71 @@ describe('tocar «Otra»', () => {
     expect(r.root.findAll(n => n.props.accessibilityLabel === 'Minutos de antelación')).toHaveLength(0);
   });
 
-  it('va debajo de las opciones del recordatorio: después de «Otra» en el orden de la pantalla', async () => {
+  it('la fila va en el lugar de las opciones: mientras se cambia un aviso no se ven «30 min» ni «Otro» (mockup del 2026-12-21)', async () => {
     const r = await montar();
     await abrirElHabito(r);
+    expect(boton(r, '30 min antes')).not.toHaveLength(0);
     await tocarOtra(r);
-    const todo = textos(r);
-    expect(todo.indexOf('A la hora')).toBeLessThan(todo.indexOf('Otra'));
-    expect(todo.lastIndexOf('15 min antes')).toBeGreaterThan(todo.indexOf('Otra'));
+    expect(boton(r, '30 min antes')).toHaveLength(0);
+    expect(boton(r, 'Otra antelación')).toHaveLength(0);
+  });
+});
+
+/** Mockup del 2026-12-21: la hora de cada aviso se toca. Antes era solo un texto, y un aviso puesto solo se podía quitar buscando su pastilla. */
+describe('tocar la hora de un aviso', () => {
+  const horaDe = (r: ReactTestRenderer, etiqueta: string) => boton(r, etiqueta)[0];
+
+  it('abre su fila con lo que es, y tocarla otra vez la cierra sin cambiar nada', async () => {
+    const r = await montar();
+    await abrirElHabito(r);
+    await act(async () => { horaDe(r, 'Aviso a las 06:50').props.onPress(); });
+    expect(textoDeLaFila(r)).toContain('10 min antes');
+    expect(horaDe(r, 'Aviso a las 06:50').props.accessibilityState).toEqual({ expanded: true });
+    await act(async () => { horaDe(r, 'Aviso a las 06:50').props.onPress(); });
+    expect(filaDeOtra(r)).toBeUndefined();
+    expect(elegidas(r)).toEqual(['10 min antes']);
+  });
+
+  it('«+» cambia ESE aviso y su hora se mueve con él', async () => {
+    const r = await montar();
+    await abrirElHabito(r);
+    await act(async () => { horaDe(r, 'Aviso a las 06:50').props.onPress(); });
+    await pulsar(r, 'Cinco minutos más');
+    expect(elegidas(r)).toEqual(['15 min antes']);
+    expect(horaDe(r, 'Aviso a las 06:45')).toBeDefined();
+    expect(filaDeOtra(r)).toBeDefined();
+  });
+
+  it('«A la hora» también se cambia: «+» lo adelanta 5 y no tiene menos', async () => {
+    conAvisosGenerales([0]);
+    const r = await montar();
+    await abrirElHabito(r);
+    await act(async () => { horaDe(r, 'Aviso a las 07:00').props.onPress(); });
+    expect(apagado(botonDeLaFila(r, 'Cinco minutos menos'))).toBe(true);
+    await pulsar(r, 'Cinco minutos más');
+    expect(elegidas(r)).toEqual(['5 min antes']);
+  });
+
+  it('«Quitar este aviso» quita solo ese', async () => {
+    conAvisosGenerales([30, 10]);
+    const r = await montar();
+    await abrirElHabito(r);
+    await act(async () => { horaDe(r, 'Aviso a las 06:30').props.onPress(); });
+    await pulsar(r, 'Quitar este aviso');
+    expect(elegidas(r)).toEqual(['10 min antes']);
+    expect(filaDeOtra(r)).toBeUndefined();
+  });
+
+  it('si era el último, «Avisos» queda apagado y se guarda sin aviso', async () => {
+    const r = await montar();
+    await abrirElHabito(r);
+    await act(async () => { horaDe(r, 'Aviso a las 06:50').props.onPress(); });
+    await pulsar(r, 'Quitar este aviso');
+    const [avisos] = r.root.findAll(n => n.props.etiqueta === 'Avisos' && typeof n.props.onCambiar === 'function');
+    expect(avisos.props.valor).toBe(false);
+    await pulsarGuardar(r);
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [], true]]);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
   });
 });
 
@@ -445,33 +514,25 @@ describe('«+» y «−»', () => {
 });
 
 describe('las reglas de siempre', () => {
-  it('tocar la pastilla del aviso de «Otra» lo desmarca y cierra la fila; los demás quedan', async () => {
+  it('quitar el aviso que sumó «Otro» deja los demás, y «Otro» vuelve a sumar 15, que está libre otra vez', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarOtra(r);
-    await tocar(r, '15 min antes');
+    await pulsar(r, 'Quitar este aviso');
     expect(filaDeOtra(r)).toBeUndefined();
     expect(elegidas(r)).toEqual(['10 min antes']);
-  });
-
-  it('después de desmarcarlo, «Otra» suma uno nuevo (15 vuelve a estar libre)', async () => {
-    const r = await montar();
-    await abrirElHabito(r);
-    await tocarOtra(r);
-    await tocar(r, '15 min antes');
     await tocarOtra(r);
     expect(ordenadas(r)).toEqual(['10 min antes', '15 min antes']);
     expect(filaDeOtra(r)).toBeDefined();
   });
 
-  it('«Sin aviso» es exclusivo: vacía los avisos y cierra la fila', async () => {
+  it('apagar «Avisos» los quita todos y cierra la fila', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await tocarOtra(r);
-    await tocar(r, 'A la hora exacta');
-    expect(ordenadas(r)).toEqual(['10 min antes', '15 min antes', 'A la hora exacta']);
-    await tocarSinAviso(r);
-    expect(elegidas(r)).toEqual(['Sin aviso']);
+    const [avisos] = r.root.findAll(n => n.props.etiqueta === 'Avisos' && typeof n.props.onCambiar === 'function');
+    await act(async () => { avisos.props.onCambiar(false); });
+    expect(elegidas(r)).toEqual([]);
     expect(filaDeOtra(r)).toBeUndefined();
   });
 
@@ -483,7 +544,7 @@ describe('las reglas de siempre', () => {
     await tocarOtra(r); // suma 15
     await pulsar(r, 'Cinco minutos más'); // 20
     expect(ordenadas(r)).toEqual(['10 min antes', '20 min antes']);
-    expect(guardar(r).props.label).toBe('Guardar aviso · sáb, dom');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: aviso · sáb, dom');
     await pulsarGuardar(r);
     expect(mockFijarAviso).toHaveBeenCalledWith('h-jugo', 'SATURDAY', true, [20, 10]);
     expect(mockFijarAviso).toHaveBeenCalledWith('h-jugo', 'SUNDAY', true, [20, 10]);
@@ -524,20 +585,20 @@ describe('las reglas de siempre', () => {
     await tocarOtra(r);
     await pulsar(r, 'Cinco minutos más');
     await pulsarGuardar(r);
-    expect(mockCambiarHorario).toHaveBeenCalledTimes(1);
-    expect(mockCambiarHorario.mock.calls[0][3]).toEqual({ activo: true, minutosAntes: 20, lista: [20, 10] });
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [20, 10], true]]);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
     expect(mockProgramar).toHaveBeenCalledTimes(1);
     expect(mockProgramar.mock.calls[0][4]).toEqual([20, 10]);
   });
 });
 
 describe('el editor ocupa toda la pantalla (spec 011)', () => {
-  it('la hoja de Planificar es `completa` en la lista y en el editor de un hábito', async () => {
+  it('Planificar es una pantalla completa en la lista y en el Horario de un hábito (rediseño del 2026-12-21)', async () => {
     const r = await montar();
-    const hoja = () => r.root.findAll(n => (n.type as unknown) === HojaDesdeAbajo)[0];
-    expect(hoja().props.tamano).toBe('completa');
+    const pantalla = () => r.root.findAll(n => (n.type as unknown) === PantallaCompleta)[0];
+    expect(pantalla().props.titulo).toBe('CUERPO');
     await abrirElHabito(r);
-    expect(hoja().props.tamano).toBe('completa');
+    expect(pantalla().props.titulo).toBe('Horario');
   });
 
   it('al final de lo que se desliza queda aire de sobra para que «Cómo suena» se lea entero sobre el botón fijo', async () => {

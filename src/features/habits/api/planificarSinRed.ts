@@ -2,7 +2,8 @@ import { escribirOEncolar, escriturasEsperando, type MetodoDeEscritura } from '.
 import { horaReal } from '../../sinRed/horaReal';
 import { registrarAjusteDeLectura } from '../../sinRed/lecturasGuardadas';
 import { fechaLocal } from '../notificaciones/utils/alarmasPorDia';
-import type { DesbloqueoHabitoApi, DiaDeLaSemanaApi, PlanDesbloqueosApi, PreferenciaHabitoApi } from '../types/habits.types';
+import type { DesbloqueoHabitoApi, DiaDelHabitoApi, DiaDeLaSemanaApi, PlanDesbloqueosApi, PreferenciaHabitoApi } from '../types/habits.types';
+import { conElAvisoDelHabito, conElAvisoGeneral } from '../utils/avisoDelHabito';
 
 /**
  * Spec 048, fase 3 (FR-019, D13, D14): planificar hábitos y alarmas sin señal.
@@ -46,6 +47,47 @@ export function resumenDeHora(triggerTime: unknown, limitTime?: unknown): string
 
 const RUTA_PREFERENCIAS = '/api/v1/habit-preferences';
 
+type EscrituraEsperando = Awaited<ReturnType<typeof escriturasEsperando>>[number];
+
+type CuerpoDelPatch = {
+  triggerTime?: string | null; limitTime?: string | null;
+  reminderEnabled?: boolean; reminderMinutesBefore?: number | null; reminderMinutesList?: number[];
+};
+
+/** La hora general que espera la señal (`PATCH /habit-preferences/{id}`), o `null` si esa escritura es otra cosa. */
+function horaGeneralQueEspera(e: EscrituraEsperando): { habitoId: string; cuerpo: CuerpoDelPatch } | null {
+  const m = /^\/api\/v1\/habit-preferences\/([^/]+)$/.exec(e.ruta);
+  return m && e.metodo === 'PATCH' ? { habitoId: m[1], cuerpo: (e.cuerpo ?? {}) as CuerpoDelPatch } : null;
+}
+
+/** El aviso general que espera la señal: el del hábito entero (`PUT …/reminder`, D-373) o el que lleva un cambio de hora. `null` si no trae ninguno. */
+function avisoGeneralQueEspera(e: EscrituraEsperando): { habitoId: string; avisos: number[]; todosLosDias: boolean } | null {
+  const conHora = horaGeneralQueEspera(e);
+  const m = /^\/api\/v1\/habit-preferences\/([^/]+)\/reminder$/.exec(e.ruta);
+  const habitoId = conHora?.habitoId ?? (m && e.metodo === 'PUT' ? m[1] : null);
+  const c = (e.cuerpo ?? {}) as CuerpoDelPatch & { allWeekdays?: boolean };
+  if (habitoId === null || c.reminderEnabled === undefined) return null;
+  const avisos = c.reminderMinutesList ?? (c.reminderMinutesBefore == null ? [] : [c.reminderMinutesBefore]);
+  return { habitoId, avisos: c.reminderEnabled ? avisos : [], todosLosDias: c.allWeekdays === true };
+}
+
+/** Lo que espera la señal de UN día de la semana, puesto sobre los siete días de ese hábito. Vale para `/weekdays` y para `weekdays` de la lista. */
+function semanaConLoQueEspera<T extends DiaDelHabitoApi>(habitoId: string, semana: T[], e: EscrituraEsperando): T[] {
+  const m = /^\/api\/v1\/habit-preferences\/([^/]+)\/weekdays\/([A-Z]+)(\/reminder|\/active)?$/.exec(e.ruta);
+  if (!m || m[1] !== habitoId) return semana;
+  const c = (e.cuerpo ?? {}) as { triggerTime?: string; limitTime?: string | null; reminderEnabled?: boolean; reminderMinutesList?: number[] };
+  return semana.map(d => {
+    if (d.weekday !== m[2]) return d;
+    if (m[3] === '/reminder' && e.metodo === 'PUT') return { ...d, reminderEnabled: c.reminderEnabled, reminderMinutesList: c.reminderMinutesList ?? [], customReminder: true };
+    if (m[3] === '/active' && e.metodo === 'DELETE') return { ...d, active: false };
+    if (!m[3] && e.metodo === 'PUT') {
+      const limite = (d as { limitTime?: string | null }).limitTime;
+      return { ...d, triggerTime: c.triggerTime ?? d.triggerTime, ...(limite === undefined && c.limitTime === undefined ? {} : { limitTime: c.limitTime === undefined ? limite : c.limitTime }), custom: true, customTime: true };
+    }
+    return d;
+  });
+}
+
 registrarAjusteDeLectura(async (ruta, datos) => {
   const limpia = ruta.split('?')[0];
   const esLista = limpia === RUTA_PREFERENCIAS;
@@ -60,22 +102,21 @@ registrarAjusteDeLectura(async (ruta, datos) => {
   if (esLista && envuelta) {
     let prefs = (datos as { habits: PreferenciaHabitoApi[] }).habits;
     for (const e of esperando) {
-      const m = /^\/api\/v1\/habit-preferences\/([^/]+)$/.exec(e.ruta);
-      if (!m || e.metodo !== 'PATCH') continue;
-      const c = e.cuerpo as { triggerTime?: string | null; limitTime?: string | null; reminderEnabled?: boolean; reminderMinutesBefore?: number | null; reminderMinutesList?: number[] };
-      prefs = prefs.map(p =>
-        p.habitId !== m[1]
-          ? p
-          : {
+      const hora = horaGeneralQueEspera(e);
+      const aviso = avisoGeneralQueEspera(e);
+      prefs = prefs.map(p => {
+        const conHora = hora?.habitoId === p.habitId
+          ? {
               ...p,
-              triggerTime: c.triggerTime ?? p.triggerTime,
-              limitTime: c.limitTime === undefined ? p.limitTime : c.limitTime,
+              triggerTime: hora.cuerpo.triggerTime ?? p.triggerTime,
+              limitTime: hora.cuerpo.limitTime === undefined ? p.limitTime : hora.cuerpo.limitTime,
               customized: true,
-              ...(c.reminderEnabled !== undefined ? { reminderEnabled: c.reminderEnabled } : {}),
-              ...(c.reminderMinutesBefore !== undefined ? { reminderMinutesBefore: c.reminderMinutesBefore } : {}),
-              ...(c.reminderMinutesList !== undefined ? { reminderMinutesList: c.reminderMinutesList } : {}),
-            },
-      );
+            }
+          : p;
+        const conAviso = aviso?.habitoId === p.habitId ? conElAvisoDelHabito(conHora, aviso.avisos, aviso.todosLosDias) : conHora;
+        // La fila de la lista dice «Con alarma» mirando sus siete días: lo que espera de un día también va acá, no solo en el Horario.
+        return conAviso.weekdays ? { ...conAviso, weekdays: semanaConLoQueEspera(p.habitId, conAviso.weekdays, e) } : conAviso;
+      });
     }
     return { ...(datos as object), habits: prefs };
   }
@@ -83,17 +124,10 @@ registrarAjusteDeLectura(async (ruta, datos) => {
   if (dias && Array.isArray(datos)) {
     let semana = datos as DiaDeLaSemanaApi[];
     for (const e of esperando) {
-      const m = /^\/api\/v1\/habit-preferences\/([^/]+)\/weekdays\/([A-Z]+)(\/reminder|\/active)?$/.exec(e.ruta);
-      if (!m || m[1] !== dias[1]) continue;
-      const dia = m[2];
-      const c = (e.cuerpo ?? {}) as { triggerTime?: string; limitTime?: string | null; reminderEnabled?: boolean; reminderMinutesList?: number[] };
-      semana = semana.map(d => {
-        if (d.weekday !== dia) return d;
-        if (m[3] === '/reminder' && e.metodo === 'PUT') return { ...d, reminderEnabled: c.reminderEnabled, reminderMinutesList: c.reminderMinutesList ?? [], customReminder: true };
-        if (m[3] === '/active' && e.metodo === 'DELETE') return { ...d, active: false };
-        if (!m[3] && e.metodo === 'PUT') return { ...d, triggerTime: c.triggerTime ?? d.triggerTime, limitTime: c.limitTime === undefined ? d.limitTime : c.limitTime, custom: true, customTime: true };
-        return d;
-      });
+      const aviso = avisoGeneralQueEspera(e);
+      semana = aviso?.habitoId === dias[1]
+        ? semana.map(d => (aviso.todosLosDias || d.customReminder !== true ? conElAvisoGeneral(d, aviso.avisos) : d))
+        : semanaConLoQueEspera(dias[1], semana, e);
     }
     return semana;
   }

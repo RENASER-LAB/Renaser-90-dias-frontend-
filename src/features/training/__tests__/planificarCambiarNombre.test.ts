@@ -29,6 +29,8 @@ type PropsDelRenombre = {
   onCerrar: () => void;
 };
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../theme/tokens')>('../../../theme/tokens');
   return {
@@ -69,7 +71,10 @@ jest.mock('../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../habits/notificaciones/alarmasDeLaPausa', () => ({ callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined }));
 jest.mock('../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: () => mockSemana(),
@@ -85,6 +90,7 @@ jest.mock('../../habits/api/habitsApi', () => ({
 }));
 
 import { PlanificarDimensionModal } from '../components/PlanificarDimensionModal';
+import { PantallaCompleta } from '../../../components/PantallaCompleta';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -157,7 +163,7 @@ function textos(r: ReactTestRenderer): string {
 
 /** La hoja grande de Planificar (la de «Pausar» y la de renombrar son otras). */
 const hojaPlanificar = (r: ReactTestRenderer): ReactTestInstance =>
-  r.root.findAll(n => n.props.etiquetaCerrar === 'Cerrar Planificar' && typeof n.props.alCerrar === 'function')[0];
+  r.root.findAll(n => (n.type as unknown) === PantallaCompleta)[0];
 
 async function abrirElHabito(r: ReactTestRenderer, etiqueta: string) {
   const fila = r.root.findAll(n => typeof n.props.onPress === 'function' && String(n.props.accessibilityLabel ?? '').startsWith(etiqueta))[0];
@@ -171,6 +177,7 @@ const botonCambiarNombre = (r: ReactTestRenderer): ReactTestInstance | undefined
   r.root.findAll(n => typeof n.props.onPress === 'function' && String(n.props.accessibilityLabel ?? '').startsWith('Cambiarle el nombre a'))[0];
 
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   mockAlerta.mockClear();
   mockRenombrarHoja.mockClear();
   mockPreferencias.mockResolvedValue([preferencia('h-agua'), preferencia('h-jugo'), preferencia('h-gym')]);
@@ -244,7 +251,8 @@ describe('«Cambiar nombre» en el editor de Planificar (D-127)', () => {
 
     // El hook de Training entrega los títulos nuevos: la hoja los muestra sin releer nada.
     await volverAMontar(r, [AGUA, JUGO], nuevoRenombre({ 'h-jugo': 'Jugo de manzana' }));
-    expect(hojaPlanificar(r).props.titulo).toBe('Jugo de manzana');
+    expect(hojaPlanificar(r).props.titulo).toBe('Horario');
+    expect(textos(r)).toContain('Jugo de manzana');
     expect(textos(r)).toContain('Cambiar o quitar el nombre');
     expect(botonCambiarNombre(r)!.props.accessibilityLabel).toBe('Cambiarle el nombre a Jugo de manzana');
 
@@ -276,7 +284,7 @@ describe('«Cambiar nombre» en el editor de Planificar (D-127)', () => {
     await act(async () => { mockRenombrarHoja.mock.lastCall![0].onCerrar(); });
     await esperar();
     expect(mockRenombrarHoja.mock.calls.length).toBe(antes); // ya no se monta
-    expect(hojaPlanificar(r).props.titulo).toBe('Jugo verde');
+    expect(hojaPlanificar(r).props.titulo).toBe('Horario');
     expect(botonCambiarNombre(r)).toBeDefined();
   });
 });
@@ -284,13 +292,13 @@ describe('«Cambiar nombre» en el editor de Planificar (D-127)', () => {
 describe('La hoja abierta desde «Tus prácticas»', () => {
   it('abre en la lista y la ‹ del editor vuelve a la lista (ya no existe abrir directo en un hábito)', async () => {
     const r = await montar([AGUA, JUGO, GIMNASIO], nuevoRenombre());
-    expect(hojaPlanificar(r).props.titulo).toBe('Planificar CUERPO');
+    expect(hojaPlanificar(r).props.titulo).toBe('CUERPO');
     expect(hojaPlanificar(r).props.alVolver).toBeUndefined();
     await abrirElHabito(r, 'Gimnasio');
-    expect(hojaPlanificar(r).props.titulo).toBe('Gimnasio');
+    expect(hojaPlanificar(r).props.titulo).toBe('Horario');
     expect(hojaPlanificar(r).props.etiquetaVolver).toBe('Volver a la lista');
     await act(async () => { hojaPlanificar(r).props.alVolver(); });
-    expect(hojaPlanificar(r).props.titulo).toBe('Planificar CUERPO');
+    expect(hojaPlanificar(r).props.titulo).toBe('CUERPO');
     expect(hojaPlanificar(r).props.alVolver).toBeUndefined();
   });
 

@@ -36,77 +36,100 @@ export type Palette = {
   placeholderB: string;
   /** Spec 045: el velo que oscurece la pantalla detrás de una capa que guía (el recorrido de bienvenida). */
   velo: string;
+  /** El riel apagado de los interruptores verdes de Entrenar: gris neutro, como el mockup (2026-12-21). */
+  rielApagado: string;
+  /** El disco gris muy claro detrás de «escuchar el tono» en el Horario (2026-12-21). */
+  discoNeutro: string;
+  /** El fondo de un día marcado en la hoja «Repetir» (2026-12-21); el texto encima es `onGold`. */
+  diaMarcado: string;
 };
 
+/**
+ * Los colores de TODA la app (2026-12-14, pedido del dueño: «el blanco tal cual, tendrás que cambiar la regla general»). Salen del mockup
+ * `aprendiz.html`: fondo blanco cálido `#FFFDF9`, texto `#201D18`, dorado vivo `#EFA930` para superficies y `#904E07` para texto e íconos.
+ *
+ * > **Corregido 2026-12-21** (mockup `entrenar-nuevo-habito.html`, opción 1 del dueño: blanco puro en toda la app). Claro: fondo
+ * > `#FFFFFF`, texto `#242321`, secundario `#676560`, dorado de texto `#A34408`, de superficie `#FFA90D`, líneas `#EAE9E6`, verde `#168468` y
+ * > el botón dorado PLANO `#FFBE50` (sin degradado ni sombra). Antes (2026-12-14): `#FFFDF9`,
+ * > `#201D18`, `#695F54`, `#904E07` y `#EAE3D9`. El oscuro no cambia, salvo ese botón.
+ * > **Corregido 2026-12-14.** Antes: fondo `#FCFBF9`, dorado `#B2924F` y texto dorado `#856C35` (claro); `#0C0B09` y `#C6A45C` (oscuro).
+ *
+ * `goldGrad` es plano desde el 2026-12-21 (las tres paradas son `#FFBE50`, el botón del mockup): se conserva como degradado para no tocar a quien
+ * lo usa. `onGold` queda a más de 9 : 1.
+ */
 export const light: Palette = {
-  canvas: '#E8E5E0',
-  bg: '#FCFBF9',
-  cardBg: '#FDFCFA',
+  canvas: '#EFE9DF',
+  bg: '#FFFFFF',
+  cardBg: '#FFFFFF',
   cardBgAlt: '#FFFFFF',
-  border: '#E2DCD2',
-  borderStrong: '#D6C9B0',
-  divider: '#EDE7DC',
-  text: '#1E1B18',
-  textStrong: '#11100D',
-  textSoft: '#4A453D',
-  micro: '#856C35',
-  gold: '#B2924F',
-  goldInk: '#856C35',
-  /* Casi plano a propósito (2026-09-14). Antes era ['#D8BE85', '#C2A263', '#A8873F']: un
-     degradado de tres paradas con mucho recorrido, el "botón premium" que traen todas las
-     plantillas. Ahora las tres paradas viven alrededor del dorado de marca, así que el botón se
-     lee SÓLIDO con apenas un gesto de profundidad. Se toca acá y no en las pantallas porque son
-     14 usos en 6 archivos: un valor, cero JSX, cero riesgo.
-     De paso corrige un problema real de contraste: el texto (`onGold`) daba ~8:1 sobre la parada
-     clara y ~5.3:1 sobre la oscura — el mismo botón, dos legibilidades. Ahora es ~6:1 parejo. */
-  goldGrad: ['#BC9C58', '#B2924F', '#A68746'],
-  onGold: '#1A1509',
-  tabInactive: '#736C60',
-  success: '#2E7D52',
-  successWash: 'rgba(46,125,82,0.10)',
+  border: '#EAE9E6',
+  borderStrong: '#E0CDA9',
+  divider: '#EAE9E6',
+  text: '#242321',
+  textStrong: '#242321',
+  textSoft: '#676560',
+  micro: '#A34408',
+  gold: '#FFA90D',
+  goldInk: '#A34408',
+  goldGrad: ['#FFBE50', '#FFBE50', '#FFBE50'],
+  onGold: '#311E01',
+  tabInactive: '#676560',
+  success: '#168468',
+  successWash: 'rgba(22,132,104,0.10)',
+  goldWash: '#FCF3E3',
+  ring1: 'rgba(239,169,48,0.10)',
+  ring2: 'rgba(239,169,48,0.14)',
+  ring3: 'rgba(239,169,48,0.20)',
+  chevron: '#676560',
+  placeholderA: '#FCF3E3',
+  placeholderB: '#FFF6E6',
   danger: '#C0392B',
   dangerWash: 'rgba(192,57,43,0.08)',
-  goldWash: 'rgba(178,146,79,0.10)',
-  ring1: 'rgba(178,146,79,0.10)',
-  ring2: 'rgba(178,146,79,0.14)',
-  ring3: 'rgba(178,146,79,0.20)',
-  chevron: '#847A68',
-  placeholderA: '#EFEAE1',
-  placeholderB: '#F7F3EC',
   velo: 'rgba(17,16,13,0.72)',
+  rielApagado: '#CDCAC1',
+  discoNeutro: '#F5F4F1',
+  diaMarcado: '#FFDF99',
 };
 
 export const dark: Palette = {
-  canvas: '#0A0908',
-  bg: '#0C0B09',
-  cardBg: '#161513',
-  cardBgAlt: '#201F1C',
-  border: 'rgba(198,164,92,0.20)',
-  borderStrong: 'rgba(198,164,92,0.38)',
-  divider: 'rgba(255,255,255,0.08)',
-  text: '#F6F4EE',
-  textStrong: '#FFFFFF',
-  textSoft: '#C5BEB3',
-  micro: '#D4AF37',
-  gold: '#C6A45C',
-  goldInk: '#C6A45C',
-  /* Mismo criterio que en claro: alrededor de `gold` (#C6A45C), no un barrido de claro a oscuro. */
-  goldGrad: ['#D0AE66', '#C6A45C', '#BC9A52'],
-  onGold: '#1A1509',
-  tabInactive: '#968E82',
-  success: '#70D2A0',
-  successWash: 'rgba(112,210,160,0.12)',
+  canvas: '#121211',
+  bg: '#181714',
+  cardBg: '#201E1A',
+  cardBgAlt: '#252019',
+  border: '#38332C',
+  borderStrong: '#5A4A2C',
+  divider: '#38332C',
+  text: '#FAF5EB',
+  textStrong: '#FAF5EB',
+  textSoft: '#C0B6A8',
+  micro: '#FFC560',
+  gold: '#EFA930',
+  goldInk: '#FFC560',
+  goldGrad: ['#FFBE50', '#FFBE50', '#FFBE50'],
+  onGold: '#311E01',
+  tabInactive: '#C0B6A8',
+  success: '#72C896',
+  successWash: 'rgba(114,200,150,0.12)',
+  goldWash: '#31281D',
+  ring1: 'rgba(239,169,48,0.08)',
+  ring2: 'rgba(239,169,48,0.14)',
+  ring3: 'rgba(239,169,48,0.22)',
+  chevron: '#C0B6A8',
+  placeholderA: '#252019',
+  placeholderB: '#31281D',
   danger: '#E06A66',
   dangerWash: 'rgba(224,106,102,0.12)',
-  goldWash: 'rgba(198,164,92,0.12)',
-  ring1: 'rgba(198,164,92,0.08)',
-  ring2: 'rgba(198,164,92,0.14)',
-  ring3: 'rgba(198,164,92,0.22)',
-  chevron: '#8F8678',
-  placeholderA: '#14130F',
-  placeholderB: '#1B1915',
   velo: 'rgba(0,0,0,0.78)',
+  rielApagado: '#57524A',
+  discoNeutro: '#2C2924',
+  diaMarcado: '#E3B962',
 };
+
+/** Las barritas del semáforo en Yo, con el verde y el ámbar exactos del mockup `aprendiz.html` (más suaves que los de texto: son superficies). */
+export const BARRITAS_DEL_SEMAFORO = { VERDE: '#45916C', AMARILLO: '#D89329' } as const;
+
+/** El dorado de texto e íconos sobre un fondo SIEMPRE oscuro (una etiqueta sobre una foto, un video), en los dos modos: ahí `c.goldInk` claro no se lee. */
+export const DORADO_SOBRE_OSCURO = dark.goldInk;
 
 /**
  * La escala tipográfica. **Las CLAVES son contrato**: las leen las 38 pantallas vía `t.hero`,

@@ -32,7 +32,7 @@ appId: com.renaser.app
 - assertNotVisible: "Registrar Kilómetros diarios"
 
 # 3. Lo cumplido dice cuántos km y de dónde salieron.
-- tapOn: ".* hechos? hoy"
+- tapOn: ".* registros? completados?"
 - tapOn: "(?i)kilómetros diarios.*"
 - extendedWaitUntil:
     visible: ".* km · Health Connect.*"

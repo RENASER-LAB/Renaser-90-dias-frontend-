@@ -5,6 +5,7 @@ import { DIAS_DEL_PLAN, type DiaDelPlan } from '../../../habits/utils/semanaDelP
 import {
   OPCIONES_DE_ALCANCE,
   alternarDiaDeLaSemana,
+  estanTodos,
   apagadoPorElPlanDeSiempre,
   cambiosDeLaSemana,
   cambiosParaApagar,
@@ -111,8 +112,15 @@ describe('marcar y desmarcar: nunca queda vacío', () => {
   it('quita un día si queda otro', () => {
     expect(alternarDiaDeLaSemana(['VIE', 'SÁB'], 'SÁB', marcables)).toEqual(['VIE']);
   });
-  it('el último marcado no se puede quitar: «sin días» no significaría «general»', () => {
-    expect(alternarDiaDeLaSemana(['SÁB'], 'SÁB', marcables)).toEqual(['SÁB']);
+  it('con todos marcados (como abre, sin resaltar ninguno), el primer toque elige SOLO ese día', () => {
+    expect(alternarDiaDeLaSemana(marcables, 'SÁB', marcables)).toEqual(['SÁB']);
+    expect(estanTodos(marcables, marcables)).toBe(true);
+    expect(estanTodos(['SÁB'], marcables)).toBe(false);
+    expect(estanTodos([], [])).toBe(false);
+  });
+  it('quitar el último vuelve a todos: «sin días» no significaría «general»', () => {
+    expect(alternarDiaDeLaSemana(['SÁB'], 'SÁB', marcables)).toEqual(marcables);
+    expect(alternarDiaDeLaSemana(['DOM'], 'DOM', ['DOM'])).toEqual(['DOM']); // si solo queda uno, es «todos»
   });
   it('un día que no se puede marcar no hace nada', () => {
     expect(alternarDiaDeLaSemana(['SÁB'], 'LUN', marcables)).toEqual(['SÁB']);

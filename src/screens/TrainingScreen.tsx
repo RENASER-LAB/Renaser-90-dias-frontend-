@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { alCumplirUnHabito } from '../features/habits/eventos/habitoCumplido';
 import { claveDelAudio, prepararAudio } from '../features/sinRed/audiosDelDia';
 import { sinConexionDesdeMs } from '../features/sinRed/estadoDeConexion';
-import { View, Text, StyleSheet, ScrollView, Platform, type StyleProp, type ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Platform, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { Alert } from '../components/Alerta';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BORDES_DE_UNA_PESTANA } from '../navigation/bordesDeUnaPestana';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
+import { BotonDeSerEnLaCabecera } from '../features/renasia/components/BotonDeSerEnLaCabecera';
+import { marcarSerEnLaCabecera } from '../features/renasia/state/serEnLaCabecera';
 import { space } from '../theme/tokens';
 import { useResponsive } from '../theme/responsive';
 import { useSystemBackHandler } from '../hooks/useSystemBackHandler';
@@ -57,6 +59,7 @@ import { useClaseDiaria } from '../features/academy/hooks/useClaseDiaria';
 import type { ClaseDiariaApi } from '../features/academy/types/academy.types';
 import { irAPestana } from '../navigation/navegacionRef';
 import { habitoAAbrir } from '../features/training/utils/aperturaDesdeAviso';
+import { anotarDibujos } from '../features/alarmas/pantalla/dibujosDeHabito';
 import type { DimensionDeTraining } from '../features/training/utils/dimensionDelHabito';
 import type { GuiaDelHabito } from '../features/training/utils/guiaDelHabito';
 import { useProgramaDia } from '../features/programa/hooks/useProgramaDia';
@@ -141,6 +144,8 @@ export interface HabitItem {
    * reconocer un hábito puntual: el título lo puede renombrar el propio aprendiz.
    */
   systemKey?: string | null;
+  /** `icono_clave` del hábito (`SLEEP`, `WATER`…): con la clave de sistema elige su ilustración (`ilustracionDeHabito`). */
+  iconKey?: string | null;
   /**
    * Id real del hábito de catálogo (`habitos.id`), distinto de `id` (que acá es el id del
    * *track* del día). Lo usa el botón "Planificar" para llamar a `habit-preferences` y
@@ -174,6 +179,8 @@ export interface HabitItem {
    * recalcular nada acá.
    */
   diasCatalogo?: Record<DayOfWeek, boolean>;
+  /** Los mismos días sin contar la pausa: el Horario deja reactivar el hábito ahí mismo y no se vuelve a pedir la lista. */
+  diasSinPausa?: Record<DayOfWeek, boolean>;
   /** Lo que la persona escribió al completar el registro (`RegistroHabito.respuestaTexto`). */
   respuestaTexto?: string | null;
   /** Instante ISO en que el servidor lo dio por cumplido (`completadoEn` del registro). */
@@ -209,7 +216,6 @@ export interface HabitItem {
 
 export default function TrainingScreen() {
   const trainingActivo = useIsFocused();
-  const barraAlDesplazar = useOcultarBarraAlDesplazar();
   /* Spec 002: el interruptor «Hábitos». Al volver de mantenimiento se relee lo que falló mientras estaba apagado. */
   const habitosPrendidos = useFuncionalidad(CLAVES.habitos);
   const { c, t } = useTheme();
@@ -217,6 +223,19 @@ export default function TrainingScreen() {
 
   /* Spec 014: «Tus prácticas» (el engranaje) y dónde está la persona adentro. Un solo estado, un solo retroceso. */
   const [practicas, setPracticas] = useState<EstadoDePracticas>(PRACTICAS_CERRADAS);
+  /* «Tus prácticas» no lleva el fénix flotante (mockup del 2026-12-21): tapaba el interruptor del domingo. A SER se llega desde la cabecera de Entrenar. */
+  useEffect(() => (trainingActivo && practicas.abierta ? marcarSerEnLaCabecera() : undefined), [trainingActivo, practicas.abierta]);
+  /** El hábito que se acaba de crear, resaltado en la lista hasta salir de Entrenar o volver a «Tus prácticas». */
+  const [habitoResaltado, setHabitoResaltado] = useState<string | null>(null);
+  const listaRef = useRef<ScrollView>(null);
+  const { height: altoDeLaVentana } = useWindowDimensions();
+  useEffect(() => {
+    if (!trainingActivo || practicas.abierta) setHabitoResaltado(null);
+  }, [trainingActivo, practicas.abierta]);
+  /* Al entrar y salir de «Tus prácticas» la barra de pestañas vuelve a la vista: su botón del pie se toca con la barra ya escondida (2026-12-14). */
+  /** «Ver en Entrenar» baja la lista sola hasta el hábito nuevo: como nadie deslizó, la barra se queda a la vista hasta que la persona lo haga. */
+  const bajaSola = useRef(false);
+  const barraAlDesplazar = useOcultarBarraAlDesplazar({ vista: practicas.abierta ? 'practicas' : 'lista', bajaSola });
   /** El día que se mira en la lista (`null` = hoy). Lo necesita la pantalla: en un día anterior no monta ningún registro. */
   const [diaElegido, setDiaElegido] = useState<string | null>(null);
 
@@ -293,17 +312,23 @@ export default function TrainingScreen() {
    */
   const route = useRoute();
   const navigation = useNavigation();
-  const [habitoPedido, setHabitoPedido] = useState<{ habitoId: string; dimension: DimensionDeTraining | null } | null>(null);
+  const [habitoPedido, setHabitoPedido] = useState<{ habitoId: string; dimension: DimensionDeTraining | null; registrar?: boolean } | null>(null);
   useEffect(() => {
-    const params = route.params as { abrirHabitoId?: string; abrirDimension?: DimensionDeTraining | null } | undefined;
+    const params = route.params as
+      | { abrirHabitoId?: string; abrirDimension?: DimensionDeTraining | null; abrirHabitoRegistrar?: boolean }
+      | undefined;
     if (!params?.abrirHabitoId) return;
-    setHabitoPedido({ habitoId: params.abrirHabitoId, dimension: params.abrirDimension ?? null });
+    setHabitoPedido({ habitoId: params.abrirHabitoId, dimension: params.abrirDimension ?? null, registrar: params.abrirHabitoRegistrar });
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void })
-      .setParams({ abrirHabitoId: undefined, abrirDimension: undefined });
+      .setParams({ abrirHabitoId: undefined, abrirDimension: undefined, abrirHabitoRegistrar: undefined });
   }, [route.params, navigation]);
   // useLayoutEffect y no useEffect (e2e del 26/09): con useEffect había un cuadro ya sin
   // esqueleto y todavía sin hábitos, y las cinco dimensiones decían «0/0 CUMPLIDOS» hasta un
   // segundo en un teléfono lento — parecía que se había perdido lo del día.
+  // Spec 062: la pantalla de la alarma necesita el dibujo de cada hábito, y la alarma solo guarda su título.
+  useEffect(() => {
+    void anotarDibujos(habitsDelBackend);
+  }, [habitsDelBackend]);
   useLayoutEffect(() => {
     if (!cargandoBackend && !errorBackend) {
       setHabits(habitsDelBackend);
@@ -315,7 +340,7 @@ export default function TrainingScreen() {
   }, [cargandoBackend, errorBackend, habitsDelBackend, planHabitsDelBackend]);
 
   /** El hábito de hoy que `TrainingPorHora` tiene que abrir (se consume al abrirlo). */
-  const [aperturaPedida, setAperturaPedida] = useState<{ registroId: string; vez: number } | null>(null);
+  const [aperturaPedida, setAperturaPedida] = useState<{ registroId: string; vez: number; registrar?: boolean } | null>(null);
 
   /**
    * Entrada desde Plan (spec 016, 2026-10-29): «Registrar en Training» de «Tus acciones de hoy» trae `abrirAccionId`, el id de
@@ -347,7 +372,7 @@ export default function TrainingScreen() {
     if (habito === 'esperar') return;
     if (habito) {
       setPracticas(PRACTICAS_CERRADAS);
-      setAperturaPedida({ registroId: habito.id, vez: Date.now() });
+      setAperturaPedida({ registroId: habito.id, vez: Date.now(), registrar: habitoPedido.registrar });
     }
     setHabitoPedido(null);
   }, [habitoPedido, habitsDelBackend, cargandoBackend, errorBackend]);
@@ -987,7 +1012,8 @@ export default function TrainingScreen() {
   if (!habitosPrendidos.disponible) {
     return (
       <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
-        <ScreenHeader title="ENTRENAR" />
+        <ScreenHeader antes={<BotonDeSerEnLaCabecera />}
+          title="Entrenar" />
         <SeccionNoDisponible
           {...barraAlDesplazar}
           contentContainerStyle={[
@@ -1003,7 +1029,8 @@ export default function TrainingScreen() {
   if (!habitosPrendidos.prendida) {
     return (
       <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
-        <ScreenHeader title="ENTRENAR" />
+        <ScreenHeader antes={<BotonDeSerEnLaCabecera />}
+          title="Entrenar" />
         <SeccionEnMantenimiento
           {...barraAlDesplazar}
           aviso={habitosPrendidos.aviso}
@@ -1039,6 +1066,11 @@ export default function TrainingScreen() {
             // El hábito recién creado: se confirma en línea (2026-10-05).
             if (texto) confirmar(texto, null);
           }}
+          onVerDia={(iso, habitoId) => {
+            setDiaElegido(iso === hoyIso ? null : iso);
+            setHabitoResaltado(habitoId);
+            setPracticas(PRACTICAS_CERRADAS);
+          }}
           confirmacion={confirmacion}
           onConfirmacionTerminada={() => setConfirmacion(null)}
           scrollProps={barraAlDesplazar}
@@ -1048,13 +1080,22 @@ export default function TrainingScreen() {
         <>
           {/* El engranaje a la derecha (24 en una caja de 44 con `hitSlop`): «Tus prácticas», para planificar. */}
           <ScreenHeader
-            title="ENTRENAR"
+            antes={<BotonDeSerEnLaCabecera />}
+          title="Entrenar"
             right={programaEnOtraFormacion ? undefined : 'settings'}
             onPressRight={programaEnOtraFormacion ? undefined : () => setPracticas(PRACTICAS_ABIERTAS)}
             etiquetaRight="Tus prácticas: planificar"
           />
 
-          <ScrollView {...barraAlDesplazar} contentContainerStyle={estiloDelContenido} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            ref={listaRef}
+            {...barraAlDesplazar}
+            onScrollBeginDrag={() => {
+              bajaSola.current = false;
+            }}
+            contentContainerStyle={estiloDelContenido}
+            showsVerticalScrollIndicator={false}
+          >
             {arranque.estado === 'ERROR' || programaPropio.error ? (
               <AvisoConsultaDiaUno mensaje={arranque.estado === 'ERROR' ? arranque.mensaje : undefined} reintentar={() => {
                 setVersionArranque(v => v + 1);
@@ -1134,6 +1175,11 @@ export default function TrainingScreen() {
                 planHabits={planHabits}
                 hoyIso={hoyIso}
                 diaElegido={diaElegido}
+                habitoResaltado={habitoResaltado}
+                alVerResaltado={y => {
+                  bajaSola.current = true;
+                  listaRef.current?.scrollTo({ y: Math.max(0, y - altoDeLaVentana * 0.4), animated: true });
+                }}
                 onElegirDia={alElegirDia}
                 diaPrograma={cargandoDiaPrograma ? null : diaPrograma}
                 titulos={renombre.titulos}
@@ -1148,6 +1194,7 @@ export default function TrainingScreen() {
                 onAbrirEvento={eventoId => irAPestana('Comunidad', { abrirEventoId: eventoId })}
                 pasos={pasos}
                 ofrecerCarrera={ofrecerCarrera}
+                onAbrirPracticas={practicasDeshabilitadas ? undefined : () => setPracticas(PRACTICAS_ABIERTAS)}
               />
               </>
             ) : null}

@@ -1,9 +1,11 @@
+# Rediseño de Entrenar → hábitos (2026-12-21): textos actualizados.
 # Hoy después de los cambios de diseño del 2026-10-31 (corrido el 02/11/2026).
 # Versión final del 31/10: Hoy es «HOY», la frase del día, la tarjeta de acciones, el fénix y «Hábitos de hoy» / Radar. Sin la cabecera de fase,
 # «Día N de 90» y puntos, y sin Coherencia / Racha (están en Yo). La tarjeta de acciones va antes de «Tu acompañante» («Empezar ahora ›»
 # lleva a Training con la acción abierta); «Hábitos de hoy» y el Radar sin la línea de detalle; el semáforo ya no está en Hoy.
 # Precondición: aprendiz con una acción agendada hoy sin cumplir (Plan → Agendar; la línea `# antes:` deja sin cumplir las de Ana) y sus tres objetivos de 90 días.
 # (Spec 026: el Mapa de Renacimiento se retiró; ya no hay tarjeta del Mapa en Hoy.)
+# corrido: 2026-12-22
 # antes: .maestro/comun/estado-de-hoy.sh PENDIENTE "accion:Enviar la propuesta al cliente" "accion:Llamar a mi mentor"
 # cuenta: aprendiz
 appId: com.renaser.app
@@ -40,13 +42,13 @@ appId: com.renaser.app
 - assertNotVisible: "Te toca ahora.*"
 - assertNotVisible: "Cinco preguntas, un minuto.*"
 - takeScreenshot: D01b-habitos-y-radar-sin-detalle
-# «Empezar ahora ›» abre la acción en Training.
+# «Empezar ahora ›» abre la acción: su hoja de evidencia o, si no la pide, la acción en Entrenar.
 - scrollUntilVisible:
     element: "Empezar ahora"
     direction: UP
     timeout: 30000
 - tapOn: "Empezar ahora"
 - extendedWaitUntil:
-    visible: ".* de .* hechos · .* pts|Marcar como hecha|Se te pasó la hora.*"
+    visible: ".* de .* hábitos? cumplidos?|Marcar como hecha|Entregar evidencia|Se te pasó la hora.*"
     timeout: 20000
 - takeScreenshot: D01c-training-con-la-accion

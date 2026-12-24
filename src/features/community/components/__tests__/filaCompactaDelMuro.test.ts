@@ -12,7 +12,7 @@ jest.mock('../../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../../theme/tokens')>('../../../../theme/tokens');
   return { useTheme: () => ({ mode: 'light', c: tokens.light, t: tokens.type, space: tokens.space }) };
 });
-jest.mock('../FotoMuro', () => ({ FotoMuro: (props: { url: string }) => `foto:${props.url}` }));
+jest.mock('../FotoMuro', () => ({ FotoMuro: (props: { url: string; urlPrevia?: string }) => `foto:${props.url};previa:${props.urlPrevia}` }));
 
 import type { PostItem } from '../../../../screens/ComunidadScreen';
 import { FilaCompactaDelMuro, type AccionesDeLaFila } from '../FilaCompactaDelMuro';
@@ -70,20 +70,25 @@ const conEtiqueta = (raiz: ReactTestRenderer, etiqueta: string | RegExp): ReactT
       typeof n.props.accessibilityLabel === 'string' &&
       (typeof etiqueta === 'string' ? n.props.accessibilityLabel === etiqueta : etiqueta.test(n.props.accessibilityLabel))
   )[0];
-const miniatura = (raiz: ReactTestRenderer) => raiz.root.findAll(n => n.props.testID === 'miniatura-del-muro')[0];
+const miniatura = (raiz: ReactTestRenderer) => raiz.root.findAll(n => n.props.testID === 'foto-del-muro')[0];
 
 describe('la fila compacta del Muro', () => {
-  it('con varias fotos: la miniatura de 66 con la PRIMERA y la chapa «+N»', () => {
+  it('con varias fotos: la PRIMERA a todo el ancho (2026-12-14) y la chapa «+N»', () => {
     const raiz = dibujar(publicacion({ media: [foto(1), foto(2), foto(3)] }));
     const caja = miniatura(raiz);
     expect(caja).toBeDefined();
-    expect(JSON.stringify(caja.props.style)).toContain('"width":66');
-    expect(JSON.stringify(caja.props.style)).toContain('"borderRadius":10');
+    expect(JSON.stringify(caja.props.style)).toContain('"width":"100%"');
+    expect(JSON.stringify(caja.props.style)).toContain('"borderRadius":18');
     expect(JSON.stringify(raiz.toJSON())).toContain('foto:https://s3/foto1.jpg');
     expect(textos(raiz)).toContain('+2');
   });
 
-  it('con una foto: miniatura sin chapa', () => {
+  it('baja la foto completa y mientras tanto muestra la miniatura (spec 049)', () => {
+    const raiz = dibujar(publicacion({ media: [{ ...foto(1), miniaturaUrl: 'https://s3/mini1.webp' }] }));
+    expect(JSON.stringify(raiz.toJSON())).toContain('foto:https://s3/foto1.jpg;previa:https://s3/mini1.webp');
+  });
+
+  it('con una foto: la foto sin chapa', () => {
     const raiz = dibujar(publicacion({ media: [foto(1)] }));
     expect(miniatura(raiz)).toBeDefined();
     expect(textos(raiz).some(t => t.startsWith('+'))).toBe(false);
@@ -96,8 +101,8 @@ describe('la fila compacta del Muro', () => {
     expect(texto.props.numberOfLines).toBe(3);
   });
 
-  it('la insignia del día sale si hay día y no si no', () => {
-    expect(textos(dibujar(publicacion()))).toContain('Día 14');
+  it('el día va en la línea del autor, y sin día no se inventa', () => {
+    expect(textos(dibujar(publicacion()))).toContain('Día 14 · Hace 5 días');
     expect(textos(dibujar(publicacion({ diaPrograma: null }))).some(t => t.startsWith('Día'))).toBe(false);
   });
 

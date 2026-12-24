@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+
+import { enTemporada, type ClaveDeTemporada } from './temporadas';
 import { ARCHIVO_VOZ_GENERICA, VOCES_DE_HABITOS, vozDelHabito, type HabitoConVoz } from './vozDeLosHabitos';
 
 /**
@@ -33,6 +36,8 @@ import { ARCHIVO_VOZ_GENERICA, VOCES_DE_HABITOS, vozDelHabito, type HabitoConVoz
  *   propio canal (`recordatorios-habitos-voz-<clave>`), porque el sonido es del canal.
  * - **Para alertar** y **para relajar** (2026-09-27): cuatro y cuatro, síntesis propia, aprobados
  *   por el dueño tal como estaban. Los de relajar arrancan casi en silencio y crecen despacio.
+ * - **Los largos** (2026-12-22, 27 a 28 s, `sintetizar_tonos_largos.py`): «Arranque», «Nuevo día» e «Imparable» para
+ *   alertar, y «Cascabeles» y «Noche de paz» de temporada (se ofrecen del 1 de diciembre al 6 de enero, `temporadas.ts`).
  *
  * Todos se regeneran con `scripts/sonidos/generar-sonidos.sh` (Kokoro-82M para la voz). Cambiar lo
  * que dice una voz no toca el código: el archivo conserva su nombre y el canal guarda el recurso por
@@ -70,64 +75,82 @@ import { ARCHIVO_VOZ_GENERICA, VOCES_DE_HABITOS, vozDelHabito, type HabitoConVoz
  *
  * ## iOS
  *
- * iOS solo acepta WAV, AIFF o CAF en un aviso: con un MP3 suena el sonido del sistema. Hoy la app
- * es solo Android (Play Store). Si algún día sale para iOS, hay que generar una versión CAF de cada
- * sonido y nombrarla en `sonidoDelAviso` en esa plataforma; la campana (WAV) ya sirve.
+ * iOS solo acepta WAV, AIFF o CAF, de menos de 30 s, en un aviso (`UNNotificationSound`): con un MP3 suena el sonido
+ * del sistema. Cada MP3 tiene su versión CAF en `assets/sonidos-ios/` (mismo nombre; la hace
+ * `scripts/sonidos/convertir-para-ios.sh` y la mete en el build `plugins/withSonidosIos.js`). Cuál se nombra lo
+ * decide SOLO `archivoDelAviso`, abajo. Los WAV (campana y mensaje) sirven en las dos. Android no cambia: mismos
+ * archivos, canales e ids, y `sonidoDelCanal` sigue siendo el MP3.
+ *
+ * > **Cambiado 2026-12-22 (issue #340).** Decía que la app era solo Android y que los CAF habría que generarlos si
+ * > algún día salía para iOS. Ya salió (1.8.0) y en iPhone ningún tono ni voz sonaba.
  */
 
-export type SonidoPropio =
-  | 'alertar-amanecer'
-  | 'alertar-marimba'
-  | 'alertar-campana'
-  | 'alertar-kalimba'
-  | 'relajar-cuenco'
-  | 'relajar-campanitas'
-  | 'relajar-lluvia'
-  | 'relajar-ruido-marron';
-export type SonidoDeAlarma = 'sistema' | 'campana' | 'voz' | 'vibrar' | SonidoPropio;
 export type TipoDeAlarma = 'habitos' | 'eventos' | 'objetivos';
-export type GrupoDeSonidos = 'basicos' | 'alertar' | 'relajar';
+export type GrupoDeSonidos = 'basicos' | 'alertar' | 'relajar' | 'temporada';
 
-export interface OpcionDeSonido {
-  clave: SonidoDeAlarma;
+interface EntradaDelCatalogo {
+  clave: string;
   nombre: string;
   detalle: string;
   grupo: GrupoDeSonidos;
+  /** Solo los sonidos propios: el MP3 de `assets/sonidos/`, el mismo para hábitos, eventos y objetivos. */
+  archivo?: string;
+  /** Solo se ofrece en esas fechas (`temporadas.ts`). */
+  temporada?: ClaveDeTemporada;
+  /**
+   * Ya no se ofrece (2026-12-23: al dueño no le gustaban los cuatro primeros), pero su archivo y su canal siguen: a quien lo eligió le suena
+   * igual y lo sigue viendo marcado.
+   */
+  retirado?: true;
 }
 
-export const SONIDOS: ReadonlyArray<OpcionDeSonido> = [
+/**
+ * Todos los sonidos, en el orden en que se ven. Un sonido propio son su línea aquí, su MP3 (con su CAF de iPhone) y su
+ * línea en `sounds` de `app.json`: quitarlo es borrar esas tres cosas.
+ */
+const CATALOGO = [
   { clave: 'sistema', nombre: 'El del teléfono', detalle: 'El sonido de siempre de tus avisos', grupo: 'basicos' },
   { clave: 'campana', nombre: 'Campana Renaser', detalle: 'Una campana suave', grupo: 'basicos' },
   { clave: 'voz', nombre: 'Voz', detalle: 'Una campanita y una voz que dice el nombre de tu hábito', grupo: 'basicos' },
   { clave: 'vibrar', nombre: 'Solo vibrar', detalle: 'Sin sonido', grupo: 'basicos' },
-  { clave: 'alertar-amanecer', nombre: 'Amanecer', detalle: 'Notas que suben de a poco, como un amanecer', grupo: 'alertar' },
-  { clave: 'alertar-marimba', nombre: 'Marimba', detalle: 'Una melodía alegre de madera', grupo: 'alertar' },
-  { clave: 'alertar-campana', nombre: 'Campanas', detalle: 'Tres campanas claras que suben', grupo: 'alertar' },
-  { clave: 'alertar-kalimba', nombre: 'Kalimba', detalle: 'Una melodía corta y juguetona', grupo: 'alertar' },
-  { clave: 'relajar-cuenco', nombre: 'Cuenco', detalle: 'Un cuenco tibetano que vibra largo', grupo: 'relajar' },
-  { clave: 'relajar-campanitas', nombre: 'Campanitas', detalle: 'Campanitas de viento, muy suaves', grupo: 'relajar' },
-  { clave: 'relajar-lluvia', nombre: 'Lluvia', detalle: 'Lluvia suave que crece despacio', grupo: 'relajar' },
-  { clave: 'relajar-ruido-marron', nombre: 'Ruido marrón', detalle: 'Un soplido suave, como el mar a lo lejos', grupo: 'relajar' },
-];
+  { clave: 'alertar-amanecer', nombre: 'Amanecer', detalle: 'Notas que suben de a poco, como un amanecer', grupo: 'alertar', archivo: 'alertar_amanecer.mp3', retirado: true },
+  { clave: 'alertar-marimba', nombre: 'Marimba', detalle: 'Una melodía alegre de madera', grupo: 'alertar', archivo: 'alertar_marimba.mp3', retirado: true },
+  { clave: 'alertar-campana', nombre: 'Campanas', detalle: 'Tres campanas claras que suben', grupo: 'alertar', archivo: 'alertar_campana.mp3', retirado: true },
+  { clave: 'alertar-kalimba', nombre: 'Kalimba', detalle: 'Una melodía corta y juguetona', grupo: 'alertar', archivo: 'alertar_kalimba.mp3', retirado: true },
+  { clave: 'alertar-arranque', nombre: 'Arranque', detalle: 'Piano con ritmo de baile', grupo: 'alertar', archivo: 'alertar_arranque.mp3' },
+  { clave: 'alertar-nuevo-dia', nombre: 'Nuevo día', detalle: 'Marimba y campanas que van sumando ritmo', grupo: 'alertar', archivo: 'alertar_nuevo_dia.mp3' },
+  { clave: 'alertar-imparable', nombre: 'Imparable', detalle: 'Sintetizadores con ritmo marcado', grupo: 'alertar', archivo: 'alertar_imparable.mp3' },
+  { clave: 'relajar-cuenco', nombre: 'Cuenco', detalle: 'Un cuenco tibetano que vibra largo', grupo: 'relajar', archivo: 'relajar_cuenco.mp3' },
+  { clave: 'relajar-campanitas', nombre: 'Campanitas', detalle: 'Campanitas de viento, muy suaves', grupo: 'relajar', archivo: 'relajar_campanitas.mp3' },
+  { clave: 'relajar-lluvia', nombre: 'Lluvia', detalle: 'Lluvia suave que crece despacio', grupo: 'relajar', archivo: 'relajar_lluvia.mp3' },
+  { clave: 'relajar-ruido-marron', nombre: 'Ruido marrón', detalle: 'Un soplido suave, como el mar a lo lejos', grupo: 'relajar', archivo: 'relajar_ruido_marron.mp3' },
+  { clave: 'navidad-cascabeles', nombre: 'Cascabeles', detalle: 'Jingle Bells con cascabeles', grupo: 'temporada', archivo: 'navidad_cascabeles.mp3', temporada: 'navidad' },
+  { clave: 'navidad-noche-de-paz', nombre: 'Noche de paz', detalle: 'El villancico, con campanas suaves', grupo: 'temporada', archivo: 'navidad_noche_de_paz.mp3', temporada: 'navidad' },
+] as const satisfies ReadonlyArray<EntradaDelCatalogo>;
+
+export type SonidoDeAlarma = (typeof CATALOGO)[number]['clave'];
+
+export interface OpcionDeSonido extends EntradaDelCatalogo {
+  clave: SonidoDeAlarma;
+}
+
+export const SONIDOS: ReadonlyArray<OpcionDeSonido> = CATALOGO;
+
+/**
+ * Los sonidos que se ofrecen para elegir hoy: los de siempre, sin los retirados, y los de las temporadas en curso. `elegido` se incluye
+ * aunque esté fuera de fecha, para que quien lo eligió lo siga viendo marcado. No decide qué suena.
+ */
+export function sonidosQueSeOfrecen(elegido: SonidoDeAlarma, ahora: Date = new Date()): ReadonlyArray<OpcionDeSonido> {
+  return SONIDOS.filter(s => s.clave === elegido || (!s.retirado && (!s.temporada || enTemporada(s.temporada, ahora))));
+}
 
 /** Cómo se agrupan en Yo → Alarmas. Los básicos van primero y sin título, como antes. */
 export const GRUPOS_DE_SONIDOS: ReadonlyArray<{ clave: GrupoDeSonidos; titulo: string | null; detalle: string | null }> = [
   { clave: 'basicos', titulo: null, detalle: null },
   { clave: 'alertar', titulo: 'Para alertar', detalle: 'Más vivos, para que no se te pase.' },
   { clave: 'relajar', titulo: 'Para relajar', detalle: 'Suaves: empiezan bajito y suben despacio.' },
+  { clave: 'temporada', titulo: 'De temporada', detalle: 'Se ofrecen solo en su época del año. Si eliges uno, se queda hasta que lo cambies.' },
 ];
-
-/** El archivo de cada sonido propio: el mismo para hábitos, eventos y objetivos. */
-const ARCHIVO_DEL_SONIDO: Record<SonidoPropio, string> = {
-  'alertar-amanecer': 'alertar_amanecer.mp3',
-  'alertar-marimba': 'alertar_marimba.mp3',
-  'alertar-campana': 'alertar_campana.mp3',
-  'alertar-kalimba': 'alertar_kalimba.mp3',
-  'relajar-cuenco': 'relajar_cuenco.mp3',
-  'relajar-campanitas': 'relajar_campanitas.mp3',
-  'relajar-lluvia': 'relajar_lluvia.mp3',
-  'relajar-ruido-marron': 'relajar_ruido_marron.mp3',
-};
 
 /** El archivo empaquetado por el plugin. Mismo nombre en `app.json` y en el canal. */
 export const ARCHIVO_CAMPANA = 'campana_renaser.wav';
@@ -135,16 +158,41 @@ export const ARCHIVO_CAMPANA = 'campana_renaser.wav';
 /** La frase genérica de cada tipo (hábitos propios, eventos, objetivos). Ver «Voz» arriba. */
 export const ARCHIVO_VOZ: Record<TipoDeAlarma, string> = ARCHIVO_VOZ_GENERICA;
 
-export const SONIDO_POR_DEFECTO: SonidoDeAlarma = 'sistema';
+/** El de quien nunca eligió. «Nuevo día» desde el 2026-12-23 (decisión del dueño); antes, el del teléfono. */
+export const SONIDO_POR_DEFECTO: SonidoDeAlarma = 'alertar-nuevo-dia';
+
+/**
+ * Lo que dura cada tono, en milisegundos (medido con `ffprobe` sobre `assets/sonidos/`, redondeado hacia arriba): el sistema no avisa cuándo termina de
+ * sonar un aviso. El del teléfono no se puede saber: se usa un valor corto típico.
+ */
+const DURACION: Record<SonidoDeAlarma, number> = {
+  sistema: 2500,
+  campana: 2500,
+  voz: 1900,
+  vibrar: 1000,
+  'alertar-amanecer': 8200,
+  'alertar-marimba': 5400,
+  'alertar-campana': 7200,
+  'alertar-kalimba': 5700,
+  'alertar-arranque': 28200,
+  'alertar-nuevo-dia': 27400,
+  'alertar-imparable': 27500,
+  'relajar-cuenco': 12000,
+  'relajar-campanitas': 11200,
+  'relajar-lluvia': 12000,
+  'relajar-ruido-marron': 12000,
+  'navidad-cascabeles': 28100,
+  'navidad-noche-de-paz': 27500,
+};
+
+export function duracionDelTono(sonido: SonidoDeAlarma): number {
+  return DURACION[sonido];
+}
 
 const CLAVES = new Set<string>(SONIDOS.map(s => s.clave));
 
 export function esSonido(valor: unknown): valor is SonidoDeAlarma {
   return typeof valor === 'string' && CLAVES.has(valor);
-}
-
-function esSonidoPropio(sonido: SonidoDeAlarma): sonido is SonidoPropio {
-  return Object.prototype.hasOwnProperty.call(ARCHIVO_DEL_SONIDO, sonido);
 }
 
 const NOMBRE_DEL_TIPO: Record<TipoDeAlarma, string> = {
@@ -207,8 +255,13 @@ export function conVibracion(canal: CanalDeAlarma): CanalDeAlarma {
   return { ...canal, id: `${canal.id}${SUFIJO_CON_VIBRACION}`, nombre: `${canal.nombre} (con vibración)`, vibra: true };
 }
 
+/** El nombre con que un aviso pide ese sonido en este teléfono: en iPhone, el CAF en lugar del MP3 (ver «iOS»). */
+export function archivoDelAviso(archivo: string): string {
+  return Platform.OS === 'ios' ? archivo.replace(/\.mp3$/, '.caf') : archivo;
+}
+
 function conArchivo(id: string, nombre: string, archivo: string): CanalDeAlarma {
-  return { id, nombre, sonidoDelCanal: archivo, sonidoDelAviso: archivo };
+  return { id, nombre, sonidoDelCanal: archivo, sonidoDelAviso: archivoDelAviso(archivo) };
 }
 
 function idDelCanalDeVoz(clave: string): string {
@@ -235,10 +288,8 @@ export function canalDeAlarma(tipo: TipoDeAlarma, sonido: SonidoDeAlarma, habito
   if (sonido === 'vibrar') {
     return { id: `${base}-vibrar`, nombre: `${nombre} (solo vibrar)`, sonidoDelCanal: null, sonidoDelAviso: false };
   }
-  if (esSonidoPropio(sonido)) {
-    const opcion = SONIDOS.find(s => s.clave === sonido);
-    return conArchivo(`${base}-${sonido}`, `${nombre} (${opcion?.nombre.toLowerCase() ?? sonido})`, ARCHIVO_DEL_SONIDO[sonido]);
-  }
+  const propio = SONIDOS.find(s => s.clave === sonido);
+  if (propio?.archivo) return conArchivo(`${base}-${sonido}`, `${nombre} (${propio.nombre.toLowerCase()})`, propio.archivo);
   // SIN `sound` en el canal: en Android ese campo es el NOMBRE DE UN ARCHIVO, y omitirlo es lo que
   // deja el sonido del sistema (ver `asegurarCanal` en `recordatoriosDeHabito.ts`).
   return { id: base, nombre, sonidoDelCanal: undefined, sonidoDelAviso: true };

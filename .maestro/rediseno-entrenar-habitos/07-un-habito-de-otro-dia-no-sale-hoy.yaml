@@ -1,0 +1,73 @@
+# Un hábito propio que NO toca hoy (rediseño del 2026-12-21): se crea solo para el día de mañana; hoy no aparece en la lista, y «Ver en Entrenar» lleva a su día.
+# Precondición: aprendiz sin un hábito propio «Dibujo» (lo borra la línea `# antes:`; el flujo lo crea) y Agua tibia PENDIENTE (la referencia de las 06:00). Con la semana terminando hoy (domingo) su día no está
+# en la tira y «Ver en Entrenar» deja en hoy: esa parte no se mira.
+# sin correr desde el cambio del 2026-12-22 (se quitó el botón del pie de Entrenar).
+# antes: .maestro/comun/horario-de-prueba.sh SIN_PROPIO "Dibujo"; .maestro/comun/estado-de-hoy.sh PENDIENTE WARM_LEMON_WATER
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runScript: ../comun/dias-de-la-semana.js
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Emociones: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Crear un hábito"
+    timeout: 15000
+- tapOn: "Crear un hábito"
+- extendedWaitUntil:
+    visible: "Nuevo hábito"
+    timeout: 15000
+- tapOn: "Nombre del hábito"
+- inputText: "Dibujo"
+- tapOn: "Repetir: Todos los días.*"
+- extendedWaitUntil:
+    visible: "Elige los días"
+    timeout: 10000
+# De «Fin de semana» se sacan los dos y queda solo el de mañana.
+- tapOn: "Fin de semana"
+- tapOn: "Sábado"
+- tapOn: "Domingo"
+- tapOn: "${output.mananaNombre}"
+- tapOn: "Aplicar: ${output.mananaNombre}"
+- extendedWaitUntil:
+    visible: "Repetir: ${output.mananaNombre}.*"
+    timeout: 10000
+- tapOn: "Crear hábito"
+- extendedWaitUntil:
+    visible: "Hábito creado: Dibujo, ${output.mananaNombre} .*Ver en Entrenar"
+    timeout: 20000
+- takeScreenshot: E07a-creado
+- runFlow:
+    when:
+      true: ${output.hayPosterior == 'si'}
+    commands:
+      - tapOn: "Hábito creado: Dibujo, .*Ver en Entrenar"
+      - extendedWaitUntil:
+          visible: "Próximamente|Días de la semana"
+          timeout: 20000
+      - extendedWaitUntil:
+          visible: ".*Dibujo.*"
+          timeout: 15000
+      - takeScreenshot: E07b-en-su-dia
+      # Hoy no está.
+      - scrollUntilVisible:
+          element: "${output.hoy}"
+          direction: UP
+          timeout: 20000
+      - tapOn: "${output.hoy}"
+      - extendedWaitUntil:
+          notVisible: ".*Dibujo.*"
+          timeout: 15000
+      # Se busca bajando: según la hora, lo de las 06:00 abre la lista o está al final, en «Se te pasó la hora». Ahí al lado estaría.
+      - scrollUntilVisible:
+          element: ".*Agua tibia con limón.*"
+          direction: DOWN
+          timeout: 40000
+      - assertNotVisible: ".*Dibujo.*"
+      # Y hasta el final de la lista: tampoco está más abajo.
+      - repeat:
+          times: 6
+          commands:
+            - scroll
+            - assertNotVisible: ".*Dibujo.*"

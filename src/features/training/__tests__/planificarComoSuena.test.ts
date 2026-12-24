@@ -38,6 +38,8 @@ type FilaProps = {
   alarmaDelDia?: (dia: string) => { largo: string } | null;
 };
 
+// Horario → «Tono ‹ ›»: guarda en el teléfono; acá no hace falta y su módulo lee AsyncStorage.
+jest.mock('../../alarmas/cambioDeSonido', () => ({ cambiarSonidoDeUnHabito: async () => 0 }));
 jest.mock('../../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../../theme/tokens')>('../../../theme/tokens');
   return {
@@ -82,7 +84,10 @@ jest.mock('../../alarmas/pedirAlarmaExacta', () => ({
   TEXTO_PEDIDO_ALARMA_EXACTA: '',
   LINEA_ALARMA_EXACTA_PENDIENTE: '',
 }));
+const mockFijarAvisoDelHabito = jest.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+jest.mock('../../habits/notificaciones/alarmasDeLaPausa', () => ({ callarPorLaPausa: async () => undefined, soltarLaPausa: async () => undefined }));
 jest.mock('../../habits/api/habitsApi', () => ({
+  fijarAvisoDelHabito: (...args: unknown[]) => mockFijarAvisoDelHabito(...args),
   obtenerPreferencias: () => mockPreferencias(),
   obtenerPlanDesbloqueos: async () => ({ items: [] }),
   obtenerHorarioSemanal: () => mockSemana(),
@@ -99,6 +104,7 @@ jest.mock('../../habits/api/habitsApi', () => ({
 
 import { tacto } from '../../../utils/tacto';
 import { PlanificarDimensionModal } from '../components/PlanificarDimensionModal';
+import { abrirRuedaYAvisos, quitarLosAvisos } from './ayudasDelEditor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -169,6 +175,7 @@ async function abrirElHabito(r: ReactTestRenderer, titulo = 'Jugo verde') {
     filas[filas.length - 1].props.onPress();
   });
   await esperar();
+  await abrirRuedaYAvisos(r);
 }
 
 async function marcar(...dias: string[]) {
@@ -203,13 +210,10 @@ async function pulsarGuardar(r: ReactTestRenderer) {
   await esperar();
 }
 
-async function elegirSinAviso(r: ReactTestRenderer) {
-  const [sinAviso] = r.root.findAll(n => typeof n.props.onPress === 'function'
-    && n.findAll(x => (x.type as unknown) === 'Text' && x.props.children === 'Sin aviso').length > 0);
-  await act(async () => { sinAviso.props.onPress(); });
-}
+const elegirSinAviso = (r: ReactTestRenderer) => quitarLosAvisos(r);
 
 beforeEach(() => {
+  mockFijarAvisoDelHabito.mockReset().mockResolvedValue(undefined);
   for (const m of [mockAlerta, mockRueda, mockPreferencias, mockSemana, mockFijarHora, mockFijarAviso, mockFijarAlarmaGeneral, mockFijarAlarmaDia,
     mockQuitarDia, mockCambiarHorario, mockProgramar, mockProgramarDiferido, mockFilaDias]) {
     m.mockClear();
@@ -228,21 +232,29 @@ afterEach(() => {
   raiz = null;
 });
 
+/** Lo que lee el lector de pantalla de cada botón de «Cómo suena»: su nombre y su ayuda (la explicación de la fila). */
+const ayudas = (r: ReactTestRenderer): string =>
+  (['sonido', 'vibracion', 'voz', 'repetir'] as const).map(c => `${fila(r, c).props.accessibilityLabel}: ${fila(r, c).props.accessibilityHint}`).join(' | ');
+
 describe('la sección «Cómo suena»', () => {
-  it('aparece debajo del recordatorio con las cuatro filas, y el orden es hora → días → recordatorio → cómo suena', async () => {
+  it('aparece debajo de los avisos con el tono y los cuatro botones, y el orden es hora → días → avisos → cómo suena', async () => {
     const r = await montar();
     await abrirElHabito(r);
     const todo = textos(r);
-    for (const rotulo of ['Sonido', 'Vibración', 'Voz que dice el hábito', 'Repetir si no la atiendo']) expect(todo).toContain(rotulo);
-    // JUGO (`h-jugo`) no es un hábito del catálogo: no tiene voz propia y su fila de voz dice la frase general.
-    for (const explicacion of ['Suena el tono que elegiste en Yo → Alarmas', 'El teléfono vibra', 'Este hábito dice la frase general: «Tu hábito está por empezar»', 'Vuelve a sonar a los 5 y a los 10 minutos']) {
-      expect(todo).toContain(explicacion);
-    }
-    expect(todo).not.toContain('Una voz dice el nombre del hábito');
-    expect(todo.indexOf('Hora')).toBeLessThan(todo.indexOf('Todos los días'));
-    expect(todo.indexOf('Todos los días')).toBeLessThan(todo.indexOf('Recordatorio'));
-    expect(todo.indexOf('Recordatorio')).toBeLessThan(todo.indexOf('Cómo suena'));
-    expect(todo.indexOf('Cómo suena')).toBeLessThan(todo.indexOf('Sonido'));
+    // Rediseño del 2026-12-21: el tono con su nombre y cuatro botones con rótulo corto; el nombre completo y la explicación los oye el lector de pantalla.
+    for (const rotulo of ['Tono', 'El del teléfono', 'Sonido', 'Vibración', 'Voz', 'Repetir']) expect(todo).toContain(rotulo);
+    expect(ayudas(r)).toBe([
+      'Sonido: Suena el tono de este hábito',
+      'Vibración: El teléfono vibra',
+      // JUGO (`h-jugo`) no es un hábito del catálogo: no tiene voz propia y su fila de voz dice la frase general.
+      'Voz que dice el hábito: Este hábito dice la frase general: «Tu hábito está por empezar»',
+      'Repetir si no la atiendo: Vuelve a sonar a los 5 y a los 10 minutos',
+    ].join(' | '));
+    // La hora grande va en tres textos (07 : 00); los días los dibuja `FilaDeDiasDelPlan`, entre «Por semana» y «Avisos».
+    expect(todo.indexOf('07 | : | 00')).toBeGreaterThan(-1);
+    expect(todo.indexOf('07 | : | 00')).toBeLessThan(todo.indexOf('Avisos'));
+    expect(todo.indexOf('Avisos')).toBeLessThan(todo.indexOf('Tono'));
+    expect(todo.indexOf('Tono')).toBeLessThan(todo.indexOf('Sonido'));
     // Va en el lugar que dejó la 008, y es lo último de lo que se desliza.
     const [espacio] = r.root.findAll(n => n.props.testID === 'espacio-para-tipos-de-alarma');
     expect(React.Children.count(espacio.props.children)).toBe(1);
@@ -252,18 +264,18 @@ describe('la sección «Cómo suena»', () => {
     mockPreferencias.mockResolvedValue([preferencia(DE_SIEMPRE, { habitId: GIMNASIO_ID })]);
     const delCatalogo = await montar(gimnasio('GIMNASIO'));
     await abrirElHabito(delCatalogo, 'Gimnasio');
-    expect(textos(delCatalogo)).toContain('Una voz dice el nombre del hábito');
-    expect(textos(delCatalogo)).not.toContain('frase general');
+    expect(ayudas(delCatalogo)).toContain('Una voz dice el nombre del hábito');
+    expect(ayudas(delCatalogo)).not.toContain('frase general');
     act(() => delCatalogo.unmount());
 
     // El mismo hábito con otro nombre ya no es el del catálogo: la alarma dice la frase general y la fila lo avisa.
     const renombrado = await montar(gimnasio('Mi gimnasio'));
     await abrirElHabito(renombrado, 'Mi gimnasio');
-    const todo = textos(renombrado);
+    const todo = ayudas(renombrado);
     expect(todo).toContain('Este hábito dice la frase general: «Tu hábito está por empezar»');
     expect(todo).not.toContain('Una voz dice el nombre del hábito');
     // Las otras tres filas no cambian.
-    for (const explicacion of ['Suena el tono que elegiste en Yo → Alarmas', 'El teléfono vibra', 'Vuelve a sonar a los 5 y a los 10 minutos']) {
+    for (const explicacion of ['Suena el tono de este hábito', 'El teléfono vibra', 'Vuelve a sonar a los 5 y a los 10 minutos']) {
       expect(todo).toContain(explicacion);
     }
   });
@@ -328,7 +340,7 @@ describe('las reglas, en línea', () => {
     await abrirElHabito(r);
     await tocarFila(r, 'sonido');
     await tocarFila(r, 'vibracion');
-    expect(textos(r)).toContain('Deja encendido el sonido o la vibración. Si no quieres alarma, elige «Sin aviso» en Recordatorio.');
+    expect(textos(r)).toContain('Deja encendido el sonido o la vibración. Si no quieres alarma, apaga «Avisos».');
     await pulsarGuardar(r);
     expect(tacto.error).toHaveBeenCalled();
     expect(mockFijarAlarmaGeneral).not.toHaveBeenCalled();
@@ -352,7 +364,7 @@ describe('sin días marcados: «Cómo suena» del hábito entero', () => {
   it('si solo se tocó «Cómo suena»: «Guardar alarma · todos los días», sin mandar la hora ni el aviso', async () => {
     const r = await montar();
     await abrirElHabito(r);
-    expect(guardar(r).props.label).toBe('Guardar 07:00 · todos los días');
+    expect(guardar(r).props).toMatchObject({ label: 'Guardar desde mañana', accessibilityLabel: 'Guardar desde mañana: 07:00 · todos los días' });
     await tocarFila(r, 'repetir');
     expect(guardar(r).props.label).toBe('Guardar alarma · todos los días');
     mockSemana.mockResolvedValue(semana({}));
@@ -372,7 +384,7 @@ describe('sin días marcados: «Cómo suena» del hábito entero', () => {
     await abrirElHabito(r);
     await tocarFila(r, 'repetir');
     await tocarFila(r, 'repetir');
-    expect(guardar(r).props.label).toBe('Guardar 07:00 · todos los días');
+    expect(guardar(r).props).toMatchObject({ label: 'Guardar desde mañana', accessibilityLabel: 'Guardar desde mañana: 07:00 · todos los días' });
   });
 
   it('con la hora también cambiada: guarda «cómo suena» PRIMERO y después la hora, y programa con la combinación nueva', async () => {
@@ -380,7 +392,7 @@ describe('sin días marcados: «Cómo suena» del hábito entero', () => {
     await abrirElHabito(r);
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(8, 30); });
     await tocarFila(r, 'vibracion');
-    expect(guardar(r).props.label).toBe('Guardar 08:30 · todos los días');
+    expect(guardar(r).props).toMatchObject({ label: 'Guardar desde mañana', accessibilityLabel: 'Guardar desde mañana: 08:30 · todos los días' });
     await pulsarGuardar(r);
 
     expect(mockEnOrden).toEqual(['fijarAlarmaGeneral', 'cambiarHorario']);
@@ -418,19 +430,21 @@ describe('sin días marcados: «Cómo suena» del hábito entero', () => {
     await tocarFila(r, 'repetir');
     await elegirSinAviso(r);
     expect(r.root.findAll(n => n.props.testID === 'como-suena')).toHaveLength(0);
-    expect(guardar(r).props.label).toBe('Guardar 07:00 · todos los días');
+    expect(guardar(r).props).toMatchObject({ label: 'Guardar desde mañana', accessibilityLabel: 'Guardar desde mañana: 07:00 · todos los días' });
     await pulsarGuardar(r);
-    expect(mockCambiarHorario).toHaveBeenCalledTimes(1);
+    expect(mockFijarAvisoDelHabito.mock.calls).toEqual([['h-jugo', [], true]]);
+    expect(mockCambiarHorario).not.toHaveBeenCalled();
     expect(mockFijarAlarmaGeneral).not.toHaveBeenCalled();
   });
 });
 
 describe('con días marcados: «Cómo suena» de esos días', () => {
-  it('el rótulo dice de qué días es y solo se guarda «Cómo suena»: «Guardar alarma · sáb»', async () => {
+  it('solo se guarda «Cómo suena» de esos días: «Guardar alarma · sáb»', async () => {
     const r = await montar();
     await abrirElHabito(r);
     await marcar('SÁB');
-    expect(textos(r)).toContain('Cómo suena de sáb');
+    // De qué días es lo dice el día resaltado; el interruptor se lo dice completo al lector de pantalla.
+    expect(r.root.findAll(n => n.props.etiqueta === 'Avisos de sáb')).not.toHaveLength(0);
     await tocarFila(r, 'sonido');
     expect(estado(r, 'sonido')).toBe(false);
     expect(guardar(r).props.label).toBe('Guardar alarma · sáb');
@@ -457,7 +471,7 @@ describe('con días marcados: «Cómo suena» de esos días', () => {
     await marcar('SÁB', 'DOM');
     await act(async () => { mockRueda.mock.lastCall![0].onCambiar(9, 0); });
     await tocarFila(r, 'repetir');
-    expect(guardar(r).props.label).toBe('Guardar hora y alarma · sáb, dom');
+    expect(guardar(r).props.accessibilityLabel).toBe('Guardar desde mañana: hora y alarma · sáb, dom');
     await pulsarGuardar(r);
     expect(mockFijarHora).toHaveBeenCalledTimes(2);
     expect(mockFijarAlarmaDia).toHaveBeenCalledTimes(2);
@@ -491,7 +505,7 @@ describe('con días marcados: «Cómo suena» de esos días', () => {
     await abrirElHabito(r);
     await marcar('VIE', 'SÁB');
     await tocarFila(r, 'vibracion');
-    expect(textos(r)).toContain('Deja encendido el sonido o la vibración. Si no quieres alarma, elige «Sin aviso» en Recordatorio.');
+    expect(textos(r)).toContain('Deja encendido el sonido o la vibración. Si no quieres alarma, apaga «Avisos».');
     await pulsarGuardar(r);
     expect(mockFijarAlarmaDia).not.toHaveBeenCalled();
   });

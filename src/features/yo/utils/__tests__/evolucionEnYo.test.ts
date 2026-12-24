@@ -56,8 +56,6 @@ describe('YoScreen', () => {
     expect(condicion).toBeGreaterThan(-1);
     expect(codigo.indexOf('<TarjetaDeFase')).toBeGreaterThan(condicion);
     expect(codigo.indexOf('<TarjetaSemaforoHoy')).toBeGreaterThan(condicion);
-    // …y el rótulo «Tu evolución» vive dentro de esa misma condición: nunca queda suelto.
-    expect(codigo.indexOf('Tu evolución</Text>')).toBeGreaterThan(condicion);
   });
 
   it('antes del Día 1 dice cuándo empieza con la fila compartida con Hoy y Plan', () => {

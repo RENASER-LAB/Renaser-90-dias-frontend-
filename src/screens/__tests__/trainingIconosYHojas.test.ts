@@ -127,8 +127,8 @@ describe('Training: hojas desde abajo', () => {
       expect({ nombre, hoja: codigo.includes('<HojaDesdeAbajo'), modalPropio: /<Modal\b/.test(codigo) })
         .toEqual({ nombre, hoja: true, modalPropio: false });
     }
-    // Spec 011: Planificar ocupa toda la pantalla (la lista y el editor, para que la hoja no cambie de alto).
-    expect(PLANIFICAR).toMatch(/tamano="completa"/);
+    // Rediseño del 2026-12-21: la dimensión, el Horario y el Nuevo hábito son pantallas completas; sus opciones siguen en hojas.
+    expect(PLANIFICAR).toContain('<PantallaCompleta');
     expect(PASTILLA).toMatch(/tamano="grande"/);
   });
 

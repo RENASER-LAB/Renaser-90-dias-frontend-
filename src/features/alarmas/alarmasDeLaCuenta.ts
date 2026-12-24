@@ -11,6 +11,7 @@ import {
   preferenciasDeAcciones,
 } from '../objetivos/notificaciones/recordatoriosDeAcciones';
 import { hayDiarioEnAlgunDia } from '../objetivos/notificaciones/preferenciasPorDia';
+import { pantallaCompleta } from './pantalla/pantallaCompleta';
 
 /**
  * Las alarmas locales son de UNA cuenta (E-413, 28/09).
@@ -58,6 +59,8 @@ const PREFIJOS_DE_ALARMAS = [
   // Spec 032: qué alarmas de pago se programaron (identificador → firma). Sin las alarmas no sirve. Las PREFERENCIAS de pago
   // (`renaser.pagos.preferencias.`) quedan: son por persona y no suenan solas.
   'renaser.pagos.alarmas.',
+  // Issue #341: en iPhone, lo que se le pidió al sistema y si ya se pusieron los tonos. Va después de cancelar, que es quien lo usa.
+  'renaser.alarmas.iphone',
   // 2026-10-31: la hoja «Tu teléfono cerró Renaser» y la guía preventiva (spec 007) se retiraron y ya nada escribe estas
   // tres claves. Se siguen borrando al cerrar sesión solo para no dejar restos en los teléfonos que ya las tenían.
   'renaser.alarmas.detencionRevisada.',
@@ -70,6 +73,8 @@ const PREFIJO_REPASO = 'renaser.habitos.repasoSemanal.';
 export async function soltarAlarmasDeLaCuenta(): Promise<void> {
   if (!HAY_RECORDATORIOS_LOCALES) return;
   const N = cargarNotificaciones();
+  // Spec 062 FR-011: tampoco quedan pantallas sonando ni alarmas pospuestas de la cuenta que sale.
+  pantallaCompleta.quitarTodas();
   try {
     await N?.cancelAllScheduledNotificationsAsync();
   } catch {

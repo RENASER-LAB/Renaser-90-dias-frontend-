@@ -281,7 +281,7 @@ function TarjetaPublicacionMuroBase({
             style={styles.rxCountBotonFila}
           >
             <View style={[styles.rxCountBadge, { backgroundColor: c.goldWash }]}>
-              <Icon name="thumbsUp" size={TAMANO_ICONO.chico} color={c.goldInk} />
+              <Icon name="heart" size={TAMANO_ICONO.chico} color={c.goldInk} />
               <Text style={[styles.rxCountTexto, { color: c.goldInk }]}>{post.likes}</Text>
             </View>
           </Pressable>
@@ -315,7 +315,7 @@ function TarjetaPublicacionMuroBase({
             ]}
           >
             <Icon
-              name="thumbsUp"
+              name="heart"
               size={TAMANO_ICONO.normal}
               color={post.userReaction === 'like' ? c.goldInk : c.textSoft}
             />
@@ -441,7 +441,7 @@ function TarjetaPublicacionMuroBase({
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, minWidth: 48 }}
                     >
                       <Icon
-                        name="thumbsUp"
+                        name="heart"
                         size={TAMANO_ICONO.chico}
                         color={cItem.userReaction === 'like' ? c.goldInk : c.textSoft}
                       />

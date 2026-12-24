@@ -8,7 +8,7 @@ appId: com.renaser.app
 - extendedWaitUntil:
     visible: "Cuenta tus pasos solo"
     timeout: 20000
-- assertVisible: "Subir"
+- assertVisible: "Con evidencia"
 - tapOn: "Cuenta tus pasos solo"
 - extendedWaitUntil:
     visible: "Sube tu captura"

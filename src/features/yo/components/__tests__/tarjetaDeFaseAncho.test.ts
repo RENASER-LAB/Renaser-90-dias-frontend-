@@ -54,7 +54,7 @@ describe('TarjetaDeFase: el animal no tapa el texto', () => {
     expect(b.anchoDelTexto).toBeGreaterThanOrEqual(150);
   });
 
-  it('en un teléfono ancho el animal sigue grande, como en el diseño B', () => {
-    expect(bordes(412, 1).lado).toBeGreaterThanOrEqual(200);
+  it('en un teléfono ancho el animal llena el alto de la tarjeta (154)', () => {
+    expect(bordes(412, 1).lado).toBeGreaterThanOrEqual(154);
   });
 });

@@ -20,6 +20,8 @@ import { RenombrarHabitoOverlay } from './src/features/habits/components/Renombr
 import { AbridorDeEventos } from './src/features/eventos/components/AbridorDeEventos';
 import { AbridorDeAvisos } from './src/features/alarmas/components/AbridorDeAvisos';
 import { AnfitrionDelWidget } from './src/features/widget/components/AnfitrionDelWidget';
+import { HojaPantallaCompleta } from './src/features/alarmas/components/HojaPantallaCompleta';
+import { PuertaDeAlarmas } from './src/features/alarmas/components/PuertaDeAlarmas';
 import { RearmadorDeAlarmas } from './src/features/alarmas/components/RearmadorDeAlarmas';
 import { CargadorDeCategoriasDeHabito } from './src/features/habits/categorias/components/CargadorDeCategoriasDeHabito';
 import { SincronizadorDeAcciones } from './src/features/objetivos/components/SincronizadorDeAcciones';
@@ -82,6 +84,10 @@ function Shell() {
           teléfono borró al cerrar la app vuelven, en silencio (2026-10-31: sin hoja ni aviso). No pinta nada.
           Ver `features/alarmas/rearmarAlarmas.ts`. */}
       <RearmadorDeAlarmas />
+      {/* Spec 062: la hoja que pide la pantalla completa para las alarmas, solo si falta el permiso y al guardar una. */}
+      <HojaPantallaCompleta />
+      {/* Android: si falta un permiso de las alarmas, se pide cada vez que se abre la app (dueño, 2026-12-24). */}
+      <PuertaDeAlarmas />
       {/* Las categorías de hábito (las dimensiones de Training) de la formación de la sesión, spec 023: una lectura, compartida. No pinta nada. */}
       <CargadorDeCategoriasDeHabito />
       {/* Pone al dia las alarmas de las acciones con hora (hoy y manana) al abrir y al volver a

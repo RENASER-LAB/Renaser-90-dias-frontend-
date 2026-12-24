@@ -22,7 +22,7 @@ appId: com.renaser.app
 # queda arriba de la barra de crear publicación.
 - tapOn:
     text: "Diplomado"
-    above: "¿Qué conquistaste hoy.*"
+    above: "¿Qué lograste hoy\\?"
 - extendedWaitUntil:
     visible: "Solo para el Diplomado"
     timeout: 30000
