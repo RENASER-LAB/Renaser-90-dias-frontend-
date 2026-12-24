@@ -102,7 +102,11 @@ function Contenido({ pedidos, faltan, activar }: { pedidos: PermisoDeAlarma[]; f
                 accessibilityLabel={`${NOMBRE_DEL_PERMISO[p]}, ${listo ? 'activado' : 'falta activar'}`}
                 style={[estilos.fila, { borderBottomColor: c.divider }]}
               >
-                <Text style={[estilos.nombre, { color: c.textStrong }]}>{NOMBRE_DEL_PERMISO[p]}</Text>
+                <View style={estilos.textos}>
+                  <Text style={[estilos.nombre, { color: c.textStrong }]}>{NOMBRE_DEL_PERMISO[p]}</Text>
+                  {/* Es el único cuyo ajuste no abre directo en la app: Android muestra la lista de todas. */}
+                  {p === 'encima' && !listo ? <Text style={[estilos.ayuda, { color: c.textSoft }]}>Elige «renaser» en la lista y actívalo</Text> : null}
+                </View>
                 <Icon name={listo ? 'checkCircle' : 'chevron'} size={TAMANO_ICONO.normal} color={listo ? c.goldInk : c.textSoft} />
               </Presionable>
             );
@@ -123,5 +127,7 @@ const estilos = StyleSheet.create({
   centrado: { textAlign: 'center' },
   lista: { width: '100%', marginTop: 12 },
   fila: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1 },
-  nombre: { flex: 1, fontFamily: fuentes.media, fontSize: 16, lineHeight: 22 },
+  textos: { flex: 1, paddingVertical: 10 },
+  nombre: { fontFamily: fuentes.media, fontSize: 16, lineHeight: 22 },
+  ayuda: { fontFamily: fuentes.regular, fontSize: 13.5, lineHeight: 19 },
 });
