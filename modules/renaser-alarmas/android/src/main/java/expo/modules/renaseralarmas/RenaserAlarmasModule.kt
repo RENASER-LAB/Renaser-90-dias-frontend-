@@ -115,10 +115,12 @@ class RenaserAlarmasModule : Module() {
       PantallaDeAlarma.appDelante = false
     }
 
-    /** ¿Puede la alarma ponerse encima de otra app con el teléfono en uso? */
+    /** ¿Puede la alarma ponerse encima de otra app con el teléfono en uso? `null`: este teléfono no lo permite nunca (Android Go), no hay nada que pedir. */
     Function("puedeSobreponerse") {
       val contexto = appContext.reactContext ?: return@Function null
-      PantallaDeAlarma.puedeSobreponerse(contexto)
+      if (PantallaDeAlarma.puedeSobreponerse(contexto)) return@Function true
+      val memoria = contexto.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && memoria.isLowRamDevice) null else false
     }
 
     Function("abrirAjusteDeSobreponerse") {

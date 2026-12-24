@@ -73,13 +73,18 @@ export function permisosQueFaltan(): ('pantalla' | 'encima')[] {
   return faltan;
 }
 
+/** Abre el ajuste de uno de los dos. `false`: este teléfono no tiene esa pantalla. */
+export function abrirAjusteDe(permiso: 'pantalla' | 'encima'): boolean {
+  return intentar(
+    () => (permiso === 'encima' ? nativo()?.abrirAjusteDeSobreponerse?.() : nativo()?.abrirAjusteDePantallaCompleta?.()) === true,
+    false,
+  );
+}
+
 export const pantallaCompleta: PantallaCompleta = {
   permitida: () => permisosQueFaltan().length === 0,
   abrirAjuste: () =>
-    intentar(() => {
-      if (permisosQueFaltan()[0] === 'encima') nativo()?.abrirAjusteDeSobreponerse?.();
-      else nativo()?.abrirAjusteDePantallaCompleta?.();
-    }, undefined),
+    void abrirAjusteDe(permisosQueFaltan()[0] ?? 'pantalla'),
   seApagoDeslizando: id => intentar(() => nativo()?.seApagoDeslizando?.(id) === true, false),
   quitar: clave => intentar(() => nativo()?.quitarPantalla?.(clave), undefined),
   usarTema: oscuro => intentar(() => nativo()?.usarTemaEnLaPantalla?.(oscuro), undefined),
