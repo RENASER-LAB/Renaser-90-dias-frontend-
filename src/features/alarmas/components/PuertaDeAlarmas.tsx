@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoldButton } from '../../../components/GoldButton';
@@ -16,12 +16,14 @@ import { olvidarUltimaCorrida } from '../rearmarAlarmas';
 
 /** Algunos teléfonos guardan el ajuste un instante después de volver a la app. */
 const SEGUNDA_MIRADA_MS = 700;
+/** Tanto tiempo fuera cuenta como volver a abrir la app. */
+const ES_ABRIR_DE_NUEVO_MS = 30 * 60 * 1000;
 
 /**
- * Sin los permisos de las alarmas no se entra a Renaser (spec 062 FR-029, dueño, 2026-12-24). Se revisa al abrir la app y en cada regreso; apenas están
- * todos, la app sigue sola. Solo Android: Apple no deja exigir un permiso para usar una app.
+ * Si falta un permiso de las alarmas, esta pantalla sale CADA vez que se abre Renaser (spec 062 FR-029, dueño, 2026-12-24); apenas están todos, la app sigue
+ * sola. Solo Android. «Ahora no» vale hasta la próxima vez que se abra: Google Play no deja forzar un permiso que no sea esencial.
  *
- * El gesto de volver sale de la app, a propósito: detrás de esta puerta no hay nada que usar todavía.
+ * Volver de la cámara o de un rato en otra app no es abrirla de nuevo (`ES_ABRIR_DE_NUEVO_MS`): si no, saldría a mitad de un registro.
  */
 export function PuertaDeAlarmas() {
   const { isAuthenticated, isOnboardingCompleted, user } = useAuth();
@@ -30,6 +32,8 @@ export function PuertaDeAlarmas() {
   // Los que faltaban al aparecer: se quedan en la lista y se van marcando.
   const [pedidos, setPedidos] = useState<PermisoDeAlarma[]>([]);
   const cerrada = useRef(false);
+  const [despues, setDespues] = useState(false);
+  const salio = useRef<number | null>(null);
 
   const revisar = useCallback(async () => {
     const ahora = userId ? await permisosDeAlarmaQueFaltan().catch(() => []) : [];
@@ -52,7 +56,10 @@ export function PuertaDeAlarmas() {
     let otra: ReturnType<typeof setTimeout> | undefined;
     void revisar();
     const suscripcion = AppState.addEventListener('change', estado => {
+      if (estado === 'background') salio.current = Date.now();
       if (estado !== 'active') return;
+      if (salio.current !== null && Date.now() - salio.current >= ES_ABRIR_DE_NUEVO_MS) setDespues(false);
+      salio.current = null;
       void revisar();
       clearTimeout(otra);
       otra = setTimeout(() => void revisar(), SEGUNDA_MIRADA_MS);
@@ -68,14 +75,16 @@ export function PuertaDeAlarmas() {
     await revisar();
   };
 
+  const dejar = () => setDespues(true);
+
   return (
-    <ModalConZonaSegura visible={faltan.length > 0} animationType="fade" statusBarTranslucent onRequestClose={() => BackHandler.exitApp()}>
-      <Contenido pedidos={pedidos} faltan={faltan} activar={p => void activar(p)} />
+    <ModalConZonaSegura visible={faltan.length > 0 && !despues} animationType="fade" statusBarTranslucent onRequestClose={dejar}>
+      <Contenido pedidos={pedidos} faltan={faltan} activar={p => void activar(p)} dejar={dejar} />
     </ModalConZonaSegura>
   );
 }
 
-function Contenido({ pedidos, faltan, activar }: { pedidos: PermisoDeAlarma[]; faltan: PermisoDeAlarma[]; activar: (permiso: PermisoDeAlarma) => void }) {
+function Contenido({ pedidos, faltan, activar, dejar }: { pedidos: PermisoDeAlarma[]; faltan: PermisoDeAlarma[]; activar: (permiso: PermisoDeAlarma) => void; dejar: () => void }) {
   const { c, t } = useTheme();
   const insets = useSafeAreaInsets();
   const { horizontalPadding, contentMaxWidth } = useResponsive();
@@ -115,12 +124,17 @@ function Contenido({ pedidos, faltan, activar }: { pedidos: PermisoDeAlarma[]; f
       </ScrollView>
       <View style={{ width: '100%', maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding }}>
         <GoldButton label="Activar" accessibilityLabel={faltan[0] ? `Activar ${NOMBRE_DEL_PERMISO[faltan[0]]}` : 'Activar'} onPress={() => faltan[0] && activar(faltan[0])} />
+        <Presionable onPress={dejar} accessibilityRole="button" style={estilos.ahoraNo}>
+          <Text style={[estilos.textoDeAhoraNo, { color: c.textSoft }]}>Ahora no</Text>
+        </Presionable>
       </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
+  ahoraNo: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  textoDeAhoraNo: { fontFamily: fuentes.media, fontSize: 14, lineHeight: 20 },
   raiz: { flex: 1, alignItems: 'center' },
   cuerpo: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: 12, paddingVertical: 24 },
   disco: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
