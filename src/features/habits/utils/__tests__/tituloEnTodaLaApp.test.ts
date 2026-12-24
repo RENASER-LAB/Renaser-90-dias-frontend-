@@ -65,8 +65,8 @@ describe('la lógica pura de los lugares que la tienen', () => {
 });
 
 describe('lo que NO cambia: lo que se guarda, lo que se manda y las alarmas', () => {
-  it('las alarmas siguen con el título del catálogo', () => {
-    expect(leer('features/habits/notificaciones/recordatoriosDeHabito.ts')).not.toContain('tituloEnTipoOracion');
+  it('quien programa una alarma pasa el título del catálogo; el nombre del aviso lo decide un solo lugar (issue #344)', () => {
+    expect(leer('features/habits/notificaciones/recordatoriosDeHabito.ts').match(/tituloEnTipoOracion\(/g)).toHaveLength(1);
     expect(leer('features/training/components/PlanificarDimensionModal.tsx')).toMatch(/recordatorios\.programar\(claveUsuario, h\.habitoId, h\.title,/);
   });
 

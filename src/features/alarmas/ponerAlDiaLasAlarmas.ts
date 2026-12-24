@@ -15,6 +15,7 @@ import {
   ponerLasAlarmasDeEventosEnSuCanal,
   ponerLasAlarmasDeHabitosEnSuCanal,
 } from './cambioDeSonido';
+import { ponerLosNombresEnLosAvisos } from './nombresEnLosAvisos';
 import { agregarRutaALasAlarmasDeHabitos, rearmarAlarmasProgramadas, tocaRearmar } from './rearmarAlarmas';
 
 /**
@@ -73,7 +74,12 @@ const porDefecto: DependenciasDePuestaAlDia = {
   preferencias: async () => sinLosQueEstanEnPausa(await habitsApi.obtenerPreferencias(), aFechaIso(new Date())),
   // Spec 023, FR-018: con la lista COMPLETA y leída bien (si falló, `armadas` queda en null y no se llega aquí), lo que el
   // servidor ya no lista —los hábitos de la formación anterior— deja de sonar.
-  armarQueFaltan: (userId, preferencias) => ajustarRecordatoriosAlServidor(userId, preferencias, { retirarLosQueYaNoEstan: true }),
+  // Issue #344: y los que quedan como estaban llevan el nombre que se lee en la app.
+  armarQueFaltan: async (userId, preferencias) => {
+    const armadas = await ajustarRecordatoriosAlServidor(userId, preferencias, { retirarLosQueYaNoEstan: true });
+    await ponerLosNombresEnLosAvisos(userId, new Map(preferencias.map(p => [p.habitId, p.title])));
+    return armadas;
+  },
   agregarRutas: async (userId, ahoraMs) => agregarRutaALasAlarmasDeHabitos(await recordatoriosPorHabito(userId), ahoraMs),
   confirmar: () => confirmarAlarmasAlServidor(),
   agrupar: (userId, ahoraMs) => agruparAvisosQueCoinciden(userId, ahoraMs),

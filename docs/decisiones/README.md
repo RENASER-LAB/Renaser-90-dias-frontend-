@@ -56,6 +56,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | 2026-12-23 | Yo | Cambio | tab `Yo`: el diseño «Pasos» del dueño en Yo, Ajustes, Tu semáforo y El Método (spec 063) | [yo.md](yo.md) |  |
 | 2026-12-23 | Hoy | Excepción | tabs `Hoy` y celebración: Bienvenida, Hoy como el mockup `hoy-fenix.html`, con Áureo (spec 063) | [hoy.md](hoy.md) |  |
 | 2026-12-22 | Plan | Cambio | tab `Plan`: la ruta con la piel del mockup `renaser-inicio.html` | [plan.md](plan.md) |  |
+| 2026-12-23 | Training | Corrección | tab `Training`: el aviso de un hábito dice su nombre como en la app (issue #344) | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Plan, Yo | Cambio | La alarma se ve en pantalla completa y suena hasta que la atiendes (spec 062) | [alarmas.md](alarmas.md) |  |
 | 2026-12-23 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: el tono de fábrica es «Nuevo día» y se retiran cuatro tonos | [alarmas.md](alarmas.md) |  |
 | 2026-12-22 | Training, Yo | Cambio | tabs `Yo` → Alarmas y `Training` → Horario: cinco tonos nuevos, dos de temporada | [alarmas.md](alarmas.md) |  |
