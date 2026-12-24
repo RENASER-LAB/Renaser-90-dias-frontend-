@@ -24,4 +24,6 @@ appId: com.renaser.app
     timeout: 6000
     optional: true
 - assertNotVisible: "Que tu alarma aparezca en la pantalla"
+# Se prende de verdad (pide el backend con D-373: `PUT …/habit-preferences/{id}/reminder`).
+- assertNotVisible: "No se pudo guardar"
 - takeScreenshot: 06a-prendida-sin-hoja
