@@ -3,6 +3,7 @@ import { Image, ImageBackground, StyleSheet, Text, View } from 'react-native';
 
 import { Icon, TAMANO_ICONO, type IconName } from '../../../../components/Icon';
 import { Presionable } from '../../../../components/Presionable';
+import { LLENAR_EL_FONDO } from '../../../../theme/fondoDeImagen';
 import { useTheme } from '../../../../theme/ThemeContext';
 import { escenaDePlan, PIEZAS_DE_PLAN, type EscenaDePlan, type PiezaDePlan } from '../../arte/dibujosDePlan';
 import type { EjeObjetivo } from '../../types/objetivos.types';
@@ -99,7 +100,7 @@ export function FranjaDeHoja({
     <ImageBackground
       source={escenaDePlan(escena, navidad)}
       style={estilos.franja}
-      imageStyle={estilos.imagenDeLaFranja}
+      imageStyle={[LLENAR_EL_FONDO, estilos.imagenDeLaFranja]}
       resizeMode="cover"
       accessible
       accessibilityLabel={accessibilityLabel ?? `${rotulo}. ${titulo}`}

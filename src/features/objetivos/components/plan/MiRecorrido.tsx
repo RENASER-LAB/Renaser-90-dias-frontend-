@@ -3,6 +3,7 @@ import { Image, ImageBackground, ScrollView, StyleSheet, Text, useWindowDimensio
 
 import { Icon, TAMANO_ICONO } from '../../../../components/Icon';
 import { Presionable } from '../../../../components/Presionable';
+import { LLENAR_EL_FONDO } from '../../../../theme/fondoDeImagen';
 import { fuentes } from '../../../../theme/fuentes';
 import { useResponsive } from '../../../../theme/responsive';
 import { useTheme } from '../../../../theme/ThemeContext';
@@ -138,7 +139,7 @@ function TarjetaDelRecorrido({
       <ImageBackground
         source={animal.dibujo}
         style={[estilos.tarjeta, estado === 'actual' && { borderColor: oscuro ? '#87C6EC' : '#2B7FAE' }]}
-        imageStyle={{ borderRadius: Math.max(20, Math.round(ancho * 0.06)) }}
+        imageStyle={[LLENAR_EL_FONDO, { borderRadius: Math.max(20, Math.round(ancho * 0.06)) }]}
         resizeMode="cover"
       >
         {animal.configurado ? <AnimalDeAdministracion imagen={animal.configurado} alFallar={animal.alFallar} lugar={LUGAR_DEL_ANIMAL} /> : null}

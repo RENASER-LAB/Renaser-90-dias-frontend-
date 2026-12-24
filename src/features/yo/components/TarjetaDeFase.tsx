@@ -1,3 +1,4 @@
+import { LLENAR_EL_FONDO } from '../../../theme/fondoDeImagen';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useState } from 'react';
 import { ImageBackground, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
@@ -92,7 +93,7 @@ export function TarjetaDeFase({
           source={configurado ? fondoDeLaFase('recorrido', fase, { navidad, oscuro }) : dibujoDeLaFase('recorrido', fase, { navidad, oscuro })}
           onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}
           style={[estilos.franja, { minHeight: Math.max(ALTO_MINIMO, Math.round(ancho * PROPORCION)) }]}
-          imageStyle={estilos.imagen}
+          imageStyle={[LLENAR_EL_FONDO, estilos.imagen]}
           resizeMode="cover"
         >
           {configurado ? <AnimalDeAdministracion imagen={configurado} alFallar={() => setFallo(true)} lugar={LUGAR_DEL_ANIMAL} /> : null}
