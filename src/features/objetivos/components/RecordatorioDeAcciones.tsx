@@ -106,6 +106,7 @@ export function RecordatorioDeAcciones({
   rocas,
   tonoDeYo: tonoQueLlega,
   sincronizarConLaLista = true,
+  directo = false,
 }: {
   userId: string;
   rocas?: RocaDiariaApi[];
@@ -119,6 +120,8 @@ export function RecordatorioDeAcciones({
    * abrir. Decide qué avisa «Cómo suena»: con el tono «Voz» la voz ya habla; con «Solo vibrar» el sonido no suena.
    */
   tonoDeYo?: SonidoDeAlarma;
+  /** Yo → Alarmas (2026-12-24): sin la explicación de los días y con «Cómo suena» en cuatro botones, como en el Horario de un hábito. */
+  directo?: boolean;
 }) {
   const { c } = useTheme();
   const [prefs, setPrefs] = useState<PreferenciasDeAcciones>(PREFERENCIAS_DE_ACCIONES_POR_DEFECTO);
@@ -375,11 +378,13 @@ export function RecordatorioDeAcciones({
             return d.propio.alarma ? { largo: `Alarma propia: ${resumenDeLaCombinacion(d.alarma)}` } : null;
           }}
         />
-        <Text style={[estilos.ayuda, { color: c.textSoft }]}>
-          {enModoDias
-            ? `Solo ${frase}, todas las semanas. Hoy no cambia.`
-            : 'Toca un día para darle su propio recordatorio, aviso y alarma. Hoy y lo pasado van con candado.'}
-        </Text>
+        {directo && !enModoDias ? null : (
+          <Text style={[estilos.ayuda, { color: c.textSoft }]}>
+            {enModoDias
+              ? `Solo ${frase}, todas las semanas. Hoy no cambia.`
+              : 'Toca un día para darle su propio recordatorio, aviso y alarma. Hoy y lo pasado van con candado.'}
+          </Text>
+        )}
         {enModoDias && algunMarcadoTienePropio && (
           <Presionable
             onPress={() => void dejarComoLosDemasDias()}
@@ -453,6 +458,7 @@ export function RecordatorioDeAcciones({
       {/* Cómo suena (spec 010): las mismas cuatro filas, reglas y medidas que en los hábitos. Es el último bloque, antes de
           guardar: días → recordatorio → aviso → cómo suena → guardar. */}
       <SeccionComoSuena
+        variante={directo ? 'botones' : 'filas'}
         titulo={enModoDias ? `Cómo suena de ${frase}` : 'Cómo suena'}
         filas={FILAS_DE_COMO_SUENA_DE_LAS_ACCIONES}
         mostrados={vista.comoSuena.mostrados}

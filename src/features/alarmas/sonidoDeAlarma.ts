@@ -98,7 +98,8 @@ interface EntradaDelCatalogo {
   /** Solo se ofrece en esas fechas (`temporadas.ts`). */
   temporada?: ClaveDeTemporada;
   /**
-   * Ya no se ofrece (2026-12-23: al dueño no le gustaban los cuatro primeros), pero su archivo y su canal siguen: a quien lo eligió le suena
+   * Ya no se ofrece (2026-12-23, los cuatro primeros; 2026-12-24, los de relajar: arrancan casi en silencio y una alarma tiene que despertar), pero su
+   * archivo y su canal siguen: a quien lo eligió le suena
    * igual y lo sigue viendo marcado.
    */
   retirado?: true;
@@ -120,10 +121,10 @@ const CATALOGO = [
   { clave: 'alertar-arranque', nombre: 'Arranque', detalle: 'Piano con ritmo de baile', grupo: 'alertar', archivo: 'alertar_arranque.mp3' },
   { clave: 'alertar-nuevo-dia', nombre: 'Nuevo día', detalle: 'Marimba y campanas que van sumando ritmo', grupo: 'alertar', archivo: 'alertar_nuevo_dia.mp3' },
   { clave: 'alertar-imparable', nombre: 'Imparable', detalle: 'Sintetizadores con ritmo marcado', grupo: 'alertar', archivo: 'alertar_imparable.mp3' },
-  { clave: 'relajar-cuenco', nombre: 'Cuenco', detalle: 'Un cuenco tibetano que vibra largo', grupo: 'relajar', archivo: 'relajar_cuenco.mp3' },
-  { clave: 'relajar-campanitas', nombre: 'Campanitas', detalle: 'Campanitas de viento, muy suaves', grupo: 'relajar', archivo: 'relajar_campanitas.mp3' },
-  { clave: 'relajar-lluvia', nombre: 'Lluvia', detalle: 'Lluvia suave que crece despacio', grupo: 'relajar', archivo: 'relajar_lluvia.mp3' },
-  { clave: 'relajar-ruido-marron', nombre: 'Ruido marrón', detalle: 'Un soplido suave, como el mar a lo lejos', grupo: 'relajar', archivo: 'relajar_ruido_marron.mp3' },
+  { clave: 'relajar-cuenco', nombre: 'Cuenco', detalle: 'Un cuenco tibetano que vibra largo', grupo: 'relajar', archivo: 'relajar_cuenco.mp3', retirado: true },
+  { clave: 'relajar-campanitas', nombre: 'Campanitas', detalle: 'Campanitas de viento, muy suaves', grupo: 'relajar', archivo: 'relajar_campanitas.mp3', retirado: true },
+  { clave: 'relajar-lluvia', nombre: 'Lluvia', detalle: 'Lluvia suave que crece despacio', grupo: 'relajar', archivo: 'relajar_lluvia.mp3', retirado: true },
+  { clave: 'relajar-ruido-marron', nombre: 'Ruido marrón', detalle: 'Un soplido suave, como el mar a lo lejos', grupo: 'relajar', archivo: 'relajar_ruido_marron.mp3', retirado: true },
   { clave: 'navidad-cascabeles', nombre: 'Cascabeles', detalle: 'Jingle Bells con cascabeles', grupo: 'temporada', archivo: 'navidad_cascabeles.mp3', temporada: 'navidad' },
   { clave: 'navidad-noche-de-paz', nombre: 'Noche de paz', detalle: 'El villancico, con campanas suaves', grupo: 'temporada', archivo: 'navidad_noche_de_paz.mp3', temporada: 'navidad' },
 ] as const satisfies ReadonlyArray<EntradaDelCatalogo>;

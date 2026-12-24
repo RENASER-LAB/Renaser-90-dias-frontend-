@@ -27,11 +27,8 @@ export function AvisoAlarmaExacta() {
     return () => suscripcion.remove();
   }, []);
 
-  if (estado === 'no_hace_falta' || Platform.OS !== 'android') return null;
-
-  if (estado === 'concedido') {
-    return <Text style={[estilos.cuerpo, { color: c.textSoft }]}>Alarmas a la hora exacta: activado ✓</Text>;
-  }
+  // Con el permiso dado no hay nada que hacer, y no se dice nada (2026-12-24: «mucho texto»).
+  if (estado === 'no_hace_falta' || estado === 'concedido' || Platform.OS !== 'android') return null;
 
   const abrir = async () => {
     const abierta = await abrirPermisoDeAlarmasExactas();

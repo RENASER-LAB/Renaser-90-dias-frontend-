@@ -1,6 +1,6 @@
 /**
- * Yo → Alarmas → Sonido (2026-09-27): los cuatro de siempre, y los grupos «Para alertar» y «Para
- * relajar»; cada opción se elige tocándola y se escucha con su ▶ sin elegirla.
+ * Yo → Alarmas → Tono: una línea por tono (2026-12-24; antes iban en grupos con su explicación); cada uno se elige tocándolo y se escucha con su ▶ sin
+ * elegirlo.
  *
  * Contra el código anterior falla: la lista eran cuatro filas sin grupos y sin «Escuchar».
  */
@@ -57,31 +57,23 @@ function tocable(raiz: ReactTestRenderer, etiqueta: string): ReactTestInstance {
 }
 
 describe('el selector de sonido', () => {
-  it('muestra los de siempre y después los dos grupos, con palabras simples', () => {
-    const { raiz } = dibujar('sistema');
-    const t = textos(raiz);
-    const nombres = ['El del teléfono', 'Campana Renaser', 'Voz', 'Solo vibrar', 'Para alertar', 'Arranque', 'Nuevo día', 'Imparable', 'Para relajar', 'Cuenco', 'Campanitas', 'Lluvia', 'Ruido marrón'];
-    expect(t.filter(x => nombres.includes(x))).toEqual(nombres);
-    expect(t).toContain('Suaves: empiezan bajito y suben despacio.');
+  it('un tono por línea, sin títulos ni explicaciones: primero los que despiertan y al final los de siempre', () => {
+    expect(textos(dibujar('sistema').raiz)).toEqual(['Arranque', 'Nuevo día', 'Imparable', 'El del teléfono', 'Campana Renaser', 'Voz', 'Solo vibrar']);
   });
 
-  it('fuera de temporada no ofrece los de Navidad ni deja el título suelto', () => {
-    const t = textos(dibujar('sistema').raiz);
-    expect(t).not.toContain('De temporada');
-    expect(t).not.toContain('Cascabeles');
-    expect(t).not.toContain('Noche de paz');
+  it('en temporada, los de Navidad van arriba', () => {
+    expect(textos(dibujar('sistema', false, DICIEMBRE).raiz).slice(0, 3)).toEqual(['Cascabeles', 'Noche de paz', 'Arranque']);
   });
 
-  it('en temporada suma «De temporada» al final', () => {
-    const t = textos(dibujar('sistema', false, DICIEMBRE).raiz);
-    const nombres = ['Ruido marrón', 'De temporada', 'Cascabeles', 'Noche de paz'];
-    expect(t.filter(x => nombres.includes(x))).toEqual(nombres);
+  it('quien tenía uno que ya no se ofrece lo ve marcado, y es el único de esos', () => {
+    const { raiz } = dibujar('alertar-amanecer');
+    expect(textos(raiz)).toContain('Amanecer');
+    for (const otro of ['Marimba', 'Campanas', 'Kalimba', 'Cuenco', 'Lluvia']) expect(textos(raiz)).not.toContain(otro);
   });
 
   it('quien eligió uno de temporada lo sigue viendo elegido fuera de fecha, y solo ese', () => {
     const { raiz, elegir } = dibujar('navidad-noche-de-paz');
     const t = textos(raiz);
-    expect(t).toContain('De temporada');
     expect(t).toContain('Noche de paz');
     expect(t).not.toContain('Cascabeles');
     const radios = raiz.root.findAll(n => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function');
@@ -93,8 +85,8 @@ describe('el selector de sonido', () => {
 
   it('tocar una opción la elige; su ▶ la hace sonar sin elegirla', () => {
     const { raiz, elegir, escuchar } = dibujar('sistema');
-    act(() => tocable(raiz, 'Cuenco. Un cuenco tibetano que vibra largo').props.onPress());
-    expect(elegir).toHaveBeenCalledWith('relajar-cuenco');
+    act(() => tocable(raiz, 'Arranque. Piano con ritmo de baile').props.onPress());
+    expect(elegir).toHaveBeenCalledWith('alertar-arranque');
     act(() => tocable(raiz, 'Escuchar Imparable').props.onPress());
     expect(escuchar).toHaveBeenCalledWith('alertar-imparable');
     expect(elegir).toHaveBeenCalledTimes(1);
@@ -102,19 +94,19 @@ describe('el selector de sonido', () => {
 
   it('cada opción tiene su ▶ («Solo vibrar» se prueba, no se escucha)', () => {
     const { raiz } = dibujar('sistema', false, DICIEMBRE);
-    expect(etiquetasDeEscuchar(raiz)).toEqual(
-      SONIDOS.filter(s => !s.retirado).map(s => `${s.clave === 'vibrar' ? 'Probar' : 'Escuchar'} ${s.nombre}`),
+    expect(etiquetasDeEscuchar(raiz).sort()).toEqual(
+      SONIDOS.filter(s => !s.retirado).map(s => `${s.clave === 'vibrar' ? 'Probar' : 'Escuchar'} ${s.nombre}`).sort(),
     );
   });
 
   it('marca la elegida, y mientras guarda no deja elegir otra (pero sí escuchar)', () => {
-    const { raiz } = dibujar('relajar-lluvia', true);
+    const { raiz } = dibujar('alertar-imparable', true);
     const radios = raiz.root.findAll(n => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function');
     expect(radios).toHaveLength(SONIDOS.filter(s => !s.temporada && !s.retirado).length);
     expect(radios.filter(r => r.props.accessibilityState.checked).map(r => r.props.accessibilityLabel)).toEqual([
-      'Lluvia. Lluvia suave que crece despacio',
+      'Imparable. Sintetizadores con ritmo marcado',
     ]);
     expect(radios.every(r => r.props.disabled === true)).toBe(true);
-    expect(tocable(raiz, 'Escuchar Lluvia').props.disabled).toBeFalsy();
+    expect(tocable(raiz, 'Escuchar Imparable').props.disabled).toBeFalsy();
   });
 });
