@@ -1,6 +1,6 @@
 # RPH03 — «Mi agenda»: agendar una acción de hoy y verla ya agendada al volver a abrir.
 # Precondición: `plan.ruta` prendida y `plan-ruta/datos.sh semana-armada`; que la ventana de hoy siga abierta (antes de las 18:00) y que no sea domingo.
-# corrido: 2026-12-23
+# corrido: 2026-12-24
 # cuenta: e2e-ap-web@renaser.test
 appId: com.renaser.app
 ---

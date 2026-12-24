@@ -5,7 +5,7 @@
 # antes: .maestro/plan-ruta/datos.sh semana-sin-armar
 # antes: .maestro/seguir-despues/datos.sh 17
 # cuenta: aprendiz
-# sin correr
+# corrido: 2026-12-24
 appId: com.renaser.app
 ---
 - runFlow: ../comun/ya-adentro.yaml
@@ -26,7 +26,6 @@ appId: com.renaser.app
 - takeScreenshot: SD03b-plan-de-la-semana
 - tapOn:
     id: "campo-objetivo-semana"
-- eraseText: 80
 - inputText: "Caminar"
 - hideKeyboard
 - tapOn: "Guardar mi semana"

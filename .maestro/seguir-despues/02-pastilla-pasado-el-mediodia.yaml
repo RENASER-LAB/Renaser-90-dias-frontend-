@@ -3,7 +3,7 @@
 # spec 065 FR-003
 # antes: .maestro/seguir-despues/datos.sh 17
 # cuenta: aprendiz
-# sin correr
+# corrido: 2026-12-24
 appId: com.renaser.app
 ---
 - runFlow: ../training-por-hora/05-pastilla.yaml
