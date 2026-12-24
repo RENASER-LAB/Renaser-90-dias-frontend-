@@ -3,6 +3,7 @@ import { ImageBackground, StyleSheet, Text, View, type LayoutChangeEvent } from 
 
 import { Icon, TAMANO_ICONO } from '../../../../components/Icon';
 import { Presionable } from '../../../../components/Presionable';
+import { LLENAR_EL_FONDO } from '../../../../theme/fondoDeImagen';
 import { fuentes } from '../../../../theme/fuentes';
 import { useTheme } from '../../../../theme/ThemeContext';
 import type { FaseConDibujo } from '../../arte/dibujosDePlan';
@@ -40,7 +41,7 @@ export function FranjaDeLaFase({
         source={animal.dibujo}
         onLayout={(e: LayoutChangeEvent) => setAncho(e.nativeEvent.layout.width)}
         style={estilos.franja}
-        imageStyle={{ borderRadius: Math.max(16, Math.round(ancho * 0.047)) }}
+        imageStyle={[LLENAR_EL_FONDO, { borderRadius: Math.max(16, Math.round(ancho * 0.047)) }]}
         resizeMode="cover"
       >
         {animal.configurado ? <AnimalDeAdministracion imagen={animal.configurado} alFallar={animal.alFallar} lugar={LUGAR_DEL_ANIMAL} /> : null}
