@@ -8,7 +8,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { anotarCumplido } from '../../habits/notificaciones/cumplidoDeHoy';
-import { pantallaCompleta, usarModuloDePantalla } from '../pantalla/pantallaCompleta';
+import { pantallaCompleta, permisosQueFaltan, usarModuloDePantalla } from '../pantalla/pantallaCompleta';
 import { alPedirLaPantalla, ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
 
 const sistema = Platform.OS;
@@ -53,6 +53,28 @@ describe('la hoja del permiso', () => {
     usarModuloDePantalla(nativo(false));
     await ofrecerPantallaCompleta();
     expect(mostrar).not.toHaveBeenCalled();
+  });
+});
+
+describe('abrirse sola con el teléfono en uso', () => {
+  // spec 062 FR-027
+  it('falta uno, falta el otro o los dos: cada vez abre el ajuste del primero que falta', () => {
+    const abrirAjusteDePantallaCompleta = jest.fn(() => true);
+    const abrirAjusteDeSobreponerse = jest.fn(() => true);
+    const con = (pantalla: boolean, encima: boolean) =>
+      usarModuloDePantalla({
+        puedeUsarPantallaCompleta: () => pantalla, puedeSobreponerse: () => encima, abrirAjusteDePantallaCompleta, abrirAjusteDeSobreponerse,
+      });
+    con(false, false);
+    expect(permisosQueFaltan()).toEqual(['pantalla', 'encima']);
+    pantallaCompleta.abrirAjuste();
+    expect(abrirAjusteDePantallaCompleta).toHaveBeenCalledTimes(1);
+    con(true, false);
+    expect(pantallaCompleta.permitida()).toBe(false);
+    pantallaCompleta.abrirAjuste();
+    expect(abrirAjusteDeSobreponerse).toHaveBeenCalledTimes(1);
+    con(true, true);
+    expect(pantallaCompleta.permitida()).toBe(true);
   });
 });
 

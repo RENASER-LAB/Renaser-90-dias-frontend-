@@ -11,8 +11,9 @@ import { leerLibreta } from './iphone/pedidosDeIos';
  * anterior no hace nada y todo sigue con notificaciones.
  */
 export interface PantallaCompleta {
-  /** `false` solo si falta el permiso. Sin módulo, sin poder saberlo o donde no hace falta: `true`. */
+  /** `false` solo si falta alguno de los dos permisos (`permisosQueFaltan`). Sin módulo, sin poder saberlo o donde no hace falta: `true`. */
   permitida(): boolean;
+  /** Lleva al ajuste del primero que falte. */
   abrirAjuste(): void;
   /** `true` una sola vez si el aviso con ese identificador se apagó deslizando. */
   seApagoDeslizando(identificador: string): boolean;
@@ -28,6 +29,8 @@ export interface PantallaCompleta {
 export interface ModuloDePantalla {
   puedeUsarPantallaCompleta?(): boolean | null;
   abrirAjusteDePantallaCompleta?(): boolean;
+  puedeSobreponerse?(): boolean | null;
+  abrirAjusteDeSobreponerse?(): boolean;
   seApagoDeslizando?(identificador: string): boolean;
   quitarPantalla?(clave: string): void;
   quitarTodasLasPantallas?(): void;
@@ -62,9 +65,29 @@ function intentar<T>(accion: () => T, siFalla: T): T {
   }
 }
 
+/**
+ * Lo que falta para que la alarma se abra sola apenas suena: `pantalla`, con el teléfono bloqueado (Android 14+), y `encima`, con el teléfono en uso en
+ * otra app (2026-12-24). Con Renaser abierta no hace falta ninguno.
+ */
+export function permisosQueFaltan(): ('pantalla' | 'encima')[] {
+  const faltan: ('pantalla' | 'encima')[] = [];
+  if (intentar(() => nativo()?.puedeUsarPantallaCompleta?.() === false, false)) faltan.push('pantalla');
+  if (intentar(() => nativo()?.puedeSobreponerse?.() === false, false)) faltan.push('encima');
+  return faltan;
+}
+
+/** Abre el ajuste de uno de los dos. `false`: este teléfono no tiene esa pantalla. */
+export function abrirAjusteDe(permiso: 'pantalla' | 'encima'): boolean {
+  return intentar(
+    () => (permiso === 'encima' ? nativo()?.abrirAjusteDeSobreponerse?.() : nativo()?.abrirAjusteDePantallaCompleta?.()) === true,
+    false,
+  );
+}
+
 const deAndroid: PantallaCompleta = {
-  permitida: () => intentar(() => nativo()?.puedeUsarPantallaCompleta?.() !== false, true),
-  abrirAjuste: () => intentar(() => void nativo()?.abrirAjusteDePantallaCompleta?.(), undefined),
+  permitida: () => permisosQueFaltan().length === 0,
+  abrirAjuste: () =>
+    void abrirAjusteDe(permisosQueFaltan()[0] ?? 'pantalla'),
   seApagoDeslizando: id => intentar(() => nativo()?.seApagoDeslizando?.(id) === true, false),
   quitar: clave => intentar(() => nativo()?.quitarPantalla?.(clave), undefined),
   usarTema: oscuro => intentar(() => nativo()?.usarTemaEnLaPantalla?.(oscuro), undefined),
