@@ -53,8 +53,11 @@ export type EmblemaDeDimension =
   | 'dimension-vida-y-negocio'
   | 'dimension-mis-habitos';
 
-/** `evento`: la sesión o reunión del calendario en la lista del día. No es una práctica: no está en la galería ni se guarda en un hábito. */
-export type IdDeIlustracion = IlustracionDePractica | EmblemaDeDimension | 'evento';
+/**
+ * `evento` (la sesión o reunión del calendario) y `accion` (una acción de los objetivos) van en la lista del día. No son prácticas: no están
+ * en la galería ni se guardan en un hábito.
+ */
+export type IdDeIlustracion = IlustracionDePractica | EmblemaDeDimension | 'evento' | 'accion';
 
 /** Las ilustraciones por dimensión, en el orden de la galería del mockup («Elige un ícono»). */
 export const ILUSTRACIONES_POR_DIMENSION: Readonly<Record<string, readonly IlustracionDePractica[]>> = {

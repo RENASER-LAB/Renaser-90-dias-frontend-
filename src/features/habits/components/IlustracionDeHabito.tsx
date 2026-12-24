@@ -42,6 +42,7 @@ const FUENTES: Readonly<Record<IdDeIlustracion, ImageSourcePropType>> = {
   'dimension-vida-y-negocio': require('../../../../assets/practicas/dimension-vida-y-negocio.png'),
   'dimension-mis-habitos': require('../../../../assets/practicas/dimension-mis-habitos.png'),
   evento: require('../../../../assets/practicas/evento.png'),
+  accion: require('../../../../assets/practicas/accion.png'),
 };
 
 /** La proporción de los PNG (330 × 300). */

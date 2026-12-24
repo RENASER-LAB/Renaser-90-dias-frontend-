@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-24 | Training | Decisión | La acción de un objetivo lleva su dibujo | [training.md](training.md) | |
 | 2026-12-24 | Plan | Decisión | Quien termina su programa sigue planificando | [plan.md](plan.md) | |
 | 2026-12-24 | Yo | Decisión | quien terminó su programa sigue usando la app: hábitos opcionales y avisos apagados (spec 065) — tab `Yo` | [transversal.md](transversal.md) |  |
 | 2026-12-23 | Training, Yo | Corrección | tabs `Training` y `Yo` → Alarmas: en iPhone, cambiar el tono alcanza a las alarmas ya programadas (issue #341) | [alarmas.md](alarmas.md) |  |

@@ -188,16 +188,17 @@ export function FilaDelDia({
   })();
 
   /* La imagen de la fila (rediseño de Entrenar, 2026-12-21): la ilustración del hábito, sin disco de fondo. Un evento lleva
-     la suya (2026-12-22) y una acción conserva su ícono de línea, la diana en su disco dorado, para que se distinga. */
-  const icono = (item.ilustracion && item.tipo === 'habito') || item.tipo === 'evento' ? (
+     la suya (2026-12-22) y una acción de los objetivos también (2026-12-24): el disco con la diana se veía genérico al lado. */
+  const idDelDibujo = item.tipo === 'evento' || item.tipo === 'accion' ? item.tipo : undefined;
+  const icono = (item.ilustracion && item.tipo === 'habito') || idDelDibujo ? (
     <View style={[estilos.ilustracion, (hecha || modo === 'cerrado') && { opacity: 0.55 }]} accessible={false} importantForAccessibility="no-hide-descendants">
-      <IlustracionDeHabito habito={item.ilustracion ?? undefined} id={item.tipo === 'evento' ? 'evento' : undefined} ancho={ANCHO_DE_LA_ILUSTRACION} />
+      <IlustracionDeHabito habito={item.ilustracion ?? undefined} id={idDelDibujo} ancho={ANCHO_DE_LA_ILUSTRACION} />
     </View>
   ) : (
     // En la misma columna que las ilustraciones: así los nombres de todas las filas arrancan a la misma altura.
     <View style={estilos.ilustracion} accessible={false} importantForAccessibility="no-hide-descendants">
-      <View style={[estilos.disco, item.tipo === 'accion' && { backgroundColor: c.goldWash }]}>
-        <Icon name={item.tipo === 'accion' ? 'target' : item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
+      <View style={estilos.disco}>
+        <Icon name={item.icono ?? 'checkCircle'} size={TAMANO_ICONO.normal} color={hecha || modo === 'cerrado' ? c.textSoft : c.goldInk} />
       </View>
     </View>
   );
@@ -206,7 +207,7 @@ export function FilaDelDia({
     <View ref={filaRef} collapsable={false} style={[estilos.fila, { borderBottomColor: c.divider }, resaltada && [estilos.resaltada, { backgroundColor: c.goldWash }]]}>
       <Text
         numberOfLines={1}
-        style={[t.small, estilos.hora, { width: anchoDeLaHora, color: item.tipo === 'accion' && !hecha ? c.goldInk : c.textSoft }]}
+        style={[t.small, estilos.hora, { width: anchoDeLaHora, color: item.tipo === 'accion' && item.hora && !hecha ? c.goldInk : c.textSoft }]}
       >
         {item.hora ?? '—'}
       </Text>

@@ -699,3 +699,10 @@ corrección del 2026-10-17 cada foco borraba los registros y los pedía de cero.
 * No cambian el cierre a la medianoche, la revisión de cada minuto ni las comprobaciones antes de enviar.
 
 **Pruebas:** `actividadWebDelDia`, `calendarioDeTraining`.
+
+## Decisión del dueño — 2026-12-24 — tab `Training`, la acción de un objetivo lleva su dibujo
+
+* **Pedido textual:** «genera un icono verdadero, para esos que no estén así todo feos, uno genérico».
+* **Lo que cambia y nada más:** en la lista «Por hora», la fila «Acción · Cuerpo» (o Negocio, o Relaciones) lleva una diana con flecha dibujada en el
+  mismo estilo que los hábitos (`assets/practicas/accion.png`), en vez del círculo con la diana de línea. Sin hora, su raya va gris como en las demás filas.
+* **Pruebas:** `src/features/training/components/__tests__/dibujoDeLaAccion.test.ts`.
