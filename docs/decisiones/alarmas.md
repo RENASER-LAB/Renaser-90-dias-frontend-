@@ -579,7 +579,7 @@ Cómo: un solo programador (`expo-notifications`); `scripts/arreglar-pantalla-de
 de alarma.
 
 **Play Console**: antes de publicar hay que declarar `USE_FULL_SCREEN_INTENT` (la app usa la pantalla completa para
-alarmas que la persona programa). No se agrega `SYSTEM_ALERT_WINDOW`.
+alarmas que la persona programa). `SYSTEM_ALERT_WINDOW` se agregó el 2026-12-24 (entrada de esa fecha, abajo).
 
 > **Corrige la spec 007** (alarmas confiables), que dejaba fuera la pantalla completa porque Play la restringe a apps de
 > reloj y llamadas.
@@ -612,3 +612,23 @@ nombre que le puso (`nombreEnElAviso`). Los que ya estaban programados se corrig
 hábito renombrado dice la frase genérica. Al quitar el nombre propio, el del catálogo vuelve la próxima vez que se abre la app.
 
 **Pruebas:** `nombreEnLosAvisos`.
+## Corrección por pedido del dueño — 2026-12-24 — tab `Training`: la alarma se abre sola apenas suena, encima de todo
+
+«No debería: apenas suena, aparecer la pantalla y sobreponerse a todo para deslizar». Con el teléfono en uso, Android cambiaba la pantalla completa por un
+aviso flotante que había que tocar, y con la pantalla ya abierta una segunda alarma quedaba como aviso encima.
+
+- Dentro de Renaser la pantalla se abre sola, sin permisos. En otra app hace falta «Mostrar sobre otras apps». Sin él, sale el aviso flotante como antes, y
+  al entrar a Renaser se abre la alarma que siga sonando.
+- Con dos alarmas, la pantalla pasa a la última; al apagarla se atiende la otra y recién con la última se abre la app.
+- **Si falta un permiso, se pide cada vez que se abre Renaser.** En Android, `PuertaDeAlarmas` tapa la app si falta alguno: notificaciones, alarmas y
+  recordatorios, notificaciones en pantalla completa o mostrar sobre otras apps. También para quien recién entra. Con todos dados sigue sola y programa lo
+  que faltaba. Tiene «Ahora no», que vale hasta la próxima vez que se abra (o media hora fuera). El dueño la pidió primero obligatoria y el mismo día
+  aceptó el «Ahora no»: Google Play no deja forzar un permiso que no sea esencial.
+- Sin «Mostrar sobre otras apps», la persona toca el aviso de la alarma y lo primero que sale es la pantalla para deslizar.
+- No se pide lo que el teléfono no permite (Android Go no deja mostrarse sobre otras apps) ni lo que no tiene ajuste.
+- **iPhone no lleva esta pantalla.**
+
+> **Revierte** la spec 060 FR-010, que bloqueaba `SYSTEM_ALERT_WINDOW`. Se usa solo para abrir la pantalla de la alarma: la app no dibuja ventanas sobre
+> otras apps, y `permisosDeAndroid.test.ts` falla si alguien lo hace.
+
+Pruebas: Jest con marca `spec 062 FR-027` y `FR-029`. **Pide APK nuevo**; sin backend. iPhone no cambia.

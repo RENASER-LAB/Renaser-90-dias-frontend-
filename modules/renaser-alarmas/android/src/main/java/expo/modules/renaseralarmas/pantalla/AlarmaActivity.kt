@@ -36,6 +36,8 @@ class AlarmaActivity : Activity() {
   private lateinit var aviso: PantallaDeAlarma.Aviso
   private var mostrandoPospuesta: Boolean? = null
   private var actualizar: () -> Unit = {}
+  /** Se apagó una y se abre la que quedó sonando detrás: tiene que volver a oírse. */
+  private var vieneOtra = false
 
   private val tic = object : Runnable {
     override fun run() {
@@ -67,16 +69,22 @@ class AlarmaActivity : Activity() {
   private fun recibir(intento: Intent?): Boolean {
     aviso = PantallaDeAlarma.Aviso.de(intento) ?: return false
     mostrandoPospuesta = null
+    if (vieneOtra) {
+      vieneOtra = false
+      PantallaDeAlarma.seguirSonando(this, aviso)
+    }
     return true
   }
 
   override fun onResume() {
     super.onResume()
+    PantallaDeAlarma.pantallaDelante = true
     reloj.removeCallbacks(tic)
     tic.run()
   }
 
   override fun onPause() {
+    PantallaDeAlarma.pantallaDelante = false
     reloj.removeCallbacks(tic)
     super.onPause()
   }
@@ -232,6 +240,10 @@ class AlarmaActivity : Activity() {
     reloj.removeCallbacks(tic)
     Estados.anotarApagada(this, aviso.tag)
     PantallaDeAlarma.quitar(this, aviso.tag, aviso.id)
+    // Otra sigue sonando: se atiende primero, en esta misma pantalla. La app se abre con la última.
+    vieneOtra = true
+    if (PantallaDeAlarma.abrirLaQueSuena(this)) return
+    vieneOtra = false
     val candado = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
     if (!candado.isKeyguardLocked) {
       abrirLaApp()

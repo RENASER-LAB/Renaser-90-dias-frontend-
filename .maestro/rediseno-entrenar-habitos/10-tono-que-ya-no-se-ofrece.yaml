@@ -1,0 +1,37 @@
+# Quien tenía uno de los tonos que ya no se ofrecen (Marimba, Amanecer, Campanas, Kalimba; 2026-12-23) lo conserva al actualizar: el Horario lo dice y suena.
+# Al pasar a otro con ‹ ›, el retirado deja de estar en la lista y no se puede volver a él.
+# Precondición: este teléfono tiene guardado «Marimba» como tono de Gimnasio (`renaser.habitos.sonido.<usuario>.<hábito>` = `alertar-marimba`) y Gimnasio sin avisos.
+# corrido: 2026-12-24
+# antes: .maestro/comun/horario-de-prueba.sh LIMPIO GYM
+# cuenta: aprendiz
+# spec 062 FR-026
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- runFlow: ../comun/abrir-training.yaml
+- tapOn: "Abrir tus prácticas"
+- tapOn: "Cuerpo: .* de .* cumplidos hoy"
+- extendedWaitUntil:
+    visible: "Tu día"
+    timeout: 15000
+- tapOn: "Gimnasio, a las .*"
+- extendedWaitUntil:
+    visible: "Avisos"
+    timeout: 15000
+- tapOn: "Avisos"
+- extendedWaitUntil:
+    visible: "Escuchar el tono Marimba"
+    timeout: 10000
+- takeScreenshot: E10a-conserva-marimba
+# Suena: dura 5 s y Maestro puede llegar cuando ya terminó, así que el paso a ⏸ no se exige (lo prueba `botonDeEscucharTono`).
+- tapOn: "Escuchar el tono Marimba"
+- tapOn: "Tono siguiente"
+- extendedWaitUntil:
+    visible: "Escuchar el tono Arranque"
+    timeout: 10000
+- tapOn: "Tono anterior"
+- extendedWaitUntil:
+    notVisible: "Escuchar el tono Arranque"
+    timeout: 10000
+- assertNotVisible: "Escuchar el tono Marimba"
+- takeScreenshot: E10b-ya-no-vuelve
