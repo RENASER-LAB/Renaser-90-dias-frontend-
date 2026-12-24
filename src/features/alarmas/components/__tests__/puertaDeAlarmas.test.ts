@@ -1,7 +1,7 @@
-/** Spec 062 FR-029: la puerta aparece si falta un permiso, no tiene cómo saltarse y se abre sola al darlo. */
+/** Spec 062 FR-029: la pantalla sale cada vez que se abre la app si falta un permiso, «Ahora no» vale solo esa vez y se cierra sola al darlo. */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
-import { AppState, BackHandler } from 'react-native';
+import { AppState } from 'react-native';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const renderer = require('react-test-renderer') as { act: (f: () => Promise<unknown>) => Promise<void>; create: (e: React.ReactElement) => Arbol };
 const { act } = renderer;
@@ -12,6 +12,9 @@ const mockFaltan = jest.fn<() => Promise<string[]>>();
 const mockActivar = jest.fn(async (_p: string) => undefined);
 const mockPonerAlDia = jest.fn(async (_id: string) => null);
 let mockSesion = { isAuthenticated: true, isOnboardingCompleted: true, user: { id: 'u1' } };
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => mockSesion }));
 jest.mock('../../permisosDeLasAlarmas', () => ({
   NOMBRE_DEL_PERMISO: { encima: 'Mostrar sobre otras apps', exactas: 'Alarmas y recordatorios' },
@@ -47,18 +50,31 @@ beforeEach(() => {
 
 describe('PuertaDeAlarmas', () => {
   // spec 062 FR-029
-  it('falta uno: tapa la app, activa ese y no ofrece dejarlo para después; el gesto de volver sale de la app', async () => {
+  it('falta uno: tapa la app y activa ese', async () => {
     mockFaltan.mockResolvedValue(['encima']);
-    const salir = jest.spyOn(BackHandler, 'exitApp').mockImplementation(() => true as never);
     const arbol = await montar();
     expect(puerta(arbol).props.visible).toBe(true);
-    const textos = JSON.stringify(arbol.toJSON());
-    expect(textos).toContain('Mostrar sobre otras apps');
-    expect(textos).not.toMatch(/Ahora no|Más tarde|Omitir/);
+    expect(JSON.stringify(arbol.toJSON())).toContain('Mostrar sobre otras apps');
     await act(async () => arbol.root.findAll(n => n.props.accessibilityLabel === 'Activar Mostrar sobre otras apps' && !!n.props.onPress)[0].props.onPress());
     expect(mockActivar).toHaveBeenCalledWith('encima');
-    puerta(arbol).props.onRequestClose();
-    expect(salir).toHaveBeenCalled();
+  });
+
+  // spec 062 FR-029
+  it('«Ahora no» deja entrar esa vez: no vuelve al regresar de la cámara, sí a la media hora y al abrir de nuevo', async () => {
+    mockFaltan.mockResolvedValue(['encima']);
+    const arbol = await montar();
+    await act(async () => puerta(arbol).props.onRequestClose());
+    expect(puerta(arbol).props.visible).toBe(false);
+    const irse = async (minutos: number) => {
+      await act(async () => volver('background'));
+      jest.setSystemTime(Date.now() + minutos * 60_000);
+      await act(async () => volver('active'));
+    };
+    await irse(2);
+    expect(puerta(arbol).props.visible).toBe(false);
+    await irse(31);
+    expect(puerta(arbol).props.visible).toBe(true);
+    expect(puerta(await montar()).props.visible).toBe(true);
   });
 
   // spec 062 FR-029

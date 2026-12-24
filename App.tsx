@@ -86,7 +86,7 @@ function Shell() {
       <RearmadorDeAlarmas />
       {/* Spec 062: la hoja que pide la pantalla completa para las alarmas, solo si falta el permiso y al guardar una. */}
       <HojaPantallaCompleta />
-      {/* Android: sin los permisos de las alarmas no se entra (dueño, 2026-12-24). Se revisa al abrir y en cada regreso a la app. */}
+      {/* Android: si falta un permiso de las alarmas, se pide cada vez que se abre la app (dueño, 2026-12-24). */}
       <PuertaDeAlarmas />
       {/* Las categorías de hábito (las dimensiones de Training) de la formación de la sesión, spec 023: una lectura, compartida. No pinta nada. */}
       <CargadorDeCategoriasDeHabito />
