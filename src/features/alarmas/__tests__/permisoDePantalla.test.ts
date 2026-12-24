@@ -8,8 +8,8 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 import { anotarCumplido } from '../../habits/notificaciones/cumplidoDeHoy';
-import { pantallaCompleta, usarModuloDePantalla } from '../pantalla/pantallaCompleta';
-import { alPedirLaPantalla, ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
+import { pantallaCompleta, permisosQueFaltan, usarModuloDePantalla } from '../pantalla/pantallaCompleta';
+import { alPedirLaPantalla, ofrecerAQuienYaTieneAlarmas, ofrecerPantallaCompleta } from '../pantalla/permisoDePantalla';
 
 const sistema = Platform.OS;
 const nativo = (permitida: boolean) => ({
@@ -53,6 +53,38 @@ describe('la hoja del permiso', () => {
     usarModuloDePantalla(nativo(false));
     await ofrecerPantallaCompleta();
     expect(mostrar).not.toHaveBeenCalled();
+  });
+});
+
+describe('abrirse sola con el teléfono en uso', () => {
+  // spec 062 FR-027
+  it('falta uno, falta el otro o los dos: cada vez abre el ajuste del primero que falta', () => {
+    const abrirAjusteDePantallaCompleta = jest.fn(() => true);
+    const abrirAjusteDeSobreponerse = jest.fn(() => true);
+    const con = (pantalla: boolean, encima: boolean) =>
+      usarModuloDePantalla({
+        puedeUsarPantallaCompleta: () => pantalla, puedeSobreponerse: () => encima, abrirAjusteDePantallaCompleta, abrirAjusteDeSobreponerse,
+      });
+    con(false, false);
+    expect(permisosQueFaltan()).toEqual(['pantalla', 'encima']);
+    pantallaCompleta.abrirAjuste();
+    expect(abrirAjusteDePantallaCompleta).toHaveBeenCalledTimes(1);
+    con(true, false);
+    expect(pantallaCompleta.permitida()).toBe(false);
+    pantallaCompleta.abrirAjuste();
+    expect(abrirAjusteDeSobreponerse).toHaveBeenCalledTimes(1);
+    con(true, true);
+    expect(pantallaCompleta.permitida()).toBe(true);
+  });
+
+  // spec 062 FR-027
+  it('a quien ya tenía alarmas se le ofrece una sola vez al abrir; a quien no tiene, nunca', async () => {
+    usarModuloDePantalla({ puedeUsarPantallaCompleta: () => true, puedeSobreponerse: () => false });
+    expect(await ofrecerAQuienYaTieneAlarmas(async () => [{ content: { data: { tipo: 'evento' } } }])).toBe(false);
+    const conAlarma = async () => [{ content: { data: { pantalla: '{}' } } }];
+    expect(await ofrecerAQuienYaTieneAlarmas(conAlarma)).toBe(true);
+    expect(await ofrecerAQuienYaTieneAlarmas(conAlarma)).toBe(false);
+    expect(mostrar).toHaveBeenCalledTimes(1);
   });
 });
 

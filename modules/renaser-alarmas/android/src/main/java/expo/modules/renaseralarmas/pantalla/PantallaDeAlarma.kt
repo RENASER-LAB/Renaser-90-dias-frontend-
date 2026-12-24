@@ -4,6 +4,8 @@ import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.ActivityOptions
+import android.app.KeyguardManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -11,7 +13,10 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
@@ -80,8 +85,62 @@ object PantallaDeAlarma {
 
   /** La llama el parche de `expo-notifications` por reflexión: no cambiar el nombre ni los parámetros. */
   @JvmStatic
-  fun adornar(contexto: Context, original: Notification, datos: String, tag: String, id: Int): Notification =
-    adornarCon(contexto, original, datos, tag, id, aLaVista = false)
+  fun adornar(contexto: Context, original: Notification, datos: String, tag: String, id: Int): Notification {
+    val alInstante = seAbreSola(contexto)
+    val aviso = adornarCon(contexto, original, datos, tag, id, aLaVista = alInstante)
+    // Con el aviso ya publicado: si la pantalla llegara antes, el sistema la pondría debajo de lo que esté haciendo.
+    if (alInstante && aviso !== original) Handler(Looper.getMainLooper()).post { abrir(contexto, aviso.contentIntent) }
+    return aviso
+  }
+
+  /** Renaser está abierta y delante. Lo mantiene el módulo (`OnActivityEntersForeground`/`Background`) y la propia pantalla. */
+  @Volatile var appDelante = false
+  @Volatile var pantallaDelante = false
+
+  /** «Mostrar sobre otras apps»: con él, Android deja que la alarma se abra sola aunque la persona esté en otra cosa. */
+  fun puedeSobreponerse(contexto: Context): Boolean = Settings.canDrawOverlays(contexto)
+
+  /**
+   * ¿La pantalla se abre sola apenas suena? (2026-12-24, pedido del dueño). Con el teléfono bloqueado o apagado ya lo hacía la pantalla completa del aviso;
+   * EN USO, Android la cambia por un aviso flotante que había que tocar. Se abre directo si Renaser está delante o si puede sobreponerse. En ese caso el aviso
+   * sale por el canal que suena sin flotar: taparía la hora.
+   */
+  private fun seAbreSola(contexto: Context): Boolean {
+    val enUso = (contexto.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive &&
+      !(contexto.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked
+    return enUso && (appDelante || pantallaDelante || puedeSobreponerse(contexto))
+  }
+
+  private fun abrir(contexto: Context, pantalla: PendingIntent?) {
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        val opciones = ActivityOptions.makeBasic()
+          .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        pantalla?.send(contexto, 0, null, null, null, null, opciones.toBundle())
+      } else {
+        pantalla?.send()
+      }
+    } catch (e: Exception) {
+      Log.w(ETIQUETA, "La pantalla de la alarma no se abrió sola: " + e.javaClass.simpleName)
+    }
+  }
+
+  /**
+   * Abre la pantalla de una alarma que esté sonando, si hay alguna. Sirve al entrar a Renaser mientras suena y al apagar una con otra detrás. El aviso
+   * publicado ya lleva a su pantalla: no hace falta recordar nada.
+   */
+  fun abrirLaQueSuena(contexto: Context): Boolean {
+    val sonando = Estados.todos(contexto).filterValues { !it.pospuesta }.keys
+    val aviso = avisos(contexto).activeNotifications.filter { it.tag in sonando }.maxByOrNull { it.postTime } ?: return false
+    abrir(contexto, aviso.notification.contentIntent)
+    return true
+  }
+
+  /** La que quedó detrás vuelve a oírse: el sistema hace sonar una sola notificación a la vez. */
+  fun seguirSonando(contexto: Context, datos: Aviso) {
+    if (Estados.leer(contexto, datos.tag)?.pospuesta != false) return
+    avisos(contexto).notify(datos.tag, datos.id, adornarCon(contexto, datos.original, datos.datos, datos.tag, datos.id, aLaVista = true))
+  }
 
   private fun adornarCon(
     contexto: Context, original: Notification, datos: String, tag: String, id: Int, aLaVista: Boolean,
