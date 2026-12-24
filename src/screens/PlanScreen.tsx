@@ -48,7 +48,9 @@ import type { DefinicionRocaMaestra, EjeObjetivo, RocaDiariaApi, RocaMaestraApi 
 import { EJES, ETIQUETA_CORTA_EJE, ETIQUETA_EJE } from '../features/objetivos/types/objetivos.types';
 import { conPrincipalPrimero, usePrioridadPrincipal } from '../features/objetivos/hooks/usePrioridadPrincipal';
 import { iconoDelEje } from '../features/objetivos/utils/iconoDelEje';
-import { etiquetaDelMes, mesDe, semanaDe } from '../features/objetivos/utils/periodoDelPrograma';
+import { etiquetaDelMes, mesDe, semanaDe, semanasDelProgramaDe } from '../features/objetivos/utils/periodoDelPrograma';
+import { useSemanaDespuesDelPrograma } from '../features/objetivos/hooks/useSemanaDespuesDelPrograma';
+import { ultimoDiaDelPrograma } from '../features/objetivos/utils/despuesDelPrograma';
 import { estaPorConfirmar, rocasPorConfirmar, type ObjetivoParaConfirmar } from '../features/objetivos/utils/objetivosPorConfirmar';
 import { ESPACIO_PARA_LANZADOR } from '../features/renasia/components/RenasiaLauncher';
 import { useOcultarBarraAlDesplazar } from '../navigation/barraAlDesplazar/BarraInferior';
@@ -186,6 +188,15 @@ export default function PlanScreen() {
   /* La franja de la fase (2026-12-22): la fase la dice el servidor, igual que en Yo. Sin día o sin una fase conocida no se dibuja. */
   const faseActual = faseEnCurso(resumen?.fase, resumen?.diaPrograma, resumen?.duracionDias);
   const duracionDelPrograma = resumen?.duracionDias ?? DIAS_DEL_PROGRAMA;
+  /* Quien ya llegó a su último día sigue usando Plan (2026-12-24): su semana la dice el servidor. Para el resto es `null`. */
+  const despuesDelPrograma = useSemanaDespuesDelPrograma(diaPrograma, resumen?.duracionDias);
+  const numeroSemana = despuesDelPrograma?.numero ?? semanaDe(diaPrograma, undefined, resumen?.duracionDias);
+  /* Memorizado: la hoja del mes recalcula sus semanas cuando cambia este «hoy». */
+  const hoyDelMes = useMemo(
+    () => (despuesDelPrograma ? ultimoDiaDelPrograma(despuesDelPrograma, resumen?.duracionDias) : undefined),
+    [despuesDelPrograma, resumen?.duracionDias],
+  );
+  const semanaPasadaElPrograma = despuesDelPrograma && despuesDelPrograma.numero > semanasDelProgramaDe(resumen?.duracionDias) ? despuesDelPrograma.numero : undefined;
   /* La misma fila compacta de Hoy (2026-11-01): quien no tiene programa («Haz tu programa de 90 días»), no empezó su programa o ya lo eligió y
      espera («Tu programa empieza el martes 3 de noviembre») lo ve arriba de Plan. Un solo hook y una sola función pura para las dos
      pantallas (`useFilaDelProgramaPropio`). Para quien ya está en su programa no existe y Plan es el de siempre. */
@@ -523,7 +534,7 @@ export default function PlanScreen() {
       )}
 
       {enRecorrido && rutaActiva ? (
-        <MiRecorrido fase={resumen?.fase} dia={diaPrograma} duracionDias={duracionDelPrograma} numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)} alVolver={() => setEnRecorrido(false)} alVerCelebracion={celebracion.terminado ? celebracion.abrir : undefined} />
+        <MiRecorrido fase={resumen?.fase} dia={diaPrograma} duracionDias={duracionDelPrograma} numeroSemana={numeroSemana} alVolver={() => setEnRecorrido(false)} alVerCelebracion={celebracion.terminado ? celebracion.abrir : undefined} />
       ) : null}
 
       {/* Plan sigue montado detrás de «Mi recorrido»: al volver está como se dejó y no se relee. */}
@@ -615,9 +626,10 @@ export default function PlanScreen() {
           <PlanDelEje
             maestras={objetivos.rocas}
             cargandoMetas={objetivos.cargando && objetivos.rocas.length === 0}
-            numeroSemana={semanaDe(diaPrograma, undefined, resumen?.duracionDias)}
+            numeroSemana={numeroSemana}
             diaPrograma={diaPrograma}
             duracionDias={resumen?.duracionDias}
+            despuesDelPrograma={despuesDelPrograma}
             ejeAbierto={ejeAbierto}
             objetivoSugeridoDe={planMensual.objetivoSugeridoDe}
             accionSugerida={accionSugerida}
@@ -707,6 +719,8 @@ export default function PlanScreen() {
         planMensual={planMensual}
         onOrganizarSemana={() => setPedidoDeOrganizar(n => n + 1)}
         mesInicial={mesPedido}
+        semanaActual={semanaPasadaElPrograma}
+        hoy={hoyDelMes}
         conSelector={!rutaActiva}
         onVerLaMeta={rutaActiva ? alTocarLaMeta : undefined}
       />

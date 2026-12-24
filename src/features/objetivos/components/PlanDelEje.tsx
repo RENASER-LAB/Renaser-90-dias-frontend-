@@ -13,6 +13,7 @@ import { accionesDelEje, agendadasDeDiasQueVienen, avanceDeLasAcciones, unirAcci
 import type { SugerenciaDeAccion } from '../utils/accionesPropias';
 import { ventanaSemanalAbierta } from '../utils/ventanasDePlanificacion';
 import { semanaAPlanificar } from '../utils/periodoDelPrograma';
+import { fechasDeLaSemanaEnCurso, semanaQueSeArmaDespues, type SemanaDespuesDelPrograma } from '../utils/despuesDelPrograma';
 import { AgendarAccionesModal } from './AgendarAccionesModal';
 import { HojaSemanaQueViene } from './HojaSemanaQueViene';
 import { PlanSemanalModal } from './PlanSemanalModal';
@@ -67,6 +68,7 @@ export function PlanDelEje({
   numeroSemana,
   diaPrograma,
   duracionDias,
+  despuesDelPrograma,
   ejeAbierto,
   objetivoSugeridoDe,
   pedidoDeOrganizar = 0,
@@ -101,6 +103,8 @@ export function PlanDelEje({
   diaPrograma: number;
   /** La duración del programa de esta persona (90 o 365): de ella sale la última semana. Sin dato, la de siempre. */
   duracionDias?: number | null;
+  /** La semana según el servidor, solo para quien ya llegó a su último día (2026-12-24). */
+  despuesDelPrograma?: SemanaDespuesDelPrograma | null;
   ejeAbierto: EjeObjetivo;
   objetivoSugeridoDe: (eje: EjeObjetivo) => string;
   /**
@@ -128,7 +132,9 @@ export function PlanDelEje({
   const [vistaDeLaSemana, alternarVista] = useVistaDeLaSemana(user?.id);
   const semanal = useRocasSemanales(maestras);
   // El domingo se arma la semana que EMPIEZA (D-203): se lee aparte, y solo ese día.
-  const semanaQueSeArma = semanaAPlanificar(diaPrograma, undefined, duracionDias);
+  const semanaQueSeArma = despuesDelPrograma
+    ? semanaQueSeArmaDespues(despuesDelPrograma.numero)
+    : semanaAPlanificar(diaPrograma, undefined, duracionDias);
   const armaLaQueEmpieza = semanaQueSeArma !== numeroSemana;
   const queEmpieza = useRocasSemanales(maestras, semanaQueSeArma, armaLaQueEmpieza);
   const diaria = useRocasDiarias();
@@ -279,14 +285,18 @@ export function PlanDelEje({
   const errorDeLaRuta = diaria.error ?? (hayPlanSemanal || semanal.estado === 'bloqueada' ? null : semanal.error);
   const sinLecturaDeLaRuta = (errorDeLaRuta !== null && delEje.length === 0) || (semanal.error !== null && semanal.estado === 'sin_planificar' && delEje.length === 0);
   const rangoDeLaSemana = useMemo(() => {
-    const fechas = fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
+    const fechas = despuesDelPrograma
+      ? fechasDeLaSemanaEnCurso(despuesDelPrograma)
+      : fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
     return fechas ? rangoDeFechas(fechas) : null;
-  }, [numeroSemana, diaPrograma, hoy, duracionDias]);
+  }, [numeroSemana, diaPrograma, hoy, duracionDias, despuesDelPrograma]);
   /* El de la hoja del cierre va escrito como en el mockup: «21 – 27 de diciembre». */
   const rangoDelCierre = useMemo(() => {
-    const fechas = fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
+    const fechas = despuesDelPrograma
+      ? fechasDeLaSemanaEnCurso(despuesDelPrograma)
+      : fechasDeLaSemanaDelPrograma(numeroSemana, diaPrograma, hoy, duracionDias);
     return fechas ? rangoDeLaHoja(fechas) : null;
-  }, [numeroSemana, diaPrograma, hoy, duracionDias]);
+  }, [numeroSemana, diaPrograma, hoy, duracionDias, despuesDelPrograma]);
   const itemsDeLoQueViene: ItemDeLoQueViene[] = useMemo(() => {
     if (!ruta) return [];
     const maestra = maestras.find(m => m.eje === ejeAbierto);
