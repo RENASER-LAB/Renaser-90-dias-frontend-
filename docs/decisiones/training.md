@@ -688,3 +688,14 @@ encima de otro que no lo contiene: ahora van dentro de `PantallaCompleta`), que 
 
 **Pruebas:** `ilustracionDeHabito`, `alarmaDeLaFila`, `alarmaDeDespertar`, `dialDeLaHora`, `rueda`, `redisenoDeEntrenarHabitos`, `itemsDelDia`, `useOcultarBarraAlDesplazar` y las del editor ajustadas a los controles nuevos.
 Maestro: `.maestro/rediseno-entrenar-habitos/` (9 flujos). **Hace falta un APK nuevo** (JavaScript, imágenes y dos fuentes; nada nativo).
+
+## Corrección por pedido del dueño — 2026-12-24 — tab `Training`: la lista ya no se borra cada vez que se vuelve
+
+El dueño notó que Entrenar demora en cargar. Medido en modo final: era la única pestaña que al volver quedaba en blanco (1,3 s; las demás, 0,3 s o menos), porque desde la
+corrección del 2026-10-17 cada foco borraba los registros y los pedía de cero. Ahora, si el día que se muestra **sigue abierto**, la lista se queda y se actualiza detrás.
+
+* **Lo que se cuida igual:** si ese día ya cerró, o no se sabe, se borra antes de pedir: nunca se ofrecen los hábitos de ayer. «Sigue abierto» mira el reloj monotónico y el de
+  pared (`elDiaSigueAbierto`): el primero se detiene mientras el teléfono duerme.
+* No cambian el cierre a la medianoche, la revisión de cada minuto ni las comprobaciones antes de enviar.
+
+**Pruebas:** `actividadWebDelDia`, `calendarioDeTraining`.

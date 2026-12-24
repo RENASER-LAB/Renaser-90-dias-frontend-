@@ -50,6 +50,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
 | 2026-12-23 | Plan | Cambio | tab `Plan`: la celebración animada al terminar el programa y al cerrar la semana, con música | [plan.md](plan.md) |  |
+| 2026-12-24 | Training | Corrección | tab `Training`: la lista ya no se borra cada vez que se vuelve | [training.md](training.md) |  |
 | 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Corrección | Hoy, Plan, Entrenar, Comunidad y Yo: cargan sin pedidos repetidos | [transversal.md](transversal.md) |  |
 | 2026-12-23 | Hoy, Plan, Training, Comunidad, Yo | Cambio | los cinco tabs: la barra flotante y Áureo dorado | [transversal.md](transversal.md) |  |
 | 2026-12-23 | Plan | Corrección | tab `Plan`: las hojas, sin nada que el mockup no tenga | [plan.md](plan.md) |  |
