@@ -10,7 +10,6 @@ appId: com.renaser.app
 - tapOn: "Recuperar la contraseña"
 - assertVisible: "¿Olvidaste tu contraseña\\?"
 - tapOn: "Correo electrónico"
-- eraseText: 60
 - inputText: ${CORREO}
 - tapOn: "Enviar el código de recuperación"
 - extendedWaitUntil:
