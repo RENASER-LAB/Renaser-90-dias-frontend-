@@ -1093,15 +1093,17 @@ export default function LoginScreen() {
               cargando={loading}
               onPress={() => void handleChangePassword()}
             />
-            {/* El código ya se consumió: «atrás» es pedir otro, no volver a las casillas. */}
-            <Presionable
-              accessibilityRole="button"
-              accessibilityLabel="Volver al paso anterior"
-              onPress={handleBack}
-              style={styles.enlaceDelPie}
-            >
-              <Text style={[styles.textoEnlace, { color: c.goldInk }]}>Pedir otro código</Text>
-            </Presionable>
+            {/* El código ya se consumió: «atrás» es pedir otro, no volver a las casillas. Con el teclado abierto tapaba «Confirmar contraseña». */}
+            {tecladoAbierto ? null : (
+              <Presionable
+                accessibilityRole="button"
+                accessibilityLabel="Volver al paso anterior"
+                onPress={handleBack}
+                style={styles.enlaceDelPie}
+              >
+                <Text style={[styles.textoEnlace, { color: c.goldInk }]}>Pedir otro código</Text>
+              </Presionable>
+            )}
           </View>
         }
       >
