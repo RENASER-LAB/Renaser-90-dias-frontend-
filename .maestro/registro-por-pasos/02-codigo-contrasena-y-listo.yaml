@@ -1,6 +1,6 @@
 # Spec 052 — «Solicitar acceso» por pasos, segunda mitad: el código (el que leíste del backend LOCAL), la contraseña con los términos y «Listo».
-# sin correr
 # Sigue donde terminó `01-hasta-el-codigo.yaml` (no abre la app de nuevo). Uso: `maestro test -e CODIGO=123456 …/02-….yaml`.
+# corrido: 2026-12-24
 appId: com.renaser.app
 ---
 # spec 052 FR-006: un código malo se dice y no deja pasar

@@ -1,0 +1,32 @@
+# Recuperar la contraseña, segunda mitad: código bueno, «siguiente» pasa a «Confirmar contraseña», las dos deben coincidir, se guarda
+# y se vuelve al login con el aviso.
+# Sigue donde terminó `02-hasta-el-codigo.yaml`, sin reabrir la app. Uso (la clave y el código no se escriben en ningún archivo):
+#   maestro test -e CLAVE="…clave de la cuenta de prueba…" -e CODIGO="$(python3 -I .maestro/comun/codigo-del-correo.py <carpeta>)" …/03-….yaml
+# `CLAVE` es la que la cuenta ya tenía: así queda igual para los demás flujos.
+# corrido: 2026-12-24
+appId: com.renaser.app
+---
+- inputText: ${CODIGO}
+- tapOn: "Verificar el código de recuperación"
+- extendedWaitUntil:
+    visible: "Elige tu nueva contraseña"
+    timeout: 20000
+- tapOn: "Contraseña"
+- inputText: ${CLAVE}
+# La tecla «siguiente» del teclado lleva a «Confirmar contraseña»: lo que se escribe después cae ahí y no coincide. Si no pasara,
+# la contraseña quedaría con ese agregado y el guardado del final fallaría.
+- pressKey: Enter
+- inputText: "otra-distinta-123"
+- tapOn: "Cambiar la contraseña"
+- assertVisible: "Las contraseñas no coinciden"
+- takeScreenshot: 03a-no-coinciden
+# El foco quedó en «Confirmar contraseña»: se borra y se repite la buena.
+- tapOn: "Confirmar contraseña"
+- eraseText: 80
+- inputText: ${CLAVE}
+- tapOn: "Cambiar la contraseña"
+- extendedWaitUntil:
+    visible: "Tu contraseña se actualizó. Inicia sesión con la nueva."
+    timeout: 20000
+- assertVisible: "Iniciar sesión"
+- takeScreenshot: 03b-login-con-aviso
