@@ -75,8 +75,8 @@ describe('sonido de los recordatorios de hábitos', () => {
     await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'voz' });
     await recordatorios.programar(USUARIO, JUGO_VERDE, 'JUGO VERDE', '09:00', [10, 0]);
     expect(mockProgramadas.map(p => [p.content.title, p.content.sound, p.trigger.channelId])).toEqual([
-      ['En 10 min: JUGO VERDE', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
-      ['JUGO VERDE', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
+      ['En 10 min: Jugo verde', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
+      ['Jugo verde', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
     ]);
   });
 

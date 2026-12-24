@@ -633,6 +633,7 @@ El dueño pidió que las alarmas suenen con los tonos nuevos sin tener que elegi
 **Pruebas:** `tonoDeFabrica`, `temporadas`, `selectorDeSonido`, `sonidosElegibles`. Las de vibración, días y agrupación parten de quien eligió «El del teléfono».
 El flujo `rediseno-entrenar-habitos/08` quedó sin correr. Sin probar en un teléfono.
 
+
 ## Corrección — 2026-12-23 — tabs `Training` y `Yo` → Alarmas: en iPhone, cambiar el tono alcanza a las alarmas ya programadas (issue #341)
 
 iOS no devuelve una alarma como se le pidió (una diaria vuelve como «calendario» y una fecha, como «dentro de N segundos»), así que el cambio de tono no reescribía
@@ -641,3 +642,12 @@ ninguna. Ahora la app anota lo que programa en cualquier iPhone, no solo con Ala
 Android no cambia. **Límite:** una alarma de fecha de una versión anterior solo se reescribe si la app sabe su hora (las acciones de los objetivos).
 
 **Pruebas:** `tonoEnIphone`, `alarmaDeIphone`. Sin probar en un iPhone.
+
+## Corrección — 2026-12-23 — tab `Training`: el aviso de un hábito dice su nombre como en la app (issue #344)
+
+El aviso salía con el nombre del catálogo en mayúsculas («JUGO VERDE») o con el nombre viejo si la persona lo había renombrado. Ahora dice «Jugo verde», o el
+nombre que le puso (`nombreEnElAviso`). Los que ya estaban programados se corrigen al abrir la app y al renombrar, sin cambiar su hora ni su tono
+(`nombresEnLosAvisos.ts`). Reemplaza el «las alarmas siguen con el título del catálogo» del 2026-10-31. La voz no cambia: compara el nombre sin mirar mayúsculas, y un
+hábito renombrado dice la frase genérica. Al quitar el nombre propio, el del catálogo vuelve la próxima vez que se abre la app.
+
+**Pruebas:** `nombreEnLosAvisos`.

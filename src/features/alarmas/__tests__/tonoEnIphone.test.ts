@@ -43,9 +43,11 @@ jest.mock('expo-notifications', () => ({
 }));
 
 import * as recordatorios from '../../habits/notificaciones/recordatoriosDeHabito';
+import { renombreDeHabitoLocal } from '../../habits/storage/renombreDeHabito';
 import { cambiarSonidoDeLasProgramadas, cambiarSonidoDeUnHabito, ponerLosTonosEnIphoneUnaVez } from '../cambioDeSonido';
 import { CLAVE_DE_LA_LIBRETA, conElDisparadorPedido, leerLibreta } from '../pantalla/iphone/pedidosDeIos';
 import { usarModuloDeAlarmKit } from '../pantalla/iphone/moduloDeAlarmKit';
+import { ponerLosNombresEnLosAvisos } from '../nombresEnLosAvisos';
 import { canalDeAlarma } from '../sonidoDeAlarma';
 
 const U = 'u-1';
@@ -99,6 +101,13 @@ describe('cambiar el tono en iPhone', () => {
     expect(await ponerLosTonosEnIphoneUnaVez(U)).toBe(true);
     expect(sonidos()).toEqual(['alertar_nuevo_dia.caf']);
     expect(await ponerLosTonosEnIphoneUnaVez(U)).toBe(false);
+  });
+
+  it('al renombrar un hábito, su aviso ya programado dice el nombre nuevo (issue #344)', async () => {
+    await recordatorios.programar(U, GYM, 'GIMNASIO', '07:00', [0]);
+    await renombreDeHabitoLocal.guardarTitulo(U, GYM, 'Pesas');
+    expect(await ponerLosNombresEnLosAvisos(U, new Map())).toBe(1);
+    expect([...mockSistema.values()].map(p => p.content.title)).toEqual(['Pesas']);
   });
 
   it('las de fecha que ya sonaron salen de la libreta', async () => {
