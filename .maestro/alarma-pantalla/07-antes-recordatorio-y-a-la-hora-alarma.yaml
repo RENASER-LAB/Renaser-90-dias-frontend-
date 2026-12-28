@@ -1,0 +1,48 @@
+# 07 — Un hábito con SOLO «2 min antes»: antes sale una notificación con su nombre, sin pantalla; a la hora, la alarma. Al deslizarla sin
+# registrar queda «Te falta registrar».
+# sin correr
+# cuenta: aprendiz
+# antes: .maestro/alarma-pantalla/preparar.sh GYM permitir 2
+# spec 062 FR-030
+# spec 062 FR-032
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "ENTRENAR"
+- extendedWaitUntil:
+    visible: "Por hora"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "nada-que-exista"
+    timeout: 8000
+    optional: true
+- pressKey: home
+- swipe:
+    start: 50%,0%
+    end: 50%,60%
+- extendedWaitUntil:
+    visible: "En 2 min: Gimnasio"
+    timeout: 180000
+- assertNotVisible: "Desliza para apagar"
+- takeScreenshot: 07a-recordatorio
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 180000
+- takeScreenshot: 07b-alarma
+- swipe:
+    from:
+      text: "Desliza para apagar la alarma"
+    direction: RIGHT
+    duration: 600
+- waitForAnimationToEnd
+- pressKey: home
+- swipe:
+    start: 50%,0%
+    end: 50%,60%
+- extendedWaitUntil:
+    visible: "Te falta registrar: Gimnasio.*"
+    timeout: 15000
+- assertNotVisible: "En 2 min: Gimnasio"
+- takeScreenshot: 07c-te-falta-registrar
+- pressKey: back

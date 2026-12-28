@@ -1,10 +1,12 @@
 #!/bin/bash
-# preparar.sh <CLAVE_DE_SISTEMA | accion:TÍTULO> [permitir|negar]
+# preparar.sh <CLAVE_DE_SISTEMA | accion:TÍTULO> [permitir|negar] [minutos-antes]
 # Deja una alarma a ~4 minutos en la base LOCAL de pruebas (la app la programa al abrirse) y deja dados los permisos de las
 # alarmas (con `negar`, todos menos el de pantalla completa). Mismas variables y seguros que `comun/estado-de-hoy.sh`. La hora es la del emulador.
+# Con `minutos-antes` el hábito queda SOLO con ese aviso de antes: el de la hora lo agrega la app (spec 062 FR-030).
 set -eu
 QUE=${1:?falta el hábito (GYM, WAKE_UP…) o accion:Título}
 PERMISO=${2:-permitir}
+ANTES=${3:-0}
 CONTENEDOR=${E2E_CONTENEDOR:-renaser-db}
 BASE=${E2E_BASE:-renaser_e2e_final}
 CORREO=${E2E_CORREO:-ef-aprendiz-escuela@renaser.test}
@@ -21,7 +23,7 @@ if [ "${QUE#accion:}" != "$QUE" ]; then
 else
   clave=${QUE//\'/\'\'}
   .maestro/comun/horario-de-prueba.sh "A_LAS_${HORA/:/}" "$clave"
-  sql "update preferencias_horario set recordatorio_activo=true, minutos_recordatorio=0 where participante_id=$QUIEN and habito_id in (select id from habitos where clave_sistema='$clave' or titulo='$clave')"
+  sql "update preferencias_horario set recordatorio_activo=true, minutos_recordatorio=$ANTES, antelaciones_recordatorio='{$ANTES}' where participante_id=$QUIEN and habito_id in (select id from habitos where clave_sistema='$clave' or titulo='$clave')"
   .maestro/comun/estado-de-hoy.sh PENDIENTE "$clave"
 fi
 echo "alarma de $QUE a las $HORA"

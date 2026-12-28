@@ -1,0 +1,31 @@
+# 08 — Despertar se cumple antes de su hora: hoy no sale ni el recordatorio ni la alarma. La alarma suena hasta deslizarla, así que basta mirar
+# después de la hora.
+# sin correr
+# cuenta: aprendiz
+# antes: .maestro/alarma-pantalla/preparar.sh WAKE_UP permitir 1
+# spec 062 FR-031
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "ENTRENAR"
+- scrollUntilVisible:
+    element: "Marcar Despertar"
+    direction: DOWN
+    centerElement: true
+    timeout: 40000
+- tapOn: "Marcar Despertar"
+- extendedWaitUntil:
+    notVisible: "Marcar Despertar"
+    timeout: 20000
+- pressKey: home
+- extendedWaitUntil:
+    visible: "Desliza para apagar"
+    timeout: 270000
+    optional: true
+- assertNotVisible: "Desliza para apagar"
+- swipe:
+    start: 50%,0%
+    end: 50%,60%
+- assertNotVisible: ".*Despertar.*"
+- takeScreenshot: 08-nada-que-suene
+- pressKey: back
