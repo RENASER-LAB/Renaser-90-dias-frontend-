@@ -53,7 +53,6 @@ describe('la marca de la pestaña abierta', () => {
     for (let indice = 0; indice < RUTAS.length; indice++) {
       const raiz = dibujar(indice);
       NOMBRES.forEach((nombre, i) => {
-        const hijos = pestana(raiz, nombre).children[0] as ReactTestInstance;
         const icono = pestana(raiz, nombre).findAll(n => n.type === Icon)[0];
         const rotulo = pestana(raiz, nombre).findAll(n => n.type === Text)[0];
         const abierta = i === indice;
@@ -61,7 +60,7 @@ describe('la marca de la pestaña abierta', () => {
         expect(estilo(rotulo)).toMatchObject({ color: abierta ? light.goldInk : light.tabInactive, fontFamily: abierta ? fuentes.seminegrita : fuentes.media });
         for (const tipo of [Path, Circle, Rect]) for (const trazo of icono.findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
         // Nada más que el ícono y el nombre.
-        expect(hijos.findAll(n => (n.type as unknown) === 'View' && StyleSheet.flatten(n.props.style)?.backgroundColor)).toHaveLength(0);
+        expect(pestana(raiz, nombre).findAll(n => (n.type as unknown) === 'View' && Boolean(estilo(n)?.backgroundColor))).toHaveLength(0);
       });
     }
   });
