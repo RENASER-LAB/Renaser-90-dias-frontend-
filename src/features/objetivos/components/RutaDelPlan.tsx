@@ -14,6 +14,8 @@ import Animated, {
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { Aureo } from '../../fenix/components/Aureo';
+import { useGestoMomentaneo } from '../../fenix/hooks/useGestoMomentaneo';
+import { gestoDelCamino } from '../../fenix/utils/gestosDeAureo';
 import { fuentes } from '../../../theme/fuentes';
 import { CURVA_SALIDA } from '../../../theme/movimiento';
 import { useResponsive } from '../../../theme/responsive';
@@ -515,6 +517,11 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
   const progreso = useSharedValue(1);
   const desvio = useSharedValue({ x: 0, y: 0 });
   const destino = items.find(i => i.nivel.clave === siguiente);
+  /* Al cumplirse una acción celebra una vuelta, también con «reducir movimiento» (ahí no salta). */
+  const [celebrando, mostrar] = useGestoMomentaneo();
+  useEffect(() => {
+    if (disparo.n > 0 && (disparo.efectos.cuentaSubio || disparo.efectos.saltoDelFenix)) mostrar('celebra');
+  }, [disparo, mostrar]);
   /* El fénix va del lado que no tiene etiqueta, del tamaño que quepa. */
   const posicion = (i: NivelPosicionado) => {
     const centro = (i.xPorCiento / 100) * ancho;
@@ -546,7 +553,7 @@ function useFenix(items: NivelPosicionado[], siguiente: string | null, disparo: 
   const { x, y, tamano } = posicion(destino);
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: x, top: y, width: tamano, height: tamano }, estilo]}>
-      <Aureo size={tamano} />
+      <Aureo gesto={gestoDelCamino(destino.nivel.tipo, celebrando !== null)} size={tamano} />
     </Animated.View>
   );
 }

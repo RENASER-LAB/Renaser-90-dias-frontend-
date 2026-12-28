@@ -10,7 +10,8 @@ import { useTheme } from '../theme/ThemeContext';
 import { space } from '../theme/tokens';
 import { useResponsive } from '../theme/responsive';
 import { tacto } from '../utils/tacto';
-import { Aparicion } from '../components/Aparicion';
+import { EntradaDePantalla } from '../components/EntradaDePantalla';
+import { ayerCumplio, comentarioDeLaBienvenida } from '../features/fenix/utils/gestosDeAureo';
 import { FilaDelProgramaPropio } from '../features/programa/components/FilaDelProgramaPropio';
 import { useFilaDelProgramaPropio } from '../features/programa/hooks/useFilaDelProgramaPropio';
 import { FilaDelSobrenombre } from '../features/sobrenombre/components/FilaDelSobrenombre';
@@ -375,6 +376,10 @@ export default function HoyScreen() {
           fase={voz.fase}
           voz={chatDeSer.disponible ? { apagado: !chatDeSer.prendida, onTocar: tocarOrbe, onMantener: mantenerOrbe } : null}
           bloqueDeVoz={bloqueDeVoz}
+          comentario={comentarioDeLaBienvenida({
+            ayerCumplio: ayerCumplio(ahora, resumen?.semaforo?.dias),
+            sinArmarElDia: Boolean(resumen?.diaPrograma) && ['sin-acciones', 'sin-objetivos', 'por-confirmar'].includes(vistaDeLaAccion?.tipo ?? ''),
+          })}
           onCerrar={cerrarBienvenida}
         />
         {chatDeVoz}
@@ -407,7 +412,7 @@ export default function HoyScreen() {
           />
         }
       >
-        <Aparicion style={styles.bloque}>
+        <EntradaDePantalla pantalla="hoy" indice={0} style={styles.bloque}>
           <CabeceraDeHoy
             fecha={cabeLaFechaLarga ? fechaLarga(ahora) : fechaCorta(ahora)}
             cifra={cifraDeHoy}
@@ -416,25 +421,26 @@ export default function HoyScreen() {
             animado={enfocada && !celebrando}
             onTocarVoz={tocarOrbe}
             onMantenerVoz={mantenerOrbe}
+            accionesCumplidas={accionesDeHoy ? accionesDeHoy.filter(r => r.completada).length : null}
           />
           {/* El nombre de la formación (spec 022, FR-014): una línea chica, solo para quien tiene más de una o no es de la Escuela. */}
           <NombreDeLaFormacion />
           {bloqueDeVoz}
           <TiraDeLaSemana semana={semana} onElegir={abrirEntrenar} />
-        </Aparicion>
+        </EntradaDePantalla>
 
         {/* El programa propio, el sobrenombre y el aviso de error. Este bloque solo existe si tiene algo: vacío dejaba un hueco. */}
         {hayFilas ? (
-          <Aparicion retardo={70} style={{ gap: space.gap }}>
+          <EntradaDePantalla pantalla="hoy" indice={1} style={{ gap: space.gap }}>
             <FilaDelProgramaPropio programa={programaPropio} />
             {filaDelSobrenombre ? <FilaDelSobrenombre sobrenombre={sobrenombre} /> : null}
             {errorResumen ? <ErrorDeCarga mensaje={errorResumen} caja={styles.errorBox} /> : null}
-          </Aparicion>
+          </EntradaDePantalla>
         ) : null}
 
         {/* Sin `gap` propio en los bloques de abajo: cada uno decide si se dibuja y el aire entre ellos lo pone el contenedor. */}
         {siguienteAccion ? (
-          <Aparicion retardo={100}>
+          <EntradaDePantalla pantalla="hoy" indice={2}>
             <TarjetaAccionDeHoy
               contenido={siguienteAccion}
               voz={botonDeVoz}
@@ -445,10 +451,10 @@ export default function HoyScreen() {
               }}
               alIrAPlan={() => irA('Plan')}
             />
-          </Aparicion>
+          </EntradaDePantalla>
         ) : null}
 
-        <Aparicion retardo={140} style={{ gap: space.gap }}>
+        <EntradaDePantalla pantalla="hoy" indice={3} style={{ gap: space.gap }}>
           {programaEnOtraFormacion ? <AvisoDeProgramaEnOtraFormacion nombre={programaEnOtraFormacion.nombre} /> : null}
           {/* «Mi día» (spec 063 FR-008): hábitos, Radar, clase diaria y próximo evento. El Radar y los hábitos necesitan día de programa. */}
           <TarjetaHabitoYRadar
@@ -502,9 +508,9 @@ export default function HoyScreen() {
               ) : null,
             ]}
           />
-        </Aparicion>
+        </EntradaDePantalla>
 
-        <Aparicion retardo={180}>
+        <EntradaDePantalla pantalla="hoy" indice={4}>
           <TarjetaConfrontacion
             diaPrograma={diaConocido}
             fechaDeHoy={fechaDeHoy}
@@ -512,9 +518,9 @@ export default function HoyScreen() {
           >
             <BotonHablarConSer voz={botonDeVoz} />
           </TarjetaConfrontacion>
-        </Aparicion>
+        </EntradaDePantalla>
 
-        <Aparicion retardo={210} style={{ gap: space.gap }}>
+        <EntradaDePantalla pantalla="hoy" indice={5} style={{ gap: space.gap }}>
           {/* El diagnóstico de quien ya estaba dentro y lo recibió después (spec 026). No se dibuja si no hay nada pendiente. */}
           <TarjetaDelDiagnosticoPendiente alAbrir={() => setDiagnosticoAbierto(true)} />
           <ComunidadEnHoy
@@ -525,7 +531,7 @@ export default function HoyScreen() {
             onAbrirPublicacion={id => irA('Comunidad', { abrirPublicacionId: id })}
             onAbrirEvento={abrirEvento}
           />
-        </Aparicion>
+        </EntradaDePantalla>
       </ScrollView>
       {chatDeVoz}
       {/* D-163: la hoja de acción de la voz. Flotante y una sola a la vez: la voz no llena la pantalla. */}

@@ -11,6 +11,7 @@ jest.mock('expo-image', () => {
   return { Image: (p: object) => R.createElement(View, { testID: 'dibujo', ...p }) };
 });
 
+import { DURACION_DEL_GESTO_MS } from '../../utils/gestosDeAureo';
 import { Aureo, type GestoDeAureo } from '../Aureo';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,9 +45,27 @@ describe('Áureo', () => {
     }
   });
 
-  it('con «reducir movimiento» es siempre foto fija', () => {
+  // Closes #364: con la escala de animación del sistema en 0 toda la app quedaba quieta.
+  it('con «reducir movimiento» hace cada gesto UNA vez y se queda en la foto; `quieto` sigue siendo foto', () => {
     mockReducido = true;
-    expect(dibujo({ gesto: 'celebra', ahora: VERANO }).autoplay).toBe(false);
+    jest.useFakeTimers();
+    const ahora = () => raiz.root.findAll(n => n.props.testID === 'dibujo')[0].props as { source: unknown; autoplay: boolean };
+    expect(dibujo({ gesto: 'celebra', ahora: VERANO }).autoplay).toBe(true);
+    act(() => jest.advanceTimersByTime(DURACION_DEL_GESTO_MS - 1));
+    expect(ahora().autoplay).toBe(true);
+    act(() => jest.advanceTimersByTime(1));
+    expect(ahora().autoplay).toBe(false);
+    expect(JSON.stringify(ahora().source)).toContain('celebra-quieto');
+    act(() => jest.advanceTimersByTime(20_000));
+    expect(ahora().autoplay).toBe(false);
+    // Otro gesto es otra cosa que pasa: también se hace una vez.
+    act(() => raiz.update(React.createElement(Aureo, { size: 200, gesto: 'saluda', ahora: VERANO })));
+    expect(ahora().autoplay).toBe(true);
+    act(() => jest.advanceTimersByTime(DURACION_DEL_GESTO_MS));
+    expect(ahora().autoplay).toBe(false);
+    act(() => raiz.update(React.createElement(Aureo, { size: 200, gesto: 'piensa', quieto: true, ahora: VERANO })));
+    expect(ahora().autoplay).toBe(false);
+    jest.useRealTimers();
   });
 
   it('sin etiqueta es un adorno; con etiqueta se anuncia', () => {

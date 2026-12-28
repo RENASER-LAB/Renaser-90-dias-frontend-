@@ -1113,3 +1113,32 @@ de Administración, las alarmas que la persona programó en su teléfono, las ra
 
 Pruebas: `src/features/alarmas/__tests__/avisosTrasTerminar.test.ts`. Necesita el backend con la migración V206; la app, solo
 JavaScript (sin build nativo).
+
+## Corrección — 2026-12-28 — Áureo se mueve también con la animación del sistema apagada, hace un gesto por lo que pasa, y Hoy, Plan y Entrenar entran escalonados
+
+Pedido del dueño, probando la 1.8.1 en su celular: «al ingresar la app, las animaciones no están para todos los celulares; tenemos varios
+movimientos y debería usar correctamente lo demás, que no se vea tan plano». Insistió: «recuerda las animaciones, muy plano». Tabs autorizados con
+ese pedido: `Hoy`, `Plan` y `Training`, solo en su movimiento.
+
+**Lo que cambia y nada más:**
+
+* **Movimiento reducido ya no es quieto para siempre (#364).** En Android basta la escala de animación del sistema en 0 (ahorro de batería de varias
+  marcas) para que Áureo quedara en foto en toda la app. Ahora hace cada gesto UNA vez en su sitio (3,6 s) y se queda en la foto. `quieto` sigue
+  siendo foto. Los desplazamientos, las escalas y las transiciones siguen respetando el ajuste (incluida la pantalla de celebración: solo fundidos,
+  sin brasas).
+* **Gestos con sentido** (`features/fenix/utils/gestosDeAureo.ts`): Bienvenida, saluda al llegar y luego celebra si ayer quedó al 100 % o piensa si
+  hoy no hay acciones armadas, y queda en reposo. Cabecera de Hoy: saluda una vez por apertura de la app, celebra al subir los hábitos o las
+  acciones cumplidas de hoy, y sigue saludando al tocarlo. Camino de Plan: piensa junto a «Arma tu semana» o «Escribe tus metas», celebra al cumplir
+  una acción. 80/20: piensa. Sigue valiendo un solo Áureo vivo por pantalla.
+* **Entrada de pantalla** (`components/EntradaDePantalla`): Hoy, Plan y Entrenar entran escalonados (opacidad y 8 px, 260 ms, escalón de 50 ms) solo
+  la primera vez que se muestran al abrir la app. Con movimiento reducido, un fundido de 160 ms. En Hoy reemplaza a `Aparicion`, que se repetía al
+  volver de la Bienvenida y con movimiento reducido no hacía nada.
+* **Cifra del medidor de Entrenar:** salta una vez al cumplir un hábito más. El anillo no se anima.
+
+**No cambian:** colores, tamaños, textos, orden, ni las alarmas y los avisos. En la vista de lista de Plan no hay Áureo y no se agregó; con la semana
+completa el camino sigue sin fénix (la celebración de la semana ya existe).
+
+**Cambia respecto de la spec 063 FR-005** (cabecera quieta salvo voz o toque): queda por anotar en la spec, en el backend.
+
+**Pruebas:** `aureo.test.ts`, `gestosDeAureo.test.ts`, `entradaDePantalla.test.ts`, `bienvenidaConGestos.test.ts`, `piezasDeHoy.test.ts`. Solo
+JavaScript: no hace falta APK.

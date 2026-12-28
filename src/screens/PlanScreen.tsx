@@ -62,6 +62,7 @@ import { CLAVES } from '../features/plataforma/utils/clavesDeLaApp';
 import { accionQueAbreElToque } from '../features/widget/utils/accionQueAbreElToque';
 import { PantallaDeCelebracion } from '../features/objetivos/celebracion/PantallaDeCelebracion';
 import { useCelebracionDelFinal } from '../features/objetivos/celebracion/hooks/useCelebracionDelFinal';
+import { EntradaDePantalla } from '../components/EntradaDePantalla';
 import { LineaDeLaMeta } from '../features/objetivos/components/RutaDelPlan';
 
 // =========================================================================
@@ -562,103 +563,110 @@ export default function PlanScreen() {
           {pendientes.length > 0 ? <TarjetaRevisaTusObjetivos cantidad={pendientes.length} alRevisar={() => setRevisando(true)} /> : null}
 
           {/* El eje elegido manda sobre todo lo de abajo; el de la prioridad principal de la persona va primero. */}
-          {rutaActiva ? (
-            <PestanasDeEje ejes={ejesOrdenados} valor={ejeAbierto} onCambiar={cambiarEje} />
-          ) : (
-          <ControlSegmentado
-            opciones={ejesOrdenados.map(eje => ({
-              valor: eje,
-              etiqueta: ETIQUETA_CORTA_EJE[eje],
-              accessibilityLabel: ETIQUETA_EJE[eje],
-              icono: iconoDelEje(eje),
-            }))}
-            valor={ejeAbierto}
-            onCambiar={cambiarEje}
-            achicarTexto
-            accessibilityLabel="Eje de tu plan"
-          />
-          )}
-
-          {!rutaActiva ? (
-          <>
-          {/* c. El objetivo de 90 días. Los «…» abren la hoja de siempre: escribir el objetivo (si falta) o anotar el avance
-              (si ya quedó fijo, D-234). Sin avance que anotar no se dibujan. */}
-          <TarjetaDelObjetivo
-            roca={rocaAbierta}
-            cargando={objetivos.cargando}
-            error={objetivos.error}
-            cifraDelMes={cifraDelMesAbierto}
-            alAbrirOpciones={abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal()}
-            alCambiarElMes={() => setEditandoMes(true)}
-          />
-
-          <BotonPlanificarMes mesEnCurso={resumen ? etiquetaDelMes(mesDe(diaPrograma, undefined, resumen?.duracionDias), resumen?.duracionDias) : null} onPress={() => setPlanificandoMes(true)} />
-          </>
-          ) : (
-          <>
-          <LineaDeLaMeta
-            roca={rocaAbierta}
-            cargando={objetivos.cargando}
-            error={objetivos.error}
-            plazo={plazo}
-            alTocar={alTocarLaMeta}
-          />
-          {/* 2026-11-28: sin separador del mes; «Planificar mi mes» se abre desde el engranaje (HojaPlanificaTusObjetivos). */}
-          {faseActual && diaPrograma > 0 ? (
-            <FranjaDeLaFase
-              numero={faseActual.numero as FaseConDibujo}
-              nombre={faseActual.nombre}
-              dia={diaPrograma}
-              duracionDias={duracionDelPrograma}
-              alTocar={() => setEnRecorrido(true)}
+          <EntradaDePantalla pantalla="plan" indice={0} lista={!cargandoLaVista}>
+            {rutaActiva ? (
+              <PestanasDeEje ejes={ejesOrdenados} valor={ejeAbierto} onCambiar={cambiarEje} />
+            ) : (
+            <ControlSegmentado
+              opciones={ejesOrdenados.map(eje => ({
+                valor: eje,
+                etiqueta: ETIQUETA_CORTA_EJE[eje],
+                accessibilityLabel: ETIQUETA_EJE[eje],
+                icono: iconoDelEje(eje),
+              }))}
+              valor={ejeAbierto}
+              onCambiar={cambiarEje}
+              achicarTexto
+              accessibilityLabel="Eje de tu plan"
             />
-          ) : !resumen && cargandoElResumen ? (
-            <HuecoDeLaFranja />
-          ) : null}
-          </>
-          )}
+            )}
+          </EntradaDePantalla>
+
+          <EntradaDePantalla pantalla="plan" indice={1} lista={!cargandoLaVista} style={styles.contenidoDelPlan}>
+            {!rutaActiva ? (
+            <>
+            {/* c. El objetivo de 90 días. Los «…» abren la hoja de siempre: escribir el objetivo (si falta) o anotar el avance
+                (si ya quedó fijo, D-234). Sin avance que anotar no se dibujan. */}
+            <TarjetaDelObjetivo
+              roca={rocaAbierta}
+              cargando={objetivos.cargando}
+              error={objetivos.error}
+              cifraDelMes={cifraDelMesAbierto}
+              alAbrirOpciones={abiertaPorConfirmar ? () => setRevisando(true) : sinAvanceQueAnotar ? undefined : () => openEditGoalModal()}
+              alCambiarElMes={() => setEditandoMes(true)}
+            />
+
+            <BotonPlanificarMes mesEnCurso={resumen ? etiquetaDelMes(mesDe(diaPrograma, undefined, resumen?.duracionDias), resumen?.duracionDias) : null} onPress={() => setPlanificandoMes(true)} />
+            </>
+            ) : (
+            <>
+            <LineaDeLaMeta
+              roca={rocaAbierta}
+              cargando={objetivos.cargando}
+              error={objetivos.error}
+              plazo={plazo}
+              alTocar={alTocarLaMeta}
+            />
+            {/* 2026-11-28: sin separador del mes; «Planificar mi mes» se abre desde el engranaje (HojaPlanificaTusObjetivos). */}
+            {faseActual && diaPrograma > 0 ? (
+              <FranjaDeLaFase
+                numero={faseActual.numero as FaseConDibujo}
+                nombre={faseActual.nombre}
+                dia={diaPrograma}
+                duracionDias={duracionDelPrograma}
+                alTocar={() => setEnRecorrido(true)}
+              />
+            ) : !resumen && cargandoElResumen ? (
+              <HuecoDeLaFranja />
+            ) : null}
+            </>
+            )}
+          </EntradaDePantalla>
 
           {confirmacion && (
             <ConfirmacionEnLinea key={confirmacion.clave} texto={confirmacion.texto} onTerminar={() => setConfirmacion(null)} />
           )}
 
           {/* d a g: «Esta semana», «Acciones que mueven la meta», «Tu 80/20» y «Organizar mi semana ›». */}
-          <PlanDelEje
-            maestras={objetivos.rocas}
-            cargandoMetas={objetivos.cargando && objetivos.rocas.length === 0}
-            numeroSemana={numeroSemana}
-            diaPrograma={diaPrograma}
-            duracionDias={resumen?.duracionDias}
-            despuesDelPrograma={despuesDelPrograma}
-            ejeAbierto={ejeAbierto}
-            objetivoSugeridoDe={planMensual.objetivoSugeridoDe}
-            accionSugerida={accionSugerida}
-            onDefinirObjetivos={definirObjetivos}
-            pedidoDeOrganizar={pedidoDeOrganizar}
-            cierre={cierreDelDia}
-            registrarLasAcciones={accionesRef}
-            abrirOchentaVeinte={ochentaVeinteAlAbrir}
-            alAbrirOchentaVeinte={() => setOchentaVeinteAlAbrir(null)}
-            pedidoDeAjustes={pedidoDeAjustes}
-            accionACumplir={accionACumplir}
-            alAtenderLaAccion={() => setAccionACumplir(null)}
-            alCumplirUna={() => void recargarLasAccionesDeHoy()}
-            metaDelMes={mesDelEjeAbierto?.cifra ?? null}
-            ruta={
-              vistaDelPlan !== 'anterior'
-                ? {
-                    numeroMes: numeroMesDeLaRuta,
-                    planDelEje: planDelEjeAbierto,
-                    onPlanificarMes: () => planificarElMes(),
-                    onVerElMes: planificarElMes,
-                    onVerLaMeta: alTocarLaMeta,
-                    onActualizarAvance: rocaAbierta?.meta != null && !abiertaPorConfirmar ? () => openEditGoalModal() : undefined,
-                    alSaberLaSemana: setSemanaDelEje,
-                  }
-                : undefined
-            }
-          />
-            </>
+          <EntradaDePantalla pantalla="plan" indice={2} lista={!cargandoLaVista}>
+            <PlanDelEje
+              maestras={objetivos.rocas}
+              cargandoMetas={objetivos.cargando && objetivos.rocas.length === 0}
+              numeroSemana={numeroSemana}
+              diaPrograma={diaPrograma}
+              duracionDias={resumen?.duracionDias}
+              despuesDelPrograma={despuesDelPrograma}
+              ejeAbierto={ejeAbierto}
+              objetivoSugeridoDe={planMensual.objetivoSugeridoDe}
+              accionSugerida={accionSugerida}
+              onDefinirObjetivos={definirObjetivos}
+              pedidoDeOrganizar={pedidoDeOrganizar}
+              cierre={cierreDelDia}
+              registrarLasAcciones={accionesRef}
+              abrirOchentaVeinte={ochentaVeinteAlAbrir}
+              alAbrirOchentaVeinte={() => setOchentaVeinteAlAbrir(null)}
+              pedidoDeAjustes={pedidoDeAjustes}
+              accionACumplir={accionACumplir}
+              alAtenderLaAccion={() => setAccionACumplir(null)}
+              alCumplirUna={() => void recargarLasAccionesDeHoy()}
+              metaDelMes={mesDelEjeAbierto?.cifra ?? null}
+              ruta={
+                vistaDelPlan !== 'anterior'
+                  ? {
+                      numeroMes: numeroMesDeLaRuta,
+                      planDelEje: planDelEjeAbierto,
+                      onPlanificarMes: () => planificarElMes(),
+                      onVerElMes: planificarElMes,
+                      onVerLaMeta: alTocarLaMeta,
+                      onActualizarAvance: rocaAbierta?.meta != null && !abiertaPorConfirmar ? () => openEditGoalModal() : undefined,
+                      alSaberLaSemana: setSemanaDelEje,
+                    }
+                  : undefined
+              }
+            />
+          </EntradaDePantalla>
+
+                      </>
           )}
           </View>
         </View>

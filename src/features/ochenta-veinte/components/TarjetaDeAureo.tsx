@@ -42,7 +42,7 @@ export function TarjetaDeAureo({
           {rotulo ? <Text style={[estilos.rotulo, { color: tinta }]}>{rotulo}</Text> : null}
           <Text style={[estilos.dicho, { color: tinta }]}>{texto}</Text>
         </View>
-        <Aureo size={76} />
+        <Aureo gesto="piensa" size={76} />
       </View>
       {boton && alTocarElBoton ? (
         <Presionable onPress={alTocarElBoton} accessibilityRole="button" accessibilityLabel={boton} style={[estilos.boton, { backgroundColor: c.goldGrad[0] }]}>

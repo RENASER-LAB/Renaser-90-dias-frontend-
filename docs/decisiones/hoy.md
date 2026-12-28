@@ -307,6 +307,8 @@ eligió su Día 1: «¿y por qué no le salió cuándo empezar? eso es un bug».
   (tocar y mantener, como el orbe); el chat de SER está en la cabecera y en Hoy ya no flota el botón; la frase del día bajó a su bloque; se quitan
   «Tu acompañante» y «Toca y háblame»; los textos de las acciones sin agendar son los del mockup («Tu día está libre», «Revisa tus objetivos»,
   «Empiezas mañana», «Cumpliste tus acciones»). Áureo no tiene los ánimos del semáforo: en Hoy ya no se ve el color del semáforo en el dibujo.
+
+> **Corregido 2026-12-28.** Áureo de la cabecera también saluda al entrar y celebra al cumplir (ver `transversal.md`, 2026-12-28).
 * **Semana:** un día pasado se marca completo solo si `semaforo.dias` de `GET /home` lo trae medido al 100 %. Tocar un día abre Entrenar (Entrenar
   todavía no admite abrir un día concreto).
 * **Bienvenida:** una vez al día por persona (`hoy.bienvenida.<id>` con la fecha del teléfono); no sale si la app la abrió un aviso, una alarma, el

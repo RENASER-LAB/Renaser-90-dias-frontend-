@@ -74,15 +74,17 @@ describe('la cabecera de Hoy', () => {
   });
 
   // spec 063 FR-003
-  it('Áureo está quieto; tocarlo solo saluda un momento, y con la voz activa hace lo del orbe', () => {
+  it('Áureo saluda al entrar y queda quieto; tocarlo saluda una vuelta, y con la voz activa hace lo del orbe', () => {
     jest.useFakeTimers();
     const onTocarVoz = jest.fn();
     montar(React.createElement(CabeceraDeHoy, { ...base, onTocarVoz }));
-    expect(aureoProps()).toMatchObject({ gesto: 'reposo', quieto: true, size: 69 });
+    expect(aureoProps()).toMatchObject({ gesto: 'saluda', quieto: false, size: 69 });
+    act(() => jest.advanceTimersByTime(4000));
+    expect(aureoProps()).toMatchObject({ gesto: 'reposo', quieto: true });
     act(() => boton('Saludar a Áureo').props.onPress());
     expect(aureoProps()).toMatchObject({ gesto: 'saluda', quieto: false });
     expect(onTocarVoz).not.toHaveBeenCalled();
-    act(() => jest.advanceTimersByTime(3000));
+    act(() => jest.advanceTimersByTime(4000));
     expect(aureoProps()).toMatchObject({ gesto: 'reposo', quieto: true });
     act(() => raiz!.update(React.createElement(CabeceraDeHoy, { ...base, onTocarVoz, fase: 'escuchando' })));
     expect(aureoProps()).toMatchObject({ gesto: 'escucha', quieto: false });
@@ -170,5 +172,23 @@ describe('la pantalla de Bienvenida', () => {
       riel.props.onPress();
     });
     expect(onEmpezar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('la cabecera de Hoy celebra lo que se cumple', () => {
+  const base = { fecha: 'Lunes', cifra: '4/12', onAbrirHabitos: jest.fn(), fase: 'reposo' as const, animado: true, onTocarVoz: jest.fn(), accionesCumplidas: null as number | null };
+
+  it('al subir los hábitos o las acciones de hoy; la primera lectura no cuenta', () => {
+    jest.useFakeTimers();
+    montar(React.createElement(CabeceraDeHoy, { ...base, cifra: null }));
+    act(() => jest.advanceTimersByTime(4000));
+    const poner = (extra: object) => act(() => raiz!.update(React.createElement(CabeceraDeHoy, { ...base, ...extra })));
+    poner({ cifra: '4/12', accionesCumplidas: 1 });
+    expect(aureoProps().gesto).toBe('reposo');
+    poner({ cifra: '5/12', accionesCumplidas: 1 });
+    expect(aureoProps()).toMatchObject({ gesto: 'celebra', quieto: false });
+    act(() => jest.advanceTimersByTime(4000));
+    poner({ cifra: '5/12', accionesCumplidas: 2 });
+    expect(aureoProps().gesto).toBe('celebra');
   });
 });
