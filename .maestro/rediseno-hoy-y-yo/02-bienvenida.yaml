@@ -1,4 +1,5 @@
-# Spec 063 FR-004: la Bienvenida sale una vez al día, se cierra deslizando y vuelve a mano desde «Bienvenida». Sin correr.
+# Spec 063 FR-004: la Bienvenida sale una vez al día, se cierra deslizando y vuelve a mano desde «Bienvenida».
+# corrido: 2026-12-28
 # Precondición: aprendiz sin capas pendientes (Código Renaser, guía de SER, recorrido). `correr.sh` entra con la app limpia, así que sale.
 # bienvenida: se-queda
 # cuenta: aprendiz
