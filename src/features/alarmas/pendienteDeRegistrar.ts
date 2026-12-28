@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 // SOLO tipos: cargar `expo-notifications` de verdad rompe Expo Go (ver `recordatoriosDeHabito.ts`).
 import type * as TipoNotificaciones from 'expo-notifications';
 
+import { antelacionDe } from './avisoPrevio';
+
 /**
  * Apagar la alarma no es cumplir (dueño, 2026-12-28: «el recordatorio, si deslizo, ¿por qué desaparece?»; issue #363). Al deslizarla queda un aviso
  * callado, «Te falta registrar: Jugo verde», que lleva al registro y se va solo al cumplirlo. Uno de un día anterior ya no sirve y se quita al abrir.
@@ -19,7 +21,7 @@ interface DatosDelPendiente {
   nombre: string;
 }
 
-type Bandeja = { date: number; request: { identifier: string; content: { data?: unknown } } };
+type Bandeja = { date: number; request: { identifier: string; content: { title?: string | null; data?: unknown } } };
 
 /* Se carga al usarlo: este archivo lo importan módulos que `recordatoriosDeHabito` también usa. */
 function notificaciones(): typeof TipoNotificaciones | null {
@@ -50,11 +52,23 @@ async function publicar(N: typeof TipoNotificaciones, id: string, datos: DatosDe
   });
 }
 
+/** ¿Es un recordatorio de antes de la hora de alguno de estos? La ruta de un hábito o de una acción lleva su id. */
+function esElPrevioDe(aviso: Bandeja, claves: readonly string[]): boolean {
+  const { title, data } = aviso?.request?.content ?? {};
+  const ruta = (data as { route?: unknown } | undefined)?.route;
+  if (typeof title !== 'string' || typeof ruta !== 'string' || antelacionDe(title) === 0) return false;
+  return claves.some(clave => ruta.includes(clave.slice(clave.indexOf(':') + 1)));
+}
+
 /** Queda el aviso de lo que se apagó sin cumplir. */
 export function dejarPendiente(claves: readonly string[], nombre: string, ruta: string): Promise<void> {
   return enSerie(async () => {
     const N = notificaciones();
     if (!N || claves.length === 0) return;
+    // El «En 30 min: …» de lo mismo ya no dice la verdad.
+    for (const aviso of (await N.getPresentedNotificationsAsync()) as unknown as Bandeja[]) {
+      if (esElPrevioDe(aviso, claves)) await N.dismissNotificationAsync(aviso.request.identifier);
+    }
     await publicar(N, `${PREFIJO}${claves.join('+')}`, { route: ruta, pendientes: [...claves], nombre });
   }, undefined);
 }
@@ -65,12 +79,16 @@ const datosDe = (aviso: Bandeja): DatosDelPendiente | null => {
   return Array.isArray(datos?.pendientes) ? (datos as DatosDelPendiente) : null;
 };
 
-/** Se cumplió: su pendiente se va. El de varios se queda mientras falte alguno. */
+/** Se cumplió: su pendiente y su recordatorio de antes se van. El pendiente de varios se queda mientras falte alguno. */
 export function quitarPendiente(clave: string): Promise<void> {
   return enSerie(async () => {
     const N = notificaciones();
     if (!N) return;
     for (const aviso of (await N.getPresentedNotificationsAsync()) as unknown as Bandeja[]) {
+      if (esElPrevioDe(aviso, [clave])) {
+        await N.dismissNotificationAsync(aviso.request.identifier);
+        continue;
+      }
       const datos = datosDe(aviso);
       if (!datos?.pendientes.includes(clave)) continue;
       const pendientes = datos.pendientes.filter(p => p !== clave);
