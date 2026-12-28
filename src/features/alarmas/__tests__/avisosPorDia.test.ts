@@ -99,13 +99,14 @@ describe('rearmar las alarmas de un hábito por día (spec 007 + 008)', () => {
     const plan = planDeRearmado(programadas, AHORA);
     // El sábado de hoy a las 06:50 ya pasó hace más de 2 h; el resto se re-arma tal cual.
     expect(plan.map(p => p.identifier).sort()).toEqual([
-      'habito-h-gym-d1-0', 'habito-h-gym-d2-0', 'habito-h-gym-d3-0', 'habito-h-gym-d4-0', 'habito-h-gym-d5-0', 'habito-h-gym-d6-0', 'habito-h-gym-d7-0',
+      // Spec 062 FR-030: cada día, el recordatorio de 10 min antes (`-0`) y la alarma de la hora (`-1`).
+      ...[1, 2, 3, 4, 5, 6, 7].flatMap(i => [`habito-h-gym-d${i}-0`, `habito-h-gym-d${i}-1`]),
     ]);
     const jueves = plan.find(p => p.identifier === 'habito-h-gym-d4-0')!;
     expect(jueves.trigger).toEqual(expect.objectContaining({ type: 'weekly', weekday: 5, hour: 8, minute: 50 }));
     // Re-programar lo mismo REEMPLAZA: no hay duplicados.
     for (const pedido of plan) await (jest.requireMock('expo-notifications') as { scheduleNotificationAsync: (p: unknown) => Promise<string> }).scheduleNotificationAsync(pedido);
-    expect(mockLista.size).toBe(7);
+    expect(mockLista.size).toBe(14);
   });
 
   it('con alarmas exactas, una semanal de hoy que ya pasó hace más de 30 s se re-arma; la de hoy recién vencida (inexacta) no', async () => {
@@ -120,6 +121,7 @@ describe('rearmar las alarmas de un hábito por día (spec 007 + 008)', () => {
 });
 
 describe('agrupar avisos que coinciden (E-410) con alarmas por día', () => {
+  // spec 062 FR-030
   it('dos hábitos por día, el mismo día y la misma hora: suena uno que nombra a los dos', async () => {
     await recordatorios.programar(USUARIO, GYM.id, GYM.titulo, '07:00', [10], { dias: CON_JUEVES_DISTINTO });
     await recordatorios.programar(USUARIO, YOGA.id, YOGA.titulo, '07:00', [10], { dias: CON_JUEVES_DISTINTO });
@@ -129,8 +131,13 @@ describe('agrupar avisos que coinciden (E-410) con alarmas por día', () => {
     expect(lunes).toHaveLength(2);
     expect(lunes.filter(suena)).toHaveLength(1);
     const [lleva] = lunes.filter(suena);
-    expect(lleva.content.title).toBe('2 hábitos a las 06:50');
-    expect((lleva.content.body ?? '').split(' · ').sort()).toEqual(['En 10 min: Gimnasio', 'En 10 min: Yoga']);
+    // Todos son de antes de la hora: el grupo también es un recordatorio, por sus nombres.
+    expect(lleva.content.title).toMatch(/^En 10 min: (Gimnasio|Yoga) y 1 más$/);
+    expect((lleva.content.body ?? '').split(' · ').sort()).toEqual(['Gimnasio', 'Yoga']);
+    // Y a las 07:00 suena una sola alarma que nombra a los dos, sin que nadie la haya elegido.
+    const aLaHora = delDia(2, 7, 0).filter(suena);
+    expect(aLaHora.map(a => a.content.title)).toEqual(['2 hábitos a las 07:00']);
+    expect((aLaHora[0].content.body ?? '').split(' · ').sort()).toEqual(['Gimnasio', 'Yoga']);
     // El jueves (expo 5) también, a las 08:50 de los dos (09:00 con 10 min antes).
     expect(delDia(5, 8, 50).filter(suena)).toHaveLength(1);
   });
@@ -148,7 +155,7 @@ describe('agrupar avisos que coinciden (E-410) con alarmas por día', () => {
   it('el mismo hábito en días distintos a la misma hora no se junta: son días distintos', async () => {
     await recordatorios.programar(USUARIO, GYM.id, GYM.titulo, '07:00', [10], { dias: CON_JUEVES_DISTINTO });
     for (const a of mockLista.values()) {
-      expect(a.content.title).toBe('En 10 min: Gimnasio');
+      expect(a.content.title).toBe(a.identifier.endsWith('-0') ? 'En 10 min: Gimnasio' : 'Gimnasio');
       expect(suena(a)).toBe(true);
     }
   });

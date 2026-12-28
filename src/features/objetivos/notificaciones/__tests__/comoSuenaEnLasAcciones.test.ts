@@ -274,11 +274,15 @@ describe('Repetir si no la atiendo: alarmas de fecha a +5 y +10 min', () => {
     expect(alarmasDeFecha()).toHaveLength(3);
   });
 
+  // spec 062 FR-030
   it('solo cuelgan de la HORA de la acción: el aviso 30 min antes no se repite', async () => {
     await guardarPreferenciasDeAcciones(USUARIO, { ...REPITE, antelaciones: [30] });
     await sincronizarAlarmasDeAcciones(USUARIO, [SABADO], OPCIONES);
-    expect(alarmasDeFecha()).toHaveLength(3);
-    expect(repeticiones()).toHaveLength(2);
+    // El recordatorio de las 06:30, la alarma de las 07:00 (agregada sola) y sus dos repeticiones: ninguna sigue al recordatorio.
+    expect(alarmasDeFecha()).toHaveLength(4);
+    expect(repeticiones()).toEqual(['accion-sab-rep-20260926-10', 'accion-sab-rep-20260926-5']);
+    expect([instante('accion-sab-rep-20260926-5'), instante('accion-sab-rep-20260926-10')])
+      .toEqual([Date.UTC(2026, 8, 26, 12, 5), Date.UTC(2026, 8, 26, 12, 10)]);
   });
 
   it('no hay repeticiones sin aviso ese día, con la acción cumplida, sin hora o con «Repetir» apagado', async () => {

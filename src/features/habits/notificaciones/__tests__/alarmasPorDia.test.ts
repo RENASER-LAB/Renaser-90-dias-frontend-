@@ -81,7 +81,7 @@ describe('el esquema lo decide la misma regla que el servidor', () => {
     expect(usaEsquemaPorDia(diasPropiosDe(semana({ 5: { customAlarm: false, alarm: propia.alarm } })))).toBe(false);
     // Y el plan sale por día, con la etiqueta del push de respaldo de cada día (`-d{iso}-0`).
     const plan = planDeAlarmas({ habitoId: HABITO, horaGeneral: '07:00', avisosGenerales: [10], dias: diasPropiosDe(semana({ 5: propia })) });
-    expect(porDia(plan).map(p => p.identificador)).toEqual([1, 2, 3, 4, 5, 6, 7].map(i => `habito-h-gym-d${i}-0`));
+    expect(porDia(plan).map(p => p.identificador)).toEqual([1, 2, 3, 4, 5, 6, 7].flatMap(i => [`habito-h-gym-d${i}-0`, `habito-h-gym-d${i}-1`]));
   });
 
   it('el endpoint del hábito dice `custom` y la lista `customTime`: se leen los dos', () => {
@@ -106,17 +106,24 @@ describe('el esquema lo decide la misma regla que el servidor', () => {
 });
 
 describe('FR-008: cada día suena a SU hora menos SU antelación', () => {
+  // spec 062 FR-030
   it('el jueves a las 09:00 «a la hora» y el resto a las 07:00 con 10 min: el jueves una sola alarma a las 09:00, los demás a las 06:50', () => {
     const dias = diasPropiosDe(semana({ 4: { customTime: true, triggerTime: '09:00:00', customReminder: true, reminderMinutesList: [0] } }));
     const pedidos = porDia(planDeAlarmas({ habitoId: HABITO, horaGeneral: '07:00', avisosGenerales: [10], dias }));
     expect(pedidos.map(leer)).toEqual([
       'habito-h-gym-d1-0 expo2 06:50',
+      'habito-h-gym-d1-1 expo2 07:00',
       'habito-h-gym-d2-0 expo3 06:50',
+      'habito-h-gym-d2-1 expo3 07:00',
       'habito-h-gym-d3-0 expo4 06:50',
+      'habito-h-gym-d3-1 expo4 07:00',
       'habito-h-gym-d4-0 expo5 09:00', // jueves = 5 en expo (1 = domingo)
       'habito-h-gym-d5-0 expo6 06:50',
+      'habito-h-gym-d5-1 expo6 07:00',
       'habito-h-gym-d6-0 expo7 06:50',
+      'habito-h-gym-d6-1 expo7 07:00',
       'habito-h-gym-d7-0 expo1 06:50',
+      'habito-h-gym-d7-1 expo1 07:00',
     ]);
     // Ninguna a las 07:00 (la hora general) en el jueves.
     expect(pedidos.filter(p => p.diaIso === 4)).toHaveLength(1);
@@ -130,9 +137,11 @@ describe('FR-008: cada día suena a SU hora menos SU antelación', () => {
     const pedidos = porDia(planDeAlarmas({ habitoId: HABITO, horaGeneral: '07:00', avisosGenerales: [10], dias }));
     expect(pedidos.filter(p => p.diaIso >= 6).map(leer)).toEqual([
       'habito-h-gym-d6-0 expo7 06:30',
+      'habito-h-gym-d6-1 expo7 07:00',
       'habito-h-gym-d7-0 expo1 06:30',
+      'habito-h-gym-d7-1 expo1 07:00',
     ]);
-    expect(pedidos.filter(p => p.diaIso <= 5).every(p => leer(p).endsWith('06:50'))).toBe(true);
+    expect(pedidos.filter(p => p.diaIso <= 5).map(p => leer(p).slice(-5))).toEqual(Array.from({ length: 5 }, () => ['06:50', '07:00']).flat());
     // Ninguna a 06:50 los fines de semana.
     expect(pedidos.filter(p => p.diaIso >= 6 && leer(p).endsWith('06:50'))).toHaveLength(0);
   });
@@ -155,19 +164,19 @@ describe('FR-008: cada día suena a SU hora menos SU antelación', () => {
   it('un día apagado no suena', () => {
     const dias = diasPropiosDe(semana({ 7: { active: false } }));
     const pedidos = porDia(planDeAlarmas({ habitoId: HABITO, horaGeneral: '07:00', avisosGenerales: [10], dias }));
-    expect(pedidos.map(p => p.diaIso)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(pedidos.map(p => p.diaIso)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
   });
 
   it('un día «sin aviso» no suena aunque el general tenga aviso (y los demás sí)', () => {
     const dias = diasPropiosDe(semana({ 7: { customReminder: true, reminderEnabled: false, reminderMinutesList: [] } }));
     const pedidos = porDia(planDeAlarmas({ habitoId: HABITO, horaGeneral: '07:00', avisosGenerales: [10], dias }));
-    expect(pedidos.map(p => p.diaIso)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(pedidos.map(p => p.diaIso)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
   });
 
   it('con el aviso general apagado, solo suenan los días con aviso propio', () => {
     const dias = diasPropiosDe(semana({ 6: { customReminder: true, reminderMinutesList: [30] } }));
     const pedidos = porDia(planDeAlarmas({ habitoId: HABITO, horaGeneral: '07:00', avisosGenerales: [], dias }));
-    expect(pedidos.map(leer)).toEqual(['habito-h-gym-d6-0 expo7 06:30']);
+    expect(pedidos.map(leer)).toEqual(['habito-h-gym-d6-0 expo7 06:30', 'habito-h-gym-d6-1 expo7 07:00']);
   });
 
   it('varias antelaciones en un día: suenan las dos, la más temprana es la -0', () => {
@@ -185,7 +194,7 @@ describe('FR-008: cada día suena a SU hora menos SU antelación', () => {
       ? { weekday, triggerTime: '18:30:00', active: true, reminderEnabled: true, reminderMinutesList: [10], customTime: true }
       : { weekday, triggerTime: null, active: true, reminderEnabled: true, reminderMinutesList: [10], customTime: false }));
     const pedidos = porDia(planDeAlarmas({ habitoId: HABITO, horaGeneral: null, avisosGenerales: [10], dias }));
-    expect(pedidos.map(leer)).toEqual(['habito-h-gym-d3-0 expo4 18:20']);
+    expect(pedidos.map(leer)).toEqual(['habito-h-gym-d3-0 expo4 18:20', 'habito-h-gym-d3-1 expo4 18:30']);
   });
 });
 
@@ -305,7 +314,7 @@ describe('E-642: un día sin hora propia usa la hora que el servidor resuelve PA
     expect(de(6)).toBe('habito-h-gym-d6-0 expo7 06:30');
     expect(de(2)).toBe('habito-h-gym-d2-0 expo3 10:59');
     // Todos los demás, a su hora.
-    expect(pedidos.filter(p => p.diaIso !== 2).every(p => leer(p).endsWith('06:30'))).toBe(true);
+    expect(pedidos.filter(p => p.diaIso !== 2).map(p => leer(p).slice(-5))).toEqual(Array.from({ length: 6 }, () => ['06:30', '07:00']).flat());
     expect(pedidos.find(p => p.diaIso === 6)!.horaDelDia).toBe('07:00');
   });
 

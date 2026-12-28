@@ -199,7 +199,8 @@ describe('cumplir el hábito apaga el resto de hoy', () => {
     expect(inicio.content.title).toBe('En 30 min: Despertar');
     expect(inicio.content.body).toBe('Te toca a las 06:30.');
     expect(inicio.content.data?.route).toBe('/habitos/h-despertar');
-    expect((inicio.trigger as { channelId: string }).channelId).toBe('recordatorios-habitos-vib');
+    // Es el de 30 min antes: un recordatorio, por su canal. La alarma de las 06:30 de ese día, por el de siempre.
+    expect((inicio.trigger as { channelId: string }).channelId).toBe('aviso-previo-vib');
     const dellaHora = mockLista.get('habito-h-despertar-pte-20261021-2')!;
     expect(dellaHora.content.title).toBe('Despertar');
     expect(instante(dellaHora)).toBe(fecha(2026, 10, 21, 6, 30).getTime());
@@ -351,7 +352,8 @@ describe('cumplir el hábito apaga el resto de hoy', () => {
     expect(await delHabito()).toHaveLength(21);
   });
 
-  it('si el servidor no contesta las preferencias, la nota queda y la próxima puesta al día lo apaga', async () => {
+  // spec 062 FR-031
+  it('si el servidor no contesta las preferencias (sin señal), hoy se calla con lo que el teléfono sabe y la puesta al día no lo rehace', async () => {
     await programarDespertar();
     ponerElReloj(MARTES_6_05);
     await repeticiones.alCumplirElHabito(USUARIO, HABITO, {
@@ -360,12 +362,14 @@ describe('cumplir el hábito apaga el resto de hoy', () => {
         throw new Error('sin red');
       },
     });
-    expect((await delHabito()).map(tipo)).toEqual(['daily', 'daily', 'daily']);
-    expect((await leerNotaDeCumplido(USUARIO, HABITO))?.puenteDe).toBeNull();
+    expect(await algunaSuenaHoyDespuesDe(MARTES_6_05)).toBe(false);
+    expect((await delHabito()).map(tipo)).toEqual(Array(21).fill('date'));
+    expect((await leerNotaDeCumplido(USUARIO, HABITO))?.puenteDe).toBe('20261020');
     // Se vuelve a abrir la app (o a primer plano) minutos después, con el servidor ya disponible.
     ponerElReloj(fecha(2026, 10, 20, 6, 10));
-    await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [preferencia()]);
-    expect(await algunaSuenaHoyDespuesDe(fecha(2026, 10, 20, 6, 10))).toBe(false);
+    programar().mockClear();
+    expect(await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [preferencia()])).toBe(0);
+    expect(programar()).not.toHaveBeenCalled();
     expect(await delHabito()).toHaveLength(21);
   });
 });
@@ -524,8 +528,14 @@ describe('lo que ya existía sigue funcionando con el puente', () => {
     expect(alarmas).toHaveLength(21);
     expect(alarmas.every(a => tipo(a) === 'date')).toBe(true);
     expect(alarmas.map(instante).sort((a, b) => a - b)).toEqual(horasAntes);
-    const canales = new Set(alarmas.map(a => (a.trigger as { channelId: string }).channelId));
-    expect([...canales]).toEqual(['recordatorios-habitos-campana-vib']);
+    // El tono es de las alarmas de la hora (06:30); los recordatorios de antes siguen con la campana corta.
+    const canalesPorHora = new Set(alarmas.map(a => {
+      const d = new Date(instante(a));
+      return `${d.getHours()}:${d.getMinutes()} ${(a.trigger as { channelId: string }).channelId}`;
+    }));
+    expect([...canalesPorHora].sort()).toEqual([
+      '6:0 aviso-previo-vib', '6:20 aviso-previo-vib', '6:30 recordatorios-habitos-campana-vib',
+    ]);
   });
 
   it('el rearmado de la spec 007 conserva las alarmas del puente (misma id, mismo texto, mismo canal)', async () => {
@@ -537,7 +547,7 @@ describe('lo que ya existía sigue funcionando con el puente', () => {
     expect(ids.sort()).toEqual((await delHabito()).map(a => a.identifier).sort());
     const inicio = plan.find(p => p.identifier === 'habito-h-despertar-inicio')!;
     expect(inicio.content.title).toBe('En 30 min: Despertar');
-    expect((inicio.trigger as { channelId: string }).channelId).toBe('recordatorios-habitos-vib');
+    expect((inicio.trigger as { channelId: string }).channelId).toBe('aviso-previo-vib');
   });
 
   it('dos hábitos cumplidos a la misma hora siguen juntos en un solo aviso (E-410)', async () => {

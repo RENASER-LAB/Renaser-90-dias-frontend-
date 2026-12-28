@@ -115,17 +115,25 @@ beforeEach(async () => {
 });
 
 describe('FR-008: la alarma suena a la hora de cada día', () => {
+  // spec 062 FR-030
   it('el jueves a las 09:00 «a la hora» y el resto a las 07:00 con 10 min: el jueves suena una sola vez, a las 09:00', async () => {
     const ok = await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(JUEVES_A_LA_HORA)) });
     expect(ok).toBe(true);
+    // Spec 062 FR-030: quien pidió que le avisen 10 min antes tiene además la alarma a la hora (la `-1`), sin haberla elegido.
     expect(resumen()).toEqual([
       'habito-h-gym-d1-0 weekly expo2 06:50',
+      'habito-h-gym-d1-1 weekly expo2 07:00',
       'habito-h-gym-d2-0 weekly expo3 06:50',
+      'habito-h-gym-d2-1 weekly expo3 07:00',
       'habito-h-gym-d3-0 weekly expo4 06:50',
+      'habito-h-gym-d3-1 weekly expo4 07:00',
       'habito-h-gym-d4-0 weekly expo5 09:00',
       'habito-h-gym-d5-0 weekly expo6 06:50',
+      'habito-h-gym-d5-1 weekly expo6 07:00',
       'habito-h-gym-d6-0 weekly expo7 06:50',
+      'habito-h-gym-d6-1 weekly expo7 07:00',
       'habito-h-gym-d7-0 weekly expo1 06:50',
+      'habito-h-gym-d7-1 weekly expo1 07:00',
     ]);
   });
 
@@ -135,7 +143,9 @@ describe('FR-008: la alarma suena a la hora de cada día', () => {
     });
     const canal = canalDeLaCombinacion('habitos', SONIDO_POR_DEFECTO, COMBINACION_POR_DEFECTO, { id: GYM, titulo: TITULO });
     for (const a of mockLista.values()) {
-      expect((a.trigger as { channelId: string }).channelId).toBe(canal.id);
+      // El de antes de la hora es un recordatorio, por su canal; solo la alarma de la hora usa la voz del hábito.
+      const esRecordatorio = a.content.title === 'En 10 min: Gimnasio';
+      expect((a.trigger as { channelId: string }).channelId).toBe(esRecordatorio ? 'aviso-previo-vib' : canal.id);
       expect(a.content.data?.route).toBe('/habitos/h-gym?dimension=BODY');
     }
     expect(mockLista.get('habito-h-gym-d4-0')!.content).toMatchObject({ title: 'Gimnasio', body: 'Te toca a las 09:00.' });
@@ -147,7 +157,8 @@ describe('FR-008: la alarma suena a la hora de cada día', () => {
       dias: diasPropiosDe(semana({ 7: { active: false }, 6: { customReminder: true, reminderEnabled: false, reminderMinutesList: [] } })),
     });
     expect(resumen().map(l => l.split(' ')[0])).toEqual([
-      'habito-h-gym-d1-0', 'habito-h-gym-d2-0', 'habito-h-gym-d3-0', 'habito-h-gym-d4-0', 'habito-h-gym-d5-0',
+      'habito-h-gym-d1-0', 'habito-h-gym-d1-1', 'habito-h-gym-d2-0', 'habito-h-gym-d2-1', 'habito-h-gym-d3-0', 'habito-h-gym-d3-1',
+      'habito-h-gym-d4-0', 'habito-h-gym-d4-1', 'habito-h-gym-d5-0', 'habito-h-gym-d5-1',
     ]);
   });
 
@@ -156,7 +167,7 @@ describe('FR-008: la alarma suena a la hora de cada día', () => {
       dias: diasPropiosDe(semana({ 6: { customReminder: true, reminderMinutesList: [30] } })),
     });
     expect(ok).toBe(true);
-    expect(resumen()).toEqual(['habito-h-gym-d6-0 weekly expo7 06:30']);
+    expect(resumen()).toEqual(['habito-h-gym-d6-0 weekly expo7 06:30', 'habito-h-gym-d6-1 weekly expo7 07:00']);
   });
 
   it('el cruce de medianoche: 00:10 con 30 min antes suena a las 23:40 del día anterior', async () => {
@@ -180,15 +191,15 @@ describe('FR-009: cambiar un día reprograma solo ese día, sin duplicar ni deja
   it('cambiar el aviso del sábado deja las alarmas de los demás días con los mismos identificadores', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(JUEVES_A_LA_HORA)) });
     const antes = resumen();
-    expect(antes).toHaveLength(7);
+    expect(antes).toHaveLength(13); // dos por día, y el jueves (a la hora) una
 
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], {
       dias: diasPropiosDe(semana({ ...JUEVES_A_LA_HORA, 6: { customReminder: true, reminderMinutesList: [30] } })),
     });
     const despues = resumen();
-    expect(despues).toHaveLength(7); // ni duplicadas ni viejas
+    expect(despues).toHaveLength(13); // ni duplicadas ni viejas
     expect(despues.filter(l => !l.startsWith('habito-h-gym-d6-'))).toEqual(antes.filter(l => !l.startsWith('habito-h-gym-d6-')));
-    expect(despues.find(l => l.startsWith('habito-h-gym-d6-'))).toBe('habito-h-gym-d6-0 weekly expo7 06:30');
+    expect(despues.filter(l => l.startsWith('habito-h-gym-d6-'))).toEqual(['habito-h-gym-d6-0 weekly expo7 06:30', 'habito-h-gym-d6-1 weekly expo7 07:00']);
   });
 
   it('pasar a dos avisos en un día suma una alarma de ese día (-1) y no deja ninguna vieja', async () => {
@@ -200,36 +211,37 @@ describe('FR-009: cambiar un día reprograma solo ese día, sin duplicar ni deja
       'habito-h-gym-d4-0 weekly expo5 08:30',
       'habito-h-gym-d4-1 weekly expo5 09:00',
     ]);
-    expect(mockLista.size).toBe(8);
+    expect(mockLista.size).toBe(14);
   });
 
   it('`recordatoriosPorHabito` guarda los identificadores nuevos y no los viejos', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(JUEVES_A_LA_HORA)) });
     expect((await recordatorios.recordatoriosPorHabito(USUARIO)).get(GYM)?.slice().sort()).toEqual([
-      'habito-h-gym-d1-0', 'habito-h-gym-d2-0', 'habito-h-gym-d3-0', 'habito-h-gym-d4-0',
-      'habito-h-gym-d5-0', 'habito-h-gym-d6-0', 'habito-h-gym-d7-0',
+      'habito-h-gym-d1-0', 'habito-h-gym-d1-1', 'habito-h-gym-d2-0', 'habito-h-gym-d2-1', 'habito-h-gym-d3-0', 'habito-h-gym-d3-1',
+      'habito-h-gym-d4-0', 'habito-h-gym-d5-0', 'habito-h-gym-d5-1', 'habito-h-gym-d6-0', 'habito-h-gym-d6-1', 'habito-h-gym-d7-0',
+      'habito-h-gym-d7-1',
     ]);
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana({ 7: { active: false } })) });
-    expect((await recordatorios.recordatoriosPorHabito(USUARIO)).get(GYM)).toHaveLength(6);
+    expect((await recordatorios.recordatoriosPorHabito(USUARIO)).get(GYM)).toHaveLength(12);
     expect(mockLista.has('habito-h-gym-d7-0')).toBe(false);
   });
 
   it('quitar el último día distinto devuelve el hábito al esquema diario, con `habito-{id}-inicio`', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(JUEVES_A_LA_HORA)) });
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana()) });
-    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50']);
+    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50', 'uuid-001 daily 07:00']);
   });
 });
 
 describe('el esquema diario no cambia', () => {
   it('sin días: una alarma diaria por antelación y `habito-{id}-inicio` en la más temprana, como hoy', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10, 30]);
-    expect(resumen().map(l => l.replace(/uuid-\d+/, 'uuid'))).toEqual(['habito-h-gym-inicio daily 06:30', 'uuid daily 06:50']);
+    expect(resumen().map(l => l.replace(/uuid-\d+/, 'uuid'))).toEqual(['habito-h-gym-inicio daily 06:30', 'uuid daily 06:50', 'uuid daily 07:00']);
   });
 
   it('con todos los días iguales tampoco cambia', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana()) });
-    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50']);
+    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50', 'uuid-001 daily 07:00']);
   });
 });
 
@@ -238,7 +250,7 @@ describe('cancelar y cerrar sesión', () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(JUEVES_A_LA_HORA)) });
     await recordatorios.cancelar(USUARIO, GYM);
     expect(mockLista.size).toBe(0);
-    expect(mockCanceladas).toHaveLength(7);
+    expect(mockCanceladas).toHaveLength(13);
     expect(await AsyncStorage.getAllKeys()).not.toEqual(expect.arrayContaining([expect.stringContaining('renaser.habitos.esquema.')]));
   });
 
@@ -263,13 +275,14 @@ describe('quien cambia la hora general sin saber de días (Plan) no deshace los 
     const lineas = resumen();
     expect(lineas).toContain('habito-h-gym-d1-0 weekly expo2 07:50');
     expect(lineas).toContain('habito-h-gym-d4-0 weekly expo5 09:00');
-    expect(lineas).toHaveLength(7);
+    expect(lineas).toContain('habito-h-gym-d1-1 weekly expo2 08:00');
+    expect(lineas).toHaveLength(13);
   });
 
   it('un hábito sin días distintos sigue reprogramándose como siempre', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
     await recordatorios.reprogramarTrasCambioDeHora(USUARIO, GYM, TITULO, '08:00');
-    expect(resumen()).toEqual(['habito-h-gym-inicio daily 07:50']);
+    expect(resumen()).toEqual(['habito-h-gym-inicio daily 07:50', 'uuid-002 daily 08:00']);
   });
 });
 
@@ -280,7 +293,7 @@ describe('ponerse al día con el servidor (D-217) con los días de la lista', ()
     ]);
     expect(armados).toBe(1);
     expect(resumen()).toContain('habito-h-gym-d4-0 weekly expo5 09:00');
-    expect(resumen()).toHaveLength(7);
+    expect(resumen()).toHaveLength(13);
   });
 
   it('igual que lo ya programado: no toca la librería', async () => {
@@ -300,7 +313,8 @@ describe('ponerse al día con el servidor (D-217) con los días de la lista', ()
     ]);
     expect(armados).toBe(1);
     expect(resumen()).toContain('habito-h-gym-d6-0 weekly expo7 06:30');
-    expect(resumen()).toHaveLength(7);
+    expect(resumen()).toContain('habito-h-gym-d6-1 weekly expo7 07:00');
+    expect(resumen()).toHaveLength(13);
   });
 
   it('el aviso general apagado pero un día con aviso propio: suena solo ese día y no se cancela', async () => {
@@ -312,7 +326,7 @@ describe('ponerse al día con el servidor (D-217) con los días de la lista', ()
       }),
     ]);
     expect(armados).toBe(1);
-    expect(resumen()).toEqual(['habito-h-gym-d6-0 weekly expo7 06:30']);
+    expect(resumen()).toEqual(['habito-h-gym-d6-0 weekly expo7 06:30', 'habito-h-gym-d6-1 weekly expo7 07:00']);
   });
 
   it('todos los días distintos quedaron sin aviso: cancela lo que hubiera', async () => {
@@ -325,14 +339,14 @@ describe('ponerse al día con el servidor (D-217) con los días de la lista', ()
 
   it('un backend anterior no manda los días: esquema diario, como hoy', async () => {
     await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [preferencia()]);
-    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50']);
+    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50', 'uuid-001 daily 07:00']);
   });
 
   it('venía por día y los días vuelven a ser iguales: se rehace como diaria aunque coincida el aviso', async () => {
     await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [preferencia({ weekdays: semana(JUEVES_A_LA_HORA) })]);
     const tocados = await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [preferencia({ weekdays: semana() })]);
     expect(tocados).toBe(1);
-    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50']);
+    expect(resumen()).toEqual(['habito-h-gym-inicio daily 06:50', 'uuid-001 daily 07:00']);
   });
 
   it('sin permiso de avisos no arma nada y no lo pide', async () => {
@@ -400,12 +414,14 @@ describe('E-642: la hora de arriba del ítem es la de HOY, no la general', () =>
     ]);
     expect(tocados).toBe(1);
     const lineas = resumen();
-    expect(lineas).toHaveLength(7);
+    expect(lineas).toHaveLength(14); // el de 30 min antes y la alarma de cada día
     expect(lineas).toContain('habito-h-gym-d6-0 weekly expo7 06:30');
+    expect(lineas).toContain('habito-h-gym-d6-1 weekly expo7 07:00');
     expect(lineas).toContain('habito-h-gym-d2-0 weekly expo3 10:59');
     expect(lineas.filter(l => l.endsWith('10:59'))).toHaveLength(1);
     // Y el cuerpo del aviso del sábado dice la hora del sábado.
     expect(mockLista.get('habito-h-gym-d6-0')!.content.body).toBe('Te toca a las 07:00.');
+    expect(mockLista.get('habito-h-gym-d6-1')!.content.title).toBe('Gimnasio');
   });
 
   it('mañana, cuando el martes ya no es «hoy», nada cambia: la firma del plan es la misma y no se rehace', async () => {

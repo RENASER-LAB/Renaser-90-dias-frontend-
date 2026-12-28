@@ -95,7 +95,8 @@ const instante = (p: PedidoDeAlarmaDelDia): number => {
 const entradaDelPlan = (cambios: Partial<Parameters<typeof planDeAlarmas>[0]> = {}) => ({
   habitoId: HABITO,
   horaGeneral: '07:00',
-  avisosGenerales: [10],
+  // A la hora: estas pruebas miden fechas y horas; la de 10 min antes (con su alarma de la hora) va en el primer caso.
+  avisosGenerales: [0],
   dias: null,
   ahora: MARTES_5AM,
   ...cambios,
@@ -188,22 +189,30 @@ describe('planDeAlarmas: sin fechas vigentes es EXACTAMENTE el de antes (SC-007)
 });
 
 describe('planDeAlarmas: un día afectado por una fecha propia lleva alarmas de fecha', () => {
+  // spec 062 FR-030
   it('el sábado 24 a las 09:00 «a la hora»: ese sábado y los dos siguientes son de fecha, los demás días siguen semanales', () => {
     const plan = planDeAlarmas(entradaDelPlan({
+      avisosGenerales: [10],
       fechas: [propia('2026-10-24', { hora: '09:00', avisos: [0] })],
     }));
     expect(plan.esquema).toBe('porDia');
     // Los otros seis días: una semanal a las 06:50 con la etiqueta de su día.
-    expect(semanales(plan).map(p => p.identificador).sort()).toEqual([1, 2, 3, 4, 5, 7].map(i => `habito-h-gym-d${i}-0`).sort());
-    expect(semanales(plan).every(p => p.disparo.tipo === 'semanal' && p.disparo.hora === 6 && p.disparo.minuto === 50)).toBe(true);
-    // El sábado: el 24 (propio, 09:00) y los dos de la cola (31 y 7 de noviembre) con lo de siempre (07:00, 10 min antes).
+    expect(semanales(plan).map(p => p.identificador).sort()).toEqual(
+      [1, 2, 3, 4, 5, 7].flatMap(i => [`habito-h-gym-d${i}-0`, `habito-h-gym-d${i}-1`]).sort(),
+    );
+    // La `-0` es el recordatorio (06:50) y la `-1` la alarma de la hora (07:00), que nadie eligió y va sola.
+    expect(semanales(plan).map(p => p.disparo.tipo === 'semanal' && [p.identificador.slice(-1), p.disparo.hora, p.disparo.minuto]))
+      .toEqual(Array.from({ length: 6 }, () => [['0', 6, 50], ['1', 7, 0]]).flat());
+    // El sábado: el 24 (propio, 09:00, a la hora) y los dos de la cola (31 y 7 de noviembre) con lo de siempre: el recordatorio y la hora.
     const sabados = deFecha(plan);
     expect(sabados.map(p => [p.identificador, new Date(instante(p)).getTime()])).toEqual([
       ['habito-h-gym-d6-0', fecha(2026, 10, 24, 9, 0).getTime()],
       ['habito-h-gym-f20261031-0', fecha(2026, 10, 31, 6, 50).getTime()],
+      ['habito-h-gym-f20261031-1', fecha(2026, 10, 31, 7, 0).getTime()],
       ['habito-h-gym-f20261107-0', fecha(2026, 11, 7, 6, 50).getTime()],
+      ['habito-h-gym-f20261107-1', fecha(2026, 11, 7, 7, 0).getTime()],
     ]);
-    expect(sabados.map(p => p.horaDelDia)).toEqual(['09:00', '07:00', '07:00']);
+    expect(sabados.map(p => p.horaDelDia)).toEqual(['09:00', '07:00', '07:00', '07:00', '07:00']);
     expect(sabados.every(p => p.diaIso === 6)).toBe(true);
     // Y NINGUNA semanal del sábado: no podría saltarse esa fecha.
     expect(semanales(plan).some(p => p.diaIso === 6)).toBe(false);
@@ -214,9 +223,9 @@ describe('planDeAlarmas: un día afectado por una fecha propia lleva alarmas de 
       fechas: [propia('2026-10-24', { avisos: [0] }), propia('2026-10-31', { avisos: [0] })],
     }));
     const ultimas = deFecha(plan).map(p => instante(p));
-    // 24 y 31 propios (a la hora, «a la hora»), y la cola: 7 y 14 de noviembre con lo de siempre (06:50).
+    // 24 y 31 propios (a la hora, «a la hora»), y la cola: 7 y 14 de noviembre con lo de siempre (07:00).
     expect(ultimas).toHaveLength(2 + SEMANAS_DE_COLA);
-    expect(Math.max(...ultimas)).toBe(fecha(2026, 11, 14, 6, 50).getTime());
+    expect(Math.max(...ultimas)).toBe(fecha(2026, 11, 14, 7, 0).getTime());
   });
 
   it('un aviso propio con varias antelaciones: una alarma de fecha por aviso; el primero lleva la etiqueta del push de respaldo', () => {
@@ -351,13 +360,14 @@ describe('planDeAlarmas: un día afectado por una fecha propia lleva alarmas de 
 describe('valoresDelDia: una sola cuenta por día', () => {
   const base = { horaGeneral: '07:00', avisosGenerales: [10], dias: null as DiaPropio[] | null };
 
-  it('sin fechas es lo del día de la semana o lo general', () => {
-    expect(valoresDelDia(base, fecha(2026, 10, 24, 12))).toEqual({ activo: true, hora: '07:00', avisos: [10], alarma: c(true, true) });
+  // spec 062 FR-030
+  it('sin fechas es lo del día de la semana o lo general, y siempre con la alarma de la hora', () => {
+    expect(valoresDelDia(base, fecha(2026, 10, 24, 12))).toEqual({ activo: true, hora: '07:00', avisos: [10, 0], alarma: c(true, true) });
   });
 
   it('la fecha propia manda campo por campo y deja el resto', () => {
     const v = valoresDelDia({ ...base, fechas: [propia('2026-10-24', { hora: '09:00' })] }, fecha(2026, 10, 24, 12));
-    expect(v).toEqual({ activo: true, hora: '09:00', avisos: [10], alarma: c(true, true) });
+    expect(v).toEqual({ activo: true, hora: '09:00', avisos: [10, 0], alarma: c(true, true) });
   });
 
   it('otra fecha no la afecta', () => {
@@ -442,11 +452,11 @@ describe('«Por semana»: un cambio en una semana lejana (2026-11-02, hasta la �
     }));
     const sabados = deFecha(plan);
     expect(sabados.map(p => instante(p))).toEqual([
-      fecha(2026, 10, 24, 6, 50).getTime(),
-      fecha(2026, 10, 31, 6, 50).getTime(),
+      fecha(2026, 10, 24, 7, 0).getTime(),
+      fecha(2026, 10, 31, 7, 0).getTime(),
       fecha(2026, 11, 7, 9, 0).getTime(),
-      fecha(2026, 11, 14, 6, 50).getTime(),
-      fecha(2026, 11, 21, 6, 50).getTime(),
+      fecha(2026, 11, 14, 7, 0).getTime(),
+      fecha(2026, 11, 21, 7, 0).getTime(),
     ]);
     expect(sabados.map(p => p.horaDelDia)).toEqual(['07:00', '07:00', '09:00', '07:00', '07:00']);
     expect(sabados.map(p => p.identificador)).toEqual([
@@ -464,9 +474,9 @@ describe('«Por semana»: un cambio en una semana lejana (2026-11-02, hasta la �
   it('apagar un día de una semana lejana: ese día no suena, los de antes y los de después sí', () => {
     const plan = planDeAlarmas(entradaDelPlan({ fechas: [propia('2026-11-07', { activo: false })] }));
     const instantes = deFecha(plan).map(p => instante(p));
-    expect(instantes).toContain(fecha(2026, 10, 31, 6, 50).getTime());
-    expect(instantes).not.toContain(fecha(2026, 11, 7, 6, 50).getTime());
-    expect(instantes).toContain(fecha(2026, 11, 14, 6, 50).getTime());
+    expect(instantes).toContain(fecha(2026, 10, 31, 7, 0).getTime());
+    expect(instantes).not.toContain(fecha(2026, 11, 7, 7, 0).getTime());
+    expect(instantes).toContain(fecha(2026, 11, 14, 7, 0).getTime());
   });
 
   it('dos semanas completas planificadas con tres avisos: el tope gasta las más próximas primero y la cola vuelve cuando se abre la app', () => {

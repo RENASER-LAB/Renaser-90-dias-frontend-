@@ -68,7 +68,8 @@ describe('cambiar el tono en iPhone', () => {
     const antes = [...mockSistema.keys()];
     expect(await cambiarSonidoDeUnHabito(U, GYM, 'alertar-imparable')).toBe(2);
     expect([...mockSistema.keys()]).toEqual(antes);
-    expect(sonidos()).toEqual(['alertar_imparable.caf', 'alertar_imparable.caf']);
+    // El de 10 min antes es un recordatorio y se queda con la campana corta; el tono es de la alarma de la hora.
+    expect(sonidos()).toEqual(['campana_renaser.wav', 'alertar_imparable.caf']);
     expect([...mockSistema.values()].map(p => [p.trigger.type, p.trigger.hour, p.trigger.minute])).toEqual([['daily', 6, 50], ['daily', 7, 0]]);
   });
 
