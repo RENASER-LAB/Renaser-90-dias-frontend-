@@ -1,24 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { entradaPendiente } from '../../../components/EntradaDePantalla';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { Presionable } from '../../../components/Presionable';
 import { fuentes } from '../../../theme/fuentes';
 import { useTheme } from '../../../theme/ThemeContext';
 import { tacto } from '../../../utils/tacto';
 import { Aureo } from '../../fenix/components/Aureo';
+import { useGestoMomentaneo } from '../../fenix/hooks/useGestoMomentaneo';
 import { BotonDeSerEnLaCabecera } from '../../renasia/components/BotonDeSerEnLaCabecera';
 import type { FaseDeVoz } from '../../renasia/hooks/useConversacionPorVoz';
 import { gestoDeLaVoz, ETIQUETA_DE_LA_FASE } from '../utils/vozEnHoy';
 import { letraDeHoy } from './estiloDeHoy';
 
-export const DURACION_DEL_SALUDO_MS = 2400;
-
 /**
  * La cabecera de Hoy (spec 063 FR-005): Áureo, «Hoy», la fecha, los hábitos registrados de hoy sobre el total y el chat de SER.
  *
- * Áureo está quieto salvo cuando la voz de SER está activa (escucha, piensa, habla) o cuando lo tocan, que saluda un momento. Con la voz
- * activa, tocarlo y mantenerlo hacen lo mismo que hacía el orbe.
+ * Áureo se mueve por algo: saluda al entrar a Hoy (una vez por apertura de la app) y cuando lo tocan, celebra al cumplir un hábito o una
+ * acción, y escucha, piensa o habla con la voz de SER. El resto del tiempo está quieto. Con la voz activa, tocarlo y mantenerlo hacen lo
+ * mismo que hacía el orbe.
  */
 export function CabeceraDeHoy({
   fecha,
@@ -28,6 +29,7 @@ export function CabeceraDeHoy({
   animado,
   onTocarVoz,
   onMantenerVoz,
+  accionesCumplidas = null,
 }: {
   fecha: string;
   /** `4/12`, o `null` si todavía no hay día de programa que contar. */
@@ -38,11 +40,18 @@ export function CabeceraDeHoy({
   animado: boolean;
   onTocarVoz: () => void;
   onMantenerVoz?: () => void;
+  /** Acciones de hoy ya cumplidas; `null` = todavía no se leyeron. */
+  accionesCumplidas?: number | null;
 }) {
   const { c } = useTheme();
-  const [saludando, setSaludando] = useState(false);
-  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (reloj.current && clearTimeout(reloj.current)), []);
+  const [gesto, mostrar] = useGestoMomentaneo(animado);
+  const [alEntrar] = useState(() => entradaPendiente('hoy'));
+  useEffect(() => {
+    if (alEntrar) mostrar('saluda');
+  }, [alEntrar, mostrar]);
+  const [hechos, total] = cifra ? cifra.split('/') : [];
+  useAlSubir(cifra ? Number(hechos) : null, () => mostrar('celebra'));
+  useAlSubir(accionesCumplidas, () => mostrar('celebra'));
 
   const conVoz = fase !== 'reposo';
   const tocar = () => {
@@ -51,11 +60,8 @@ export function CabeceraDeHoy({
       return;
     }
     tacto.seleccion();
-    if (reloj.current) clearTimeout(reloj.current);
-    setSaludando(true);
-    reloj.current = setTimeout(() => setSaludando(false), DURACION_DEL_SALUDO_MS);
+    mostrar('saluda');
   };
-  const [hechos, total] = cifra ? cifra.split('/') : [];
 
   return (
     <View style={estilos.fila}>
@@ -68,9 +74,9 @@ export function CabeceraDeHoy({
         style={estilos.aureo}
       >
         <Aureo
-          gesto={conVoz ? gestoDeLaVoz(fase) : saludando ? 'saluda' : 'reposo'}
+          gesto={conVoz ? gestoDeLaVoz(fase) : (gesto ?? 'reposo')}
           size={69}
-          quieto={!animado || (!conVoz && !saludando)}
+          quieto={!animado || (!conVoz && !gesto)}
         />
       </Pressable>
       <View style={estilos.textos}>
@@ -98,6 +104,18 @@ export function CabeceraDeHoy({
       <BotonDeSerEnLaCabecera />
     </View>
   );
+}
+
+/** Avisa cuando un número conocido sube. La primera lectura no cuenta: no es algo que se acabe de cumplir. */
+function useAlSubir(valor: number | null, alSubir: () => void) {
+  const anterior = useRef<number | null>(null);
+  useEffect(() => {
+    if (valor === null) return;
+    if (anterior.current !== null && valor > anterior.current) alSubir();
+    anterior.current = valor;
+    // Solo por el número: el aviso cambia de identidad en cada dibujo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valor]);
 }
 
 const estilos = StyleSheet.create({

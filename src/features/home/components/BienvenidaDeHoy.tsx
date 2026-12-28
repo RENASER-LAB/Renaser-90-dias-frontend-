@@ -11,7 +11,8 @@ import { useResponsive } from '../../../theme/responsive';
 import { useTheme } from '../../../theme/ThemeContext';
 import { tacto } from '../../../utils/tacto';
 import { fraseDelDia } from '../../confrontacion/utils/fraseDelDia';
-import { Aureo } from '../../fenix/components/Aureo';
+import { Aureo, type GestoDeAureo } from '../../fenix/components/Aureo';
+import { useGestoMomentaneo } from '../../fenix/hooks/useGestoMomentaneo';
 import { marcarSerEnLaCabecera } from '../../renasia/state/serEnLaCabecera';
 import type { FaseDeVoz } from '../../renasia/hooks/useConversacionPorVoz';
 import { adornoDeLaHora } from '../utils/bienvenida';
@@ -32,6 +33,7 @@ export function BienvenidaDeHoy({
   fase,
   voz,
   bloqueDeVoz,
+  comentario = null,
   onCerrar,
 }: {
   diaPrograma: number | null | undefined;
@@ -40,15 +42,27 @@ export function BienvenidaDeHoy({
   voz: BotonDeVozDeLaTarjeta;
   /** Lo que la voz tiene para mostrar (`BloqueDeVoz`). */
   bloqueDeVoz: React.ReactNode;
+  /** El gesto que sigue al saludo, según el día (`comentarioDeLaBienvenida`). */
+  comentario?: GestoDeAureo | null;
   onCerrar: () => void;
 }) {
   const { c } = useTheme();
   const { rs, isShort, horizontalPadding } = useResponsive();
   const ahora = useMinutoActual();
   const frase = fraseDelDia(diaPrograma, fechaDeHoy);
-  const [saludando, setSaludando] = useState(false);
-  const reloj = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (reloj.current && clearTimeout(reloj.current)), []);
+  /* Saluda al llegar, después comenta el día (si hay qué) y queda en reposo. El comentario se lee cuando termina el saludo: para entonces
+     los datos ya llegaron, sin que la Bienvenida los espere. */
+  const [gesto, mostrar] = useGestoMomentaneo();
+  const pasos = useRef<'sin-saludar' | 'saludando' | 'comentado'>('sin-saludar');
+  useEffect(() => {
+    if (pasos.current === 'sin-saludar') {
+      pasos.current = 'saludando';
+      mostrar('saluda');
+    } else if (pasos.current === 'saludando' && gesto === null) {
+      pasos.current = 'comentado';
+      if (comentario) mostrar(comentario);
+    }
+  }, [gesto, comentario, mostrar]);
   /* La Bienvenida ya trae «Hablar con SER»: el botón flotante no se dibuja encima. */
   useEffect(() => marcarSerEnLaCabecera(), []);
   useSystemBackHandler(() => {
@@ -58,9 +72,7 @@ export function BienvenidaDeHoy({
 
   const saludar = () => {
     tacto.seleccion();
-    if (reloj.current) clearTimeout(reloj.current);
-    setSaludando(true);
-    reloj.current = setTimeout(() => setSaludando(false), 2400);
+    mostrar('saluda');
   };
   const hora = `${ahora.getHours()}:${String(ahora.getMinutes()).padStart(2, '0')}`;
   const ladoDeAureo = rs(isShort ? 150 : 218);
@@ -80,7 +92,7 @@ export function BienvenidaDeHoy({
             </Text>
           </View>
           <Pressable onPress={saludar} accessibilityRole="button" accessibilityLabel="Saludar a Áureo">
-            <Aureo gesto={fase !== 'reposo' ? gestoDeLaVoz(fase) : saludando ? 'saluda' : 'reposo'} size={ladoDeAureo} />
+            <Aureo gesto={fase !== 'reposo' ? gestoDeLaVoz(fase) : (gesto ?? 'reposo')} size={ladoDeAureo} />
           </Pressable>
           <View style={estilos.palabras}>
             {frase ? <Text style={[estilos.cita, { color: c.textStrong }]}>{frase.texto}</Text> : null}

@@ -11,6 +11,7 @@ import { space } from '../theme/tokens';
 import { useResponsive } from '../theme/responsive';
 import { tacto } from '../utils/tacto';
 import { EntradaDePantalla } from '../components/EntradaDePantalla';
+import { ayerCumplio, comentarioDeLaBienvenida } from '../features/fenix/utils/gestosDeAureo';
 import { FilaDelProgramaPropio } from '../features/programa/components/FilaDelProgramaPropio';
 import { useFilaDelProgramaPropio } from '../features/programa/hooks/useFilaDelProgramaPropio';
 import { FilaDelSobrenombre } from '../features/sobrenombre/components/FilaDelSobrenombre';
@@ -375,6 +376,10 @@ export default function HoyScreen() {
           fase={voz.fase}
           voz={chatDeSer.disponible ? { apagado: !chatDeSer.prendida, onTocar: tocarOrbe, onMantener: mantenerOrbe } : null}
           bloqueDeVoz={bloqueDeVoz}
+          comentario={comentarioDeLaBienvenida({
+            ayerCumplio: ayerCumplio(ahora, resumen?.semaforo?.dias),
+            sinArmarElDia: Boolean(resumen?.diaPrograma) && ['sin-acciones', 'sin-objetivos', 'por-confirmar'].includes(vistaDeLaAccion?.tipo ?? ''),
+          })}
           onCerrar={cerrarBienvenida}
         />
         {chatDeVoz}
@@ -416,6 +421,7 @@ export default function HoyScreen() {
             animado={enfocada && !celebrando}
             onTocarVoz={tocarOrbe}
             onMantenerVoz={mantenerOrbe}
+            accionesCumplidas={accionesDeHoy ? accionesDeHoy.filter(r => r.completada).length : null}
           />
           {/* El nombre de la formación (spec 022, FR-014): una línea chica, solo para quien tiene más de una o no es de la Escuela. */}
           <NombreDeLaFormacion />
