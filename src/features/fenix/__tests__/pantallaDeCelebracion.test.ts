@@ -117,8 +117,8 @@ describe('qué dice cada pantalla', () => {
     expect(textosDeLaPantalla(momento({ puntosHoy: null, rachaActual: null })).contadores).toEqual([]);
   });
   it('«reducir movimiento»: imagen quieta, fundido, sin brasas y los números ya puestos', () => {
-    expect(planDeLaPantalla(true)).toEqual({ fenix: 'quieto', entrada: 'fundido', brasas: false, contadoresSuben: false });
-    expect(planDeLaPantalla(false)).toEqual({ fenix: 'animado', entrada: 'resorte', brasas: true, contadoresSuben: true });
+    expect(planDeLaPantalla(true)).toEqual({ entrada: 'fundido', brasas: false, contadoresSuben: false });
+    expect(planDeLaPantalla(false)).toEqual({ entrada: 'resorte', brasas: true, contadoresSuben: true });
   });
 });
 
@@ -130,16 +130,17 @@ describe('PantallaDeCelebracion', () => {
     jest.useFakeTimers();
     const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), onCerrar: () => undefined }));
     const aureo = raiz.root.findAll(n => n.props.testID === 'aureo-celebrando' && typeof n.type !== 'string')[0];
-    expect(aureo.props).toMatchObject({ gesto: 'celebra', quieto: false });
+    expect(aureo.props).toMatchObject({ gesto: 'celebra' });
+    expect(aureo.props.quieto).toBeFalsy();
     expect(porTestID(raiz, 'brasas-doradas').length).toBeGreaterThan(0);
     expect(mockTacto.hito).toHaveBeenCalledTimes(1);
   });
 
-  it('con «reducir movimiento»: Áureo quieto y sin brasas', () => {
+  it('con «reducir movimiento»: sin brasas, y Áureo celebra una vez (lo decide `Aureo`, #364)', () => {
     mockSesion.reducido = true;
     const raiz = crear(React.createElement(PantallaDeCelebracion, { momento: momento({}), onCerrar: () => undefined }));
     const aureo = raiz.root.findAll(n => n.props.testID === 'aureo-celebrando' && typeof n.type !== 'string')[0];
-    expect(aureo.props.quieto).toBe(true);
+    expect(aureo.props.quieto).toBeFalsy();
     expect(porTestID(raiz, 'brasas-doradas')).toHaveLength(0);
   });
 
