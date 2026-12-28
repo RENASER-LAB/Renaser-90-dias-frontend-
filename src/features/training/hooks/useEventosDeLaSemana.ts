@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { listarEventos } from '../../eventos/api/eventosApi';
 import type { Ocurrencia } from '../../eventos/types/eventos.types';
 import { sumarDiasIso } from '../../eventos/utils/zonaHoraria';
+import { mismaRespuesta } from '../utils/sinCambios';
 
 const SIN_EVENTOS: Ocurrencia[] = [];
 
@@ -72,7 +73,8 @@ export function useEventosDeLaSemana({
     }
     pedido
       .then(lista => {
-        if (vigente) setOcurrencias(lista);
+        // Issue #368: si son los mismos eventos se conserva la lista de antes; una nueva, aunque igual, rearmaba todas las filas del día.
+        if (vigente) setOcurrencias(antes => (mismaRespuesta(antes, lista) ? antes : lista));
       })
       .catch(error => console.warn('[Training] no se pudieron leer los eventos de la semana:', error));
     return () => {

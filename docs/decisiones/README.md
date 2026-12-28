@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-28 | Training | Corrección | La lista de Entrenar no se dibuja de nuevo si no llegó nada nuevo | [training.md](training.md) | |
 | 2026-12-28 | Transversal | Corrección | La barra de pestañas, sin punto y un poco más arriba | [transversal.md](transversal.md) | |
 | 2026-12-28 | Training, Plan | Corrección | Antes de la hora, recordatorio con el nombre; a la hora, la alarma | [alarmas.md](alarmas.md) | |
 | 2026-12-28 | Hoy, Plan, Training | Corrección | Áureo con la animación del sistema apagada, gestos por lo que pasa y entradas escalonadas | [transversal.md](transversal.md) |  |
