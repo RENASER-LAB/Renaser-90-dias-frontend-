@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
+import { Platform, View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -66,6 +66,9 @@ const LABELS: Record<string, string> = { Hoy: 'Hoy', Plan: 'Plan', Training: 'En
  * > nuestros colores»). Una **píldora blanca que flota**, más angosta que la pantalla: el contenido pasa por detrás de su mitad de arriba y se
  * > desvanece (`SOLAPE`). La abierta va en dorado oscuro, con el nombre en negrita y un **punto dorado** debajo: la que eligió entre cinco.
  * > Descartó el resplandor y todo fondo detrás del ícono. Sin animación, por lo mismo que la pastilla.
+ *
+ * > **Cambiado el 2026-12-28** (dueño: «quita el punto debajo, deja solo la figura como se viene manejando y hazlo como Uber, que lo tiene un poco
+ * > arriba»). Sin punto: la abierta se dice con el dorado del ícono y del nombre, y con la negrita. La píldora sube `AIRE_DEBAJO`.
  *
  * El lector de pantalla no lee este texto sino el `accessibilityLabel` del `Pressable`, que se
  * mantiene en las cinco y es de donde las pruebas E2E toman la pestaña
@@ -154,7 +157,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         pointerEvents={escondidaEnJs ? 'none' : 'box-none'}
         importantForAccessibility={escondidaEnJs ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={escondidaEnJs}
-        style={[styles.barOuter, pegadaAlFondo, { paddingBottom: Math.max(insets.bottom, 10) }, estiloDeLaBarra]}
+        style={[styles.barOuter, pegadaAlFondo, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
       >
         {/* La pantalla termina `SOLAPE` por debajo del borde de la barra: el desvanecido tiene que ser opaco justo ahí. Si llega después, en modo
             oscuro se ve el corte como un rectángulo detrás de la píldora (reporte del dueño, 2026-12-23). */}
@@ -176,7 +179,6 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
                 <Text style={[t.tab, { color, fontFamily: focused ? fuentes.seminegrita : fuentes.media }]} numberOfLines={1} adjustsFontSizeToFit>
                   {LABELS[route.name]}
                 </Text>
-                {focused ? <View testID="marca-de-la-pestana-abierta" pointerEvents="none" style={[styles.marca, { backgroundColor: c.gold }]} /> : null}
               </Pressable>
             );
           })}
@@ -190,6 +192,15 @@ const sinSuscripcion = () => () => undefined;
 
 /** Un margen para que al esconderse no quede a la vista ni la sombra. */
 const SOBRESALE = 12;
+
+/** Lo que la píldora se separa de la barra de gestos o de los botones del teléfono, medido en la de Uber (2026-12-28). */
+const AIRE_DEBAJO = 8;
+
+/** Lo que va debajo de la píldora. En iPhone el borde seguro ya la deja a esa altura de su rayita. */
+export function aireDebajoDeLaBarra(bordeSeguro: number, sistema: string = Platform.OS): number {
+  if (sistema === 'ios' && bordeSeguro > 0) return bordeSeguro;
+  return Math.max(bordeSeguro, 10) + AIRE_DEBAJO;
+}
 
 /** Cuánto se monta la barra sobre la pantalla. Menos que los 36 de relleno final de toda pantalla: al llegar al final no tapa nada. */
 export const SOLAPE = 28;
@@ -213,7 +224,5 @@ const styles = StyleSheet.create({
   /* Issue #152: 3px a cada lado para que dos etiquetas vecinas nunca se toquen. Con la letra del sistema grande, «ENTRENAR»
      (más larga que el «TRAINING» de antes) y «COMUNIDAD» llenaban su caja entera y quedaban pegadas; con este aire,
      `adjustsFontSizeToFit` las achica un poco antes. */
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3, paddingHorizontal: 3, paddingBottom: 7 },
-  /* Va por fuera del flujo, en el aire que dejan las cinco abajo: no cambia el alto de la barra ni corre el nombre. */
-  marca: { position: 'absolute', bottom: 1, width: 5, height: 5, borderRadius: 3 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 54, gap: 3, paddingHorizontal: 3 },
 });

@@ -281,7 +281,9 @@ describe('«cómo suena» en la semana (los días del servidor)', () => {
       habitoId: 'h', horaGeneral: '07:00', avisosGenerales: [10], dias, alarmaGeneral: c(true, false, false, true),
     });
     if (plan.esquema !== 'porDia') throw new Error('debía ser por día');
-    expect(plan.pedidos).toHaveLength(7);
+    // El recordatorio de 10 min antes y la alarma de la hora de cada día, los dos con la combinación de su día.
+    expect(plan.pedidos).toHaveLength(14);
+    expect(plan.pedidos.filter(p => p.diaIso === 6).map(p => [p.minutosAntes, p.alarma])).toEqual([[10, c(false, true)], [0, c(false, true)]]);
     expect(plan.pedidos.find(p => p.diaIso === 6)?.alarma).toEqual(c(false, true));
     expect(plan.pedidos.filter(p => p.diaIso !== 6).every(p => mismaCombinacion(p.alarma, c(true, false, false, true)))).toBe(true);
   });

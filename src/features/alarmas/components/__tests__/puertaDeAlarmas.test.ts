@@ -10,6 +10,7 @@ type Arbol = { root: { find: (f: (n: Nodo) => boolean) => Nodo; findAll: (f: (n:
 
 const mockFaltan = jest.fn<() => Promise<string[]>>();
 const mockActivar = jest.fn(async (_p: string) => undefined);
+const mockDarPorActivado = jest.fn(async (_p: string) => undefined);
 const mockPonerAlDia = jest.fn(async (_id: string) => null);
 let mockSesion = { isAuthenticated: true, isOnboardingCompleted: true, user: { id: 'u1' } };
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -20,6 +21,7 @@ jest.mock('../../permisosDeLasAlarmas', () => ({
   NOMBRE_DEL_PERMISO: { encima: 'Mostrar sobre otras apps', exactas: 'Alarmas y recordatorios' },
   permisosDeAlarmaQueFaltan: () => mockFaltan(),
   activarPermisoDeAlarma: (p: string) => mockActivar(p),
+  darPorActivado: (p: string) => mockDarPorActivado(p),
 }));
 jest.mock('../../ponerAlDiaLasAlarmas', () => ({ olvidarUltimaPuestaAlDia: jest.fn(), ponerAlDiaLasAlarmas: (id: string) => mockPonerAlDia(id) }));
 jest.mock('../../rearmarAlarmas', () => ({ olvidarUltimaCorrida: jest.fn() }));
@@ -34,7 +36,14 @@ const montar = async () => {
   await act(async () => {
     arbol = renderer.create(React.createElement(ThemeProvider, { initial: 'light', children: React.createElement(PuertaDeAlarmas) }));
   });
+  await esperarLaSegundaMirada();
   return arbol;
+};
+/** Para aparecer, la puerta mira dos veces (700 ms entre una y otra); al volver al frente, además, otra más. */
+const esperarLaSegundaMirada = () => act(async () => { await jest.advanceTimersByTimeAsync(2_000); });
+const alFrente = async () => {
+  await act(async () => volver('active'));
+  await esperarLaSegundaMirada();
 };
 const puerta = (arbol: Arbol) => arbol.root.find(n => n.props.onRequestClose !== undefined && n.props.visible !== undefined);
 
@@ -68,7 +77,7 @@ describe('PuertaDeAlarmas', () => {
     const irse = async (minutos: number) => {
       await act(async () => volver('background'));
       jest.setSystemTime(Date.now() + minutos * 60_000);
-      await act(async () => volver('active'));
+      await alFrente();
     };
     await irse(2);
     expect(puerta(arbol).props.visible).toBe(false);
@@ -82,12 +91,42 @@ describe('PuertaDeAlarmas', () => {
     mockFaltan.mockResolvedValue(['exactas']);
     const arbol = await montar();
     mockFaltan.mockResolvedValue([]);
-    await act(async () => volver('active'));
+    await alFrente();
     expect(puerta(arbol).props.visible).toBe(false);
     expect(mockPonerAlDia).toHaveBeenCalledWith('u1');
     mockFaltan.mockResolvedValue(['exactas']);
-    await act(async () => volver('active'));
+    await alFrente();
     expect(puerta(arbol).props.visible).toBe(true);
+  });
+
+  // spec 062 FR-033
+  it('con todos los permisos activos no sale', async () => {
+    mockFaltan.mockResolvedValue([]);
+    expect(puerta(await montar()).props.visible).toBe(false);
+  });
+
+  // spec 062 FR-033
+  it('una sola lectura mala al abrir no la muestra: para salir tiene que faltar en las dos miradas', async () => {
+    mockFaltan.mockResolvedValueOnce(['encima']).mockResolvedValue([]);
+    const arbol = await montar();
+    expect(mockFaltan).toHaveBeenCalledTimes(2);
+    expect(puerta(arbol).props.visible).toBe(false);
+  });
+
+  // spec 062 FR-033
+  it('«Ya lo activé» aparece solo después de ir al ajuste y volver sin que el teléfono lo vea, y deja entrar', async () => {
+    mockFaltan.mockResolvedValue(['encima']);
+    const arbol = await montar();
+    const boton = () => arbol.root.findAll(n => n.props.accessibilityLabel === 'Ya activé Mostrar sobre otras apps' && !!n.props.onPress);
+    expect(boton()).toHaveLength(0);
+    await act(async () => arbol.root.findAll(n => n.props.accessibilityLabel === 'Activar Mostrar sobre otras apps' && !!n.props.onPress)[0].props.onPress());
+    await esperarLaSegundaMirada();
+    expect(puerta(arbol).props.visible).toBe(true);
+    // El módulo de permisos, desde que la persona lo da por activado, ya no lo devuelve como faltante.
+    mockDarPorActivado.mockImplementationOnce(async () => { mockFaltan.mockResolvedValue([]); });
+    await act(async () => boton()[0].props.onPress());
+    expect(mockDarPorActivado).toHaveBeenCalledWith('encima');
+    expect(puerta(arbol).props.visible).toBe(false);
   });
 
   // spec 062 FR-029

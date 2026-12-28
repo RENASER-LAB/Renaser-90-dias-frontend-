@@ -220,6 +220,7 @@ describe('el recordatorio diario en el teléfono', () => {
   });
 });
 
+// spec 062 FR-030: además de lo elegido, cada acción con algún aviso tiene la alarma a su hora (07:00 en Lima = 12:00 UTC).
 describe('el aviso antes de cada acción: las antelaciones del día de SU fecha', () => {
   const opciones = { ahoraMs: MADRUGADA_UTC, zona: LIMA };
   /** Lunes a viernes y domingo: 10 min. El sábado: 30 min. */
@@ -231,19 +232,23 @@ describe('el aviso antes de cada acción: las antelaciones del día de SU fecha'
     const deseadas = alarmasDeseadas([delSabado, delDomingo], f => antelacionesDeLaFecha(SABADO_30, f), MADRUGADA_UTC, LIMA);
     expect(deseadas.map(d => [d.fecha, d.instanteMs])).toEqual([
       ['2026-09-26', Date.UTC(2026, 8, 26, 11, 30)], // 06:30 en Lima
+      ['2026-09-26', Date.UTC(2026, 8, 26, 12, 0)],
       ['2026-09-27', Date.UTC(2026, 8, 27, 11, 50)], // 06:50 en Lima
+      ['2026-09-27', Date.UTC(2026, 8, 27, 12, 0)],
     ]);
   });
 
   it('una lista fija de antelaciones sigue valiendo para todos los días (así se llamaba antes)', () => {
     const deseadas = alarmasDeseadas([delSabado, delDomingo], [10], MADRUGADA_UTC, LIMA);
-    expect(deseadas.map(d => d.instanteMs)).toEqual([Date.UTC(2026, 8, 26, 11, 50), Date.UTC(2026, 8, 27, 11, 50)]);
+    expect(deseadas.map(d => d.instanteMs)).toEqual([
+      Date.UTC(2026, 8, 26, 11, 50), Date.UTC(2026, 8, 26, 12, 0), Date.UTC(2026, 8, 27, 11, 50), Date.UTC(2026, 8, 27, 12, 0),
+    ]);
   });
 
   it('un día «sin aviso» no tiene alarmas aunque la general sí', () => {
     const sinAvisoElSabado: PreferenciasDeAcciones = { ...SABADO_30, dias: { 6: { antelaciones: [] } } };
     const deseadas = alarmasDeseadas([delSabado, delDomingo], f => antelacionesDeLaFecha(sinAvisoElSabado, f), MADRUGADA_UTC, LIMA);
-    expect(deseadas.map(d => d.fecha)).toEqual(['2026-09-27']);
+    expect(deseadas.map(d => d.fecha)).toEqual(['2026-09-27', '2026-09-27']);
   });
 
   it('en el teléfono: una alarma de FECHA por aviso, con las antelaciones del día, y repetir la sincronización no duplica', async () => {
@@ -251,7 +256,9 @@ describe('el aviso antes de cada acción: las antelaciones del día de SU fecha'
     await sincronizarAlarmasDeAcciones(USUARIO, [delSabado, delDomingo], opciones);
     await sincronizarAlarmasDeAcciones(USUARIO, [delSabado, delDomingo], opciones);
     const instantes = programadas().map(([, p]) => (p.trigger.date as Date).getTime()).sort();
-    expect(instantes).toEqual([Date.UTC(2026, 8, 26, 11, 30), Date.UTC(2026, 8, 27, 11, 50)]);
+    expect(instantes).toEqual([
+      Date.UTC(2026, 8, 26, 11, 30), Date.UTC(2026, 8, 26, 12, 0), Date.UTC(2026, 8, 27, 11, 50), Date.UTC(2026, 8, 27, 12, 0),
+    ]);
     expect(programadas().every(([, p]) => p.trigger.type === 'date')).toBe(true);
   });
 
@@ -266,6 +273,7 @@ describe('el aviso antes de cada acción: las antelaciones del día de SU fecha'
       Date.UTC(2026, 8, 26, 11, 30),
       Date.UTC(2026, 8, 26, 12, 0),
       Date.UTC(2026, 8, 27, 11, 50),
+      Date.UTC(2026, 8, 27, 12, 0),
     ]);
   });
 
@@ -274,7 +282,9 @@ describe('el aviso antes de cada acción: las antelaciones del día de SU fecha'
     await sincronizarAlarmasDeAcciones(USUARIO, [delSabado, delDomingo], opciones);
     expect(programadas().map(([, p]) => (p.trigger.date as Date).getTime()).sort()).toEqual([
       Date.UTC(2026, 8, 26, 11, 50),
+      Date.UTC(2026, 8, 26, 12, 0),
       Date.UTC(2026, 8, 27, 11, 50),
+      Date.UTC(2026, 8, 27, 12, 0),
     ]);
   });
 });

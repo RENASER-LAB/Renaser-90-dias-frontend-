@@ -97,7 +97,7 @@ export function PantallaDeCelebracion({ momento, onCerrar }: { momento: MomentoG
                     testID="animal-de-la-fase"
                   />
                 ) : null}
-                <Aureo gesto="celebra" size={ladoDeAureo} quieto={plan.fenix === 'quieto'} testID="aureo-celebrando" />
+                <Aureo gesto="celebra" size={ladoDeAureo} testID="aureo-celebrando" />
               </View>
             </View>
 

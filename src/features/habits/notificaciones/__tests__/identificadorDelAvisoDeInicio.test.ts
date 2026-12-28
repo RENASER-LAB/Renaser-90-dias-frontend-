@@ -233,6 +233,9 @@ describe('lo demás que usa los ids de las alarmas no se entera', () => {
 
     expect(cambiadas).toBe(2);
     expect(mockLista.size).toBe(2);
-    expect(mockLista.get(idDeInicio(AGUA.id))?.trigger.channelId).toBe('recordatorios-habitos-relajar-cuenco-vib');
+    // El de identificador fijo es el de 10 min antes (un recordatorio, campana corta); el tono elegido es de la alarma de la hora.
+    expect(mockLista.get(idDeInicio(AGUA.id))?.trigger.channelId).toBe('aviso-previo-vib');
+    expect([...mockLista.values()].filter(a => a.identifier !== idDeInicio(AGUA.id)).map(a => a.trigger.channelId))
+      .toEqual(['recordatorios-habitos-relajar-cuenco-vib']);
   });
 });

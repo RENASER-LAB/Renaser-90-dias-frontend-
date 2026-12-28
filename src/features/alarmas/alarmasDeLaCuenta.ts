@@ -12,6 +12,7 @@ import {
 } from '../objetivos/notificaciones/recordatoriosDeAcciones';
 import { hayDiarioEnAlgunDia } from '../objetivos/notificaciones/preferenciasPorDia';
 import { pantallaCompleta } from './pantalla/pantallaCompleta';
+import { quitarPendientesViejos } from './pendienteDeRegistrar';
 
 /**
  * Las alarmas locales son de UNA cuenta (E-413, 28/09).
@@ -75,6 +76,7 @@ export async function soltarAlarmasDeLaCuenta(): Promise<void> {
   const N = cargarNotificaciones();
   // Spec 062 FR-011: tampoco quedan pantallas sonando ni alarmas pospuestas de la cuenta que sale.
   pantallaCompleta.quitarTodas();
+  void quitarPendientesViejos(new Date(), true);
   try {
     await N?.cancelAllScheduledNotificationsAsync();
   } catch {

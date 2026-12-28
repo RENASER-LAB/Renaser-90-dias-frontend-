@@ -5,6 +5,7 @@ import { alCumplirUnHabito, alMarcarSinRed } from '../eventos/habitoCumplido';
 import type { PreferenciaHabitoApi } from '../types/habits.types';
 import { anotarCumplido } from './cumplidoDeHoy';
 import {
+  callarHoyConLoDelTelefono,
   ajustarRecordatoriosAlServidor,
   asegurarCanal,
   cargarNotificaciones,
@@ -299,8 +300,8 @@ export async function atenderLaAlarmaDeUnHabito(
  *
  * Vale para todos los cierres de un hábito: el aviso `habitoCumplido` de `completarRegistro` (Training, la hoja de
  * evidencia, el registro con foto, el acompañante) y los que cierran por su propio endpoint, la Pastilla Renacer y la
- * Clase diaria, que llaman a esta función directamente al confirmar el servidor. Si el pedido de las preferencias falla,
- * la nota ya quedó y la próxima puesta al día lo deja como corresponde. Idempotente; nunca lanza.
+ * Clase diaria, que llaman a esta función directamente al confirmar el servidor. Si el pedido de las preferencias falla
+ * (sin señal), se calla hoy con lo que el teléfono ya sabe (`callarHoyConLoDelTelefono`) y la próxima puesta al día lo confirma. Idempotente; nunca lanza.
  */
 export async function alCumplirElHabito(
   userId: string,
@@ -316,7 +317,8 @@ export async function alCumplirElHabito(
     await anotarCumplido(userId, habitoId, dia);
     await atenderHabito(habitoId, ahora, dia);
     if (((await recordatoriosPorHabito(userId)).get(habitoId)?.length ?? 0) === 0) return;
-    const preferencias = await (opciones.preferencias ?? habitsApi.obtenerPreferencias)();
+    const preferencias = await (opciones.preferencias ?? habitsApi.obtenerPreferencias)().catch(() => null);
+    if (!preferencias) return callarHoyConLoDelTelefono(userId, habitoId, ahora);
     const propia = preferencias.find(p => p.habitId === habitoId);
     if (propia) await ajustarRecordatoriosAlServidor(userId, [propia], { ahora });
   }, undefined);

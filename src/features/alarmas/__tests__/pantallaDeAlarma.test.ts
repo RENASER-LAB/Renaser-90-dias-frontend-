@@ -38,7 +38,7 @@ function pantallas(programadas: AlarmaProgramada[], miembros: Array<[string, Mie
   return new Map(pedidos.map(p => [p.identifier, (p.content.data as { pantalla?: DatosDePantalla } | undefined)?.pantalla]));
 }
 
-describe('solo el último aviso del día es pantalla completa', () => {
+describe('solo el aviso de la hora es pantalla completa', () => {
   // spec 062 FR-006
   // spec 062 FR-002
   it('el nombre se lee como en la app, aunque el catálogo lo mande en mayúsculas', () => {
@@ -61,9 +61,10 @@ describe('solo el último aviso del día es pantalla completa', () => {
   });
 
   // spec 062 FR-006
-  it('si su único aviso es «en 10», ese es el último, sin el «En 10 min» en la pantalla', () => {
+  // spec 062 FR-030
+  it('un «en 10» solo es un recordatorio: nunca abre la pantalla, aunque sea el único aviso de la lista', () => {
     const r = pantallas([alarma('a', 'En 10 min: Gimnasio', 6, 50)], [['a', miembro('g')]]);
-    expect(r.get('a')?.nombre).toBe('Gimnasio');
+    expect(r.get('a')).toBeUndefined();
   });
 
   // spec 062 FR-007

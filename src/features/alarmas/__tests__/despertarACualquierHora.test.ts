@@ -103,7 +103,8 @@ describe('Despertar a cualquier hora (D-230)', () => {
   it('a las 00:10 con 30 min de antelación: el aviso cae a las 23:40 del día anterior, sin hora inválida', async () => {
     await recordatorios.programar(USUARIO, DESPERTAR.id, DESPERTAR.titulo, '00:10', [30]);
 
-    expect(diarias()).toEqual([{ hora: 23, minuto: 40 }]);
+    // El recordatorio de la víspera y la alarma de las 00:10, que va sola.
+    expect(diarias()).toEqual([{ hora: 23, minuto: 40 }, { hora: 0, minuto: 10 }]);
   });
 
   it('no queda escrita ninguna franja esperada por hábito (antes: WAKE_UP solo madrugada o mañana)', () => {

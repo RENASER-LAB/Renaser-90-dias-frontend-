@@ -90,13 +90,13 @@ export function textosDeLaPantalla(m: MomentoGrande): TextosDeLaPantalla {
   return { ...base, lineas, contadores: cuentas, anuncio };
 }
 
-/** Con «reducir movimiento»: Áureo quieto en su foto, solo fundidos, sin partículas y los números ya puestos. */
-export type PlanDeLaPantalla = { fenix: 'animado' | 'quieto'; entrada: 'resorte' | 'fundido'; brasas: boolean; contadoresSuben: boolean };
+/** Con «reducir movimiento»: solo fundidos, sin partículas y los números ya puestos. Áureo hace su gesto una vez (lo decide `Aureo`). */
+export type PlanDeLaPantalla = { entrada: 'resorte' | 'fundido'; brasas: boolean; contadoresSuben: boolean };
 
 export function planDeLaPantalla(reducido: boolean): PlanDeLaPantalla {
   return reducido
-    ? { fenix: 'quieto', entrada: 'fundido', brasas: false, contadoresSuben: false }
-    : { fenix: 'animado', entrada: 'resorte', brasas: true, contadoresSuben: true };
+    ? { entrada: 'fundido', brasas: false, contadoresSuben: false }
+    : { entrada: 'resorte', brasas: true, contadoresSuben: true };
 }
 
 /** Spec 045 FR-007 (D7): confeti solo en el primer post, y nunca con «reducir movimiento». */

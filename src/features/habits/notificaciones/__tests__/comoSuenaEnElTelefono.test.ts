@@ -83,7 +83,7 @@ const c = (sonido: boolean, vibracion: boolean, voz = false, repetir = false): C
 
 const semana = (cambios: Record<number, Partial<DiaDelHabitoApi>> = {}): DiaDelHabitoApi[] =>
   NOMBRES.map((weekday, i) => ({
-    weekday, triggerTime: '07:00:00', active: true, reminderEnabled: true, reminderMinutesList: [10],
+    weekday, triggerTime: '07:00:00', active: true, reminderEnabled: true, reminderMinutesList: [0],
     customTime: false, customReminder: false, customAlarm: false,
     alarm: { sound: true, vibration: true, voice: false, repeat: false },
     ...cambios[i + 1],
@@ -101,7 +101,7 @@ const preferencia = (p: Partial<PreferenciaHabitoApi> = {}): PreferenciaHabitoAp
   limitTime: null,
   customized: true,
   reminderEnabled: true,
-  reminderMinutesBefore: 10,
+  reminderMinutesBefore: 0,
   pendingChange: null,
   ...p,
 });
@@ -119,42 +119,49 @@ beforeEach(async () => {
 });
 
 describe('el esquema diario: la combinación elige el canal y nada más cambia', () => {
-  it('lo de siempre (sin combinación) queda IDÉNTICO —mismo identificador, mismo contenido más `vigenteMin` (issue #40)— y sale por el canal que vibra (E-641)', async () => {
+  // spec 062 FR-030
+  it('lo de siempre (sin combinación) queda IDÉNTICO —mismo identificador, mismo contenido más `vigenteMin` (issue #40)— y sale por el canal que vibra (E-641); la de la hora se agrega sola', async () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [30, 10], { dimension: 'CUERPO' });
-    expect([...mockLista.keys()].sort()).toEqual(['habito-h-gym-inicio', 'uuid-001']);
-    for (const a of mockLista.values()) {
-      expect((a.trigger as { type: string }).type).toBe('daily');
-      // E-641: el canal base de hábitos no vibra; la vibración encendida (lo de siempre) va por `-vib`, creado a propósito.
-      expect((a.trigger as { channelId: string }).channelId).toBe('recordatorios-habitos-vib');
-      // Sin `alarma`: el contenido es el de la 007 y la 008. Issue #40: y hasta cuándo vale el aviso (su antelación + la gracia).
-      const vigenteMin = a.content.title?.startsWith('En 30 min:') ? 32 : 12;
-      // Spec 062: el último aviso del día lleva además su pantalla completa.
-      expect(a.content.data).toEqual({
-        route: '/habitos/h-gym?dimension=BODY', vigenteMin, ...(vigenteMin === 12 ? { pantalla: expect.any(Object) } : {}),
-      });
-    }
+    expect([...mockLista.keys()].sort()).toEqual(['habito-h-gym-inicio', 'uuid-001', 'uuid-002']);
+    const ruta = '/habitos/h-gym?dimension=BODY';
+    // Sin `alarma`: el contenido es el de la 007 y la 008. Issue #40: y hasta cuándo vale el aviso (su antelación + la gracia).
+    // Solo la de la hora lleva pantalla y el canal de la alarma; los de antes son recordatorios, por el suyo (que también vibra).
+    expect([...mockLista.values()].map(a => [a.content.title, (a.trigger as { type: string }).type, canalDe(a.identifier), a.content.data])).toEqual([
+      ['En 30 min: Gimnasio', 'daily', 'aviso-previo-vib', { route: ruta, vigenteMin: 32 }],
+      ['En 10 min: Gimnasio', 'daily', 'aviso-previo-vib', { route: ruta, vigenteMin: 12 }],
+      ['Gimnasio', 'daily', 'recordatorios-habitos-vib', { route: ruta, vigenteMin: 2, pantalla: expect.any(Object) }],
+    ]);
     // La combinación de siempre tampoco se recuerda: no hay nada que conservar.
     expect((await AsyncStorage.getAllKeys()).some(k => k.startsWith('renaser.habitos.combinacion.'))).toBe(false);
   });
 
+  // spec 062 FR-030
+  it('el recordatorio respeta cómo suena: sin vibración no vibra y «solo vibrar» no suena, igual que la alarma de la hora', async () => {
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [30], { alarma: c(true, false) });
+    expect([...mockLista.keys()].map(canalDe)).toEqual(['aviso-previo-sinvib', 'recordatorios-habitos-sinvib']);
+    expect(mockCanales.find(x => x.id === 'aviso-previo-sinvib')).toMatchObject({ sound: 'campana_renaser.wav', enableVibrate: false });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [30], { alarma: c(false, true) });
+    expect([...mockLista.keys()].map(canalDe)).toEqual(['recordatorios-habitos-vibrar-vib', 'recordatorios-habitos-vibrar-vib']);
+  });
+
   it('sin vibración: el canal «-sinvib» (creado con enableVibrate: false), con el mismo tono', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false) });
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-sinvib');
     const creado = mockCanales.find(x => x.id === 'recordatorios-habitos-sinvib')!;
     expect(creado.enableVibrate).toBe(false);
     // El aviso lleva su combinación, para que el cambio de sonido y el aviso agrupado no la pierdan.
-    expect(mockLista.get('habito-h-gym-inicio')!.content.data).toEqual({ route: '/habitos/h-gym', alarma: c(true, false), vigenteMin: 12, pantalla: expect.any(Object) });
+    expect(mockLista.get('habito-h-gym-inicio')!.content.data).toEqual({ route: '/habitos/h-gym', alarma: c(true, false), vigenteMin: 2, pantalla: expect.any(Object) });
   });
 
   it('con un tono propio de Yo → Alarmas, el sin vibración es ESE canal más «-sinvib»', async () => {
     await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'campana' });
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false) });
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-campana-sinvib');
     expect(mockCanales.find(x => x.id === 'recordatorios-habitos-campana-sinvib')).toMatchObject({ sound: 'campana_renaser.wav', enableVibrate: false });
   });
 
   it('sin sonido: el canal «solo vibrar», que vibra', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(false, true) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(false, true) });
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-vibrar-vib');
     expect(mockCanales.find(x => x.id === 'recordatorios-habitos-vibrar-vib')).toMatchObject({ sound: null, enableVibrate: true });
     expect(mockLista.get('habito-h-gym-inicio')!.content.sound).toBe(false);
@@ -163,7 +170,7 @@ describe('el esquema diario: la combinación elige el canal y nada más cambia',
   it('con voz: un hábito del catálogo sale por SU canal de voz; uno propio, por la frase general; con o sin vibración', async () => {
     await recordatorios.programar(USUARIO, DESPERTAR, 'DESPERTAR', '06:00', [0], { alarma: c(true, true, true) });
     expect(canalDe(`habito-${DESPERTAR}-inicio`)).toBe('recordatorios-habitos-voz-despertar-vib');
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false, true) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false, true) });
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-voz-sinvib');
     expect(mockLista.get('habito-h-gym-inicio')!.content.sound).toBe('voz_habito.mp3');
   });
@@ -175,19 +182,19 @@ describe('el esquema diario: la combinación elige el canal y nada más cambia',
   });
 
   it('la combinación se conserva al reprogramar sin saber de «Cómo suena» (Plan cambia la hora)', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false) });
     await recordatorios.reprogramarTrasCambioDeHora(USUARIO, GYM, TITULO, '08:00');
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-sinvib');
     expect(mockLista.get('habito-h-gym-inicio')!.content.body).toBe('Te toca a las 08:00.');
     // Y con `alarma: null` se vuelve a lo de siempre.
-    await recordatorios.programar(USUARIO, GYM, TITULO, '08:00', [10], { alarma: null });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '08:00', [0], { alarma: null });
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-vib');
-    expect(mockLista.get('habito-h-gym-inicio')!.content.data).toEqual({ route: '/habitos/h-gym', vigenteMin: 12, pantalla: expect.any(Object) });
+    expect(mockLista.get('habito-h-gym-inicio')!.content.data).toEqual({ route: '/habitos/h-gym', vigenteMin: 2, pantalla: expect.any(Object) });
   });
 
   it('el cambio de hora que rige desde mañana (D-91) también respeta la combinación', async () => {
     await recordatorios.programarConCambioDiferido(USUARIO, GYM, TITULO,
-      { horaDeHoy: '07:00', horaNueva: '09:00', desde: '2099-01-02' }, [10], { alarma: c(true, false), ahora: new Date(2098, 11, 31, 6, 0) });
+      { horaDeHoy: '07:00', horaNueva: '09:00', desde: '2099-01-02' }, [0], { alarma: c(true, false), ahora: new Date(2098, 11, 31, 6, 0) });
     expect(mockLista.size).toBeGreaterThan(0);
     for (const a of mockLista.values()) expect((a.trigger as { channelId: string }).channelId).toBe('recordatorios-habitos-sinvib');
   });
@@ -195,19 +202,19 @@ describe('el esquema diario: la combinación elige el canal y nada más cambia',
 
 describe('el esquema por día: cada día suena a su manera', () => {
   it('el sábado solo vibra; de lunes a viernes y el domingo siguen con el canal de siempre', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
     expect(mockLista.size).toBe(7);
     expect(canalDe('habito-h-gym-d6-0')).toBe('recordatorios-habitos-vibrar-vib');
     for (const iso of [1, 2, 3, 4, 5, 7]) expect(canalDe(`habito-h-gym-d${iso}-0`)).toBe('recordatorios-habitos-vib');
     // Solo el día propio lleva su combinación en el aviso.
     expect(mockLista.get('habito-h-gym-d6-0')!.content.data?.alarma).toEqual(c(false, true));
-    expect(mockLista.get('habito-h-gym-d1-0')!.content.data).toEqual({ route: '/habitos/h-gym', vigenteMin: 12, pantalla: expect.any(Object) });
+    expect(mockLista.get('habito-h-gym-d1-0')!.content.data).toEqual({ route: '/habitos/h-gym', vigenteMin: 2, pantalla: expect.any(Object) });
     // Los canales que hacen falta existen: el de siempre y el de solo vibrar.
     expect(canalesCreados()).toEqual(expect.arrayContaining(['recordatorios-habitos-vib', 'recordatorios-habitos-vibrar-vib']));
   });
 
   it('un día propio sobre una general propia: gana el del día y los demás siguen a la general', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], {
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], {
       dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)), alarma: c(true, false),
     });
     expect(canalDe('habito-h-gym-d6-0')).toBe('recordatorios-habitos-vibrar-vib');
@@ -215,7 +222,7 @@ describe('el esquema por día: cada día suena a su manera', () => {
   });
 
   it('un día con «cómo suena» propio y nada más pasa al esquema por día (la misma regla del servidor)', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
     expect(mockLista.has('habito-h-gym-inicio')).toBe(false);
     expect(mockLista.has('habito-h-gym-d6-0')).toBe(true);
   });
@@ -223,7 +230,7 @@ describe('el esquema por día: cada día suena a su manera', () => {
 
 describe('la puesta al día con lo que dice el servidor', () => {
   it('si el servidor cambió cómo suena (otro teléfono), este teléfono reprograma al canal nuevo; si no cambió, no toca nada', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-vib');
     const alCambiar = preferencia({ alarm: { sound: true, vibration: false, voice: false, repeat: false } });
     expect(await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [alCambiar])).toBe(1);
@@ -232,7 +239,7 @@ describe('la puesta al día con lo que dice el servidor', () => {
   });
 
   it('un backend anterior (sin `alarm`) no reprograma ni cambia nada: la app sigue como siempre', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
     expect(await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [preferencia()])).toBe(0);
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-vib');
   });
@@ -266,7 +273,7 @@ describe('lo que reprograma una alarma ya puesta no le quita su combinación', (
   });
 
   it('cambiar el tono en Yo → Alarmas cambia el sonido pero no si vibra, habla o solo vibra', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false) });
     await recordatorios.programar(USUARIO, DESPERTAR, 'DESPERTAR', '06:00', [0], { alarma: c(false, true) });
     await recordatorios.programar(USUARIO, 'h-otro', 'Leer', '20:00', [0]);
     await cambiarSonidoDeLosHabitos(USUARIO, 'campana');
@@ -300,7 +307,7 @@ describe('lo que reprograma una alarma ya puesta no le quita su combinación', (
 
 describe('E-641: los canales de hábitos vibran de verdad (decisión del dueño: vibrar por defecto)', () => {
   it('lo de siempre sale por un canal NUEVO `-vib`, creado con enableVibrate: true; el canal base no se crea', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
     expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-vib');
     expect(mockCanales.find(x => x.id === 'recordatorios-habitos-vib')).toMatchObject({ enableVibrate: true });
     // El canal viejo existe en los teléfonos sin vibración y no se puede cambiar: no se vuelve a tocar.
@@ -316,7 +323,7 @@ describe('E-641: los canales de hábitos vibran de verdad (decisión del dueño:
       mockLista.clear();
       mockCanales.length = 0;
       await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido });
-      await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
+      await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
       expect(canalDe('habito-h-gym-inicio')).toBe(esperado);
       expect(mockCanales.find(x => x.id === esperado)).toMatchObject({ sound: archivo, enableVibrate: true });
     }
@@ -329,18 +336,18 @@ describe('E-641: los canales de hábitos vibran de verdad (decisión del dueño:
   });
 
   it('sin vibración no vibra: `-sinvib`, creado con enableVibrate: false (tampoco depende del valor por defecto de Android)', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false) });
     expect(mockCanales.find(x => x.id === 'recordatorios-habitos-sinvib')).toMatchObject({ enableVibrate: false });
     expect(canalesCreados().every(id => id.endsWith('-vib') || id.endsWith('-sinvib'))).toBe(true);
   });
 
   it('«solo vibrar» vibra: el canal sin sonido y con enableVibrate: true', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(false, true) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(false, true) });
     expect(mockCanales.find(x => x.id === 'recordatorios-habitos-vibrar-vib')).toMatchObject({ sound: null, enableVibrate: true });
   });
 
   it('el esquema por día también: cada día sale por un canal que dice si vibra', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
     // Sin repetidos: al sumar la pantalla (spec 062) el aviso se vuelve a programar y su canal se asegura otra vez.
     expect([...new Set(canalesCreados())].sort()).toEqual(['recordatorios-habitos-vib', 'recordatorios-habitos-vibrar-vib']);
     expect(mockCanales.every(x => x.enableVibrate === true)).toBe(true);
@@ -377,16 +384,16 @@ describe('E-641: las alarmas ya programadas pasan al canal que vibra (misma hora
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [30, 10], { dimension: 'CUERPO' });
     const antes = [...mockLista.values()].map(a => ({ id: a.identifier, hora: horaDe(a.identifier), content: a.content }));
     comoEnUnTelefonoDeAntes(Object.fromEntries([...mockLista.keys()].map(id => [id, 'recordatorios-habitos'])));
-    expect(await ponerLasAlarmasDeHabitosEnSuCanal(USUARIO)).toBe(2);
-    expect([...mockLista.values()].map(a => (a.trigger as { channelId: string }).channelId)).toEqual(['recordatorios-habitos-vib', 'recordatorios-habitos-vib']);
+    expect(await ponerLasAlarmasDeHabitosEnSuCanal(USUARIO)).toBe(3);
+    expect([...mockLista.values()].map(a => (a.trigger as { channelId: string }).channelId)).toEqual(['aviso-previo-vib', 'aviso-previo-vib', 'recordatorios-habitos-vib']);
     // Ni hora, ni id, ni texto: es el mismo pedido con otro canal.
     expect([...mockLista.values()].map(a => ({ id: a.identifier, hora: horaDe(a.identifier), content: a.content }))).toEqual(antes);
-    expect(mockLista.size).toBe(2);
+    expect(mockLista.size).toBe(3);
     expect(mockCanales.find(x => x.id === 'recordatorios-habitos-vib')).toMatchObject({ enableVibrate: true });
   });
 
   it('es idempotente y barata: con todo ya migrado no programa nada', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
     comoEnUnTelefonoDeAntes({ 'habito-h-gym-inicio': 'recordatorios-habitos' });
     expect(await ponerLasAlarmasDeHabitosEnSuCanal(USUARIO)).toBe(1);
     programadas().mockClear();
@@ -409,7 +416,7 @@ describe('E-641: las alarmas ya programadas pasan al canal que vibra (misma hora
   });
 
   it('respeta cómo suena cada alarma: la que lleva «sin vibración» va a `-sinvib`, la de solo vibrar a `-vibrar-vib`', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { alarma: c(true, false) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { alarma: c(true, false) });
     await recordatorios.programar(USUARIO, DESPERTAR, 'DESPERTAR', '06:00', [0], { alarma: c(false, true) });
     comoEnUnTelefonoDeAntes({
       'habito-h-gym-inicio': 'recordatorios-habitos',
@@ -421,7 +428,7 @@ describe('E-641: las alarmas ya programadas pasan al canal que vibra (misma hora
   });
 
   it('las alarmas por día pasan una por una, cada una a su canal, sin cambiar ids ni horas', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0], { dias: diasPropiosDe(semana(SABADO_SOLO_VIBRA)) });
     const horas = Object.fromEntries([...mockLista.keys()].map(id => [id, horaDe(id)]));
     comoEnUnTelefonoDeAntes(Object.fromEntries([...mockLista.keys()].map(id => [id, id.includes('-d6-') ? 'recordatorios-habitos-vibrar' : 'recordatorios-habitos'])));
     expect(await ponerLasAlarmasDeHabitosEnSuCanal(USUARIO)).toBe(7);
@@ -441,7 +448,7 @@ describe('E-641: las alarmas ya programadas pasan al canal que vibra (misma hora
   });
 
   it('no toca lo que no es de hábitos: eventos, objetivos y alarmas ajenas siguen por su canal', async () => {
-    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10]);
+    await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [0]);
     comoEnUnTelefonoDeAntes({ 'habito-h-gym-inicio': 'recordatorios-habitos' });
     mockLista.set('evento-1', { identifier: 'evento-1', content: { title: 'Clase' }, trigger: { type: 'date', value: Date.now() + 3_600_000, channelId: 'recordatorios-eventos' } });
     mockLista.set('accion-1', { identifier: 'accion-1', content: { title: 'Acción' }, trigger: { type: 'daily', hour: 9, minute: 0, channelId: 'recordatorios-objetivos' } });
@@ -477,8 +484,10 @@ describe('el tono propio de un hábito', () => {
     await recordatorios.programar(USUARIO, GYM, TITULO, '07:00', [10, 0]);
     await recordatorios.programar(USUARIO, DESPERTAR, 'DESPERTAR', '06:00', [0]);
     const horas = Object.fromEntries([...mockLista.keys()].map(id => [id, horaDe(id)]));
-    expect(await cambiarSonidoDeUnHabito(USUARIO, GYM, 'alertar-amanecer')).toBe(2);
-    expect(canalDe('habito-h-gym-inicio')).toBe('recordatorios-habitos-alertar-amanecer-vib');
+    // El tono es de la ALARMA: se mueve la de la hora; el recordatorio de 10 min antes sigue con la campana corta.
+    expect(await cambiarSonidoDeUnHabito(USUARIO, GYM, 'alertar-amanecer')).toBe(1);
+    expect(canalDe('habito-h-gym-inicio')).toBe('aviso-previo-vib');
+    expect(canalDe('uuid-001')).toBe('recordatorios-habitos-alertar-amanecer-vib');
     expect(canalDe(`habito-${DESPERTAR}-inicio`)).toBe('recordatorios-habitos-vib');
     expect(Object.fromEntries([...mockLista.keys()].map(id => [id, horaDe(id)]))).toEqual(horas);
     expect(await recordatorios.sonidoDe(USUARIO, GYM)).toBe('alertar-amanecer');

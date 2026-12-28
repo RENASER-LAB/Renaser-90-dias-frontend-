@@ -1,10 +1,10 @@
 /**
- * La marca de la pestaña abierta (rediseño del 2026-12-23): un punto dorado bajo su nombre, dentro de una
- * píldora que flota. Reemplaza a la línea con resplandor del 2026-12-14. Sigue sin depender solo del color: también cambia la forma.
+ * La pestaña abierta y la píldora (dueño, 2026-12-28: «quita el punto debajo, deja solo la figura como se viene manejando y hazlo como Uber, que lo
+ * tiene un poco arriba»). No depende solo del color: el nombre va en negrita.
  */
 import { describe, expect, it, jest } from '@jest/globals';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { Circle, Path, Rect } from 'react-native-svg';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
@@ -18,15 +18,15 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { SOLAPE, TabBar } from '../TabBar';
+import { aireDebajoDeLaBarra, SOLAPE, TabBar } from '../TabBar';
 import { Icon } from '../Icon';
+import { fuentes } from '../../theme/fuentes';
 import { light } from '../../theme/tokens';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const RUTAS = ['Hoy', 'Plan', 'Training', 'Comunidad', 'Yo'];
 const NOMBRES = ['Hoy', 'Plan', 'Entrenar', 'Comunidad', 'Yo'];
-const PASTILLA = 'marca-de-la-pestana-abierta';
 
 function dibujar(indice: number): ReactTestRenderer {
   const routes = RUTAS.map(name => ({ key: `${name}-k`, name }));
@@ -45,34 +45,37 @@ function dibujar(indice: number): ReactTestRenderer {
 const pestana = (raiz: ReactTestRenderer, nombre: string): ReactTestInstance =>
   raiz.root.findAll(n => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === nombre)[0];
 
-/** Las pastillas dibujadas (solo el nodo nativo, no el componente que lo envuelve). */
-const pastillas = (nodo: ReactTestInstance): ReactTestInstance[] =>
-  nodo.findAll(n => n.props.testID === PASTILLA && typeof n.type === 'string');
-
 const estilo = (n: ReactTestInstance) => StyleSheet.flatten(n.props.style) as Record<string, unknown>;
 
 describe('la marca de la pestaña abierta', () => {
-  it('hay una sola y está en la pestaña abierta, también en Entrenar', () => {
+  // spec 063 FR-002
+  it('se dice con el dorado del ícono y del nombre, y con la negrita: sin punto ni fondo detrás', () => {
     for (let indice = 0; indice < RUTAS.length; indice++) {
       const raiz = dibujar(indice);
-      expect(pastillas(raiz.root)).toHaveLength(1);
-      expect(pastillas(pestana(raiz, NOMBRES[indice]))).toHaveLength(1);
+      NOMBRES.forEach((nombre, i) => {
+        const icono = pestana(raiz, nombre).findAll(n => n.type === Icon)[0];
+        const rotulo = pestana(raiz, nombre).findAll(n => n.type === Text)[0];
+        const abierta = i === indice;
+        expect(icono.props.color).toBe(abierta ? light.goldInk : light.tabInactive);
+        expect(estilo(rotulo)).toMatchObject({ color: abierta ? light.goldInk : light.tabInactive, fontFamily: abierta ? fuentes.seminegrita : fuentes.media });
+        for (const tipo of [Path, Circle, Rect]) for (const trazo of icono.findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
+        // Nada más que el ícono y el nombre.
+        expect(pestana(raiz, nombre).findAll(n => (n.type as unknown) === 'View' && Boolean(estilo(n)?.backgroundColor))).toHaveLength(0);
+      });
     }
   });
 
-  it('va fuera del flujo: no cambia el alto de la barra ni corre el nombre', () => {
-    expect(estilo(pastillas(dibujar(0).root)[0]).position).toBe('absolute');
+  it('abrirla no cambia su tamaño ni corre a las demás', () => {
     expect(estilo(pestana(dibujar(0), 'Hoy'))).toEqual(estilo(pestana(dibujar(1), 'Hoy')));
   });
 
-  // spec 063 FR-002
-  it('es un punto dorado; el ícono y el nombre van en dorado oscuro, sin fondo detrás y de línea', () => {
-    const raiz = dibujar(0);
-    expect(estilo(pastillas(raiz.root)[0])).toMatchObject({ backgroundColor: light.gold, width: 5, height: 5 });
-    const icono = (nombre: string) => pestana(raiz, nombre).findAll(n => n.type === Icon)[0];
-    expect(icono('Hoy').props.color).toBe(light.goldInk);
-    expect(icono('Plan').props.color).toBe(light.tabInactive);
-    for (const tipo of [Path, Circle, Rect]) for (const trazo of icono('Hoy').findAll(n => n.type === tipo)) expect(trazo.props.fill).toBe('none');
+  // spec 063 FR-001
+  it('flota 8 sobre los gestos o los botones de Android; en iPhone, el borde seguro ya la deja a esa altura', () => {
+    expect(aireDebajoDeLaBarra(24, 'android')).toBe(32);
+    expect(aireDebajoDeLaBarra(48, 'android')).toBe(56);
+    expect(aireDebajoDeLaBarra(0, 'android')).toBe(18);
+    expect(aireDebajoDeLaBarra(34, 'ios')).toBe(34);
+    expect(aireDebajoDeLaBarra(0, 'ios')).toBe(18);
   });
 
   it('el desvanecido es opaco justo donde termina la pantalla: si no, en oscuro se ve el corte detrás de la píldora', () => {
@@ -93,9 +96,5 @@ describe('la marca de la pestaña abierta', () => {
     const pildora = (i: number) => estilo(dibujar(i).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string')[0]);
     expect(pildora(0).borderRadius).toBeGreaterThanOrEqual(30);
     for (let i = 1; i < RUTAS.length; i++) expect(pildora(i)).toEqual(pildora(0));
-  });
-
-  it('aparece sin animación (se cambia de pestaña decenas de veces al día)', () => {
-    expect(Object.keys(estilo(pastillas(dibujar(3).root)[0])).filter(k => /^(transition|animation)/.test(k))).toEqual([]);
   });
 });

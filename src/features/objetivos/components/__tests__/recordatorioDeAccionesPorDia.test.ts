@@ -234,6 +234,7 @@ describe('sin días marcados: la general, en el acto, como siempre', () => {
     expect(programadas()[0][1].trigger).toMatchObject({ type: 'daily', hour: 8, minute: 15 });
   });
 
+  // spec 062 FR-030
   it('elegir un aviso se guarda en el acto y rehace las alarmas de las acciones de la semana', async () => {
     const accion: RocaDiariaApi = {
       id: 'sab', fecha: '2999-01-02', posicion: 1, titulo: 'Llamar', descripcion: null, color: 'VERDE', puntajeImpacto: 5,
@@ -248,7 +249,11 @@ describe('sin días marcados: la general, en el acto, como siempre', () => {
     expect(marcada(r, 'Sin aviso')).toBe(false);
     expect((await preferenciasDeAcciones(USUARIO)).antelaciones).toEqual([30]);
     const alarmasDeAccion = programadas().filter(([, p]) => p.trigger.type === 'date');
-    expect(alarmasDeAccion).toHaveLength(1);
+    // Spec 062 FR-030: el recordatorio de 30 min antes (11:30 UTC = 06:30 en Lima) y, sola, la alarma de las 07:00.
+    expect(alarmasDeAccion.map(([, p]) => [p.content.title, (p.trigger.date as Date).getTime()])).toEqual([
+      ['En 30 min: Llamar', Date.UTC(2999, 0, 2, 11, 30)],
+      ['Llamar', Date.UTC(2999, 0, 2, 12, 0)],
+    ]);
     // «Sin aviso» no deja ninguna sonando.
     await tocarPastilla(r, 'Sin aviso');
     expect(programadas().filter(([, p]) => p.trigger.type === 'date')).toEqual([]);

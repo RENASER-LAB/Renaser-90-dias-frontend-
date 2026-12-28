@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Presionable } from '../../../components/Presionable';
 
+import { EntradaDePantalla } from '../../../components/EntradaDePantalla';
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
 import { useTheme } from '../../../theme/ThemeContext';
@@ -383,41 +384,47 @@ export function TrainingPorHora({
     <View>
       {/* El día, grande y con serifa, y el medidor a la derecha (rediseño del 2026-12-14). El medidor solo en hoy y con algo planificado: en
           otro día no hay avance que medir. */}
-      <View style={estilos.cabecera}>
-        <View style={estilos.titulo}>
-          <View style={estilos.cuando}>
-            <Icon name="sunrise" size={TAMANO_ICONO.chico} color={c.goldInk} />
-            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>{CUANDO_ES[dia.relacion]}</Text>
+      <EntradaDePantalla pantalla="entrenar" indice={0}>
+        <View style={estilos.cabecera}>
+          <View style={estilos.titulo}>
+            <View style={estilos.cuando}>
+              <Icon name="sunrise" size={TAMANO_ICONO.chico} color={c.goldInk} />
+              <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>{CUANDO_ES[dia.relacion]}</Text>
+            </View>
+            <Text
+              accessibilityRole="header"
+              accessibilityLabel={tituloDelDia(dia.iso)}
+              style={[estilos.dia, { color: c.textStrong }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {nombreDelDia} <Text style={{ fontFamily: fuentes.serifCursiva }}>{numeroDelDia}</Text>
+            </Text>
+            <Text style={[t.small, { color: c.textSoft, fontVariant: ['tabular-nums'] }]} accessibilityLiveRegion="polite">
+              {resumen}
+            </Text>
           </View>
-          <Text
-            accessibilityRole="header"
-            accessibilityLabel={tituloDelDia(dia.iso)}
-            style={[estilos.dia, { color: c.textStrong }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {nombreDelDia} <Text style={{ fontFamily: fuentes.serifCursiva }}>{numeroDelDia}</Text>
-          </Text>
-          <Text style={[t.small, { color: c.textSoft, fontVariant: ['tabular-nums'] }]} accessibilityLiveRegion="polite">
-            {resumen}
-          </Text>
+          {cuentaDeHoy && cuentaDeHoy.total > 0 ? <MedidorDelDia hechos={cuentaDeHoy.hechos} total={cuentaDeHoy.total} /> : null}
         </View>
-        {cuentaDeHoy && cuentaDeHoy.total > 0 ? <MedidorDelDia hechos={cuentaDeHoy.hechos} total={cuentaDeHoy.total} /> : null}
-      </View>
+      </EntradaDePantalla>
 
-      <FilaDeSemana dias={dias} elegido={dia.iso} onElegir={elegirDia} />
+      <EntradaDePantalla pantalla="entrenar" indice={1}>
+        <FilaDeSemana dias={dias} elegido={dia.iso} onElegir={elegirDia} />
+      </EntradaDePantalla>
 
-      <View style={estilos.porHora}>
-        <Text accessibilityRole="header" style={[estilos.tituloDeLaLista, { color: c.textStrong }]}>
-          Por hora
-        </Text>
-        {onAbrirPracticas ? (
-          <Presionable onPress={onAbrirPracticas} hitSlop={8} accessibilityRole="button" accessibilityLabel="Abrir tus prácticas" style={estilos.enlace}>
-            <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>Tus prácticas</Text>
-            <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
-          </Presionable>
-        ) : null}
-      </View>
+      <EntradaDePantalla pantalla="entrenar" indice={2}>
+        <View style={estilos.porHora}>
+          <Text accessibilityRole="header" style={[estilos.tituloDeLaLista, { color: c.textStrong }]}>
+            Por hora
+          </Text>
+          {onAbrirPracticas ? (
+            <Presionable onPress={onAbrirPracticas} hitSlop={8} accessibilityRole="button" accessibilityLabel="Abrir tus prácticas" style={estilos.enlace}>
+              <Text style={[t.small, { color: c.goldInk, fontFamily: fuentes.seminegrita }]}>Tus prácticas</Text>
+              <Icon name="chevron" size={TAMANO_ICONO.chico} color={c.goldInk} />
+            </Presionable>
+          ) : null}
+        </View>
+      </EntradaDePantalla>
 
       {avisoDeFila ? (
         <View style={estilos.avisoDeFila} accessibilityLiveRegion="polite" accessibilityRole="alert">
@@ -434,45 +441,47 @@ export function TrainingPorHora({
 
       {/* Una lista por día: al cambiar de día se monta una nueva, y las filas del día anterior no se despiden con
           fundido encima de las nuevas. */}
-      <View key={dia.iso}>
-        {esHoy && estado === 'cargando' ? (
-          <View style={{ gap: 0, marginTop: 8 }} accessibilityLabel="Cargando tu entrenamiento">
-            {[0, 1, 2, 3].map(i => (
-              <View key={i} style={[estilos.esqueleto, { borderTopColor: c.divider, backgroundColor: c.cardBg, opacity: 0.45 }]} />
-            ))}
-          </View>
-        ) : esHoy && estado === 'error' ? (
-          <View style={[estilos.error, { borderColor: esTextoSinSenal(mensajeDeError) ? c.border : c.danger, backgroundColor: c.cardBg }]}>
-            {/* Issue #298: sin señal no es una falla (ErrorDeCarga hace lo mismo): sin rojo y sin «no pudimos». */}
-            <Text style={[t.cardTitle, { color: c.text }]}>{esTextoSinSenal(mensajeDeError) ? 'Tu entrenamiento de hoy' : 'No pudimos cargar tu entrenamiento'}</Text>
-            <Text style={[t.body, { color: c.textSoft }]}>{mensajeDeError}</Text>
-            {/* Relleno sólido, sin borde: es la única acción de la tarjeta y ya vive DENTRO de un recuadro. */}
-            <Presionable onPress={onReintentar} accessibilityRole="button" style={[estilos.reintentar, { backgroundColor: c.gold }]}>
-              <Text style={[t.cardTitle, { color: c.onGold }]}>Reintentar</Text>
-            </Presionable>
-          </View>
-        ) : esHoy ? (
-          <ProveedorDePasosDeLaLista value={pasosDeLaLista}>
-            <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={alVerResaltado} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
-          </ProveedorDePasosDeLaLista>
-        ) : otroDia && otroDia.estado === 'cargando' ? (
-          <Text style={[t.body, estilos.cargando, { color: c.textSoft }]} accessibilityLiveRegion="polite">
-            {otroDia.resumen}
-          </Text>
-        ) : otroDia ? (
-          <ListaDeOtroDia
-            items={otroDia.items}
-            relacion={dia.relacion as 'pasado' | 'futuro'}
-            conLectura={otroDia.conLectura}
-            ahoraMs={ahoraMs}
-            nota={otroDia.nota}
-            onAbrir={alTocarLaFila}
-            habitoResaltado={habitoResaltado}
-            alVerResaltado={alVerResaltado}
-            accion={otroDia.puedeReintentar ? { etiqueta: 'Reintentar', onPress: () => void pedirElDia(dia.iso, { reintentar: true }) } : null}
-          />
-        ) : null}
-      </View>
+      <EntradaDePantalla pantalla="entrenar" indice={3}>
+        <View key={dia.iso}>
+          {esHoy && estado === 'cargando' ? (
+            <View style={{ gap: 0, marginTop: 8 }} accessibilityLabel="Cargando tu entrenamiento">
+              {[0, 1, 2, 3].map(i => (
+                <View key={i} style={[estilos.esqueleto, { borderTopColor: c.divider, backgroundColor: c.cardBg, opacity: 0.45 }]} />
+              ))}
+            </View>
+          ) : esHoy && estado === 'error' ? (
+            <View style={[estilos.error, { borderColor: esTextoSinSenal(mensajeDeError) ? c.border : c.danger, backgroundColor: c.cardBg }]}>
+              {/* Issue #298: sin señal no es una falla (ErrorDeCarga hace lo mismo): sin rojo y sin «no pudimos». */}
+              <Text style={[t.cardTitle, { color: c.text }]}>{esTextoSinSenal(mensajeDeError) ? 'Tu entrenamiento de hoy' : 'No pudimos cargar tu entrenamiento'}</Text>
+              <Text style={[t.body, { color: c.textSoft }]}>{mensajeDeError}</Text>
+              {/* Relleno sólido, sin borde: es la única acción de la tarjeta y ya vive DENTRO de un recuadro. */}
+              <Presionable onPress={onReintentar} accessibilityRole="button" style={[estilos.reintentar, { backgroundColor: c.gold }]}>
+                <Text style={[t.cardTitle, { color: c.onGold }]}>Reintentar</Text>
+              </Presionable>
+            </View>
+          ) : esHoy ? (
+            <ProveedorDePasosDeLaLista value={pasosDeLaLista}>
+              <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={alVerResaltado} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
+            </ProveedorDePasosDeLaLista>
+          ) : otroDia && otroDia.estado === 'cargando' ? (
+            <Text style={[t.body, estilos.cargando, { color: c.textSoft }]} accessibilityLiveRegion="polite">
+              {otroDia.resumen}
+            </Text>
+          ) : otroDia ? (
+            <ListaDeOtroDia
+              items={otroDia.items}
+              relacion={dia.relacion as 'pasado' | 'futuro'}
+              conLectura={otroDia.conLectura}
+              ahoraMs={ahoraMs}
+              nota={otroDia.nota}
+              onAbrir={alTocarLaFila}
+              habitoResaltado={habitoResaltado}
+              alVerResaltado={alVerResaltado}
+              accion={otroDia.puedeReintentar ? { etiqueta: 'Reintentar', onPress: () => void pedirElDia(dia.iso, { reintentar: true }) } : null}
+            />
+          ) : null}
+        </View>
+      </EntradaDePantalla>
 
       <HojaDelHabito
         visible={hojaAbierta}

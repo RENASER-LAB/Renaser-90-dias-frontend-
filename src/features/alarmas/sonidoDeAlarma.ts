@@ -296,6 +296,9 @@ export function canalDeAlarma(tipo: TipoDeAlarma, sonido: SonidoDeAlarma, habito
   return { id: base, nombre, sonidoDelCanal: undefined, sonidoDelAviso: true };
 }
 
+/** El canal de los recordatorios de ANTES de la hora (2026-12-28): la campana corta, sea cual sea el tono de la alarma. Ver `avisoPrevio.ts`. */
+export const CANAL_DEL_AVISO_PREVIO: CanalDeAlarma = conArchivo('aviso-previo', 'Recordatorios antes de la hora', ARCHIVO_CAMPANA);
+
 /** Cada canal que lleva un archivo propio → su archivo. Todas las combinaciones que la app puede crear. */
 const ARCHIVO_POR_CANAL: ReadonlyMap<string, string> = (() => {
   const mapa = new Map<string, string>();
@@ -306,6 +309,7 @@ const ARCHIVO_POR_CANAL: ReadonlyMap<string, string> = (() => {
     }
   }
   for (const voz of VOCES_DE_HABITOS) mapa.set(idDelCanalDeVoz(voz.clave), voz.archivo);
+  mapa.set(CANAL_DEL_AVISO_PREVIO.id, ARCHIVO_CAMPANA);
   // Spec 009: cada canal con archivo tiene su variante «sin vibración» y su variante «con vibración» (mismo archivo,
   // otro id): el rearmado nombra el archivo correcto por cualquiera de los tres ids.
   for (const [id, archivo] of [...mapa]) {

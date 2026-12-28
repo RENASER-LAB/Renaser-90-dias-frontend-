@@ -1,3 +1,4 @@
+import { conLaHora } from '../../../alarmas/avisoPrevio';
 import type { DiaDelHabitoApi, FechaDelHabitoApi } from '../../types/habits.types';
 import {
   codigoDeLaCombinacion,
@@ -309,9 +310,9 @@ export interface EntradaDelPlan {
   ahora?: Date;
 }
 
-/** De la más temprana a la más tardía (la mayor antelación primero), sin repetir ni valores inválidos. */
+/** De la más temprana a la más tardía (la mayor antelación primero), sin repetir ni valores inválidos, y siempre con el de la hora (`conLaHora`). */
 export function ordenadas(antelaciones: readonly number[]): number[] {
-  return [...new Set(antelaciones.filter(a => Number.isFinite(a) && a >= 0))].sort((a, b) => b - a);
+  return [...new Set(conLaHora(antelaciones.filter(a => Number.isFinite(a) && a >= 0)))].sort((a, b) => b - a);
 }
 
 /** El día ISO de una fecha local (1 = lunes … 7 = domingo). */

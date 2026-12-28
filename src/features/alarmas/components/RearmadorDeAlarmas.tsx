@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useAuth } from '../../../context/AuthContext';
 import { ponerAlDiaLasAlarmas } from '../ponerAlDiaLasAlarmas';
 import { limpiarAvisosVencidos } from '../limpiarAvisosVencidos';
+import { quitarPendientesViejos } from '../pendienteDeRegistrar';
 import { rearmarLoLocalDeLaCuenta } from '../alarmasDeLaCuenta';
 import { atenderAlCumplirUnHabito } from '../../habits/notificaciones/repeticiones';
 
@@ -32,12 +33,14 @@ export function RearmadorDeAlarmas(): null {
 
   useEffect(() => {
     void limpiarAvisosVencidos(userId).catch(() => {});
+    void quitarPendientesViejos();
     void ponerAlDiaLasAlarmas(userId).catch(() => {});
     // E-413: lo que solo sabe el teléfono (aviso diario, repaso) vuelve si esta cuenta ya lo tenía.
     if (userId) void rearmarLoLocalDeLaCuenta(userId).catch(() => {});
     const suscripcion = AppState.addEventListener('change', estado => {
       if (estado !== 'active') return;
       void limpiarAvisosVencidos(userId).catch(() => {});
+      void quitarPendientesViejos();
       void ponerAlDiaLasAlarmas(userId).catch(() => {});
     });
     return () => suscripcion.remove();

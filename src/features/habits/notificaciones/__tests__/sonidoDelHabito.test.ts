@@ -50,14 +50,14 @@ beforeEach(async () => {
 
 describe('sonido de los recordatorios de hábitos', () => {
   it('sin elegir nada, «Nuevo día» por el canal que vibra (E-641: el de antes no vibra)', async () => {
-    await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [10]);
+    await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [0]);
     expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-alertar-nuevo-dia-vib');
     expect(mockProgramadas[0].content.sound).toBe('alertar_nuevo_dia.mp3');
   });
 
   it('quien eligió «El del teléfono» suena con él, por el canal que vibra', async () => {
     await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'sistema' });
-    await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [10]);
+    await recordatorios.programar(USUARIO, 'h-leer', 'Leer', '21:30', [0]);
     expect(mockProgramadas[0].trigger.channelId).toBe('recordatorios-habitos-vib');
     expect(mockProgramadas[0].content.sound).toBe(true);
   });
@@ -71,11 +71,13 @@ describe('sonido de los recordatorios de hábitos', () => {
     });
   });
 
+  // spec 062 FR-030
   it('con «Voz», un hábito del catálogo sale por su canal y la voz dice su nombre (2026-09-27)', async () => {
     await guardarPreferenciasDeAlarmas(USUARIO, { eventosActivas: true, sonido: 'voz' });
     await recordatorios.programar(USUARIO, JUGO_VERDE, 'JUGO VERDE', '09:00', [10, 0]);
     expect(mockProgramadas.map(p => [p.content.title, p.content.sound, p.trigger.channelId])).toEqual([
-      ['En 10 min: Jugo verde', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
+      // El de antes es un recordatorio: campana corta. La voz es de la alarma de la hora.
+      ['En 10 min: Jugo verde', 'campana_renaser.wav', 'aviso-previo-vib'],
       ['Jugo verde', 'voz_habito_jugo_verde.mp3', 'recordatorios-habitos-voz-jugo_verde-vib'],
     ]);
   });
