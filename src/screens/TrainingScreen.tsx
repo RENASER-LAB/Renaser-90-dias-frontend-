@@ -323,6 +323,9 @@ export default function TrainingScreen() {
     (navigation as unknown as { setParams: (p: Record<string, unknown>) => void })
       .setParams({ abrirHabitoId: undefined, abrirDimension: undefined, abrirHabitoRegistrar: undefined });
   }, [route.params, navigation]);
+  /* Con la arquitectura nueva el cuadro anterior al `useLayoutEffect` también se llega a ver: medio segundo de «Hoy no tienes nada planificado»
+     antes de los 19 hábitos (visto cuadro a cuadro el 28/12). La lista está «lista» recién cuando ya se copió. */
+  const [listaCopiada, setListaCopiada] = useState(false);
   // useLayoutEffect y no useEffect (e2e del 26/09): con useEffect había un cuadro ya sin
   // esqueleto y todavía sin hábitos, y las cinco dimensiones decían «0/0 CUMPLIDOS» hasta un
   // segundo en un teléfono lento — parecía que se había perdido lo del día.
@@ -334,9 +337,11 @@ export default function TrainingScreen() {
     if (!cargandoBackend && !errorBackend) {
       setHabits(habitsDelBackend);
       setPlanHabits(planHabitsDelBackend);
+      setListaCopiada(true);
     } else {
       setHabits([]);
       setPlanHabits([]);
+      setListaCopiada(false);
     }
   }, [cargandoBackend, errorBackend, habitsDelBackend, planHabitsDelBackend]);
 
@@ -1003,7 +1008,8 @@ export default function TrainingScreen() {
     disponible: carrerasPrendidas.disponible,
     prendida: carrerasPrendidas.prendida,
   });
-  const estadoDeLaLista: 'cargando' | 'error' | 'listo' = cargandoBackend ? 'cargando' : errorBackend !== null ? 'error' : 'listo';
+  const estadoDeLaLista: 'cargando' | 'error' | 'listo' =
+    cargandoBackend || (errorBackend === null && !listaCopiada) ? 'cargando' : errorBackend !== null ? 'error' : 'listo';
   /** «Tus prácticas» no ofrece nada que planificar antes de que el programa arranque. */
   const practicasDeshabilitadas = programaSinArrancar || programaSinConfirmar || sinProgramaPropio || programaEnOtraFormacion !== null;
   const formacionSinHabitos = !cargandoBackend && errorBackend === null && planHabitsDelBackend.length === 0;
