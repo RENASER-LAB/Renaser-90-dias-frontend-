@@ -169,7 +169,8 @@ describe('pasar las alarmas ya programadas al sonido nuevo', () => {
     );
     expect(plan.map(p => [p.identifier, (p.trigger as { channelId: string }).channelId, p.content.sound])).toEqual([
       // E-641: toda alarma de hábito sale por un canal que dice si vibra (`-vib`); el de antes no vibra.
-      ['d-30', 'recordatorios-habitos-voz-despertar-vib', 'voz_habito_despertar.mp3'],
+      // El de 30 min antes es un recordatorio: campana corta, sin voz.
+      ['d-30', 'aviso-previo-vib', 'campana_renaser.wav'],
       ['d-0', 'recordatorios-habitos-voz-despertar-vib', 'voz_habito_despertar.mp3'],
       ['leer', 'recordatorios-habitos-voz-vib', 'voz_habito.mp3'],
     ]);

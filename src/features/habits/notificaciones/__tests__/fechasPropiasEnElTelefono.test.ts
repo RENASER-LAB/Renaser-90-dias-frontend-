@@ -90,9 +90,10 @@ function ponerElReloj(ahora: Date) {
   });
 }
 
+/** El aviso general es «a la hora» (`[0]`): estas pruebas miden fechas y horas. El de antes, con su alarma sola, va en el primer caso. */
 const SEMANA = (): DiaDelHabitoApi[] =>
   NOMBRES.map(weekday => ({
-    weekday, triggerTime: '07:00:00', active: true, reminderEnabled: true, reminderMinutesList: [10],
+    weekday, triggerTime: '07:00:00', active: true, reminderEnabled: true, reminderMinutesList: [0],
     customTime: false, customReminder: false, customAlarm: false,
     alarm: { sound: true, vibration: true, voice: false, repeat: false },
   }));
@@ -120,8 +121,8 @@ const preferencia = (p: Partial<PreferenciaHabitoApi> = {}): PreferenciaHabitoAp
   limitTime: null,
   customized: true,
   reminderEnabled: true,
-  reminderMinutesBefore: 10,
-  reminderMinutesList: [10],
+  reminderMinutesBefore: 0,
+  reminderMinutesList: [0],
   pendingChange: null,
   alarm: { sound: true, vibration: true, voice: false, repeat: false },
   weekdays: SEMANA(),
@@ -165,13 +166,17 @@ afterEach(() => {
 });
 
 describe('la puesta al día arma las fechas propias', () => {
+  // spec 062 FR-030
   it('el sábado 24 a las 09:00 solo este sábado: ese sábado y los dos siguientes son de fecha; los otros seis días, semanales', async () => {
-    expect(await ponerAlDia(MARTES_5AM, preferencia())).toBe(1);
+    const conDiezAntes = preferencia({ reminderMinutesBefore: 10, reminderMinutesList: [10] });
+    expect(await ponerAlDia(MARTES_5AM, conDiezAntes)).toBe(1);
 
     const semanales = await delTipo('weekly');
-    expect(semanales.map(a => a.identifier).sort()).toEqual([1, 2, 3, 4, 5, 7].map(i => `habito-h-gym-d${i}-0`).sort());
-    // 07:00 con 10 min de aviso: 06:50 todos los días, menos el sábado.
-    expect(semanales.every(a => a.trigger.hour === 6 && a.trigger.minute === 50)).toBe(true);
+    expect(semanales.map(a => a.identifier).sort()).toEqual(
+      [1, 2, 3, 4, 5, 7].flatMap(i => [`habito-h-gym-d${i}-0`, `habito-h-gym-d${i}-1`]).sort(),
+    );
+    // 07:00 con 10 min de aviso, todos los días menos el sábado: el recordatorio a las 06:50 (`-0`) y la alarma a las 07:00 (`-1`).
+    expect(semanales.every(a => a.trigger.hour === (a.identifier.endsWith('-0') ? 6 : 7) && a.trigger.minute === (a.identifier.endsWith('-0') ? 50 : 0))).toBe(true);
     // Ninguna semanal el sábado (expo numera el sábado como 7): no podría saltarse esa fecha.
     expect(semanales.some(a => a.trigger.weekday === 7)).toBe(false);
 
@@ -179,12 +184,18 @@ describe('la puesta al día arma las fechas propias', () => {
     expect(fechas.map(a => [a.identifier, instante(a)])).toEqual([
       ['habito-h-gym-d6-0', fecha(2026, 10, 24, 9, 0).getTime()],
       ['habito-h-gym-f20261031-0', fecha(2026, 10, 31, 6, 50).getTime()],
+      ['habito-h-gym-f20261031-1', fecha(2026, 10, 31, 7, 0).getTime()],
       ['habito-h-gym-f20261107-0', fecha(2026, 11, 7, 6, 50).getTime()],
+      ['habito-h-gym-f20261107-1', fecha(2026, 11, 7, 7, 0).getTime()],
     ]);
     // El texto, la ruta y el canal son los de siempre.
     expect(fechas[0].content.title).toBe('Gimnasio');
     expect(fechas[0].content.body).toBe('Te toca a las 09:00.');
     expect(fechas[1].content.body).toBe('Te toca a las 07:00.');
+    expect(fechas.slice(1, 3).map(a => [a.content.title, (a.trigger as { channelId: string }).channelId])).toEqual([
+      ['En 10 min: Gimnasio', 'aviso-previo-vib'],
+      ['Gimnasio', 'recordatorios-habitos-vib'],
+    ]);
     expect(fechas[0].content.data?.route).toBe('/habitos/h-gym');
     expect((fechas[0].trigger as { channelId: string }).channelId).toBe('recordatorios-habitos-vib');
   });
@@ -202,8 +213,8 @@ describe('la puesta al día arma las fechas propias', () => {
     expect(sabados.map(a => instante(a))).toEqual([
       fecha(2026, 10, 24, 8, 30).getTime(),
       fecha(2026, 10, 24, 9, 0).getTime(),
-      fecha(2026, 10, 31, 6, 50).getTime(),
-      fecha(2026, 11, 7, 6, 50).getTime(),
+      fecha(2026, 10, 31, 7, 0).getTime(),
+      fecha(2026, 11, 7, 7, 0).getTime(),
     ]);
   });
 
@@ -299,15 +310,18 @@ describe('converge: no repite trabajo y se rehace solo cuando hace falta', () =>
 });
 
 describe('quien reprograma sin saber de fechas no las pierde, y el servidor manda cuando sí sabe', () => {
+  // spec 062 FR-030
   it('el editor guarda «todas las semanas» (`programar` sin `fechas`): las fechas propias que el teléfono tenía siguen', async () => {
     await ponerAlDia(MARTES_5AM, preferencia());
     // La persona cambia el aviso general a 30 min desde el editor, que reprograma sin pasar fechas.
     expect(await recordatorios.programar(USUARIO, HABITO, TITULO, '07:00', [30], { dimension: 'CUERPO' })).toBe(true);
     const fechas = (await delTipo('date')).sort((a, b) => instante(a) - instante(b));
-    // El sábado 24 sigue a las 09:00 (su cambio es propio) y los siguientes siguen el aviso general nuevo (30 min antes).
+    // El sábado 24 sigue a las 09:00 (su cambio es propio) y los siguientes siguen el aviso general nuevo: 30 min antes y, sola, la hora.
     expect(instante(fechas[0])).toBe(fecha(2026, 10, 24, 9, 0).getTime());
-    expect(fechas.slice(1).map(a => instante(a))).toEqual([fecha(2026, 10, 31, 6, 30).getTime(), fecha(2026, 11, 7, 6, 30).getTime()]);
-    expect((await delTipo('weekly')).every(a => a.trigger.hour === 6 && a.trigger.minute === 30)).toBe(true);
+    expect(fechas.slice(1).map(a => instante(a))).toEqual([
+      fecha(2026, 10, 31, 6, 30).getTime(), fecha(2026, 10, 31, 7, 0).getTime(), fecha(2026, 11, 7, 6, 30).getTime(), fecha(2026, 11, 7, 7, 0).getTime(),
+    ]);
+    expect([...new Set((await delTipo('weekly')).map(a => `${a.trigger.hour}:${a.trigger.minute}`))].sort()).toEqual(['6:30', '7:0']);
   });
 
   it('«Deshacer» o «Volver al plan de siempre»: el servidor ya no manda la fecha y NO se resucita la que el teléfono recordaba', async () => {
@@ -327,11 +341,11 @@ describe('quien reprograma sin saber de fechas no las pierde, y el servidor mand
     // Los demás días, que siguen la hora general, esperan la fecha del cambio con una alarma de fecha cada uno (D-91): solo se
     // miran los sábados.
     const sabados = (await delTipo('date')).filter(a => new Date(instante(a)).getDay() === 6).sort((a, b) => instante(a) - instante(b));
-    // El 24 (propio, 09:00 a la hora); el 31 y el 7, ya con la hora nueva (09:00, 10 min antes).
+    // El 24 (propio, 09:00 a la hora); el 31 y el 7, ya con la hora nueva (09:00).
     expect(sabados.map(a => instante(a))).toEqual([
       fecha(2026, 10, 24, 9, 0).getTime(),
-      fecha(2026, 10, 31, 8, 50).getTime(),
-      fecha(2026, 11, 7, 8, 50).getTime(),
+      fecha(2026, 10, 31, 9, 0).getTime(),
+      fecha(2026, 11, 7, 9, 0).getTime(),
     ]);
   });
 });
@@ -363,10 +377,10 @@ describe('lo que ya existía sigue funcionando con las fechas propias', () => {
     await ponerAlDia(MARTES_5AM, preferencia());
     expect(await recordatorios.reprogramarTrasCambioDeHora(USUARIO, HABITO, TITULO, '08:00')).toBe(true);
     const fechas = (await delTipo('date')).sort((a, b) => instante(a) - instante(b));
-    // Ese sábado sigue a las 09:00; los siguientes siguen la hora general nueva (08:00, 10 min antes).
+    // Ese sábado sigue a las 09:00; los siguientes siguen la hora general nueva (08:00).
     expect(fechas.map(a => instante(a))[0]).toBe(fecha(2026, 10, 24, 9, 0).getTime());
-    expect(fechas.slice(1).map(a => instante(a))).toEqual([fecha(2026, 10, 31, 7, 50).getTime(), fecha(2026, 11, 7, 7, 50).getTime()]);
-    expect((await delTipo('weekly')).every(a => a.trigger.hour === 7 && a.trigger.minute === 50)).toBe(true);
+    expect(fechas.slice(1).map(a => instante(a))).toEqual([fecha(2026, 10, 31, 8, 0).getTime(), fecha(2026, 11, 7, 8, 0).getTime()]);
+    expect((await delTipo('weekly')).every(a => a.trigger.hour === 8 && a.trigger.minute === 0)).toBe(true);
   });
 
   it('cambiar el sonido en Yo → Alarmas pasa también las alarmas de fecha a su canal nuevo, con la misma hora', async () => {

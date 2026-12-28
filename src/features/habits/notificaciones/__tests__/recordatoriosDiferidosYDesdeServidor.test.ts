@@ -152,12 +152,14 @@ describe('ponerse al día con el servidor (D-217)', () => {
     ...p,
   });
 
+  // spec 062 FR-030
   it('el servidor dice recordatorio activo y el teléfono no tiene alarma: la arma', async () => {
     const armados = await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [
       preferencia({ habitId: JUGO, reminderMinutesBefore: 10 }),
     ], { dimensionDe: () => 'CUERPO' });
     expect(armados).toBe(1);
-    expect(resumen()).toEqual(['diaria 09:50']);
+    // El aviso de 10 min antes que manda el servidor y, sola, la alarma de la hora.
+    expect(resumen()).toEqual(['diaria 09:50', 'diaria 10:00']);
     expect(mockProgramadas[0].content.data?.route).toBe('/habitos/h-jugo?dimension=BODY');
     expect(await recordatorios.antelacionesDe(USUARIO, JUGO)).toEqual([10]);
   });
@@ -218,7 +220,8 @@ describe('ponerse al día con el servidor (D-217)', () => {
     await recordatorios.ajustarRecordatoriosAlServidor(USUARIO, [
       preferencia({ habitId: JUGO, triggerTime: '11:00:00', reminderMinutesBefore: 30, reminderMinutesList: [30] }),
     ]);
-    expect(resumen()).toEqual(['diaria 10:30']);
+    expect(resumen()).toEqual(['diaria 10:30', 'diaria 11:00']);
+    // Lo guardado sigue siendo solo lo que la persona eligió.
     expect(await recordatorios.antelacionesDe(USUARIO, JUGO)).toEqual([30]);
   });
 

@@ -52,12 +52,18 @@ async function publicar(N: typeof TipoNotificaciones, id: string, datos: DatosDe
   });
 }
 
-/** ¿Es un recordatorio de antes de la hora de alguno de estos? La ruta de un hábito o de una acción lleva su id. */
+/**
+ * ¿Es un recordatorio de antes de la hora de alguno de estos? La ruta de un hábito lleva su id; el de una acción lo trae en `data.accion`. El que
+ * nombra a varios («… y 2 más») se queda si solo se atendió uno.
+ */
 function esElPrevioDe(aviso: Bandeja, claves: readonly string[]): boolean {
   const { title, data } = aviso?.request?.content ?? {};
-  const ruta = (data as { route?: unknown } | undefined)?.route;
-  if (typeof title !== 'string' || typeof ruta !== 'string' || antelacionDe(title) === 0) return false;
-  return claves.some(clave => ruta.includes(clave.slice(clave.indexOf(':') + 1)));
+  const { route, accion, avisoOriginal } = (data ?? {}) as { route?: unknown; accion?: unknown; avisoOriginal?: unknown };
+  if (typeof title !== 'string' || antelacionDe(title) === 0 || (avisoOriginal && claves.length < 2)) return false;
+  return claves.some(clave => {
+    const id = clave.slice(clave.indexOf(':') + 1);
+    return accion === id || (typeof route === 'string' && route.includes(id));
+  });
 }
 
 /** Queda el aviso de lo que se apagó sin cumplir. */

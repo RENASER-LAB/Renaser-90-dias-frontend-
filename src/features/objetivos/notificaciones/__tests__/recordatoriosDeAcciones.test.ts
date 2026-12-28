@@ -124,11 +124,15 @@ describe('la hora de cada acción, en la zona (Lima) aunque el reloj esté en la
     expect(deseadas[1].titulo).toBe('Llamar a tres clientes');
   });
 
+  // spec 062 FR-030
   it('una acción a las 22:30 de HOY en Lima (03:30 UTC del día siguiente) todavía no pasó', () => {
     const tarde = roca({ id: 'r2', fecha: '2026-09-25', horaInicio: '22:30:00' });
     expect(alarmasDeseadas([tarde], [0], MADRUGADA_UTC, LIMA).map(d => d.instanteMs)).toEqual([Date.UTC(2026, 8, 26, 3, 30)]);
-    // Y 30 min antes (22:00 Lima) es justo ahora: ya pasó, no se programa.
-    expect(alarmasDeseadas([tarde], [30], MADRUGADA_UTC, LIMA)).toEqual([]);
+    // Y 30 min antes (22:00 Lima) es justo ahora: ese recordatorio ya pasó y no se programa; la alarma de las 22:30, sí (spec 062 FR-030).
+    expect(alarmasDeseadas([tarde], [30], MADRUGADA_UTC, LIMA).map(d => [d.titulo, d.instanteMs]))
+      .toEqual([['Llamar a tres clientes', Date.UTC(2026, 8, 26, 3, 30)]]);
+    // Pasada también la hora, no queda nada.
+    expect(alarmasDeseadas([tarde], [30], Date.UTC(2026, 8, 26, 3, 30), LIMA)).toEqual([]);
   });
 
   it('sin hora, cumplida o con la hora pasada: sin aviso por acción', () => {
@@ -166,15 +170,17 @@ describe('plan de sincronización', () => {
 describe('sincronizar con el teléfono', () => {
   const opciones = { ahoraMs: MADRUGADA_UTC, zona: LIMA };
 
+  // spec 062 FR-030
   it('programa una alarma de FECHA por aviso, por el canal de objetivos; repetir no duplica', async () => {
     await guardarPreferenciasDeAcciones(USUARIO, { ...PREFERENCIAS_DE_ACCIONES_POR_DEFECTO, antelaciones: [10] });
     await sincronizarAlarmasDeAcciones(USUARIO, [roca({ id: 'r1' })], opciones);
     await sincronizarAlarmasDeAcciones(USUARIO, [roca({ id: 'r1' })], opciones);
-    expect(programadas()).toHaveLength(1);
-    const [, pedido] = programadas()[0];
+    // El recordatorio de 10 min antes por su canal, y la alarma de la hora (sin elegirla) por el de objetivos.
     // E-641 (spec 010): por el canal de objetivos que vibra (`-vib`); el base no vibra.
-    expect(pedido.trigger).toMatchObject({ type: 'date', channelId: 'recordatorios-objetivos-vib' });
-    expect((pedido.trigger.date as Date).getTime()).toBe(Date.UTC(2026, 8, 26, 11, 50));
+    expect(programadas().map(([, p]) => [p.trigger.type, p.trigger.channelId, (p.trigger.date as Date).getTime()])).toEqual([
+      ['date', 'aviso-previo-vib', Date.UTC(2026, 8, 26, 11, 50)],
+      ['date', 'recordatorios-objetivos-vib', Date.UTC(2026, 8, 26, 12, 0)],
+    ]);
   });
 
   it('dos sincronizaciones a la vez (Plan y el arranque) no dejan alarmas duplicadas', async () => {
