@@ -719,4 +719,6 @@ corrección del 2026-10-17 cada foco borraba los registros y los pedía de cero.
   evento nuevo, movido o cancelado se ven como antes.
 * **Pruebas:** `trainingSinRedibujos.test.ts` (cuenta los dibujos con la pantalla de verdad), `sinCambios.test.ts`, `useFuncionEstable.test.ts` y
   `useEventosDeLaSemana.test.ts`.
+* **Medido** en el emulador con wifi, 4 vueltas de cada una: las trabas después de recibir los datos bajan de 1.006 a 738 ms (medianas) y de 5 o 6 a 3.
+  Queda una de ~220 ms cuando llega el audio: ya no son las filas (se dibujan una vez), es la pantalla con sus hojas cerradas. No se tocó.
 * Solo JavaScript: no necesita compilación nueva ni cambios en el servidor.
