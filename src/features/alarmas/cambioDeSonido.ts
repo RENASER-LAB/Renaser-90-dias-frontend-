@@ -14,6 +14,8 @@ import { idsDeRecordatoriosDeAcciones, instantesPorAviso } from '../objetivos/no
 import { idsDeAlarmasDeEventos } from '../eventos/notificaciones/alarmasDeEventos';
 import { idsDeRepeticionesDeAcciones } from '../objetivos/notificaciones/repeticionesDeAcciones';
 import { agruparAvisosQueCoinciden } from './avisosJuntos';
+import { antelacionDe } from './avisoPrevio';
+import { canalSegunLaAntelacion } from './canalDelAvisoPrevio';
 import { cambiarElSonidoDeLosMovidos, conElDisparadorPedido } from './pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from './preferenciasDeAlarmas';
 import { planDeRearmado, type AlarmaProgramada, type PedidoDeRearmado } from './rearmarAlarmas';
@@ -98,7 +100,9 @@ export function canalDelHabitoProgramado(
     // vibración), que sale por el canal `-vib`: los canales base de hábitos no vibran.
     const combinacion = combinacionGuardada(datos?.alarma) ?? COMBINACION_POR_DEFECTO;
     const tono = typeof sonido === 'function' ? sonido(habitoId) : sonido;
-    return canalDeLaCombinacion('habitos', tono, combinacion, habito);
+    return canalSegunLaAntelacion(
+      antelacionDe(original?.title ?? alarma.content?.title ?? ''), canalDeLaCombinacion('habitos', tono, combinacion, habito), combinacion,
+    );
   };
 }
 
@@ -111,7 +115,11 @@ export function canalDelHabitoProgramado(
 export function canalDelObjetivoProgramado(sonido: SonidoDeAlarma): (alarma: AlarmaProgramada) => CanalDeAlarma {
   return alarma => {
     const datos = alarma.content?.data as Record<string, unknown> | null | undefined;
-    return canalDeLaCombinacion('objetivos', sonido, combinacionGuardada(datos?.alarma) ?? COMBINACION_POR_DEFECTO);
+    const original = datos?.avisoOriginal as { title?: string | null } | undefined;
+    const combinacion = combinacionGuardada(datos?.alarma) ?? COMBINACION_POR_DEFECTO;
+    return canalSegunLaAntelacion(
+      antelacionDe(original?.title ?? alarma.content?.title ?? ''), canalDeLaCombinacion('objetivos', sonido, combinacion), combinacion,
+    );
   };
 }
 

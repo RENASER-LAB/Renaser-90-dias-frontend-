@@ -10,7 +10,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { fuentes } from '../../../theme/fuentes';
 import { useResponsive } from '../../../theme/responsive';
 import { useTheme } from '../../../theme/ThemeContext';
-import { activarPermisoDeAlarma, NOMBRE_DEL_PERMISO, permisosDeAlarmaQueFaltan, type PermisoDeAlarma } from '../permisosDeLasAlarmas';
+import { activarPermisoDeAlarma, darPorActivado, NOMBRE_DEL_PERMISO, permisosDeAlarmaQueFaltan, type PermisoDeAlarma } from '../permisosDeLasAlarmas';
 import { olvidarUltimaPuestaAlDia, ponerAlDiaLasAlarmas } from '../ponerAlDiaLasAlarmas';
 import { olvidarUltimaCorrida } from '../rearmarAlarmas';
 
@@ -33,10 +33,21 @@ export function PuertaDeAlarmas() {
   const [pedidos, setPedidos] = useState<PermisoDeAlarma[]>([]);
   const cerrada = useRef(false);
   const [despues, setDespues] = useState(false);
+  // Fue al ajuste y volvió, y el teléfono sigue diciendo que falta: se le ofrece «Ya lo activé» (issue #362).
+  const [visitados, setVisitados] = useState<PermisoDeAlarma[]>([]);
+  const vigente = useRef(0);
   const salio = useRef<number | null>(null);
 
   const revisar = useCallback(async () => {
-    const ahora = userId ? await permisosDeAlarmaQueFaltan().catch(() => []) : [];
+    const vuelta = ++vigente.current;
+    let ahora: PermisoDeAlarma[] = userId ? await permisosDeAlarmaQueFaltan().catch(() => []) : [];
+    // Recién abierta, un teléfono puede contestar «falta» un instante antes de saberlo: para aparecer hace falta que lo diga dos veces.
+    if (ahora.length > 0 && !cerrada.current) {
+      await new Promise(listo => setTimeout(listo, SEGUNDA_MIRADA_MS));
+      const otraVez: PermisoDeAlarma[] = await permisosDeAlarmaQueFaltan().catch(() => []);
+      ahora = ahora.filter(p => otraVez.includes(p));
+    }
+    if (vuelta !== vigente.current) return;
     setFaltan(ahora);
     if (ahora.length > 0) {
       setPedidos(antes => (cerrada.current ? [...antes, ...ahora.filter(p => !antes.includes(p))] : ahora));
@@ -72,6 +83,12 @@ export function PuertaDeAlarmas() {
 
   const activar = async (permiso: PermisoDeAlarma) => {
     await activarPermisoDeAlarma(permiso);
+    setVisitados(antes => (antes.includes(permiso) ? antes : [...antes, permiso]));
+    await revisar();
+  };
+
+  const yaEsta = async (permiso: PermisoDeAlarma) => {
+    await darPorActivado(permiso);
     await revisar();
   };
 
@@ -79,12 +96,21 @@ export function PuertaDeAlarmas() {
 
   return (
     <ModalConZonaSegura visible={faltan.length > 0 && !despues} animationType="fade" statusBarTranslucent onRequestClose={dejar}>
-      <Contenido pedidos={pedidos} faltan={faltan} activar={p => void activar(p)} dejar={dejar} />
+      <Contenido pedidos={pedidos} faltan={faltan} visitados={visitados} activar={p => void activar(p)} yaEsta={p => void yaEsta(p)} dejar={dejar} />
     </ModalConZonaSegura>
   );
 }
 
-function Contenido({ pedidos, faltan, activar, dejar }: { pedidos: PermisoDeAlarma[]; faltan: PermisoDeAlarma[]; activar: (permiso: PermisoDeAlarma) => void; dejar: () => void }) {
+interface PropsDelContenido {
+  pedidos: PermisoDeAlarma[];
+  faltan: PermisoDeAlarma[];
+  visitados: PermisoDeAlarma[];
+  activar: (permiso: PermisoDeAlarma) => void;
+  yaEsta: (permiso: PermisoDeAlarma) => void;
+  dejar: () => void;
+}
+
+function Contenido({ pedidos, faltan, visitados, activar, yaEsta, dejar }: PropsDelContenido) {
   const { c, t } = useTheme();
   const insets = useSafeAreaInsets();
   const { horizontalPadding, contentMaxWidth } = useResponsive();
@@ -124,9 +150,15 @@ function Contenido({ pedidos, faltan, activar, dejar }: { pedidos: PermisoDeAlar
       </ScrollView>
       <View style={{ width: '100%', maxWidth: contentMaxWidth, paddingHorizontal: horizontalPadding }}>
         <GoldButton label="Activar" accessibilityLabel={faltan[0] ? `Activar ${NOMBRE_DEL_PERMISO[faltan[0]]}` : 'Activar'} onPress={() => faltan[0] && activar(faltan[0])} />
-        <Presionable onPress={dejar} accessibilityRole="button" style={estilos.ahoraNo}>
-          <Text style={[estilos.textoDeAhoraNo, { color: c.textSoft }]}>Ahora no</Text>
-        </Presionable>
+        {faltan[0] && visitados.includes(faltan[0]) ? (
+          <Presionable onPress={() => yaEsta(faltan[0])} accessibilityRole="button" accessibilityLabel={`Ya activé ${NOMBRE_DEL_PERMISO[faltan[0]]}`} style={estilos.ahoraNo}>
+            <Text style={[estilos.textoDeAhoraNo, { color: c.goldInk }]}>Ya lo activé</Text>
+          </Presionable>
+        ) : (
+          <Presionable onPress={dejar} accessibilityRole="button" style={estilos.ahoraNo}>
+            <Text style={[estilos.textoDeAhoraNo, { color: c.textSoft }]}>Ahora no</Text>
+          </Presionable>
+        )}
       </View>
     </View>
   );

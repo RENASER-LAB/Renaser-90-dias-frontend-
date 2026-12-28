@@ -1,4 +1,5 @@
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
+import { quitarPendiente } from '../../alarmas/pendienteDeRegistrar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { fechaCompacta } from './utils/repeticionesDeAlarma';
@@ -66,6 +67,7 @@ async function escribir(userId: string, habitoId: string, nota: NotaDeCumplido):
 export async function anotarCumplido(userId: string, habitoId: string, dia: string = fechaCompacta(new Date())): Promise<void> {
   // Spec 062 FR-011: cumplido, su pantalla y su pospuesta se van.
   pantallaCompleta.quitar(`habito:${habitoId}`);
+  void quitarPendiente(`habito:${habitoId}`);
   const anterior = await leerNotaDeCumplido(userId, habitoId);
   await escribir(userId, habitoId, { dia, puenteDe: anterior?.puenteDe ?? null });
 }

@@ -2639,6 +2639,9 @@ export function PlanificarDimensionModal({ visible, dimension, nombreDimension, 
                     ) : null}
                   </View>
                   {horasDebajo && avisoMostrado.length > 0 ? <View style={[styles.horasDeLosAvisos, styles.horasDebajo]}>{horasDeLosAvisos}</View> : null}
+                  {avisoMostrado.length > 0 && !avisoMostrado.includes(0) && !avisosDistintos ? (
+                    <Text style={[t.small, styles.lineaDeAvisosDistintos, { color: c.textSoft }]}>A la hora suena la alarma, si todavía no lo hiciste</Text>
+                  ) : null}
                   {avisosDistintos && (
                     <Text style={[t.small, styles.lineaDeAvisosDistintos, { color: c.text }]}>
                       Estos días tienen avisos distintos

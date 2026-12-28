@@ -40,7 +40,8 @@ object PantallaDeAlarma {
   private const val SUFIJO_CANAL_A_LA_VISTA = "-alarma-a-la-vista"
   private const val CANAL_POSPUESTA = "alarma-pospuesta"
   private const val CANAL_SIN_ATENDER = "alarma-sin-atender"
-  private const val SIN_ATENDER_MS = 5 * 60_000L
+  /** Suena hasta que la persona la desliza o la pospone (dueño, 2026-12-28). El tope es por si el teléfono quedó solo: no gasta la batería entera. */
+  private const val SIN_ATENDER_MS = 30 * 60_000L
   const val POSPONER_MS = 5 * 60_000L
 
   const val ACCION_REPETIR = "expo.modules.renaseralarmas.REPETIR"

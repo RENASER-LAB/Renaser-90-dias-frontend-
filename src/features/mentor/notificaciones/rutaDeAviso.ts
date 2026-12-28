@@ -5,6 +5,7 @@ import { alarmKit } from '../../alarmas/pantalla/iphone/moduloDeAlarmKit';
 
 import { rutaDelMensajeDeChat } from '../../chat/avisos/avisoDeChat';
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
+import { dejarPendiente } from '../../alarmas/pendienteDeRegistrar';
 import { destinoDeRuta, type DestinoDeAviso } from '../api/avisosApi';
 import { aprendizDelAviso, nombreDelTituloDelAviso, queSePidioEnElAviso, registrarLaCategoriaDeRojo } from './avisoDeRojo';
 import { HAY_PUSH_NATIVO } from './pushNativo';
@@ -119,6 +120,19 @@ function notificaciones(): typeof TipoNotificaciones | null {
   return modulo;
 }
 
+interface PantallaDelAviso {
+  nombre?: unknown;
+  claves?: unknown;
+  ruta?: unknown;
+}
+
+/** Issue #363: apagar la alarma no es cumplir. Queda el aviso callado de lo que falta registrar. */
+function dejarElPendiente(pantalla: PantallaDelAviso | undefined): void {
+  const { nombre, claves, ruta } = pantalla ?? {};
+  if (typeof nombre !== 'string' || typeof ruta !== 'string' || !Array.isArray(claves)) return;
+  void dejarPendiente(claves.filter((c): c is string => typeof c === 'string'), nombre, ruta);
+}
+
 /** Ya atendidas, para no reabrir la misma. Ver el comentario del arranque en frío. */
 const atendidas = new Set<string>();
 
@@ -130,11 +144,12 @@ function atender(respuesta: TipoNotificaciones.NotificationResponse | null): voi
   if (atendidas.has(unaEntrega)) return;
   atendidas.add(unaEntrega);
 
-  const datos = respuesta.notification.request.content.data as { route?: unknown; pantalla?: { ruta?: unknown } } | null;
+  const datos = respuesta.notification.request.content.data as { route?: unknown; pantalla?: PantallaDelAviso } | null;
   if (queSePidioEnElAviso(respuesta.actionIdentifier) === 'escribir' && escribirleDesdeElAviso(datos, respuesta.notification.request.content.title)) return;
   // Spec 062: apagada deslizando, va al registro (o a Entrenar si eran varios); tocada como notificación, como siempre.
   const apagada = !!datos?.pantalla && pantallaCompleta.seApagoDeslizando(id);
   anotarRutaDeAviso(apagada ? datos?.pantalla?.ruta : datos?.route);
+  if (apagada) dejarElPendiente(datos?.pantalla);
   atenderLasRepeticionesDelHabito(datos?.route, respuesta.notification.date);
   atenderLasRepeticionesDeObjetivos(datos, respuesta.notification.date);
 }

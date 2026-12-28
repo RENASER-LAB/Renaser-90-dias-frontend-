@@ -12,6 +12,9 @@ import {
   esLaCombinacionPorDefecto,
   type CombinacionDeAlarma,
 } from '../../habits/notificaciones/utils/combinacionDeAlarma';
+import { antelacionDe, conLaHora } from '../../alarmas/avisoPrevio';
+import { canalSegunLaAntelacion } from '../../alarmas/canalDelAvisoPrevio';
+import { quitarPendiente } from '../../alarmas/pendienteDeRegistrar';
 import type { CanalDeAlarma } from '../../alarmas/sonidoDeAlarma';
 // Solo se LEE (no se toca `features/eventos/`): es la conversión fecha + hora de pared → instante que
 // ya está probada allá. Duplicarla sería tener dos lugares donde equivocarse con la zona.
@@ -296,7 +299,7 @@ export function alarmasDeseadas(
     if (aLaHora === null) continue;
     const delDia = typeof antelaciones === 'function' ? antelaciones(roca.fecha) : antelaciones;
     const alarma = alarmaDeLaFecha?.(roca.fecha) ?? COMBINACION_POR_DEFECTO;
-    for (const minutos of [...delDia].sort((a, b) => b - a)) {
+    for (const minutos of conLaHora(delDia).sort((a, b) => b - a)) {
       const instanteMs = aLaHora - minutos * 60_000;
       const clave = `${roca.id}|${instanteMs}${esLaCombinacionPorDefecto(alarma) ? '' : `|${codigoDeLaCombinacion(alarma)}`}`;
       if (instanteMs <= ahoraMs || vistas.has(clave)) continue;
@@ -403,7 +406,10 @@ async function sincronizarAhora(
   const vivas = new Set(rocas.filter(r => !r.completada && r.horaInicio).map(r => r.id));
   for (const [clave, guardada] of Object.entries(guardadas)) {
     const rocaId = clave.split('|')[0];
-    if (fechas.has(guardada.fecha) && !vivas.has(rocaId)) pantallaCompleta.quitar(`accion:${rocaId}`);
+    if (fechas.has(guardada.fecha) && !vivas.has(rocaId)) {
+      pantallaCompleta.quitar(`accion:${rocaId}`);
+      void quitarPendiente(`accion:${rocaId}`);
+    }
   }
   const plan = planDeAlarmasDeAcciones({
     guardadas,
@@ -428,7 +434,7 @@ async function sincronizarAhora(
       const canales = new Map<string, CanalDeAlarma>();
       for (const alarma of plan.programar) {
         try {
-          const canal = await canalDeLaAlarmaDeObjetivos(userId, alarma.alarma);
+          const canal = canalSegunLaAntelacion(antelacionDe(alarma.titulo), await canalDeLaAlarmaDeObjetivos(userId, alarma.alarma), alarma.alarma);
           if (!canales.has(canal.id)) {
             await asegurarCanal(canal);
             canales.set(canal.id, canal);

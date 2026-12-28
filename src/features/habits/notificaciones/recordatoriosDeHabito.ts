@@ -9,6 +9,8 @@ import {
   type CanalDeAlarma,
   type SonidoDeAlarma,
 } from '../../alarmas/sonidoDeAlarma';
+import { conLaHora, sinAntelacion } from '../../alarmas/avisoPrevio';
+import { canalSegunLaAntelacion } from '../../alarmas/canalDelAvisoPrevio';
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
 import { anotandoLosPedidos } from '../../alarmas/pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
@@ -414,7 +416,7 @@ export function tituloDelAviso(titulo: string, minutosAntes: number): string {
  * programado. Lo usa el cambio de sonido para saber si ese hábito tiene voz propia.
  */
 export function habitoDelAviso(tituloAviso: string): string {
-  return tituloAviso.replace(/^En \d+ min: /, '');
+  return sinAntelacion(tituloAviso);
 }
 
 /**
@@ -568,6 +570,8 @@ const PREFIJO_HORA = 'renaser.habitos.hora.';
 interface HoraProgramada {
   hora: string;
   desde?: string;
+  /** Entre sus avisos está el de la hora, aunque la persona haya elegido solo de los de antes. */
+  aLaHora?: boolean;
 }
 
 function claveHora(userId: string, habitoId: string): string {
@@ -722,8 +726,8 @@ async function ponerLasAlarmasPorDia(
   const tono = await sonidoDe(userId, habitoId);
   // Spec 009: cada día puede sonar de otra manera, así que el canal es el de SU combinación (varios canales por hábito).
   const canales = new Map<string, CanalDeAlarma>();
-  const canalDe = async (alarma: CombinacionDeAlarma): Promise<CanalDeAlarma> => {
-    const canal = canalDeLaCombinacion('habitos', tono, alarma, { id: habitoId, titulo });
+  const canalDe = async (alarma: CombinacionDeAlarma, minutosAntes: number): Promise<CanalDeAlarma> => {
+    const canal = canalSegunLaAntelacion(minutosAntes, canalDeLaCombinacion('habitos', tono, alarma, { id: habitoId, titulo }), alarma);
     if (!canales.has(canal.id)) {
       await asegurarCanal(canal);
       canales.set(canal.id, canal);
@@ -733,7 +737,7 @@ async function ponerLasAlarmasPorDia(
   const ruta = rutaDelAvisoDeHabito(habitoId, opciones.dimension);
   const ids: string[] = [];
   for (const pedido of pedidos) {
-    const canal = await canalDe(pedido.alarma);
+    const canal = await canalDe(pedido.alarma, pedido.minutosAntes);
     const trigger = pedido.disparo.tipo === 'semanal'
       ? {
         type: N.SchedulableTriggerInputTypes.WEEKLY,
@@ -802,7 +806,7 @@ async function ponerElPuenteSiHoyYaSeCumplio(
   const ids: string[] = [];
   try {
     for (const pedido of puente.pedidos) {
-      const canal = canalDeLaCombinacion('habitos', tono, pedido.alarma, { id: habitoId, titulo });
+      const canal = canalSegunLaAntelacion(pedido.minutosAntes, canalDeLaCombinacion('habitos', tono, pedido.alarma, { id: habitoId, titulo }), pedido.alarma);
       if (!canales.has(canal.id)) {
         await asegurarCanal(canal);
         canales.set(canal.id, canal);
@@ -915,7 +919,7 @@ export async function programar(
       fechas,
     };
     if (await ponerElPuenteSiHoyYaSeCumplio(
-      N, userId, habitoId, titulo, entradaDelPuente, antelaciones, { hora: horaHHmm }, opcionesConAlarma, plan, ahora,
+      N, userId, habitoId, titulo, entradaDelPuente, antelaciones, { hora: horaHHmm, aLaHora: true }, opcionesConAlarma, plan, ahora,
     )) {
       return true;
     }
@@ -924,11 +928,12 @@ export async function programar(
     }
     // Con el hábito: con «Voz», uno del catálogo dice su nombre y sale por su propio canal. Spec 009: y el canal
     // sale de «cómo suena» (sin vibración, solo vibrar, voz).
-    const canal = await canalDeLaAlarma(userId, habitoId, titulo, alarma);
-    await asegurarCanal(canal);
+    const deLaAlarma = await canalDeLaAlarma(userId, habitoId, titulo, alarma);
     const ids: string[] = [];
-    // De la más temprana a la más tardía, que es el orden en que van a sonar.
-    for (const [i, minutosAntes] of [...antelaciones].sort((a, b) => b - a).entries()) {
+    // De la más temprana a la más tardía, que es el orden en que van a sonar. La última es siempre la de la hora.
+    for (const [i, minutosAntes] of conLaHora(antelaciones).sort((a, b) => b - a).entries()) {
+      const canal = canalSegunLaAntelacion(minutosAntes, deLaAlarma, alarma ?? COMBINACION_POR_DEFECTO);
+      await asegurarCanal(canal);
       // Restar puede cruzar la medianoche (07:00 con 90 de antelación son las 05:30 del mismo día;
       // 00:30 con 45 son las 23:45 del anterior). El módulo se normaliza para que nunca quede
       // negativo, que es el caso en que `DAILY` recibiría una hora inválida.
@@ -951,7 +956,7 @@ export async function programar(
     }
     await AsyncStorage.setItem(claveDe(userId, habitoId), JSON.stringify(ids));
     await AsyncStorage.setItem(claveSet, JSON.stringify(antelaciones));
-    await AsyncStorage.setItem(claveHora(userId, habitoId), JSON.stringify({ hora: horaHHmm }));
+    await AsyncStorage.setItem(claveHora(userId, habitoId), JSON.stringify({ hora: horaHHmm, aLaHora: true }));
     await guardarCombinacionGeneral(userId, habitoId, alarma);
     return true;
   }, false);
@@ -1004,6 +1009,24 @@ export async function reprogramarTrasCambioDeHora(
   const fechas = recordado?.fechas ?? null;
   if (sinNingunAviso(habitoId, horaHHmm, antelaciones, dias, fechas)) return null;
   return programar(userId, habitoId, titulo, horaHHmm, antelaciones, { dimension, dias, fechas });
+}
+
+/**
+ * El hábito se cumplió hoy y no se pudieron leer sus preferencias (sin señal): se calla lo que le queda a hoy con lo que este teléfono ya sabe de
+ * sus alarmas. Sin esto, cumplido sin internet, la alarma sonaba igual. Con un cambio de hora pendiente lo deja para la puesta al día.
+ */
+export async function callarHoyConLoDelTelefono(userId: string, habitoId: string, ahora: Date): Promise<void> {
+  const N = notificaciones();
+  const anotada = await horaProgramada(userId, habitoId);
+  if (!N || !anotada || anotada.desde) return;
+  const ids = new Set((await recordatoriosPorHabito(userId)).get(habitoId) ?? []);
+  const una = (await N.getAllScheduledNotificationsAsync()).find(p => ids.has(p.identifier));
+  if (!una) return;
+  const original = (una.content.data as { avisoOriginal?: { title?: string | null } } | undefined)?.avisoOriginal;
+  const recordado = await esquemaGuardado(userId, habitoId);
+  await programar(userId, habitoId, habitoDelAviso(original?.title ?? una.content.title ?? ''), anotada.hora, await antelacionesDe(userId, habitoId), {
+    dias: recordado?.dias ?? null, fechas: recordado?.fechas ?? null, ahora,
+  });
 }
 
 /** `true` si con estos avisos generales y estos días el hábito no tendría ninguna alarma que mover. */
@@ -1210,7 +1233,7 @@ export async function programarConCambioDiferido(
     const hecho = await sinRomper(async () => {
       if (!(await pedirPermiso())) return false;
       if (await ponerElPuenteSiHoyYaSeCumplio(
-        N, userId, habitoId, titulo, entradaDelPuente, antelaciones, { hora: cambio.horaNueva, desde: cambio.desde }, opcionesConAlarma, plan, ahora,
+        N, userId, habitoId, titulo, entradaDelPuente, antelaciones, { hora: cambio.horaNueva, desde: cambio.desde, aLaHora: true }, opcionesConAlarma, plan, ahora,
       )) {
         return true;
       }
@@ -1230,16 +1253,17 @@ export async function programarConCambioDiferido(
   const ok = await sinRomper(async () => {
     if (!(await pedirPermiso())) return false;
     if (await ponerElPuenteSiHoyYaSeCumplio(
-      N, userId, habitoId, titulo, entradaDelPuente, antelaciones, { hora: cambio.horaNueva, desde: cambio.desde }, opcionesConAlarma, plan, ahora,
+      N, userId, habitoId, titulo, entradaDelPuente, antelaciones, { hora: cambio.horaNueva, desde: cambio.desde, aLaHora: true }, opcionesConAlarma, plan, ahora,
     )) {
       return true;
     }
-    const canal = await canalDeLaAlarma(userId, habitoId, titulo, alarma);
-    await asegurarCanal(canal);
+    const deLaAlarma = await canalDeLaAlarma(userId, habitoId, titulo, alarma);
     const ids: string[] = [];
     const pendientes: Pendiente[] = [];
     const hoy = fechaLocal(ahora);
-    for (const antes of [...antelaciones].sort((a, b) => b - a)) {
+    for (const antes of conLaHora(antelaciones).sort((a, b) => b - a)) {
+      const canal = canalSegunLaAntelacion(antes, deLaAlarma, alarma ?? COMBINACION_POR_DEFECTO);
+      await asegurarCanal(canal);
       const deHoy = instanteDelAviso(hoy, cambio.horaDeHoy, antes);
       if (hoy < cambio.desde && deHoy.getTime() > ahora.getTime()) {
         ids.push(await N.scheduleNotificationAsync({
@@ -1267,7 +1291,7 @@ export async function programarConCambioDiferido(
     }
     await AsyncStorage.setItem(claveDe(userId, habitoId), JSON.stringify(ids));
     await AsyncStorage.setItem(claveSet, JSON.stringify(antelaciones));
-    await AsyncStorage.setItem(claveHora(userId, habitoId), JSON.stringify({ hora: cambio.horaNueva, desde: cambio.desde }));
+    await AsyncStorage.setItem(claveHora(userId, habitoId), JSON.stringify({ hora: cambio.horaNueva, desde: cambio.desde, aLaHora: true }));
     await guardarCombinacionGeneral(userId, habitoId, alarma);
     if (pendientes.length > 0) {
       const registro: RegistroDiferido = { titulo, horaNueva: cambio.horaNueva, dimension: opciones.dimension ?? null, pendientes };
@@ -1316,7 +1340,7 @@ async function completarUno(
   const registro = JSON.parse(crudo) as RegistroDiferido;
   const ids = leerIds((await AsyncStorage.getItem(claveDe(userId, habitoId))) ?? '[]');
   const alarma = await combinacionGeneralGuardada(userId, habitoId);
-  const canal = await canalDeLaAlarma(userId, habitoId, registro.titulo, alarma);
+  const deLaAlarma = await canalDeLaAlarma(userId, habitoId, registro.titulo, alarma);
   const quedan: Pendiente[] = [];
   let convertidas = 0;
   for (const p of registro.pendientes) {
@@ -1326,6 +1350,7 @@ async function completarUno(
       continue;
     }
     await N.cancelScheduledNotificationAsync(p.id).catch(() => {});
+    const canal = canalSegunLaAntelacion(p.antes, deLaAlarma, alarma ?? COMBINACION_POR_DEFECTO);
     await asegurarCanal(canal);
     const nueva = await N.scheduleNotificationAsync({
       content: contenidoDelAviso(registro.titulo, p.antes, registro.horaNueva, canal,
@@ -1540,6 +1565,8 @@ async function ajustarUno(
     const cambioElSonido = alarmaDelServidor !== null
       && !mismaCombinacion(alarmaDelServidor, (await combinacionGeneralGuardada(userId, p.habitId)) ?? COMBINACION_POR_DEFECTO);
     // Issue #33: un hábito cumplido hoy tiene su puente armado (o debería); si no está como corresponde, se rehacen.
+    // Puesta antes de que toda alarma tuviera la de la hora (2026-12-28): se rehace una vez.
+    const leFaltaLaHora = !avisos.includes(0) && anotada?.aLaHora !== true;
     const hayQueConciliar = await hayQueConciliarElPuente(userId, {
       habitoId: p.habitId,
       horaGeneral: hora,
@@ -1548,7 +1575,7 @@ async function ajustarUno(
       alarmaGeneral: alarmaDelServidor ?? (await combinacionGeneralGuardada(userId, p.habitId)),
       cambio: cambio ? { horaDeHoy: hora, horaNueva: cambio.horaNueva, desde: cambio.desde } : null,
     }, opciones.ahora ?? new Date());
-    if (mismoConjunto(avisos, delTelefono) && !horaCambio && !veniaPorDia && !cambioElSonido && !hayQueConciliar) return false;
+    if (mismoConjunto(avisos, delTelefono) && !horaCambio && !veniaPorDia && !cambioElSonido && !hayQueConciliar && !leFaltaLaHora) return false;
   }
   const dimension = opciones.dimensionDe?.(p.habitId) ?? null;
   const alarma = alarmaDelServidor ?? undefined;

@@ -5,7 +5,7 @@
  */
 import { canalDelGrupo, momentoDe, type MiembroDeAviso } from '../../avisosJuntos';
 import type { SonidoDeAlarma } from '../../sonidoDeAlarma';
-import { pantallaDelGrupo, ultimosAvisos, type AvisoCandidato } from '../datosDePantalla';
+import { esLaAlarma, pantallaDelGrupo, type AvisoCandidato } from '../datosDePantalla';
 import type { AlarmaDeIphone } from './moduloDeAlarmKit';
 import type { PedidoDeIos } from './pedidosDeIos';
 
@@ -23,7 +23,6 @@ export function planDeAlarmKit(
   sonido: SonidoDeAlarma,
   ahoraMs: number,
 ): AlarmaDeseada[] {
-  const candidatos: AvisoCandidato[] = [];
   const grupos = new Map<string, AvisoCandidato[]>();
   for (const [identifier, pedido] of Object.entries(pedidos)) {
     const dueno = miembros.get(identifier)?.dueno;
@@ -32,17 +31,15 @@ export function planDeAlarmKit(
     const momento = momentoDe(pedido.trigger as never);
     if (!momento) continue;
     const candidato = { identifier, titulo: pedido.content.title ?? '', trigger: pedido.trigger, dueno };
-    candidatos.push(candidato);
     grupos.set(momento.clave, [...(grupos.get(momento.clave) ?? []), candidato]);
   }
-  const ultimos = ultimosAvisos(candidatos);
 
   const deseadas: AlarmaDeseada[] = [];
   for (const [clave, grupo] of grupos) {
     const orden = [...grupo].sort((a, b) => a.identifier.localeCompare(b.identifier));
-    const pantalla = pantallaDelGrupo(orden, ultimos);
+    const pantalla = pantallaDelGrupo(orden);
     if (!pantalla) continue;
-    const finales = orden.filter(a => ultimos.has(a.identifier));
+    const finales = orden.filter(esLaAlarma);
     const suyos = finales.map(a => miembros.get(a.identifier)!);
     const tono = suyos.map(m => m.tonoPropio).find(propio => propio != null) ?? sonido;
     const canal = suyos.length === 1

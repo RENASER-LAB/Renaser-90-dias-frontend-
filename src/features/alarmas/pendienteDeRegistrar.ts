@@ -1,0 +1,93 @@
+import { Platform } from 'react-native';
+// SOLO tipos: cargar `expo-notifications` de verdad rompe Expo Go (ver `recordatoriosDeHabito.ts`).
+import type * as TipoNotificaciones from 'expo-notifications';
+
+/**
+ * Apagar la alarma no es cumplir (dueño, 2026-12-28: «el recordatorio, si deslizo, ¿por qué desaparece?»; issue #363). Al deslizarla queda un aviso
+ * callado, «Te falta registrar: Jugo verde», que lleva al registro y se va solo al cumplirlo. Uno de un día anterior ya no sirve y se quita al abrir.
+ *
+ * Nunca lanza: es un refuerzo sobre lo que ya hace la alarma.
+ */
+
+const PREFIJO = 'pendiente-de-registrar:';
+const CANAL = 'pendiente-de-registrar';
+
+interface DatosDelPendiente {
+  route: string;
+  /** Lo que falta (`habito:{id}`, `accion:{id}`): se va cuando no queda ninguno. */
+  pendientes: string[];
+  nombre: string;
+}
+
+type Bandeja = { date: number; request: { identifier: string; content: { data?: unknown } } };
+
+/* Se carga al usarlo: este archivo lo importan módulos que `recordatoriosDeHabito` también usa. */
+function notificaciones(): typeof TipoNotificaciones | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { cargarNotificaciones } = require('../habits/notificaciones/recordatoriosDeHabito') as typeof import('../habits/notificaciones/recordatoriosDeHabito');
+  return cargarNotificaciones();
+}
+
+const enSerie = (() => {
+  let cola: Promise<unknown> = Promise.resolve();
+  return <T>(tarea: () => Promise<T>, siFalla: T): Promise<T> => {
+    const turno = cola.then(tarea).catch(() => siFalla);
+    cola = turno;
+    return turno;
+  };
+})();
+
+async function publicar(N: typeof TipoNotificaciones, id: string, datos: DatosDelPendiente): Promise<void> {
+  if (Platform.OS === 'android') {
+    await N.setNotificationChannelAsync(CANAL, {
+      name: 'Hábitos por registrar', importance: N.AndroidImportance.LOW, sound: null, enableVibrate: false,
+    });
+  }
+  await N.scheduleNotificationAsync({
+    identifier: id,
+    content: { title: `Te falta registrar: ${datos.nombre}`, body: 'Toca para registrarlo.', sound: false, data: { ...datos } },
+    trigger: Platform.OS === 'android' ? { channelId: CANAL } : null,
+  });
+}
+
+/** Queda el aviso de lo que se apagó sin cumplir. */
+export function dejarPendiente(claves: readonly string[], nombre: string, ruta: string): Promise<void> {
+  return enSerie(async () => {
+    const N = notificaciones();
+    if (!N || claves.length === 0) return;
+    await publicar(N, `${PREFIJO}${claves.join('+')}`, { route: ruta, pendientes: [...claves], nombre });
+  }, undefined);
+}
+
+const datosDe = (aviso: Bandeja): DatosDelPendiente | null => {
+  if (!aviso?.request?.identifier?.startsWith(PREFIJO)) return null;
+  const datos = aviso.request.content?.data as Partial<DatosDelPendiente> | undefined;
+  return Array.isArray(datos?.pendientes) ? (datos as DatosDelPendiente) : null;
+};
+
+/** Se cumplió: su pendiente se va. El de varios se queda mientras falte alguno. */
+export function quitarPendiente(clave: string): Promise<void> {
+  return enSerie(async () => {
+    const N = notificaciones();
+    if (!N) return;
+    for (const aviso of (await N.getPresentedNotificationsAsync()) as unknown as Bandeja[]) {
+      const datos = datosDe(aviso);
+      if (!datos?.pendientes.includes(clave)) continue;
+      const pendientes = datos.pendientes.filter(p => p !== clave);
+      if (pendientes.length === 0) await N.dismissNotificationAsync(aviso.request.identifier);
+      else await publicar(N, aviso.request.identifier, { ...datos, pendientes });
+    }
+  }, undefined);
+}
+
+/** Los de otro día, o todos (`todos`, al cerrar sesión). */
+export function quitarPendientesViejos(ahora: Date = new Date(), todos = false): Promise<void> {
+  return enSerie(async () => {
+    const N = notificaciones();
+    if (!N) return;
+    for (const aviso of (await N.getPresentedNotificationsAsync()) as unknown as Bandeja[]) {
+      if (!datosDe(aviso)) continue;
+      if (todos || new Date(aviso.date).toDateString() !== ahora.toDateString()) await N.dismissNotificationAsync(aviso.request.identifier);
+    }
+  }, undefined);
+}

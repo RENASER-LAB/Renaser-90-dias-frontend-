@@ -5,13 +5,14 @@ import { leerDibujos } from './pantalla/dibujosDeHabito';
 // SOLO tipos: cargar `expo-notifications` de verdad rompe Expo Go (ver `recordatoriosDeHabito.ts`).
 import type * as TipoNotificaciones from 'expo-notifications';
 
+import { antelacionDe, sinAntelacion } from './avisoPrevio';
+import { canalDelAvisoPrevio, canalSegunLaAntelacion } from './canalDelAvisoPrevio';
 import { alarmKit } from './pantalla/iphone/moduloDeAlarmKit';
 import {
   DIBUJO_DE_LAS_ACCIONES,
   pantallaDelGrupo,
   rutaDeRegistroDeAccion,
   rutaDeRegistroDeHabito,
-  ultimosAvisos,
   type AvisoCandidato,
   type DatosDePantalla,
   type DuenoDelAviso,
@@ -128,6 +129,24 @@ export function textoDelGrupo(tipos: ReadonlyArray<MiembroDeAviso['tipo']>, nomb
   return { title: `${n} ${que} a las ${hora}`, body: `${visibles}${resto}` };
 }
 
+/** Pura: el recordatorio de varias cosas a la vez, por su nombre: «En 30 min: Jugo verde y 2 más». */
+export function textoDelRecordatorio(titulos: readonly string[]): TextoDelAviso {
+  // Primero lo que toca antes.
+  const orden = [...titulos].sort((a, b) => antelacionDe(a) - antelacionDe(b));
+  const nombres = orden.map(sinAntelacion);
+  const resto = nombres.length > MAXIMO_DE_NOMBRES ? ` y ${nombres.length - MAXIMO_DE_NOMBRES} más` : '';
+  return {
+    title: `En ${antelacionDe(orden[0])} min: ${nombres[0]} y ${nombres.length - 1} más`,
+    body: `${nombres.slice(0, MAXIMO_DE_NOMBRES).join(' · ')}${resto}`,
+  };
+}
+
+/** Cómo suena un grupo: con sonido, vibración o voz si alguno de los suyos lo pide. */
+function combinacionDelGrupo(combinaciones: ReadonlyArray<CombinacionDeAlarma | undefined>): CombinacionDeAlarma {
+  const todas = (combinaciones.length > 0 ? combinaciones : [undefined]).map(c => c ?? COMBINACION_POR_DEFECTO);
+  return { sonido: todas.some(c => c.sonido), vibracion: todas.some(c => c.vibracion), voz: todas.some(c => c.voz), repetir: false };
+}
+
 /**
  * El canal del aviso que lleva al grupo: el sonido elegido; con «Voz», la frase genérica del tipo.
  *
@@ -143,13 +162,7 @@ export function canalDelGrupo(
   // E-641: un grupo con hábitos sale por un canal `-vib` o `-sinvib` (el base de hábitos no vibra), aunque ningún
   // miembro tenga «cómo suena» propio: ahí es la combinación de siempre. Spec 010: lo mismo para un grupo de acciones de
   // los objetivos (su canal base tampoco vibra).
-  const todas = (combinaciones.length > 0 ? combinaciones : [undefined]).map(c => c ?? COMBINACION_POR_DEFECTO);
-  return canalDeLaCombinacion(tipo, sonido, {
-    sonido: todas.some(c => c.sonido),
-    vibracion: todas.some(c => c.vibracion),
-    voz: todas.some(c => c.voz),
-    repetir: false,
-  });
+  return canalDeLaCombinacion(tipo, sonido, combinacionDelGrupo(combinaciones));
 }
 
 function conTexto(
@@ -195,7 +208,6 @@ export function planDeAvisosJuntos(
     grupos.set(momento.clave, grupo);
   }
 
-  // Spec 062: cuál es el último aviso de cada hábito o acción se mira entre TODOS, antes de repartirlos en grupos.
   const candidato = (p: PedidoDeRearmado): AvisoCandidato | null => {
     const dueno = miembros.get(p.identifier)!.dueno;
     return dueno
@@ -203,7 +215,6 @@ export function planDeAvisosJuntos(
       : null;
   };
   const candidatos = (lista: PedidoDeRearmado[]) => lista.map(candidato).filter((c): c is AvisoCandidato => c !== null);
-  const ultimos = ultimosAvisos(candidatos([...grupos.values()].flatMap(g => g.pedidos)));
 
   const pedidos: PedidoDeRearmado[] = [];
   const canales = new Map<string, CanalDeAlarma>();
@@ -217,19 +228,24 @@ export function planDeAvisosJuntos(
     const orden = [...delGrupo].sort((a, b) => a.identifier.localeCompare(b.identifier));
     if (orden.length === 1) {
       const [solo] = orden;
-      const canal = miembros.get(solo.identifier)!.canalNormal;
+      const { canalNormal, combinacion } = miembros.get(solo.identifier)!;
+      const canal = canalSegunLaAntelacion(antelacionDe(textoOriginal(solo.content).title ?? ''), canalNormal, combinacion ?? COMBINACION_POR_DEFECTO);
       const content = conTexto(solo.content, textoOriginal(solo.content), canal, null);
-      pedir(solo, conPantalla(content, pantallaDelGrupo(candidatos(orden), ultimos)), canal);
+      pedir(solo, conPantalla(content, pantallaDelGrupo(candidatos(orden))), canal);
       continue;
     }
     const tipos = orden.map(p => miembros.get(p.identifier)!.tipo);
     const originales = orden.map(p => textoOriginal(p.content));
     const [lleva, ...resto] = orden;
     const tono = orden.map(p => miembros.get(p.identifier)!.tonoPropio).find(propio => propio != null) ?? sonido;
-    const canal = canalDelGrupo(tipos, tono, orden.map(p => miembros.get(p.identifier)!.combinacion));
-    const texto = textoDelGrupo(tipos, originales.map(o => o.title ?? ''), hora);
+    const combinaciones = orden.map(p => miembros.get(p.identifier)!.combinacion);
+    const titulos = originales.map(o => o.title ?? '');
+    // Si todos son de antes de la hora, el grupo también es un recordatorio: suena una vez y dice qué viene.
+    const antelacion = Math.min(...titulos.map(antelacionDe));
+    const canal = antelacion > 0 ? canalDelAvisoPrevio(combinacionDelGrupo(combinaciones)) : canalDelGrupo(tipos, tono, combinaciones);
+    const texto = antelacion > 0 ? textoDelRecordatorio(titulos) : textoDelGrupo(tipos, titulos, hora);
     // Una sola pantalla por grupo, en el aviso que suena.
-    pedir(lleva, conPantalla(conTexto(lleva.content, texto, canal, originales[0]), pantallaDelGrupo(candidatos(orden), ultimos)), canal);
+    pedir(lleva, conPantalla(conTexto(lleva.content, texto, canal, originales[0]), pantallaDelGrupo(candidatos(orden))), canal);
     resto.forEach((p, i) =>
       pedir(p, conPantalla(conTexto(p.content, originales[i + 1], CANAL_EN_SILENCIO, null), null), CANAL_EN_SILENCIO));
   }
