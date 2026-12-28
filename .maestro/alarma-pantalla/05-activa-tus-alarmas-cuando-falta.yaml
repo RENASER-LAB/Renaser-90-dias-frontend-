@@ -1,7 +1,7 @@
 # 05 — Si falta un permiso, al abrir Renaser sale «Activa tus alarmas». «Ahora no» la cierra, vuelve a salir al abrir de nuevo y,
 # en Android, prender una alarma ya no muestra la hoja de antes.
 # Precondición: Despertar con hora y con la alarma APAGADA (lo deja la línea `# antes:`); falta solo «pantalla completa».
-# corrido: 2026-12-24
+# corrido: 2026-12-28
 # cuenta: aprendiz
 # antes: .maestro/comun/horario-de-prueba.sh A_LAS_0600 WAKE_UP && .maestro/alarma-pantalla/permisos.sh sin-pantalla-completa
 # spec 062 FR-029

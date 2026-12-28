@@ -25,5 +25,8 @@ else
   .maestro/comun/horario-de-prueba.sh "A_LAS_${HORA/:/}" "$clave"
   sql "update preferencias_horario set recordatorio_activo=true, minutos_recordatorio=$ANTES, antelaciones_recordatorio='{$ANTES}' where participante_id=$QUIEN and habito_id in (select id from habitos where clave_sistema='$clave' or titulo='$clave')"
   .maestro/comun/estado-de-hoy.sh PENDIENTE "$clave"
+  # El teléfono también anota lo que se cumplió hoy y ya no lo hace sonar: si otro flujo registró este hábito, se le olvida la nota.
+  habito=$(sql "select id from habitos where clave_sistema='$clave' or titulo='$clave' limit 1" | tail -1)
+  "$(dirname "$0")/olvidar-cumplido.sh" "$habito"
 fi
 echo "alarma de $QUE a las $HORA"

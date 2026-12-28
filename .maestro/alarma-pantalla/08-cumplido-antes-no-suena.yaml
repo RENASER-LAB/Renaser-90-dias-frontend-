@@ -1,6 +1,6 @@
 # 08 — Despertar se cumple antes de su hora: hoy no sale ni el recordatorio ni la alarma. La alarma suena hasta deslizarla, así que basta mirar
 # después de la hora.
-# sin correr
+# corrido: 2026-12-28
 # cuenta: aprendiz
 # antes: .maestro/alarma-pantalla/preparar.sh WAKE_UP permitir 1
 # spec 062 FR-031
