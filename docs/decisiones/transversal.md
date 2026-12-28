@@ -1142,3 +1142,13 @@ completa el camino sigue sin fénix (la celebración de la semana ya existe).
 
 **Pruebas:** `aureo.test.ts`, `gestosDeAureo.test.ts`, `entradaDePantalla.test.ts`, `bienvenidaConGestos.test.ts`, `piezasDeHoy.test.ts`. Solo
 JavaScript: no hace falta APK.
+
+## Corrección por pedido del dueño — 2026-12-28 — la barra de pestañas, sin punto y un poco más arriba
+
+* **Pedido textual:** «quita el punto debajo, y solo el sombreado de la figura como se viene manejando déjalo; de ahí hazlo como Uber, lo tiene un poco arriba».
+* **Lo que cambia y nada más:** la pestaña abierta ya no lleva el punto dorado (queda el dorado del ícono y del nombre, en negrita), los íconos quedan centrados y
+  la píldora sube 8 sobre los gestos o los botones de Android, la separación medida en la captura de Uber. En iPhone el borde seguro ya la dejaba ahí.
+
+> **Revierte** el punto dorado del 2026-12-23.
+
+Pruebas: `barraDePestanasPastilla.test.ts`.
