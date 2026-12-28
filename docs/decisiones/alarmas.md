@@ -682,3 +682,19 @@ aviso flotante que había que tocar, y con la pantalla ya abierta una segunda al
 > otras apps, y `permisosDeAndroid.test.ts` falla si alguien lo hace.
 
 Pruebas: Jest con marca `spec 062 FR-027` y `FR-029`. **Pide APK nuevo**; sin backend. iPhone no cambia.
+
+## Corrección por pedido del dueño — 2026-12-28 — tabs `Training`, `Plan`: antes de la hora recordatorio, a la hora alarma
+
+Probando la 1.8.1 (146) en su teléfono: «los recordatorios de 30 min antes que manden recordatorio mediante nombre, no así; hasta llegar la hora, si el usuario
+no hizo, recién sale la alarma y suena hasta que pare o deslice»; «si hizo, ya no debería salir la alarma»; «el recordatorio, si deslizo, ¿por qué desaparece?»;
+«a cada rato me sale lo de activar cuando ya lo activé».
+
+* **Antes de la hora** sale una notificación común con el nombre («En 30 min: Jugo verde»), por su propio canal (`aviso-previo`, la campana corta). Quien
+  eligió solo avisos de antes tiene también la alarma a la hora; el Horario lo dice en una línea. En el servidor queda lo que la persona eligió.
+* **A la hora**, la alarma suena hasta deslizar o posponer. El tope pasa de 5 a 30 minutos, por si el teléfono quedó solo (nativo: pide APK).
+* **Cumplido antes**, hoy no sale nada, también sin señal. **Deslizada sin registrar**, queda «Te falta registrar: …», callado, hasta cumplirlo.
+* **«Activa tus alarmas»** necesita que el teléfono diga dos veces que falta, y acepta «Ya lo activé».
+
+> **Revierte** la spec 062 FR-006 («el último aviso del día es la pantalla completa»), que con un solo aviso de 30 minutos abría la alarma media hora antes.
+
+Pruebas: Jest con marca `spec 062 FR-030` a `FR-033`; flujos `alarma-pantalla/07` y `08`. Issues #361, #362 y #363.
