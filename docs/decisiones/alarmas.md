@@ -691,7 +691,7 @@ no hizo, recién sale la alarma y suena hasta que pare o deslice»; «si hizo, y
 
 * **Antes de la hora** sale una notificación común con el nombre («En 30 min: Jugo verde»), por su propio canal (`aviso-previo`, la campana corta). Quien
   eligió solo avisos de antes tiene también la alarma a la hora; el Horario lo dice en una línea. En el servidor queda lo que la persona eligió.
-* **A la hora**, la alarma suena hasta deslizar o posponer. El tope pasa de 5 a 30 minutos, por si el teléfono quedó solo (nativo: pide APK).
+* **A la hora**, la alarma suena hasta deslizar o posponer. El tope de 5 minutos pasa a 30 en la próxima versión nativa (rama aparte: pide APK).
 * **Cumplido antes**, hoy no sale nada, también sin señal. **Deslizada sin registrar**, queda «Te falta registrar: …», callado, hasta cumplirlo.
 * **«Activa tus alarmas»** necesita que el teléfono diga dos veces que falta, y acepta «Ya lo activé».
 
