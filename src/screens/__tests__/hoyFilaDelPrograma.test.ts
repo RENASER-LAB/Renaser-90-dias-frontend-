@@ -39,7 +39,7 @@ describe('Hoy: el orden de arriba abajo (mockup de la spec 063)', () => {
 describe('Hoy: sin huecos vacíos', () => {
   it('el bloque de la fila solo existe si tiene algo que dibujar', () => {
     expect(HOY).toMatch(/const hayFilas = programaPropio\.visible \|\| filaDelSobrenombre \|\| Boolean\(errorResumen\);/);
-    expect(HOY).toMatch(/\{hayFilas \? \(\s*<Aparicion retardo=\{70\}/);
+    expect(HOY).toMatch(/\{hayFilas \? \(\s*<EntradaDePantalla pantalla="hoy" indice=\{1\}/);
   });
 
   it('el hook del programa propio vive en Hoy (para saberlo antes de dibujar) y el pull-to-refresh sigue releyendo las capacidades', () => {
