@@ -126,4 +126,16 @@ describe('«Te falta registrar»', () => {
     await terminarLoPendiente();
     expect(titulos()).toEqual(['Mensaje nuevo']);
   });
+
+  // spec 062 FR-032: la ruta de una acción es la de su día, así que el recordatorio trae de cuál es.
+  it('el recordatorio de antes de una acción se quita al cumplirla; el que nombra a varios se queda', async () => {
+    const poner = (id: string, title: string, data: Record<string, unknown>) =>
+      mockBandeja.set(id, { date: Date.now(), request: { identifier: id, content: { title, data } } });
+    poner('a', 'En 30 min: Caminar', { route: '/objetivos/2026-12-28?eje=CUERPO', accion: 'r1' });
+    poner('b', 'En 30 min: Leer', { route: '/objetivos/2026-12-28?eje=CUERPO', accion: 'r2' });
+    poner('c', 'En 30 min: Gimnasio y 2 más', { route: '/habitos/h1', avisoOriginal: { title: 'En 30 min: Gimnasio', body: null } });
+    await quitarPendiente('accion:r1');
+    await quitarPendiente('habito:h1');
+    expect(titulos()).toEqual(['En 30 min: Leer', 'En 30 min: Gimnasio y 2 más']);
+  });
 });

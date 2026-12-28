@@ -14,7 +14,7 @@ import { canalSegunLaAntelacion } from '../../alarmas/canalDelAvisoPrevio';
 import { pantallaCompleta } from '../../alarmas/pantalla/pantallaCompleta';
 import { anotandoLosPedidos } from '../../alarmas/pantalla/iphone/pedidosDeIos';
 import { preferenciasDeAlarmas } from '../../alarmas/preferenciasDeAlarmas';
-import { categoriaDeDimension } from '../../training/utils/dimensionDelHabito';
+import { categoriaDeDimension, dimensionDeCategoria } from '../../training/utils/dimensionDelHabito';
 import { renombreDeHabitoLocal } from '../storage/renombreDeHabito';
 import type { PreferenciaHabitoApi } from '../types/habits.types';
 import { tituloEnTipoOracion } from '../utils/tituloEnTipoOracion';
@@ -1018,14 +1018,18 @@ export async function reprogramarTrasCambioDeHora(
 export async function callarHoyConLoDelTelefono(userId: string, habitoId: string, ahora: Date): Promise<void> {
   const N = notificaciones();
   const anotada = await horaProgramada(userId, habitoId);
-  if (!N || !anotada || anotada.desde) return;
+  // `desde` queda anotado aunque ya haya empezado a regir: solo cuenta mientras sea de un día que viene.
+  if (!N || !anotada || (anotada.desde && anotada.desde > fechaLocal(ahora))) return;
   const ids = new Set((await recordatoriosPorHabito(userId)).get(habitoId) ?? []);
   const una = (await N.getAllScheduledNotificationsAsync()).find(p => ids.has(p.identifier));
   if (!una) return;
-  const original = (una.content.data as { avisoOriginal?: { title?: string | null } } | undefined)?.avisoOriginal;
+  const datos = una.content.data as { avisoOriginal?: { title?: string | null }; route?: string } | undefined;
+  const original = datos?.avisoOriginal;
+  // La ruta de antes trae la dimensión: sin ella, tocar el aviso de mañana no abriría la suya.
+  const dimension = dimensionDeCategoria(/[?&]dimension=([A-Z_]+)/.exec(datos?.route ?? '')?.[1]);
   const recordado = await esquemaGuardado(userId, habitoId);
   await programar(userId, habitoId, habitoDelAviso(original?.title ?? una.content.title ?? ''), anotada.hora, await antelacionesDe(userId, habitoId), {
-    dias: recordado?.dias ?? null, fechas: recordado?.fechas ?? null, ahora,
+    dimension, dias: recordado?.dias ?? null, fechas: recordado?.fechas ?? null, ahora,
   });
 }
 

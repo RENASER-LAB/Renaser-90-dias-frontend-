@@ -158,6 +158,19 @@ describe('cumplido antes de la hora, hoy no queda ni recordatorio ni alarma', ()
     expect(loQueSuena(21)).toEqual(['06:30 En 30 min: Gimnasio', '07:00 Gimnasio']);
   });
 
+  // spec 062 FR-031: el cambio de hora ya rige, pero su fecha seguía anotada y dejaba sonando la alarma.
+  it('sin señal, con un cambio de hora que ya empezó a regir: también se calla, y mañana abre su dimensión', async () => {
+    await recordatorios.programarConCambioDiferido(USUARIO, HABITO, 'Gimnasio', { horaDeHoy: '08:00', horaNueva: '07:00', desde: '2026-10-19' }, [30], {
+      ahora: fecha(18, 20, 0), dimension: 'CUERPO',
+    });
+    const ahora = fecha(20, 6, 0);
+    ponerElReloj(ahora);
+    await repeticiones.alCumplirElHabito(USUARIO, HABITO, { ahora, preferencias: sinSenal });
+    expect(loQueSuena(20, ahora)).toEqual([]);
+    expect(loQueSuena(21)).toEqual(['06:30 En 30 min: Gimnasio', '07:00 Gimnasio']);
+    expect(new Set(alarmas().map(x => x.content.data?.route))).toEqual(new Set([`/habitos/${HABITO}?dimension=BODY`]));
+  });
+
   // spec 062 FR-031
   it('un hábito con días distintos, cumplido sin señal: también se calla hoy y mañana suena', async () => {
     await recordatorios.programar(USUARIO, HABITO, 'Gimnasio', '07:00', [30], { dias: diasPropiosDe(semana()) });

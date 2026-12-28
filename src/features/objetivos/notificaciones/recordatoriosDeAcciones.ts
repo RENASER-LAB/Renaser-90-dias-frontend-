@@ -444,6 +444,8 @@ async function sincronizarAhora(
           const data: Record<string, unknown> = { route: alarma.ruta };
           if (!esLaCombinacionPorDefecto(alarma.alarma)) data.alarma = alarma.alarma;
           if (alarma.alarma.repetir) data.rocaId = alarma.rocaId;
+          // El recordatorio de antes dice de qué acción es: se quita de la bandeja al cumplirla o apagar su alarma (su ruta es la del día).
+          if (antelacionDe(alarma.titulo) > 0) data.accion = alarma.rocaId;
           const id = await N.scheduleNotificationAsync({
             content: { title: alarma.titulo, body: alarma.cuerpo, sound: canal.sonidoDelAviso, data },
             trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: new Date(alarma.instanteMs), channelId: canal.id },
