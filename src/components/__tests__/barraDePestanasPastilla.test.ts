@@ -18,7 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO } from '../TabBar';
+import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
 import { light } from '../../theme/tokens';
@@ -88,6 +88,18 @@ describe('la marca de la pestaña abierta', () => {
     const [velo] = dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
     expect(velo.props.colors).toEqual(VELO.map(([, f]) => `${light.bg}${f}`));
     expect(velo.props.pointerEvents).toBe('none');
+  });
+
+  // Dueño, 2026-12-29: «tener cuidado con esta parte», sobre el modo oscuro.
+  it('de noche el velo es más fuerte en todo el recorrido, y tampoco llega a tapar', () => {
+    const en = (velo: typeof VELO, x: number) => {
+      const i = velo.findIndex(([d]) => d >= x);
+      const [[d0, f0], [d1, f1]] = [velo[Math.max(0, i - 1)], velo[i]];
+      const [a, b] = [parseInt(f0, 16), parseInt(f1, 16)];
+      return d1 === d0 ? b : a + ((b - a) * (x - d0)) / (d1 - d0);
+    };
+    for (const x of [0.2, 0.4, 0.6, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
+    expect(en(VELO_DE_NOCHE, 1)).toBeLessThan(255);
   });
 
   it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {
