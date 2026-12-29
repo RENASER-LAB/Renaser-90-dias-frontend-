@@ -63,3 +63,37 @@ describe('useEventosDeLaSemana', () => {
     expect(leer).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('#368 · al volver a leer, la lista solo cambia si cambian los eventos', () => {
+  const sesion = (iniciaEn: string) => ({ evento: { id: 'e', titulo: 'Sesión' }, inicioOcurrencia: iniciaEn, iniciaEn, duracionMinutos: 60, titulo: 'Sesión', asistencia: null }) as unknown as Ocurrencia;
+  /** Monta con una lectura, deja vencer su vigencia, vuelve a la pestaña con otra y devuelve las dos listas que entregó el hook. */
+  async function releer(primera: Ocurrencia[], segunda: Ocurrencia[]) {
+    const vistas: Ocurrencia[][] = [];
+    const pedir = jest.fn(async () => segunda).mockImplementationOnce(async () => primera);
+    function Lista({ activa }: { activa: boolean }) {
+      vistas.push(useEventosDeLaSemana({ cuentaId: 'c1', activa, habilitado: true, lunes: '2026-10-26', leer: pedir }));
+      return null;
+    }
+    const ahora = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+    await act(async () => { raiz = TestRenderer.create(React.createElement(Lista, { activa: true })); });
+    const antes = vistas[vistas.length - 1];
+    ahora.mockReturnValue(1_000 + VIGENCIA_DE_LOS_EVENTOS_MS + 1);
+    await act(async () => { raiz!.update(React.createElement(Lista, { activa: false })); });
+    await act(async () => { raiz!.update(React.createElement(Lista, { activa: true })); });
+    expect(pedir).toHaveBeenCalledTimes(2);
+    return { antes, despues: vistas[vistas.length - 1] };
+  }
+
+  it('los mismos eventos: es la misma lista, nada se dibuja', async () => {
+    const { antes, despues } = await releer([sesion('2026-10-29T15:00:00Z')], [sesion('2026-10-29T15:00:00Z')]);
+    expect(despues).toBe(antes);
+  });
+  it('un evento movido se ve en su hora nueva', async () => {
+    const { despues } = await releer([sesion('2026-10-29T15:00:00Z')], [sesion('2026-10-29T18:00:00Z')]);
+    expect(despues[0].iniciaEn).toBe('2026-10-29T18:00:00Z');
+  });
+  it('un evento cancelado sale de la lista', async () => {
+    const { despues } = await releer([sesion('2026-10-29T15:00:00Z')], []);
+    expect(despues).toEqual([]);
+  });
+});
