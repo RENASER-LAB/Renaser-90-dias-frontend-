@@ -49,6 +49,8 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2026-12-29 | Hoy, Plan, Training, Comunidad, Yo | Cambio | El modo oscuro pasa a negro puro | [transversal.md](transversal.md) | |
+| 2026-12-29 | Hoy, Plan, Training, Comunidad, Yo | Cambio | Detrás de la barra de pestañas se ve el contenido, como en Uber | [transversal.md](transversal.md) | |
 | 2026-12-29 | Hoy | Cambio | Áureo llega volando a la Bienvenida y saluda de verdad; la app abre sin espera en blanco | [transversal.md](transversal.md) | |
 | 2026-12-29 | Transversal | Corrección | Áureo se ve nítido en los teléfonos: dibujos a 640 px (#371) | [transversal.md](transversal.md) | |
 | 2026-12-29 | Comunidad | Corrección | tab `Comunidad` → Cursos: los símbolos del texto de una lección se convierten una sola vez | [comunidad.md](comunidad.md) | |

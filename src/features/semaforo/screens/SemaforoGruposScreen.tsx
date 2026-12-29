@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useEffect, useRef } from 'react';
-import { ScrollView } from 'react-native';
+import { } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CabeceraAdmin } from '../../admin/components/CabeceraAdmin';
@@ -69,7 +70,7 @@ export function SemaforoGruposScreen({
       {/* «‹ Título», la misma cabecera que el resto de las pantallas del líder (2026-10-31). */}
       <CabeceraAdmin titulo="Semáforo por grupos" onVolver={onVolver} />
 
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -88,7 +89,7 @@ export function SemaforoGruposScreen({
           onAbrirGrupo={onAbrirGrupo ? grupo => onAbrirGrupo(grupo, lectura.inicio) : undefined}
           soloSiPuedeAbrirse
         />
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

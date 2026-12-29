@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSystemBackHandler } from '../../../hooks/useSystemBackHandler';
@@ -61,7 +62,7 @@ export function GruposAdminScreen({
         onVolver={onVolver}
         accion={{ etiqueta: 'Crear', onPress: onCrear }}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -149,7 +150,7 @@ export function GruposAdminScreen({
             </Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

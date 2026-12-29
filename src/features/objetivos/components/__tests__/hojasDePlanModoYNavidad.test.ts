@@ -86,7 +86,8 @@ describe.each(PALETAS)('las hojas de Plan en %s', (_nombre, paleta) => {
     mockPaleta = paleta;
     const r = montar(HOJAS[nombre]());
     /* Van sobre el dorado (botón, elegido) o sobre el dibujo de la franja, no sobre el fondo de la hoja. */
-    const aparte: string[] = [paleta.onGold, ...Object.values(TINTA_DE_LA_FRANJA)];
+    /* La franja también escribe en blanco: si es el mismo del texto (el oscuro es blanco puro desde el 2026-12-29), ese se mide igual. */
+    const aparte: string[] = [paleta.onGold, ...Object.values(TINTA_DE_LA_FRANJA)].filter(tinta => tinta.toUpperCase() !== paleta.text.toUpperCase());
     const colores = r.root
       .findAll(n => (n.type as unknown) === 'Text' || (n.type as unknown) === 'TextInput')
       .map(n => (StyleSheet.flatten(n.props.style) as { color?: string } | undefined)?.color)

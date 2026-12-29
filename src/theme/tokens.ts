@@ -52,6 +52,9 @@ export type Palette = {
  * > `#FFFFFF`, texto `#242321`, secundario `#676560`, dorado de texto `#A34408`, de superficie `#FFA90D`, líneas `#EAE9E6`, verde `#168468` y
  * > el botón dorado PLANO `#FFBE50` (sin degradado ni sombra). Antes (2026-12-14): `#FFFDF9`,
  * > `#201D18`, `#695F54`, `#904E07` y `#EAE3D9`. El oscuro no cambia, salvo ese botón.
+ * > **Corregido 2026-12-29** (opción B del dueño, entre tres vistas en la app: «el modo oscuro no hace ver lo elegante que es la app en claro»). Oscuro:
+ * > negro puro `#000000`, tarjetas `#111113`, texto `#FFFFFF`, secundario `#A3A3AA`, líneas `#1F1F22` y dorado `#FFC766`. Antes era un negro amarronado
+ * > (`#181714`, `#201E1A`, `#FAF5EB`, `#C0B6A8`, `#38332C`). Todo texto queda en 5 : 1 o más.
  * > **Corregido 2026-12-14.** Antes: fondo `#FCFBF9`, dorado `#B2924F` y texto dorado `#856C35` (claro); `#0C0B09` y `#C6A45C` (oscuro).
  *
  * `goldGrad` es plano desde el 2026-12-21 (las tres paradas son `#FFBE50`, el botón del mockup): se conserva como degradado para no tocar a quien
@@ -92,37 +95,37 @@ export const light: Palette = {
 };
 
 export const dark: Palette = {
-  canvas: '#121211',
-  bg: '#181714',
-  cardBg: '#201E1A',
-  cardBgAlt: '#252019',
-  border: '#38332C',
-  borderStrong: '#5A4A2C',
-  divider: '#38332C',
-  text: '#FAF5EB',
-  textStrong: '#FAF5EB',
-  textSoft: '#C0B6A8',
-  micro: '#FFC560',
-  gold: '#EFA930',
-  goldInk: '#FFC560',
+  canvas: '#000000',
+  bg: '#000000',
+  cardBg: '#111113',
+  cardBgAlt: '#161618',
+  border: '#262629',
+  borderStrong: '#45402F',
+  divider: '#1F1F22',
+  text: '#FFFFFF',
+  textStrong: '#FFFFFF',
+  textSoft: '#A3A3AA',
+  micro: '#FFC766',
+  gold: '#FFB733',
+  goldInk: '#FFC766',
   goldGrad: ['#FFBE50', '#FFBE50', '#FFBE50'],
   onGold: '#311E01',
-  tabInactive: '#C0B6A8',
-  success: '#72C896',
+  tabInactive: '#A3A3AA',
+  success: '#5CCB96',
   successWash: 'rgba(114,200,150,0.12)',
-  goldWash: '#31281D',
+  goldWash: '#211B10',
   ring1: 'rgba(239,169,48,0.08)',
   ring2: 'rgba(239,169,48,0.14)',
   ring3: 'rgba(239,169,48,0.22)',
-  chevron: '#C0B6A8',
-  placeholderA: '#252019',
-  placeholderB: '#31281D',
+  chevron: '#8A8A91',
+  placeholderA: '#161618',
+  placeholderB: '#222225',
   danger: '#E06A66',
   dangerWash: 'rgba(224,106,102,0.12)',
   velo: 'rgba(0,0,0,0.78)',
-  rielApagado: '#57524A',
-  discoNeutro: '#2C2924',
-  diaMarcado: '#E3B962',
+  rielApagado: '#424248',
+  discoNeutro: '#1A1A1D',
+  diaMarcado: '#FFD37A',
 };
 
 /** Las barritas del semáforo en Yo, con el verde y el ámbar exactos del mockup `aprendiz.html` (más suaves que los de texto: son superficies). */

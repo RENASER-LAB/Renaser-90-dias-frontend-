@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { FormacionesDelPersonal } from '../../formaciones/components/FormacionesDelPersonal';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TituloDeSeccion } from '../../../components/Legible';
@@ -444,7 +445,7 @@ export function StaffRolesScreen({ onVolver, onAbrirGuias }: { onVolver: () => v
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Equipo y roles" subtitulo="Quién es qué" onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -642,7 +643,7 @@ export function StaffRolesScreen({ onVolver, onAbrirGuias }: { onVolver: () => v
             </Text>
           </Pressable>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

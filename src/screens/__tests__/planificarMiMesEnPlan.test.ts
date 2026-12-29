@@ -18,7 +18,7 @@ describe('Plan: «Planificar mi mes»', () => {
   const inicio = PLAN.indexOf("{puerta !== 'abierta' ? (");
   const separador = PLAN.indexOf(') : (', inicio);
   const aviso = PLAN.slice(inicio, separador);
-  const contenido = PLAN.slice(separador, PLAN.indexOf('</ScrollView>', separador));
+  const contenido = PLAN.slice(separador, PLAN.indexOf('</ScrollBajoLaBarra>', separador));
 
   it('el botón vive solo con la puerta del Mapa abierta: con el Mapa sin activar Plan no lo ofrece', () => {
     expect(aviso).not.toContain('<BotonPlanificarMes');
@@ -59,7 +59,7 @@ describe('Plan: «Planificar mi mes»', () => {
   });
 
   it('no suma otro scroll a Plan ni toca el formulario del objetivo del mes de siempre', () => {
-    expect((PLAN.match(/<ScrollView/g) ?? []).length).toBe(1);
+    expect((PLAN.match(/<Scroll(View|BajoLaBarra)\b/g) ?? []).length).toBe(1);
     expect(PLAN).toContain('<EditarObjetivoDelMesModal');
     expect(PLAN).toContain('const [editandoMes, setEditandoMes] = useState(false);');
   });

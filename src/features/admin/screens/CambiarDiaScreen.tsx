@@ -1,7 +1,8 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { useDuracionDelPrograma } from '../hooks/useDuracionDelPrograma';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '../../../components/Alerta';
@@ -117,7 +118,7 @@ export function CambiarDiaScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Cambiar día del programa" subtitulo={nombre} onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -235,7 +236,7 @@ export function CambiarDiaScreen({
           cargando={enviando}
         />
         <BotonSecundario etiqueta="Cancelar" onPress={onVolver} deshabilitado={enviando} />
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

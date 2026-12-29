@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonSecundario, TituloDeSeccion } from '../../../components/Legible';
@@ -52,7 +53,7 @@ export function FormacionDetalleAdminScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo={resumen?.nombre ?? 'Formación'} subtitulo={resumen ? estadoDeLaFormacion(resumen) : null} onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -150,7 +151,7 @@ export function FormacionDetalleAdminScreen({
             />
           </>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

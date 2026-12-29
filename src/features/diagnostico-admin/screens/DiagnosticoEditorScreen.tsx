@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoDeAbajo } from '../../../components/AvisoDeAbajo';
@@ -258,7 +259,7 @@ export function DiagnosticoEditorScreen({ estado, onVolver }: { estado: EstadoDe
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
@@ -356,7 +357,7 @@ export function DiagnosticoEditorScreen({ estado, onVolver }: { estado: EstadoDe
               {modoQuitar ? null : <PreguntasRetiradas retiradas={retiradas} secciones={secciones} ocupado={ocupado} onRestaurar={restaurar} />}
             </>
           ) : null}
-        </ScrollView>
+        </ScrollBajoLaBarra>
 
         <AvisoDeAbajo aviso={aviso} onTerminar={() => setAviso(null)} />
       </View>

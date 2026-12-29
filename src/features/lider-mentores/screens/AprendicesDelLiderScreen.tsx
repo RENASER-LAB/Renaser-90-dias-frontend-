@@ -1,6 +1,7 @@
+import { FlatListBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
@@ -113,7 +114,7 @@ function ListaDeAprendices({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <BarraDelLider titulo="Todos los aprendices" onVolver={onVolver} />
-      <FlatList
+      <FlatListBajoLaBarra
         {...barraAlDesplazar}
         data={lista.filas}
         keyExtractor={fila => fila.personaId}

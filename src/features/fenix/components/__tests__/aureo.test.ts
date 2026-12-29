@@ -11,6 +11,22 @@ jest.mock('expo-image', () => {
   return { Image: (p: object) => R.createElement(View, { testID: 'dibujo', ...p }) };
 });
 
+/* Para las pruebas todos los AVIF son el mismo número: acá cada uno dice cuál es. */
+jest.mock('../../../../../assets/aureo/llega.avif', () => 'llega.avif');
+jest.mock('../../../../../assets/aureo/llega-navidad.avif', () => 'llega-navidad.avif');
+jest.mock('../../../../../assets/aureo/reposo.avif', () => 'reposo.avif');
+jest.mock('../../../../../assets/aureo/reposo-navidad.avif', () => 'reposo-navidad.avif');
+jest.mock('../../../../../assets/aureo/saluda.avif', () => 'saluda.avif');
+jest.mock('../../../../../assets/aureo/saluda-navidad.avif', () => 'saluda-navidad.avif');
+jest.mock('../../../../../assets/aureo/escucha.avif', () => 'escucha.avif');
+jest.mock('../../../../../assets/aureo/escucha-navidad.avif', () => 'escucha-navidad.avif');
+jest.mock('../../../../../assets/aureo/piensa.avif', () => 'piensa.avif');
+jest.mock('../../../../../assets/aureo/piensa-navidad.avif', () => 'piensa-navidad.avif');
+jest.mock('../../../../../assets/aureo/habla.avif', () => 'habla.avif');
+jest.mock('../../../../../assets/aureo/habla-navidad.avif', () => 'habla-navidad.avif');
+jest.mock('../../../../../assets/aureo/celebra.avif', () => 'celebra.avif');
+jest.mock('../../../../../assets/aureo/celebra-navidad.avif', () => 'celebra-navidad.avif');
+
 import { duracionDelGesto } from '../../utils/gestosDeAureo';
 import { Aureo, type GestoDeAureo } from '../Aureo';
 
@@ -40,9 +56,25 @@ describe('Áureo', () => {
 
   it('lleva gorro solo en la temporada de Navidad, en cada gesto', () => {
     for (const gesto of ['llega', 'reposo', 'saluda', 'escucha', 'piensa', 'habla', 'celebra'] as GestoDeAureo[]) {
-      expect(JSON.stringify(dibujo({ gesto, ahora: NAVIDAD }).source)).toContain(`${gesto}-navidad`);
-      expect(JSON.stringify(dibujo({ gesto, ahora: VERANO }).source)).not.toContain('navidad');
+      expect(dibujo({ gesto, ahora: NAVIDAD }).source).toBe(`${gesto}-navidad.avif`);
+      expect(dibujo({ gesto, ahora: VERANO }).source).toBe(`${gesto}.avif`);
+      // Y la foto fija, igual.
+      expect(JSON.stringify(dibujo({ gesto, ahora: NAVIDAD, quieto: true }).source)).toContain('navidad');
+      expect(JSON.stringify(dibujo({ gesto, ahora: VERANO, quieto: true }).source)).not.toContain('navidad');
     }
+  });
+
+  it('si el teléfono no puede leer la animación, queda la foto fija y nunca un hueco', () => {
+    for (const gesto of ['llega', 'saluda'] as GestoDeAureo[]) {
+      const animado = dibujo({ gesto, ahora: VERANO }) as unknown as { onError: () => void };
+      act(() => animado.onError());
+      const quedan = raiz.root.findAll(n => typeof n.type !== 'string' && String(n.props.testID).startsWith('dibujo'));
+      expect(quedan).toHaveLength(1);
+      expect(quedan[0].props.autoplay).toBe(false);
+      expect(JSON.stringify(quedan[0].props.source)).toContain('quieto');
+      act(() => raiz.unmount());
+    }
+    dibujo({ ahora: VERANO });
   });
 
   it('la llegada se queda hasta que el gesto que sigue está dibujado: no se encoge ni deja un hueco', () => {

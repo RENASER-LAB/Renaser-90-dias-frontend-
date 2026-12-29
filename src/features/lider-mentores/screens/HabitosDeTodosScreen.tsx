@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonSecundario } from '../../../components/Legible';
@@ -166,7 +167,7 @@ function HabitosDelDia({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <BarraDelLider titulo="Hábitos de todos" onVolver={onSalir} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -230,7 +231,7 @@ function HabitosDelDia({
             ))}
           </ListaDeFilas>
         )}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

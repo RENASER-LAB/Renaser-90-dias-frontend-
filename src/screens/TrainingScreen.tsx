@@ -1,3 +1,4 @@
+import { ScrollBajoLaBarra } from '../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { alCumplirUnHabito } from '../features/habits/eventos/habitoCumplido';
 import { claveDelAudio, prepararAudio } from '../features/sinRed/audiosDelDia';
@@ -1094,7 +1095,7 @@ export default function TrainingScreen() {
             etiquetaRight="Tus prácticas: planificar"
           />
 
-          <ScrollView
+          <ScrollBajoLaBarra
             ref={listaRef}
             {...barraAlDesplazar}
             onScrollBeginDrag={() => {
@@ -1205,7 +1206,7 @@ export default function TrainingScreen() {
               />
               </>
             ) : null}
-          </ScrollView>
+          </ScrollBajoLaBarra>
         </>
       )}
 

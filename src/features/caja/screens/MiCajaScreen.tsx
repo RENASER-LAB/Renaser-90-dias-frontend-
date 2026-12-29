@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -85,7 +86,7 @@ export function MiCajaScreen({ caja, onVolver, onCambio }: { caja: MiCaja; onVol
         titulo="Tu Caja Renaser"
         onVolver={cambiandoDestino ? () => setCambiandoDestino(false) : onVolver}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -193,7 +194,7 @@ export function MiCajaScreen({ caja, onVolver, onCambio }: { caja: MiCaja; onVol
             ) : null}
           </>
         )}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

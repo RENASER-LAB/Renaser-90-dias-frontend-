@@ -1173,6 +1173,30 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
 * **Arranque sin blanco:** el logo nativo se queda hasta que la app dibuja lo suyo y `PantallaDeArranque` lo releva, igual y en el mismo sitio, mientras se sabe
   quién entra. Los términos se piden a la vez que la sesión (`adelantoDeTerminos.ts`): una ida y vuelta menos.
 * **Probado y descartado por el dueño:** que Áureo se asomara al registrar cada hábito («no, para nada eso»). No volver a proponerlo.
-* **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 17 MB (antes 4,4), que bajan una vez.
+* **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 5,2 MB (antes 4,4): las
+  animaciones van en AVIF. En WebP llegaron a 17 MB, unos 195 s de descarga en 3G, y el dueño pidió bajarlos sin que se vean pixelados. Una prueba pone
+  el tope en 5,5 MB.
 * **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `adelantoDeTerminos.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
 
+## Cambio por pedido del dueño — 2026-12-29 — detrás de la barra de pestañas se ve el contenido
+
+* **Pedido textual:** «esta parte, el fondo, que se transparente como Uber para no bloquear lo que viene más abajo». Tabs autorizados con ese pedido: los
+  cinco, solo en lo que hay detrás y debajo de la barra.
+* **Ajuste, el mismo día:** al verlo sin nada detrás, «no tanto transparente». Queda un velo del color del fondo que va de 0 a 85 % (`VELO`, en `TabBar`): el
+  contenido se nota, pero no compite con la barra. De noche es más fuerte (`VELO_DE_NOCHE`, hasta 97 %) y la píldora va un tono más clara: sobre negro el
+  texto de atrás se leía y la barra se perdía («tener cuidado con esta parte»).
+* **Lo que cambia y nada más:** se quita la franja opaca del color del fondo. La píldora flota y las listas llegan hasta el borde del teléfono
+  pasando por detrás (`ScrollBajoLaBarra`, 64 listas), con ese espacio sumado a su relleno final para que lo último se vea y se toque. Al esconderse la
+  barra la pantalla ya no cambia de alto.
+* **Sigue igual:** la píldora, sus íconos, cuándo se esconde, y las pantallas con algo fijo abajo (la caja de escribir, un pie), que conservan su lugar.
+* **Pruebas:** `scrollBajoLaBarra.test.ts` (falla si una lista que esconde la barra vuelve a cortarse en ella), `barraDePestanasPastilla.test.ts`,
+  `TabBar.test.ts`.
+
+## Cambio por pedido del dueño — 2026-12-29 — el modo oscuro pasa a negro puro
+
+* **Pedido textual:** «el modo oscuro como que no me gusta, no hace ver lo elegante que es la app en modo claro». Vio tres opciones en su propia app (negro
+  elegante, negro puro, noche azul) y eligió: «B, negro puro».
+* **Lo que cambia y nada más:** los colores de `dark` en `theme/tokens.ts`: fondo `#000000`, tarjetas `#111113`, texto `#FFFFFF`, secundario `#A3A3AA`, líneas
+  `#1F1F22`, dorado de texto `#FFC766`. Antes, un negro amarronado con textos crema. El modo claro, los tamaños y la noche de Navidad de Plan no cambian.
+* **Además:** el fondo de Plan llega hasta el borde del teléfono; de noche se veía un corte negro debajo del azul.
+* **Prueba:** `modoOscuroNegroPuro.test.ts` (negro y grises neutros, sin marrón; contraste de 4,5 : 1 o más).

@@ -18,7 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, SOLAPE, TabBar } from '../TabBar';
+import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
 import { light } from '../../theme/tokens';
@@ -78,13 +78,42 @@ describe('la marca de la pestaña abierta', () => {
     expect(aireDebajoDeLaBarra(0, 'ios')).toBe(18);
   });
 
-  it('el desvanecido es opaco justo donde termina la pantalla: si no, en oscuro se ve el corte detrás de la píldora', () => {
-    const [d] = dibujar(0).root.findAll(n => n.props.testID === 'desvanecido-de-la-barra');
-    expect(estilo(d)).toMatchObject({ top: 0, height: SOLAPE });
-    expect(d.props.colors).toEqual([`${light.bg}00`, light.bg]);
-    // Y por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
-    const [caja] = dibujar(0).root.findAll(n => n.props.testID === 'caja-de-la-barra');
-    expect(estilo(caja)).toMatchObject({ zIndex: 1, elevation: 1, shadowColor: 'transparent' });
+  // Dueño, 2026-12-29: «el fondo que se transparente como Uber» y, al verlo sin nada, «no tanto transparente».
+  it('detrás de la píldora hay un velo que suaviza y nunca tapa: arranca en nada y no llega a opaco', () => {
+    const fuerza = VELO.map(([, f]) => parseInt(f, 16) / 255);
+    expect(fuerza[0]).toBe(0);
+    expect([...fuerza].sort((a, b) => a - b)).toEqual(fuerza);
+    expect(fuerza[fuerza.length - 1]).toBeGreaterThan(0.7);
+    expect(fuerza[fuerza.length - 1]).toBeLessThan(0.95);
+    const [velo] = dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
+    expect(velo.props.colors).toEqual(VELO.map(([, f]) => `${light.bg}${f}`));
+    expect(velo.props.pointerEvents).toBe('none');
+  });
+
+  // Dueño, 2026-12-29: «tener cuidado con esta parte», sobre el modo oscuro.
+  it('de noche el velo es más fuerte en todo el recorrido, y tampoco llega a tapar', () => {
+    const en = (velo: typeof VELO, x: number) => {
+      const i = velo.findIndex(([d]) => d >= x);
+      const [[d0, f0], [d1, f1]] = [velo[Math.max(0, i - 1)], velo[i]];
+      const [a, b] = [parseInt(f0, 16), parseInt(f1, 16)];
+      return d1 === d0 ? b : a + ((b - a) * (x - d0)) / (d1 - d0);
+    };
+    for (const x of [0.2, 0.4, 0.6, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
+    expect(en(VELO_DE_NOCHE, 1)).toBeLessThan(255);
+  });
+
+  it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {
+    for (let i = 0; i < RUTAS.length; i++) {
+      const raiz = dibujar(i);
+      const pintadas = raiz.root.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor));
+      const [pildora] = raiz.root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string');
+      const dentro = pildora.findAll(() => true);
+      expect(pintadas.length).toBeGreaterThan(0);
+      for (const p of pintadas) expect(dentro).toContain(p);
+      // Y flota por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
+      const [caja] = raiz.root.findAll(n => n.props.testID === 'caja-de-la-barra');
+      expect(estilo(caja)).toMatchObject({ position: 'absolute', zIndex: 1, elevation: 1, shadowColor: 'transparent' });
+    }
   });
 
   it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {

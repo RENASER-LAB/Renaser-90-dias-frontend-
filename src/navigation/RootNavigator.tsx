@@ -18,6 +18,7 @@ import { hayQueElegirAlEntrar, llaveDeLasVistas, noTieneFormacion } from '../fea
 import { TerminosActualizadosScreen } from '../features/onboarding/terminos/screens/TerminosActualizadosScreen';
 import { useTerminosAlAbrir } from '../features/onboarding/terminos/hooks/useTerminosAlAbrir';
 import { debeAceptarAntesDeEntrar } from '../features/onboarding/terminos/utils/pendienteDeTerminos';
+import { useEspacioDeLaBarra } from './barraAlDesplazar/espacioDeLaBarra';
 import { atenderPestanaPedida } from './navegacionAlMontar';
 import { verPestanaAlMontar } from './pestanaAlMontar';
 
@@ -29,11 +30,13 @@ function MainTabs() {
   // las pestañas anteriores (es el mismo `NavigationContainer`), así que el efecto de abajo lo consume y navega.
   const [inicial] = useState(verPestanaAlMontar);
   useEffect(() => atenderPestanaPedida(), []);
+  /* La barra flota: lo que tapa queda reservado abajo para lo que va fijo; las listas principales lo recuperan con `ScrollBajoLaBarra`. */
+  const espacio = useEspacioDeLaBarra();
   const paramsDe = (nombre: string) => (inicial?.nombre === nombre ? inicial.params : undefined);
   return (
     <Tab.Navigator
       initialRouteName={inicial?.nombre}
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: espacio } }}
       tabBar={props => <TabBar {...props} />}
     >
       <Tab.Screen name="Hoy" component={HoyScreen} initialParams={paramsDe('Hoy')} />

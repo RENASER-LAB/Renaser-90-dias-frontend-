@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoDeAbajo } from '../../../components/AvisoDeAbajo';
@@ -47,7 +48,7 @@ export function PublicacionesOcultasScreen({ onVolver }: { onVolver: () => void 
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Publicaciones ocultas" subtitulo="Lo que se sacó del Muro" onVolver={onVolver} />
       <View style={{ flex: 1 }}>
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -106,7 +107,7 @@ export function PublicacionesOcultasScreen({ onVolver }: { onVolver: () => void 
               />
             </View>
           ) : null}
-        </ScrollView>
+        </ScrollBajoLaBarra>
 
         <AvisoDeAbajo aviso={aviso} onTerminar={estado.cerrarAviso} />
       </View>
