@@ -8,6 +8,7 @@ import { fuentes } from '../theme/fuentes';
 import { useResponsive } from '../theme/responsive';
 import { Icon, type IconName } from './Icon';
 import { pestanasOcultas } from '../navigation/pestanasOcultas';
+import { fijarEspacioDeLaBarra } from '../navigation/barraAlDesplazar/espacioDeLaBarra';
 import { useBarraInferior } from '../navigation/barraAlDesplazar/BarraInferior';
 import { esNavidadEnPlan, paletaDePlan } from '../features/objetivos/arte/paletaDePlan';
 import { useFuncionalidad } from '../features/plataforma/estado/useFuncionalidad';
@@ -100,7 +101,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
   }, [state.index, ocultaPorLaPantalla, mostrar]);
 
   /* La barra NO se desmonta y flota sobre la pantalla (2026-12-29, pedido del dueño: «que se transparente como Uber»): detrás de la píldora no hay
-     nada pintado y las listas pasan por debajo (`ScrollBajoLaBarra`). Lo que tapa se lo dice al proveedor (`espacio`): las pestañas lo reservan
+     nada pintado y las listas pasan por debajo (`ScrollBajoLaBarra`). Lo que tapa se anota en `espacioDeLaBarra`: las pestañas lo reservan
      como relleno de abajo (`RootNavigator`), para lo que va fijo, y las listas se lo devuelven. Es siempre el mismo, esté a la vista o escondida:
      ninguna pantalla cambia de alto al esconderse. Se monta `SOLAPE` sobre ese espacio, menos que los 36 de relleno final de la regla §2.
      Se desliza con `transform` en el hilo de UI (Reanimated): baja su alto entero más `SOBRESALE`.
@@ -114,10 +115,10 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     if (altoQueGana) altoQueGana.value = Math.max(0, alto - inset - SOLAPE);
     if (alto !== altoBarra) setAltoBarra(alto);
   };
-  const fijarEspacio = barra?.fijarEspacio;
   useEffect(() => {
-    fijarEspacio?.(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE));
-  }, [fijarEspacio, ocultaPorLaPantalla, altoBarra]);
+    fijarEspacioDeLaBarra(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE));
+  }, [ocultaPorLaPantalla, altoBarra]);
+  useEffect(() => () => fijarEspacioDeLaBarra(0), []);
   const escondida = barra?.escondida;
   const estiloDeLaBarra = useAnimatedStyle(() => {
     if (!escondida || !altoQueGana) return {};

@@ -10,7 +10,7 @@ const fuente = fs.readFileSync(path.resolve(__dirname, '../SolicitudesAdminScree
  */
 describe('«Aceptar N solicitudes» queda fijo abajo mientras se elige', () => {
   it('el botón está después del ScrollView y no adentro', () => {
-    const finDeLaLista = fuente.indexOf('</ScrollView>');
+    const finDeLaLista = fuente.indexOf('</ScrollBajoLaBarra>');
     const boton = fuente.indexOf("'Marca a quién aceptar'");
     expect(finDeLaLista).toBeGreaterThan(0);
     expect(boton).toBeGreaterThan(finDeLaLista);

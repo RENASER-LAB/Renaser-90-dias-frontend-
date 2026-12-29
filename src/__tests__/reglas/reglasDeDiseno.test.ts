@@ -94,7 +94,7 @@ export function valorDeProp(texto: string, prop: string): string | null {
   return texto.slice(inicio);
 }
 
-const SCROLLS = ['ScrollView', 'FlatList', 'SectionList', 'KeyboardAwareScrollView'] as const;
+const SCROLLS = ['ScrollView', 'FlatList', 'SectionList', 'KeyboardAwareScrollView', 'ScrollBajoLaBarra', 'FlatListBajoLaBarra'] as const;
 /** Abren otra ventana: un scroll adentro no está «dentro» del scroll de la pantalla. */
 const VENTANAS = ['Modal', 'ModalConZonaSegura', 'HojaDesdeAbajo'] as const;
 const esScroll = (n: string) => (SCROLLS as readonly string[]).includes(n);

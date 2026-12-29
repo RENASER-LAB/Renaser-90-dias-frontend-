@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   AppState,
@@ -37,10 +37,6 @@ export interface BarraInferior {
   estaEscondida: () => boolean;
   suscribir: (aviso: () => void) => () => void;
   fija: boolean;
-  /** Lo que la barra le tapa a la pantalla por abajo (2026-12-29: flota, ya no ocupa lugar). Lo mide `TabBar`; 0 si la pantalla la quitó. */
-  espacio: () => number;
-  fijarEspacio: (alto: number) => void;
-  suscribirAlEspacio: (aviso: () => void) => () => void;
 }
 
 export const DURACION_MS = 200;
@@ -73,8 +69,6 @@ export function BarraInferiorProvider({ children }: { children: React.ReactNode 
   const visibleRef = useRef(true);
   const reiniciosRef = useRef(0);
   const avisos = useRef(new Set<() => void>()).current;
-  const espacioRef = useRef(0);
-  const avisosDelEspacio = useRef(new Set<() => void>()).current;
   const fija = useLectorDePantalla();
   const fijaRef = useRef(fija);
   fijaRef.current = fija;
@@ -119,24 +113,6 @@ export function BarraInferiorProvider({ children }: { children: React.ReactNode 
     return () => sub.remove();
   }, [mostrar]);
 
-  const fijarEspacio = useCallback(
-    (alto: number) => {
-      if (espacioRef.current === alto) return;
-      espacioRef.current = alto;
-      avisosDelEspacio.forEach(aviso => aviso());
-    },
-    [avisosDelEspacio]
-  );
-  const suscribirAlEspacio = useCallback(
-    (aviso: () => void) => {
-      avisosDelEspacio.add(aviso);
-      return () => {
-        avisosDelEspacio.delete(aviso);
-      };
-    },
-    [avisosDelEspacio]
-  );
-
   const valor = useMemo<BarraInferior>(
     () => ({
       escondida,
@@ -147,11 +123,8 @@ export function BarraInferiorProvider({ children }: { children: React.ReactNode 
       estaEscondida: () => !visibleRef.current,
       suscribir,
       fija,
-      espacio: () => espacioRef.current,
-      fijarEspacio,
-      suscribirAlEspacio,
     }),
-    [escondida, altoQueGana, fijarVisible, mostrar, suscribir, fija, fijarEspacio, suscribirAlEspacio]
+    [escondida, altoQueGana, fijarVisible, mostrar, suscribir, fija]
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -159,14 +132,6 @@ export function BarraInferiorProvider({ children }: { children: React.ReactNode 
 /** `null` fuera del proveedor (pruebas de una pantalla suelta): nadie esconde nada. */
 export function useBarraInferior(): BarraInferior | null {
   return useContext(Contexto);
-}
-
-const sinAvisos = () => () => undefined;
-
-/** Lo que la barra tapa por abajo. 0 fuera del proveedor (pruebas de una pantalla suelta). */
-export function useEspacioDeLaBarra(): number {
-  const barra = useBarraInferior();
-  return useSyncExternalStore(barra?.suscribirAlEspacio ?? sinAvisos, () => barra?.espacio() ?? 0, () => 0);
 }
 
 type AlDesplazar = (evento: NativeSyntheticEvent<NativeScrollEvent>) => void;

@@ -19,6 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 import { TabBar } from '../TabBar';
 import { OPCIONES_CON_PESTANAS, OPCIONES_SIN_PESTANAS } from '../../navigation/pestanasOcultas';
+import { useEspacioDeLaBarra } from '../../navigation/barraAlDesplazar/espacioDeLaBarra';
 import { BarraInferiorProvider, useBarraInferior, type BarraInferior } from '../../navigation/barraAlDesplazar/BarraInferior';
 import { StyleSheet } from 'react-native';
 
@@ -58,8 +59,10 @@ describe('TabBar', () => {
  */
 describe('TabBar al desplazar', () => {
   let barra: BarraInferior | null = null;
+  let espacioVisto = 0;
   function Espia() {
     barra = useBarraInferior();
+    espacioVisto = useEspacioDeLaBarra();
     return null;
   }
   function conBarra(indice: number) {
@@ -85,12 +88,12 @@ describe('TabBar al desplazar', () => {
     act(() => barraInterior(raiz).props.onLayout({ nativeEvent: { layout: { height: 100 } } }));
     expect(estiloDeLaCaja(raiz)).toMatchObject({ position: 'absolute', bottom: 0 });
     expect(estiloDeLaCaja(raiz).backgroundColor).toBeUndefined();
-    expect(barra!.espacio()).toBe(72); // lo que tapa: 100 menos lo que se monta (28)
+    expect(espacioVisto).toBe(72); // lo que tapa: 100 menos lo que se monta (28)
     expect(barra!.altoQueGana.value).toBe(48); // 100 menos el borde seguro (24) y lo que se monta sobre la pantalla (28)
     act(() => barra!.fijarVisible(false));
     act(() => raiz.update(conBarra(0)));
     expect(barra!.escondida.value).toBe(1);
-    expect(barra!.espacio()).toBe(72);
+    expect(espacioVisto).toBe(72);
     const estilo = StyleSheet.flatten(barraInterior(raiz).props.style) as {
       transform: Array<{ translateY: number }>;
     };

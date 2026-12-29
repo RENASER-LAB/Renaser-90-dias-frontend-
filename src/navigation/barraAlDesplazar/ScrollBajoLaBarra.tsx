@@ -1,7 +1,7 @@
 import React from 'react';
 import { FlatList, ScrollView, StyleSheet, type FlatListProps, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useEspacioDeLaBarra } from './BarraInferior';
+import { useEspacioDeLaBarra } from './espacioDeLaBarra';
 
 /**
  * Las listas que pasan por detrás de la barra de pestañas (pedido del dueño, 2026-12-29: «el fondo que se transparente como Uber, para no

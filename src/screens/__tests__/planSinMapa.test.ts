@@ -46,8 +46,8 @@ describe('Plan ya no depende del Mapa', () => {
 
 describe('Plan siempre dibuja el selector de eje y todo lo del eje', () => {
   it('sin ninguna rama que lo reemplace: el selector, el objetivo y el resto van en el mismo ScrollView', () => {
-    const inicio = PLAN.indexOf('<ScrollView');
-    const fin = PLAN.indexOf('</ScrollView>', inicio);
+    const inicio = PLAN.indexOf('<ScrollBajoLaBarra');
+    const fin = PLAN.indexOf('</ScrollBajoLaBarra>', inicio);
     const contenido = PLAN.slice(inicio, fin);
     for (const pieza of ['<ControlSegmentado', '<TarjetaDelObjetivo', '<PlanDelEje']) {
       expect({ pieza, enElContenido: contenido.includes(pieza) }).toEqual({ pieza, enElContenido: true });
@@ -65,7 +65,7 @@ describe('Plan siempre dibuja el selector de eje y todo lo del eje', () => {
 
   it('hay un solo scroll en Plan', () => {
     // La hoja del objetivo (con su propio scroll) vive desde la spec 058 en HojaDelObjetivo: Plan solo tiene el de la pantalla.
-    expect((PLAN.match(/<ScrollView/g) ?? []).length).toBe(1);
+    expect((PLAN.match(/<Scroll(View|BajoLaBarra)\b/g) ?? []).length).toBe(1);
   });
 });
 

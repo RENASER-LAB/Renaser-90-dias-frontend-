@@ -18,7 +18,7 @@ import { hayQueElegirAlEntrar, llaveDeLasVistas, noTieneFormacion } from '../fea
 import { TerminosActualizadosScreen } from '../features/onboarding/terminos/screens/TerminosActualizadosScreen';
 import { useTerminosAlAbrir } from '../features/onboarding/terminos/hooks/useTerminosAlAbrir';
 import { debeAceptarAntesDeEntrar } from '../features/onboarding/terminos/utils/pendienteDeTerminos';
-import { useEspacioDeLaBarra } from './barraAlDesplazar/BarraInferior';
+import { useEspacioDeLaBarra } from './barraAlDesplazar/espacioDeLaBarra';
 import { atenderPestanaPedida } from './navegacionAlMontar';
 import { verPestanaAlMontar } from './pestanaAlMontar';
 
