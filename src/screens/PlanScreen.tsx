@@ -1,3 +1,4 @@
+import { useEspacioDeLaBarra } from '../navigation/barraAlDesplazar/espacioDeLaBarra';
 import { ScrollBajoLaBarra } from '../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
@@ -173,6 +174,7 @@ export default function PlanScreen() {
   // =========================================================================
   /* Plan es una sola pantalla desde el 2026-10-31: la sub-vista «Objetivos» (con su flecha de volver) se integró aquí. */
   const barraAlDesplazar = useOcultarBarraAlDesplazar();
+  const espacioDeLaBarra = useEspacioDeLaBarra();
 
   /**
    * Día real del programa y fase: antes el 37, el arco y la fase estaban escritos a mano.
@@ -518,7 +520,8 @@ export default function PlanScreen() {
   return (
     <ConPaleta paleta={paleta}>
     <PlazoDelObjetivoProvider duracionDias={resumen?.duracionDias} formacion={resumen?.formacion}>
-    <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
+    {/* El fondo llega hasta el borde del teléfono, por detrás de la barra: de noche en Navidad Plan tiene su propio azul y ahí abajo se veía el de la app. */}
+    <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg, marginBottom: -espacioDeLaBarra, paddingBottom: espacioDeLaBarra }}>
       {/* Cabecera (2026-10-31, pedido del dueño: «en Plan replica este formato»): «Plan» grande y debajo, en dorado, la dirección
           de los 90 días. La maqueta traía una diana arriba a la derecha: no se dibuja, no tiene una acción clara. */}
       {rutaActiva ? (

@@ -64,3 +64,10 @@ describe('la lista bajo la barra', () => {
     expect(cortadas).toEqual([]);
   });
 });
+
+describe('el fondo detrás de la barra', () => {
+  it('Plan, que tiene su propia paleta de noche en Navidad, pinta hasta el borde del teléfono', () => {
+    const plan = fs.readFileSync(path.join(__dirname, '../../screens/PlanScreen.tsx'), 'utf8');
+    expect(plan).toMatch(/<SafeAreaView edges=\{BORDES_DE_UNA_PESTANA\} style=\{\{ flex: 1, backgroundColor: c\.bg, marginBottom: -espacioDeLaBarra, paddingBottom: espacioDeLaBarra \}\}>/);
+  });
+});
