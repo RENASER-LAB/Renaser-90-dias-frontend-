@@ -85,14 +85,16 @@ object PantallaDeAlarma {
   fun volumen(contexto: Context): Int = audio(contexto).run { if (isStreamMute(AudioManager.STREAM_ALARM)) 0 else getStreamVolume(AudioManager.STREAM_ALARM) }
 
   /**
-   * Las que se publicaron con ese volumen en 0. Android no arranca el sonido de un aviso así y no lo vuelve a intentar: al subirlo, la alarma
-   * seguía muda (#375, dueño, 2026-12-29). La pantalla las hace sonar apenas hay volumen.
+   * ¿La alarma [tag] debería estar oyéndose y no se oye? Android la calla en dos casos y no la retoma: si se publicó con el volumen en 0 y después se
+   * subió, y apenas se aprieta un botón de volumen, que toma como «ya la escuché» (#375, dueño, 2026-12-29). La que solo vibra no se puede escuchar
+   * desde acá: vuelve a vibrar solo si [porBoton] la calló.
    */
-  private val mudas = java.util.Collections.synchronizedSet(mutableSetOf<String>())
-
-  /** Si se publicó muda y ya hay volumen, la hace sonar. */
-  fun sonarSiYaHayVolumen(contexto: Context, datos: Aviso) {
-    if (volumen(contexto) > 0 && mudas.remove(datos.tag)) seguirSonando(contexto, datos)
+  fun seCallo(contexto: Context, tag: String, porBoton: Boolean): Boolean {
+    if (volumen(contexto) == 0 || enLlamada(contexto)) return false
+    val publicado = avisos(contexto).activeNotifications.firstOrNull { it.tag == tag } ?: return false
+    val canal = avisos(contexto).getNotificationChannel(publicado.notification.channelId) ?: return false
+    if (canal.sound == null) return porBoton && canal.shouldVibrate()
+    return audio(contexto).activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
   }
 
   private fun enLlamada(contexto: Context): Boolean {
@@ -194,7 +196,6 @@ object PantallaDeAlarma {
       .build()
     // Suena y vibra en bucle hasta que se cancela.
     armado.flags = armado.flags or Notification.FLAG_INSISTENT
-    if (volumen(contexto) == 0) mudas.add(aviso.tag) else mudas.remove(aviso.tag)
     Estados.sonando(contexto, aviso.tag, aviso.id, Estados.claves(aviso.datos))
     programar(contexto, ACCION_VENCER, aviso, System.currentTimeMillis() + SIN_ATENDER_MS)
     return armado
@@ -266,7 +267,6 @@ object PantallaDeAlarma {
     avisos(contexto).cancel(tag, id)
     avisos(contexto).cancel(etiquetaPospuesta(tag), id)
     Estados.borrar(contexto, tag)
-    mudas.remove(tag)
   }
 
   fun posponer(contexto: Context, datos: Aviso) {

@@ -80,15 +80,16 @@ describe('permisos y botones', () => {
     expect(leer(`${PANTALLA}/AlarmaActivity.kt`)).toMatch(/abrirLaQueSuena\(this\)\) return/);
   });
 
-  // Closes #375: con el volumen de alarma en 0 se abría muda, y los botones movían el de la música.
-  it('los botones del costado mueven el volumen de alarma, y si se abrió muda suena apenas hay volumen', () => {
+  // Closes #375: con el volumen de alarma en 0 se abría muda; los botones movían el de la música y, además, Android calla el aviso al apretarlos.
+  it('los botones del costado mueven el volumen de alarma, y la alarma se retoma si se calló', () => {
     const pantalla = leer(`${PANTALLA}/AlarmaActivity.kt`);
     expect(pantalla).toContain('volumeControlStream = AudioManager.STREAM_ALARM');
-    expect(pantalla).toMatch(/if \(!estado\.pospuesta\) PantallaDeAlarma\.sonarSiYaHayVolumen\(this, aviso\)/);
     expect(pantalla).toContain('Tu volumen de alarma está en 0. Súbelo con los botones.');
+    expect(pantalla).toMatch(/if \(!estado\.pospuesta\) seguirOyendose\(\)/);
+    expect(pantalla).toMatch(/KEYCODE_VOLUME_UP[\s\S]*comprobarEn = [\s\S]*return super\.dispatchKeyEvent\(tecla\)/);
+    expect(pantalla).toMatch(/seCallo\(this, aviso\.tag, apretoVolumen\)\) PantallaDeAlarma\.seguirSonando\(this, aviso\)/);
     const nativo = leer(`${PANTALLA}/PantallaDeAlarma.kt`);
-    expect(nativo).toMatch(/if \(volumen\(contexto\) == 0\) mudas\.add\(aviso\.tag\)/);
-    expect(nativo).toMatch(/volumen\(contexto\) > 0 && mudas\.remove\(datos\.tag\)\) seguirSonando/);
+    expect(nativo).toMatch(/activePlaybackConfigurations\.none \{ it\.audioAttributes\.usage == AudioAttributes\.USAGE_ALARM \}/);
   });
 
   // spec 062 FR-012
