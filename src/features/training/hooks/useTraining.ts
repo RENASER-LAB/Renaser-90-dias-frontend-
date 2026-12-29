@@ -12,6 +12,7 @@ import type { RocaDiariaApi } from '../types/training.types';
 import { useCategoriasDeHabito } from '../../habits/categorias/hooks/useCategoriasDeHabito';
 import { dimensionDelHabito } from '../utils/dimensionDelHabito';
 import { guiaDelHabito } from '../utils/guiaDelHabito';
+import { mismosElementos } from '../utils/sinCambios';
 import { elDiaSigueAbierto, milisegundosDelDia } from '../../habits/api/diaDeHabitosApi';
 import { escucharDiaDeHabitosCambiado } from '../../habits/eventos/diaDeHabitosCambiado';
 import { useActualizacionDelDia } from './useActualizacionDelDia';
@@ -111,6 +112,8 @@ export function useTraining(activa = true) {
         .then(() => cargarEvidenciasDeRocas())
         .then(sello => {
           if (!sello || esta !== ultimaCarga.current || !datosActuales.current) return;
+          // Issue #368: las mismas acciones con foto que antes. Guardarlas como nuevas dibujaba la lista entera dos veces para nada.
+          if (mismosElementos(datosActuales.current.rocasConEvidencia, sello)) return;
           const conSello = { ...datosActuales.current, rocasConEvidencia: sello };
           datosActuales.current = conSello;
           setDatos(conSello);
