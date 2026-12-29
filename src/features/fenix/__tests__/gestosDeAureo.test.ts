@@ -5,49 +5,54 @@ import path from 'path';
 
 import { ayerCumplio, comentarioDeLaBienvenida, duracionDelGesto, gestoDelCamino, gestoDeLaRonda } from '../utils/gestosDeAureo';
 
-/** Suma lo que dura cada cuadro (`ANMF`) de un webp animado. */
+/** Lo que dura un AVIF animado: la caja `mdhd` de su primera pista (escala y duración, versión 0 o 1). */
 function duracionDe(archivo: string): number {
   const d = fs.readFileSync(archivo);
-  let total = 0;
-  for (let i = 12; i + 8 <= d.length; ) {
-    const largo = d.readUInt32LE(i + 4);
-    if (d.toString('latin1', i, i + 4) === 'ANMF') total += d.readUIntLE(i + 20, 3);
-    i += 8 + largo + (largo % 2);
-  }
-  return total;
+  const i = d.indexOf('mdhd', 0, 'latin1') + 4;
+  if (i < 4) throw new Error(`${archivo}: no es una animación`);
+  const larga = d[i] === 1;
+  const escala = d.readUInt32BE(i + (larga ? 20 : 12));
+  return ((larga ? Number(d.readBigUInt64BE(i + 24)) : d.readUInt32BE(i + 16)) * 1000) / escala;
 }
 
-/** Ancho y alto del lienzo (`VP8X`), y el peso. */
+/** Ancho y alto: en AVIF, la caja `ispe`; en WebP, el lienzo (`VP8X`). */
 function medidasDe(archivo: string): { ancho: number; alto: number; kb: number } {
   const d = fs.readFileSync(archivo);
+  const kb = Math.round(d.length / 1024);
+  if (archivo.endsWith('.avif')) {
+    const i = d.indexOf('ispe', 0, 'latin1') + 8;
+    return { ancho: d.readUInt32BE(i), alto: d.readUInt32BE(i + 4), kb };
+  }
   if (d.toString('latin1', 12, 16) !== 'VP8X') throw new Error(`${archivo}: sin cabecera VP8X (¿perdió la transparencia?)`);
-  return { ancho: d.readUIntLE(24, 3) + 1, alto: d.readUIntLE(27, 3) + 1, kb: Math.round(d.length / 1024) };
+  return { ancho: d.readUIntLE(24, 3) + 1, alto: d.readUIntLE(27, 3) + 1, kb };
 }
 
 describe('los gestos de Áureo', () => {
   it('ningún dibujo se estira en un teléfono: miden 640 px (213 dp a densidad 3) sin pasarse de peso (#371)', () => {
     const carpeta = path.join(__dirname, '../../../../assets/aureo');
-    const dibujos = fs.readdirSync(carpeta).filter(f => f.endsWith('.webp'));
+    const dibujos = fs.readdirSync(carpeta).filter(f => /\.(avif|webp)$/.test(f));
     expect(dibujos).toHaveLength(26);
+    let total = 0;
     for (const f of dibujos) {
       const { ancho, alto, kb } = medidasDe(path.join(carpeta, f));
       const lado = f.startsWith('llega') ? 738 : 640; // la llegada usa un lienzo más ancho, a la misma escala
       expect([f, ancho, alto]).toEqual([f, lado, lado]);
-      // Todos bajan al teléfono con cada actualización que los cambie.
-      expect([f, kb <= (f.includes('quieto') ? 60 : 1500)]).toEqual([f, true]);
+      expect([f, kb <= (f.includes('quieto') ? 60 : 650)]).toEqual([f, true]);
+      total += kb;
     }
+    // Todos bajan al teléfono con cada actualización que los cambie, también con mala señal: llegaron a pesar 17 MB (dueño, 29/12).
+    expect(total).toBeLessThan(5.5 * 1024);
   });
 
   it('la vuelta declarada es la de cada dibujo animado, y la llegada se ve una sola vez', () => {
     const carpeta = path.join(__dirname, '../../../../assets/aureo');
-    const animados = fs.readdirSync(carpeta).filter(f => !f.includes('quieto'));
+    const animados = fs.readdirSync(carpeta).filter(f => f.endsWith('.avif'));
     expect(animados).toHaveLength(14);
     for (const f of animados) {
-      const gesto = f.replace(/(-navidad)?\.webp$/, '') as Parameters<typeof duracionDelGesto>[0];
-      expect([f, duracionDe(path.join(carpeta, f))]).toEqual([f, duracionDelGesto(gesto)]);
-      const d = fs.readFileSync(path.join(carpeta, f));
-      // `ANIM`: color de fondo (4) y vueltas (2); 0 = sin fin.
-      expect([f, d.readUInt16LE(d.indexOf('ANIM', 0, 'latin1') + 12)]).toEqual([f, gesto === 'llega' ? 1 : 0]);
+      const gesto = f.replace(/(-navidad)?\.avif$/, '') as Parameters<typeof duracionDelGesto>[0];
+      // El último cuadro de la llegada dura 2960 ms de más: nunca se la ve empezar otra vez.
+      const deMas = gesto === 'llega' ? 2960 : 0;
+      expect([f, duracionDe(path.join(carpeta, f))]).toEqual([f, duracionDelGesto(gesto) + deMas]);
     }
   });
 

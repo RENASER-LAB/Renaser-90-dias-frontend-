@@ -13,23 +13,23 @@ export type GestoDeAureo = 'llega' | 'reposo' | 'saluda' | 'escucha' | 'piensa' 
 type Dibujo = { animado: ImageSource; quieto: ImageSource };
 
 const DIBUJOS: Record<GestoDeAureo, Dibujo> = {
-  llega: { animado: require('../../../../assets/aureo/llega.webp'), quieto: require('../../../../assets/aureo/reposo-quieto.webp') },
-  reposo: { animado: require('../../../../assets/aureo/reposo.webp'), quieto: require('../../../../assets/aureo/reposo-quieto.webp') },
-  saluda: { animado: require('../../../../assets/aureo/saluda.webp'), quieto: require('../../../../assets/aureo/saluda-quieto.webp') },
-  escucha: { animado: require('../../../../assets/aureo/escucha.webp'), quieto: require('../../../../assets/aureo/escucha-quieto.webp') },
-  piensa: { animado: require('../../../../assets/aureo/piensa.webp'), quieto: require('../../../../assets/aureo/piensa-quieto.webp') },
-  habla: { animado: require('../../../../assets/aureo/habla.webp'), quieto: require('../../../../assets/aureo/habla-quieto.webp') },
-  celebra: { animado: require('../../../../assets/aureo/celebra.webp'), quieto: require('../../../../assets/aureo/celebra-quieto.webp') },
+  llega: { animado: require('../../../../assets/aureo/llega.avif'), quieto: require('../../../../assets/aureo/reposo-quieto.webp') },
+  reposo: { animado: require('../../../../assets/aureo/reposo.avif'), quieto: require('../../../../assets/aureo/reposo-quieto.webp') },
+  saluda: { animado: require('../../../../assets/aureo/saluda.avif'), quieto: require('../../../../assets/aureo/saluda-quieto.webp') },
+  escucha: { animado: require('../../../../assets/aureo/escucha.avif'), quieto: require('../../../../assets/aureo/escucha-quieto.webp') },
+  piensa: { animado: require('../../../../assets/aureo/piensa.avif'), quieto: require('../../../../assets/aureo/piensa-quieto.webp') },
+  habla: { animado: require('../../../../assets/aureo/habla.avif'), quieto: require('../../../../assets/aureo/habla-quieto.webp') },
+  celebra: { animado: require('../../../../assets/aureo/celebra.avif'), quieto: require('../../../../assets/aureo/celebra-quieto.webp') },
 };
 
 const DIBUJOS_DE_NAVIDAD: Record<GestoDeAureo, Dibujo> = {
-  llega: { animado: require('../../../../assets/aureo/llega-navidad.webp'), quieto: require('../../../../assets/aureo/reposo-navidad-quieto.webp') },
-  reposo: { animado: require('../../../../assets/aureo/reposo-navidad.webp'), quieto: require('../../../../assets/aureo/reposo-navidad-quieto.webp') },
-  saluda: { animado: require('../../../../assets/aureo/saluda-navidad.webp'), quieto: require('../../../../assets/aureo/saluda-navidad-quieto.webp') },
-  escucha: { animado: require('../../../../assets/aureo/escucha-navidad.webp'), quieto: require('../../../../assets/aureo/escucha-navidad-quieto.webp') },
-  piensa: { animado: require('../../../../assets/aureo/piensa-navidad.webp'), quieto: require('../../../../assets/aureo/piensa-navidad-quieto.webp') },
-  habla: { animado: require('../../../../assets/aureo/habla-navidad.webp'), quieto: require('../../../../assets/aureo/habla-navidad-quieto.webp') },
-  celebra: { animado: require('../../../../assets/aureo/celebra-navidad.webp'), quieto: require('../../../../assets/aureo/celebra-navidad-quieto.webp') },
+  llega: { animado: require('../../../../assets/aureo/llega-navidad.avif'), quieto: require('../../../../assets/aureo/reposo-navidad-quieto.webp') },
+  reposo: { animado: require('../../../../assets/aureo/reposo-navidad.avif'), quieto: require('../../../../assets/aureo/reposo-navidad-quieto.webp') },
+  saluda: { animado: require('../../../../assets/aureo/saluda-navidad.avif'), quieto: require('../../../../assets/aureo/saluda-navidad-quieto.webp') },
+  escucha: { animado: require('../../../../assets/aureo/escucha-navidad.avif'), quieto: require('../../../../assets/aureo/escucha-navidad-quieto.webp') },
+  piensa: { animado: require('../../../../assets/aureo/piensa-navidad.avif'), quieto: require('../../../../assets/aureo/piensa-navidad-quieto.webp') },
+  habla: { animado: require('../../../../assets/aureo/habla-navidad.avif'), quieto: require('../../../../assets/aureo/habla-navidad-quieto.webp') },
+  celebra: { animado: require('../../../../assets/aureo/celebra-navidad.avif'), quieto: require('../../../../assets/aureo/celebra-navidad-quieto.webp') },
 };
 
 /** `llega` se dibujó en un lienzo de 300 (los demás, de 260) para que quepan las alas abiertas: se pinta más grande y corrido, y calza con el reposo. */
@@ -42,6 +42,8 @@ const LIENZO_DE_LA_LLEGADA = { lado: 300 / 260, izquierda: -20 / 260, arriba: -3
  * - `quieto`: foto fija. Úsalo en tamaños chicos, en listas y donde ya haya otro Áureo vivo: uno solo se mueve por pantalla.
  * - Con «reducir movimiento» (en Android basta la escala de animación en 0, que varias marcas ponen solas) hace cada gesto UNA vez en su
  *   sitio y se queda en la foto (#364, 28/12: con foto siempre, toda la app se veía plana).
+ * - Las animaciones son AVIF (2026-12-29): la cuarta parte de lo que pesaban en WebP con la misma nitidez. Las fotos siguen en WebP a propósito: si
+ *   un teléfono no pudiera leer la animación, queda la foto y nunca un hueco.
  * - Sin `etiqueta` es un adorno y el lector de pantalla no lo nombra.
  */
 export function Aureo({
@@ -83,7 +85,9 @@ export function Aureo({
       setTerminado(null);
     };
   }, [unaSolaVez, contarUnaVuelta]);
-  const fijo = quieto || (reducido && terminado === gesto);
+  const [sinAnimacion, setSinAnimacion] = useState(false);
+  const alFallar = useCallback(() => setSinAnimacion(true), []);
+  const fijo = quieto || sinAnimacion || (reducido && terminado === gesto);
   const enVuelo = gesto === 'llega' && !fijo;
   /* La llegada tiene otro lienzo: se queda en su último cuadro hasta que el gesto que sigue está dibujado. Con una sola imagen se encogía. */
   const [quedaLaLlegada, setQuedaLaLlegada] = useState(enVuelo);
@@ -98,7 +102,7 @@ export function Aureo({
       accessibilityElementsHidden={!etiqueta}
       style={[{ width: size, height: size }, style]}
     >
-      {enVuelo || quedaLaLlegada ? (
+      {(enVuelo || quedaLaLlegada) && !sinAnimacion ? (
         <Image
           key="llegada"
           testID="dibujo-de-la-llegada"
@@ -111,6 +115,7 @@ export function Aureo({
           autoplay
           onDisplay={enVuelo ? onVisible : undefined}
           onLoad={unaSolaVez && enVuelo ? contarUnaVuelta : undefined}
+          onError={alFallar}
         />
       ) : null}
       {enVuelo ? null : (
@@ -124,6 +129,7 @@ export function Aureo({
           }}
           // La vuelta se cuenta desde que el dibujo está en pantalla: en un teléfono lento tarda en cargar.
           onLoad={unaSolaVez && !fijo ? contarUnaVuelta : undefined}
+          onError={fijo ? undefined : alFallar}
         />
       )}
     </View>

@@ -1173,7 +1173,9 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
 * **Arranque sin blanco:** el logo nativo se queda hasta que la app dibuja lo suyo y `PantallaDeArranque` lo releva, igual y en el mismo sitio, mientras se sabe
   quién entra. Los términos se piden a la vez que la sesión (`adelantoDeTerminos.ts`): una ida y vuelta menos.
 * **Probado y descartado por el dueño:** que Áureo se asomara al registrar cada hábito («no, para nada eso»). No volver a proponerlo.
-* **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 17 MB (antes 4,4), que bajan una vez.
+* **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 5,2 MB (antes 4,4): las
+  animaciones van en AVIF. En WebP llegaron a 17 MB, unos 195 s de descarga en 3G, y el dueño pidió bajarlos sin que se vean pixelados. Una prueba pone
+  el tope en 5,5 MB.
 * **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `adelantoDeTerminos.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
 
 ## Cambio por pedido del dueño — 2026-12-29 — detrás de la barra de pestañas se ve el contenido
