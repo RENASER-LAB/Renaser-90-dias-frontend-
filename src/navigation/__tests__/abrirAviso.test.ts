@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { alAbrirAviso, anotarRutaDeAviso, consumirRutaPendiente, olvidarRutaPendiente } from '../../features/mentor/notificaciones/rutaDeAviso';
-import { mantenerAperturaDeAvisos, type DependenciasDeApertura } from '../abrirAviso';
+import { alAbrirAviso, anotarRutaDeAviso, consumirRutaPendiente, olvidarRutaPendiente, verRutaPendiente } from '../../features/mentor/notificaciones/rutaDeAviso';
+import { mantenerAperturaDeAvisos, pestanaDelAvisoEnEspera, type DependenciasDeApertura } from '../abrirAviso';
 import {
   alCambiarLasCapasObligatorias,
   hayCapaObligatoriaAbierta,
@@ -241,5 +241,20 @@ describe('las capas se anotan de verdad', () => {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const path = require('path') as typeof import('path');
     expect(fs.readFileSync(path.join(__dirname, '../../../App.tsx'), 'utf8')).toContain('<AbridorDeAvisos />');
+  });
+});
+
+/** Dueño, 2026-12-29: deslizar la alarma demoraba porque la app arrancaba en Hoy y recién después saltaba. */
+describe('la pestaña con la que arranca la app si la abrió un aviso', () => {
+  beforeEach(() => olvidarRutaPendiente());
+
+  it('es la del aviso, sin consumirlo: qué se abre en ella lo decide quien siempre', () => {
+    anotarRutaDeAviso(RUTA_JUGO_VERDE);
+    expect(pestanaDelAvisoEnEspera(verRutaPendiente())).toBe('Training');
+    expect(consumirRutaPendiente('habito')).toMatchObject({ tipo: 'habito', habitoId: 'h-jugo' });
+  });
+
+  it('sin aviso, la app arranca como siempre', () => {
+    expect(pestanaDelAvisoEnEspera(verRutaPendiente())).toBeUndefined();
   });
 });

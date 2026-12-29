@@ -138,6 +138,15 @@ export function pestanaDelDestino(
   }
 }
 
+/**
+ * La pestaña con la que arranca la app cuando la abrió un aviso o una alarma (dueño, 2026-12-29: «deslizar para cumplir el hábito demora mucho»). Antes
+ * arrancaba siempre en Hoy, que pedía todo lo suyo, y después saltaba: el doble de trabajo antes de poder registrar. Solo elige la pestaña: qué se abre
+ * en ella, y cuándo (después del Código Renaser, por ejemplo), lo sigue decidiendo `intentarAbrirAvisoPendiente`.
+ */
+export function pestanaDelAvisoEnEspera(destino: DestinoDeAviso | null): string | undefined {
+  return destino && (TIPOS_QUE_ABREN_UNA_PESTANA as readonly string[]).includes(destino.tipo) ? PESTANA[destino.tipo as TipoQueAbreUnaPestana] : undefined;
+}
+
 export interface DependenciasDeApertura {
   hayCapaObligatoriaAbierta: () => boolean;
   pestanaDisponible: (nombre: string) => boolean;

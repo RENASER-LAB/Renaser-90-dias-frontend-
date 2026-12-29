@@ -100,6 +100,11 @@ export function consumirRutaPendiente<T extends DestinoDeAviso['tipo']>(
   return ruta;
 }
 
+/** Lo que está esperando, sin consumirlo. */
+export function verRutaPendiente(): DestinoDeAviso | null {
+  return pendiente;
+}
+
 /**
  * Se descarta lo que quedara esperando. Se llama al cerrar sesión: la ruta la generó un aviso
  * para *esa* persona, y aplicarla después de que entre otra en el mismo teléfono abriría la ficha

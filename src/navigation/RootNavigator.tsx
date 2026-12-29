@@ -19,6 +19,8 @@ import { TerminosActualizadosScreen } from '../features/onboarding/terminos/scre
 import { useTerminosAlAbrir } from '../features/onboarding/terminos/hooks/useTerminosAlAbrir';
 import { debeAceptarAntesDeEntrar } from '../features/onboarding/terminos/utils/pendienteDeTerminos';
 import { useEspacioDeLaBarra } from './barraAlDesplazar/espacioDeLaBarra';
+import { verRutaPendiente } from '../features/mentor/notificaciones/rutaDeAviso';
+import { pestanaDelAvisoEnEspera } from './abrirAviso';
 import { atenderPestanaPedida } from './navegacionAlMontar';
 import { verPestanaAlMontar } from './pestanaAlMontar';
 
@@ -29,13 +31,15 @@ function MainTabs() {
   // el pedido: React Navigation ignora `initialRouteName` / `initialParams` cuando el contenedor ya traía el estado de
   // las pestañas anteriores (es el mismo `NavigationContainer`), así que el efecto de abajo lo consume y navega.
   const [inicial] = useState(verPestanaAlMontar);
+  // Si la abrió una alarma o un aviso, arranca en su pestaña y no en Hoy.
+  const [delAviso] = useState(() => pestanaDelAvisoEnEspera(verRutaPendiente()));
   useEffect(() => atenderPestanaPedida(), []);
   /* La barra flota: lo que tapa queda reservado abajo para lo que va fijo; las listas principales lo recuperan con `ScrollBajoLaBarra`. */
   const espacio = useEspacioDeLaBarra();
   const paramsDe = (nombre: string) => (inicial?.nombre === nombre ? inicial.params : undefined);
   return (
     <Tab.Navigator
-      initialRouteName={inicial?.nombre}
+      initialRouteName={inicial?.nombre ?? delAviso}
       screenOptions={{ headerShown: false, sceneStyle: { paddingBottom: espacio } }}
       tabBar={props => <TabBar {...props} />}
     >

@@ -14,7 +14,7 @@ case "$BASE" in renaser_e2e*) ;; *) echo "la base $BASE no es de pruebas (renase
 # Con los demás permisos dados, la pantalla «Activa tus alarmas» no tapa la app (spec 062 FR-029).
 "$(dirname "$0")/permisos.sh" $([ "$PERMISO" = negar ] && echo sin-pantalla-completa)
 segundos=$(adb shell date +%s | tr -d '\r')
-HORA=$(TZ=America/Lima date -d "@$((segundos + 240))" +%H:%M)
+HORA=$(TZ=America/Lima date -d "@$((segundos + ${E2E_FALTAN:-240}))" +%H:%M)
 sql() { docker exec -i "$CONTENEDOR" psql -U postgres -d "$BASE" -v ON_ERROR_STOP=1 -At -c "set search_path=renaser; $1"; }
 QUIEN="(select id from usuarios where email='$CORREO')"
 if [ "${QUE#accion:}" != "$QUE" ]; then
