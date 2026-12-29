@@ -166,10 +166,24 @@ function repetirHastaQueNoCambie(texto: string, limpiar: (t: string) => string):
   return actual;
 }
 
+/** Quita cada `<etiqueta>`. De una sin cerrar quita solo el `<`, para no perder el texto; un `<` suelto («5 < 6») se queda. */
+function quitarEtiquetas(html: string): string {
+  let salida = '';
+  let desde = 0;
+  for (let abre = html.indexOf('<'); abre !== -1; abre = html.indexOf('<', desde)) {
+    salida += html.slice(desde, abre);
+    const esEtiqueta = /[a-z/!?]/i.test(html.charAt(abre + 1));
+    const cierra = esEtiqueta ? html.indexOf('>', abre) : -1;
+    if (!esEtiqueta) salida += '<';
+    desde = cierra === -1 ? abre + 1 : cierra + 1;
+  }
+  return salida + html.slice(desde);
+}
+
 function despojarHtml(html: string): string {
   const sinCodigo = repetirHastaQueNoCambie(html, t => t.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' '));
   const conSaltos = sinCodigo.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n\n');
-  return repetirHastaQueNoCambie(conSaltos, t => t.replace(/<[^>]+>/g, ''))
+  return repetirHastaQueNoCambie(conSaltos, quitarEtiquetas)
     // Todos los símbolos en UNA pasada: de a uno, `&amp;lt;` terminaba en `<` en vez de `&lt;`.
     .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, nombre: string) => SIMBOLOS[nombre])
     .replace(/[ \t]+/g, ' ')

@@ -20,6 +20,13 @@ describe('el texto plano de una lección', () => {
     expect(texto('Antes <scr<b>ipt>alerta()</scr<b>ipt> después')).not.toMatch(/<\s*\/?\s*script/i);
     expect(texto('<script>alerta()</script>Texto<style>p{}</style>')).toBe('Texto');
     expect(texto('<script>alerta()</script >Texto')).toBe('Texto');
+    expect(texto('Antes <<b>script>después')).not.toMatch(/<\s*script/i);
+    expect(texto('Antes <!-- nota -->después')).toBe('Antes después');
+  });
+
+  it('una etiqueta sin cerrar no se lleva el texto, y un «<» suelto se queda', () => {
+    expect(texto('<p>Primera parte</p><script segunda parte')).toBe('Primera parte\n\nscript segunda parte');
+    expect(texto('<p>5 < 6 y sigue</p>')).toBe('5 < 6 y sigue');
   });
 
   it('sin HTML usa el Markdown, y sin nada queda vacío', () => {
