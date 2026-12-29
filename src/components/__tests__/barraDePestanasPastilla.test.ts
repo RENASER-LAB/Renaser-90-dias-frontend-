@@ -18,7 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, SOLAPE, TabBar } from '../TabBar';
+import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
 import { light } from '../../theme/tokens';
@@ -78,8 +78,19 @@ describe('la marca de la pestaña abierta', () => {
     expect(aireDebajoDeLaBarra(0, 'ios')).toBe(18);
   });
 
-  // Dueño, 2026-12-29: «el fondo que se transparente como Uber, para no bloquear lo que viene más abajo».
-  it('detrás de la píldora no hay nada pintado: ni franja ni desvanecido, en ninguna pestaña', () => {
+  // Dueño, 2026-12-29: «el fondo que se transparente como Uber» y, al verlo sin nada, «no tanto transparente».
+  it('detrás de la píldora hay un velo que suaviza y nunca tapa: arranca en nada y no llega a opaco', () => {
+    const fuerza = VELO.map(([, f]) => parseInt(f, 16) / 255);
+    expect(fuerza[0]).toBe(0);
+    expect([...fuerza].sort((a, b) => a - b)).toEqual(fuerza);
+    expect(fuerza[fuerza.length - 1]).toBeGreaterThan(0.7);
+    expect(fuerza[fuerza.length - 1]).toBeLessThan(0.95);
+    const [velo] = dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
+    expect(velo.props.colors).toEqual(VELO.map(([, f]) => `${light.bg}${f}`));
+    expect(velo.props.pointerEvents).toBe('none');
+  });
+
+  it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {
     for (let i = 0; i < RUTAS.length; i++) {
       const raiz = dibujar(i);
       const pintadas = raiz.root.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor));

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -100,8 +101,8 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     mostrar?.();
   }, [state.index, ocultaPorLaPantalla, mostrar]);
 
-  /* La barra NO se desmonta y flota sobre la pantalla (2026-12-29, pedido del dueño: «que se transparente como Uber»): detrás de la píldora no hay
-     nada pintado y las listas pasan por debajo (`ScrollBajoLaBarra`). Lo que tapa se anota en `espacioDeLaBarra`: las pestañas lo reservan
+  /* La barra NO se desmonta y flota sobre la pantalla (2026-12-29, pedido del dueño: «que se transparente como Uber»): detrás de la píldora solo hay
+     un velo (`VELO`) y las listas pasan por debajo (`ScrollBajoLaBarra`). Lo que tapa se anota en `espacioDeLaBarra`: las pestañas lo reservan
      como relleno de abajo (`RootNavigator`), para lo que va fijo, y las listas se lo devuelven. Es siempre el mismo, esté a la vista o escondida:
      ninguna pantalla cambia de alto al esconderse. Se monta `SOLAPE` sobre ese espacio, menos que los 36 de relleno final de la regla §2.
      Se desliza con `transform` en el hilo de UI (Reanimated): baja su alto entero más `SOBRESALE`.
@@ -152,6 +153,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         accessibilityElementsHidden={escondidaEnJs}
         style={[styles.barOuter, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
       >
+        <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={VELO.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, string]} locations={VELO.map(([donde]) => donde) as [number, number, number]} style={StyleSheet.absoluteFill} />
         <View
           testID="pildora-de-la-barra"
           style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: c.divider }, mode === 'light' && styles.sombra]}
@@ -176,6 +178,12 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     </View>
   );
 }
+
+/**
+ * Lo que suaviza el contenido detrás de la barra: dónde (0 = arriba de la barra, 1 = borde del teléfono) y cuánto del color del fondo (hexadecimal, FF
+ * lo taparía). Sin nada, el texto de atrás competía con la barra («no tanto transparente», dueño, 2026-12-29); con la franja de antes no se veía.
+ */
+export const VELO: readonly (readonly [number, string])[] = [[0, '00'], [0.4, 'AD'], [1, 'D9']];
 
 const sinSuscripcion = () => () => undefined;
 
