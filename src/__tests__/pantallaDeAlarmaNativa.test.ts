@@ -80,6 +80,22 @@ describe('permisos y botones', () => {
     expect(leer(`${PANTALLA}/AlarmaActivity.kt`)).toMatch(/abrirLaQueSuena\(this\)\) return/);
   });
 
+  // Closes #375: con el volumen de alarma en 0 se abría muda, y los botones movían el de la música.
+  it('los botones del costado mueven el volumen de alarma, y si se abrió muda suena apenas hay volumen', () => {
+    const pantalla = leer(`${PANTALLA}/AlarmaActivity.kt`);
+    expect(pantalla).toContain('volumeControlStream = AudioManager.STREAM_ALARM');
+    expect(pantalla).toMatch(/if \(!estado\.pospuesta\) PantallaDeAlarma\.sonarSiYaHayVolumen\(this, aviso\)/);
+    expect(pantalla).toContain('Tu volumen de alarma está en 0. Súbelo con los botones.');
+    const nativo = leer(`${PANTALLA}/PantallaDeAlarma.kt`);
+    expect(nativo).toMatch(/if \(volumen\(contexto\) == 0\) mudas\.add\(aviso\.tag\)/);
+    expect(nativo).toMatch(/volumen\(contexto\) > 0 && mudas\.remove\(datos\.tag\)\) seguirSonando/);
+  });
+
+  // spec 062 FR-012
+  it('suena hasta que la persona la atiende, con 30 minutos de tope', () => {
+    expect(leer(`${PANTALLA}/PantallaDeAlarma.kt`)).toMatch(/SIN_ATENDER_MS = 30 \* 60_000L/);
+  });
+
   // spec 062 FR-003
   it('la pantalla no tiene botón de apagar: solo el riel', () => {
     const pantalla = leer(`${PANTALLA}/AlarmaActivity.kt`);

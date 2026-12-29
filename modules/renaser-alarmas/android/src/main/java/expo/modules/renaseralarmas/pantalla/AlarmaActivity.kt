@@ -5,6 +5,7 @@ import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -56,6 +57,8 @@ class AlarmaActivity : Activity() {
       window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    // Los botones del costado mueven el volumen de alarma; sin esto movían el de la música y la alarma seguía igual (#375).
+    volumeControlStream = AudioManager.STREAM_ALARM
     estilo = Estilo(this)
     if (!recibir(intent)) finish()
   }
@@ -105,6 +108,7 @@ class AlarmaActivity : Activity() {
       mostrandoPospuesta = estado.pospuesta
       pintar(if (estado.pospuesta) pospuesta(estado.suenaEn) else sonando())
     }
+    if (!estado.pospuesta) PantallaDeAlarma.sonarSiYaHayVolumen(this, aviso)
     actualizar()
   }
 
@@ -184,6 +188,12 @@ class AlarmaActivity : Activity() {
     pantalla.addView(Encaje(this, columna), LinearLayout.LayoutParams(-1, 0, 1f))
 
     val abajo = columna().apply { setPadding(estilo.dp(22), estilo.dp(16), estilo.dp(22), estilo.dp(34)) }
+    val volumen = estilo.letrero(15f, estilo.texto, fuerte = true).apply {
+      gravity = Gravity.CENTER
+      setPadding(0, 0, 0, estilo.dp(14))
+      visibility = View.GONE
+    }
+    abajo.addView(volumen, fila())
     abajo.addView(
       estilo.boton("Posponer 5 minutos", 17f, estilo.tarjeta, estilo.texto, 17f, 54) {
         PantallaDeAlarma.posponer(this, aviso)
@@ -200,6 +210,9 @@ class AlarmaActivity : Activity() {
       val calendario = Calendar.getInstance()
       hora.text = PantallaDeAlarma.horaDe(ahora.time)
       fecha.text = SimpleDateFormat("EEEE d 'de' MMMM", es).format(ahora).replaceFirstChar { it.titlecase(es) }
+      val nivel = PantallaDeAlarma.volumen(this)
+      volumen.visibility = if (nivel <= 1) View.VISIBLE else View.GONE
+      volumen.text = if (nivel == 0) "Tu volumen de alarma está en 0. Súbelo con los botones." else "Tu volumen de alarma está muy bajo. Súbelo con los botones."
       dial.hora = calendario.get(Calendar.HOUR_OF_DAY) + calendario.get(Calendar.MINUTE) / 60f
     }
     return pantalla
