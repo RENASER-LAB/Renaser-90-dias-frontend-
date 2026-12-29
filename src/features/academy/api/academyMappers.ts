@@ -154,18 +154,24 @@ export function mapearCursoBloqueado(cb: CursoBloqueadoApi): CourseItem {
 // Detalle de una lección puntual (GET /api/v1/lecciones/{id})
 // =========================================================================
 
+const SIMBOLOS: Readonly<Record<string, string>> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+
+/** Repite la limpieza hasta que no cambie nada: al quitar una etiqueta puede formarse otra con lo que queda a los lados. */
+function repetirHastaQueNoCambie(texto: string, limpiar: (t: string) => string): string {
+  let actual = texto;
+  for (let anterior = ''; anterior !== actual; ) {
+    anterior = actual;
+    actual = limpiar(actual);
+  }
+  return actual;
+}
+
 function despojarHtml(html: string): string {
-  return html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  const sinCodigo = repetirHastaQueNoCambie(html, t => t.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' '));
+  const conSaltos = sinCodigo.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n\n');
+  return repetirHastaQueNoCambie(conSaltos, t => t.replace(/<[^>]+>/g, ''))
+    // Todos los símbolos en UNA pasada: de a uno, `&amp;lt;` terminaba en `<` en vez de `&lt;`.
+    .replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_, nombre: string) => SIMBOLOS[nombre])
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
