@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 
+import { adelantarMisTerminos, confirmarElAdelanto, olvidarElAdelanto } from '../../onboarding/terminos/utils/adelantoDeTerminos';
 import { registrarTokenPushNativo, escucharRotacionDeToken, olvidarTokenPushRegistrado } from '../../mentor/notificaciones/pushNativo';
 import { escucharAperturaDeAviso, olvidarRutaPendiente } from '../../mentor/notificaciones/rutaDeAviso';
 import { FichaInicialData } from '../../onboarding/types/onboarding.types';
@@ -239,10 +240,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
          sigue siendo la respuesta del perfil; si esa falla, esta no se mira (el `catch` vacío evita un aviso de promesa sin atender). */
       const estadoAdelantado = (async () => onboardingApi.obtenerEstado())();
       estadoAdelantado.catch(() => undefined);
+      adelantarMisTerminos();
       try {
         const api = await authApi.perfilActual();
         if (!vigente) return;
         ponerCuentaActual(api.id);
+        confirmarElAdelanto(api.id);
         // Issue #303: una falla de las alarmas del teléfono no es motivo para no entrar.
         await alarmasListas(api.id).catch(() => undefined);
         setUser(aUsuario(api));
@@ -272,6 +275,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } catch (e) {
+        olvidarElAdelanto();
         /* Spec 048 (FR-001, FR-002): SIN SEÑAL no es lo mismo que token vencido. Antes los dos caían acá y borraban la
            sesión: abrir la app en el metro mandaba al login. Ahora, sin respuesta del servidor, se entra con el último
            perfil de esta misma sesión y se revalida apenas haya señal (`revalidarSinRed`). */

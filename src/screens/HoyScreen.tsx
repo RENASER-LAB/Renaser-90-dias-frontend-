@@ -31,6 +31,7 @@ import { TiraDeLaSemana } from '../features/home/components/TiraDeLaSemana';
 import { TituloDeSeccionDeHoy } from '../features/home/components/TituloDeSeccionDeHoy';
 import { BloqueDeVoz } from '../features/home/components/BloqueDeVoz';
 import { BotonHablarConSer } from '../features/home/components/BotonHablarConSer';
+import { PantallaDeArranque } from '../components/PantallaDeArranque';
 import { BienvenidaDeHoy } from '../features/home/components/BienvenidaDeHoy';
 import { ComunidadEnHoy, separarCuando } from '../features/home/components/ComunidadEnHoy';
 import { useBienvenidaDelDia } from '../features/home/hooks/useBienvenidaDelDia';
@@ -328,9 +329,10 @@ export default function HoyScreen() {
   /* La Bienvenida (spec 063 FR-004): una vez al día. Es un estado de Hoy con la barra de pestañas escondida. */
   const bienvenida = useBienvenidaDelDia(user?.id);
   const bienvenidaALaVista = bienvenida.visible && !diagnosticoAbierto;
+  const { decidiendo } = bienvenida;
   useEffect(() => {
-    (navigation as any).setOptions?.({ tabBarStyle: bienvenidaALaVista ? { display: 'none' } : undefined });
-  }, [navigation, bienvenidaALaVista]);
+    (navigation as any).setOptions?.({ tabBarStyle: bienvenidaALaVista || decidiendo ? { display: 'none' } : undefined });
+  }, [navigation, bienvenidaALaVista, decidiendo]);
   /* Lo que SER propone o pide se contesta en Hoy: la Bienvenida se quita de en medio. */
   const serPideAlgo = Boolean(voz.propuestas?.length || voz.pedidosDeFoto?.length);
   const { cerrar: cerrarBienvenida } = bienvenida;
@@ -386,6 +388,9 @@ export default function HoyScreen() {
       </>
     );
   }
+
+  /* Recién abierta la app, mientras se sabe si toca la Bienvenida: sigue el logo del arranque. */
+  if (decidiendo) return <PantallaDeArranque />;
 
   return (
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>

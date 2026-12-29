@@ -1152,3 +1152,27 @@ JavaScript: no hace falta APK.
 > **Revierte** el punto dorado del 2026-12-23.
 
 Pruebas: `barraDePestanasPastilla.test.ts`.
+
+## Corrección por pedido del dueño — 2026-12-29 — Áureo se ve nítido en los teléfonos (#371)
+
+* **Pedido textual:** «en móvil Android la mascota se ve pixeleada, ajustemos eso también».
+* **Causa:** los dibujos medían 260 px y en la Bienvenida se estiraban a 570–800 px; además iban con compresión fuerte.
+* **Lo que cambia y nada más:** los 24 archivos de `assets/aureo/` se volvieron a sacar del dibujo original a 640 px. Mismos tamaños en pantalla y
+  colores.
+* **Prueba:** `gestosDeAureo.test.ts` exige 640 px y un tope de peso por archivo.
+
+## Cambio por pedido del dueño — 2026-12-29 — Áureo llega volando, saluda de verdad y la app abre sin espera en blanco
+
+* **Pedido textual:** «el ícono se ve IA, y la mascota está plana: debe aparecer levantándose, saludando, si tenemos varios movimientos y poses» y, al ver el
+  video, «que sea más rápido, porque el usuario se aburre». Tab autorizado con ese pedido: `Hoy`, solo en esto.
+* **Causa de lo plano:** `saluda`, `celebra` y `piensa` se habían grabado 2 s tarde, cuando el movimiento ya había pasado: nunca levantaba el ala ni saltaba.
+  Se grabaron de nuevo enteros, del reposo al reposo (3,6 s), y ahora saluda con el ala grande. Cambian en toda la app.
+* **Bienvenida:** sube volando desde abajo, se posa, saluda y guiña (`llega.webp`, 2,3 s, una vez; sube en 0,56 s); la frase entra cuando ya pasó; después comenta el día y va
+  alternando gestos con 1,8 s de descanso (sin ronda con «reducir movimiento» ni con la voz de SER abierta). El adorno de la hora usa las ilustraciones
+  pintadas de Entrenar. Al abrir la app ya no se ve Hoy un instante antes: espera la decisión con el fondo, 1,5 s como mucho.
+* **Arranque sin blanco:** el logo nativo se queda hasta que la app dibuja lo suyo y `PantallaDeArranque` lo releva, igual y en el mismo sitio, mientras se sabe
+  quién entra. Los términos se piden a la vez que la sesión (`adelantoDeTerminos.ts`): una ida y vuelta menos.
+* **Probado y descartado por el dueño:** que Áureo se asomara al registrar cada hábito («no, para nada eso»). No volver a proponerlo.
+* **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 17 MB (antes 4,4), que bajan una vez.
+* **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `adelantoDeTerminos.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
+

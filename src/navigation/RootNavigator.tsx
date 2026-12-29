@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PantallaDeArranque } from '../components/PantallaDeArranque';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { TabBar } from '../components/TabBar';
 import HoyScreen from '../screens/HoyScreen';
@@ -57,7 +58,7 @@ export function RootNavigator() {
   // Mientras se rehidrata la sesión guardada todavía no se sabe si hay usuario: mostrar el login
   // acá haría que parpadee para alguien que ya estaba logueado.
   if (sesionCargando) {
-    return null;
+    return <PantallaDeArranque />;
   }
 
   if (!isAuthenticated) {
@@ -70,7 +71,7 @@ export function RootNavigator() {
   // onboarding no esté resuelto no se decide nada: no se muestra la ficha para sacarla después,
   // ni se manda al home por las dudas.
   if (!onboardingResuelto) {
-    return null;
+    return <PantallaDeArranque />;
   }
 
   if (!isOnboardingCompleted) {
@@ -83,14 +84,14 @@ export function RootNavigator() {
   }
   // Personal con varias: la pregunta de la primera vez. Hasta leer lo recordado de esta cuenta no se decide (sin parpadeo).
   if (formacion?.puedeElegir && !eleccion.cargada) {
-    return null;
+    return <PantallaDeArranque />;
   }
   if (hayQueElegirAlEntrar(formacion, eleccion.yaEligio)) {
     return <EleccionDeFormacionScreen onElegida={eleccion.recordar} />;
   }
   // Hasta leer qué se le pide (una lectura corta) no se decide: así la app no se ve un instante antes de la pantalla de aceptar.
   if (!terminos.cargada) {
-    return null;
+    return <PantallaDeArranque />;
   }
   if (debeAceptarAntesDeEntrar(terminos.terminos) && terminos.terminos) {
     return <TerminosActualizadosScreen terminos={terminos.terminos} alAceptar={() => void terminos.releer()} alCerrarSesion={logout} alCambiar={terminos.releer} />;

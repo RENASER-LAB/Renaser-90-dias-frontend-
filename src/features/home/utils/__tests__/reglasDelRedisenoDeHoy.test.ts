@@ -108,7 +108,7 @@ describe('cuándo sale la Bienvenida', () => {
   });
 
   it('el adorno sigue la hora del día, no el clima', () => {
-    expect([6, 13, 20, 2].map(adornoDeLaHora)).toEqual(['sunrise', 'sun', 'moon', 'moon']);
+    expect([6, 13, 20, 2].map(adornoDeLaHora)).toEqual(['ritual-manana', 'ritual-mediodia', 'ritual-noche', 'ritual-noche']);
   });
 });
 
