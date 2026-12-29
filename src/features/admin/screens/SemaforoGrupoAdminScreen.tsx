@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useSystemBackHandler } from '../../../hooks/useSystemBackHandler';
@@ -65,7 +66,7 @@ export function SemaforoGrupoAdminScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo={titulo} subtitulo="Semáforo del grupo" onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
@@ -90,7 +91,7 @@ export function SemaforoGrupoAdminScreen({
             return () => onAbrirAprendiz(persona);
           }}
         />
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

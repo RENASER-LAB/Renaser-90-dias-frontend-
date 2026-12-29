@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -131,7 +132,7 @@ export function AdminInicioScreen({
         onVolver={onSalir}
         accion={{ etiqueta: 'Mi programa', onPress: onSalir }}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -206,7 +207,7 @@ export function AdminInicioScreen({
             </Pressable>
           ))}
         </View>
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

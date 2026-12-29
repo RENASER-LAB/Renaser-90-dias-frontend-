@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useMemo, useState } from 'react';
 import { SoloConConexion } from '../../sinRed/components/SoloConConexion';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
@@ -77,7 +78,7 @@ export function MiIngresoScreen({
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Mi ingreso" onVolver={onVolver} />
       <SoloConConexion>
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -159,7 +160,7 @@ export function MiIngresoScreen({
             ) : null}
           </>
         )}
-      </ScrollView>
+      </ScrollBajoLaBarra>
       </SoloConConexion>
     </SafeAreaView>
   );

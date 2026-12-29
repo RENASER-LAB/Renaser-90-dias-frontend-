@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -35,7 +36,7 @@ export function FormacionesAdminScreen({ onVolver, onAbrir }: { onVolver: () => 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Formaciones" subtitulo="Escuela, Diplomado y Certificación" onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -92,7 +93,7 @@ export function FormacionesAdminScreen({ onVolver, onAbrir }: { onVolver: () => 
             </Presionable>
           );
         })}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

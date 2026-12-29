@@ -78,13 +78,19 @@ describe('la marca de la pestaña abierta', () => {
     expect(aireDebajoDeLaBarra(0, 'ios')).toBe(18);
   });
 
-  it('el desvanecido es opaco justo donde termina la pantalla: si no, en oscuro se ve el corte detrás de la píldora', () => {
-    const [d] = dibujar(0).root.findAll(n => n.props.testID === 'desvanecido-de-la-barra');
-    expect(estilo(d)).toMatchObject({ top: 0, height: SOLAPE });
-    expect(d.props.colors).toEqual([`${light.bg}00`, light.bg]);
-    // Y por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
-    const [caja] = dibujar(0).root.findAll(n => n.props.testID === 'caja-de-la-barra');
-    expect(estilo(caja)).toMatchObject({ zIndex: 1, elevation: 1, shadowColor: 'transparent' });
+  // Dueño, 2026-12-29: «el fondo que se transparente como Uber, para no bloquear lo que viene más abajo».
+  it('detrás de la píldora no hay nada pintado: ni franja ni desvanecido, en ninguna pestaña', () => {
+    for (let i = 0; i < RUTAS.length; i++) {
+      const raiz = dibujar(i);
+      const pintadas = raiz.root.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor));
+      const [pildora] = raiz.root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string');
+      const dentro = pildora.findAll(() => true);
+      expect(pintadas.length).toBeGreaterThan(0);
+      for (const p of pintadas) expect(dentro).toContain(p);
+      // Y flota por encima de la pantalla: en Android, sin subir de capa, se dibujaba debajo.
+      const [caja] = raiz.root.findAll(n => n.props.testID === 'caja-de-la-barra');
+      expect(estilo(caja)).toMatchObject({ position: 'absolute', zIndex: 1, elevation: 1, shadowColor: 'transparent' });
+    }
   });
 
   it('se monta sobre la pantalla menos que el relleno final de 36, para no tapar lo último', () => {

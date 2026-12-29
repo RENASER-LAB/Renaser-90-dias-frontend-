@@ -1,3 +1,4 @@
+import { ScrollBajoLaBarra } from '../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Alert } from '../components/Alerta';
@@ -539,7 +540,7 @@ export default function PlanScreen() {
       ) : null}
 
       {/* Plan sigue montado detrás de «Mi recorrido»: al volver está como se dejó y no se relee. */}
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         ref={scrollRef}
         innerViewRef={interiorRef as React.RefObject<View>}
@@ -670,7 +671,7 @@ export default function PlanScreen() {
           )}
           </View>
         </View>
-      </ScrollView>
+      </ScrollBajoLaBarra>
 
       {celebracion.contenido ? (
         <PantallaDeCelebracion

@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -54,7 +55,7 @@ export function FichasAdminScreen({ onBack }: { onBack: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Fichas" subtitulo="Qué se le pregunta a quien entra" onVolver={onBack} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -129,7 +130,7 @@ export function FichasAdminScreen({ onBack }: { onBack: () => void }) {
           Personas
         </TituloDeSeccion>
         <BotonSecundario etiqueta="Asignar a varias personas" icono="users" onPress={() => setVista('asignar')} />
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

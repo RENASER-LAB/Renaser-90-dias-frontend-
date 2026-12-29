@@ -1,3 +1,4 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,7 +50,7 @@ export function DenunciasAdminScreen({ onVolver }: { onVolver: () => void }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Denuncias" subtitulo="Lo que denunció la comunidad" onVolver={onVolver} />
       <View style={{ flex: 1 }}>
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -90,7 +91,7 @@ export function DenunciasAdminScreen({ onVolver }: { onVolver: () => void }) {
               <BotonSecundario etiqueta={e.falloAlTraerMas ? 'Reintentar' : 'Ver más denuncias'} cargando={e.cargandoMas} onPress={() => void e.traerMas()} />
             </View>
           ) : null}
-        </ScrollView>
+        </ScrollBajoLaBarra>
         <AvisoDeAbajo aviso={e.aviso} onTerminar={e.cerrarAviso} />
       </View>
 

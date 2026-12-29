@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonPeligro, BotonPrincipal, BotonSecundario, TituloDeSeccion } from '../../../components/Legible';
@@ -290,8 +291,9 @@ export function SolicitudesAdminScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Solicitudes" subtitulo={subtitulo} onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
+        conPie={seleccionando && vista === 'PENDING'}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -417,7 +419,7 @@ export function SolicitudesAdminScreen({
             cargando={cargandoMas}
           />
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
       {/* Fijo abajo mientras se elige (E2E de las formaciones, 01/11/2026): al final de la lista, con 17 pendientes, había que desplazarla entera después de
           marcar para encontrar el botón. Se corre lo justo para no quedar debajo del botón flotante de SER. */}
       {seleccionando && vista === 'PENDING' ? (

@@ -1,3 +1,4 @@
+import { ScrollBajoLaBarra } from '../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../theme/fuentes';
 import { salirAvisandoPendientes } from '../features/sinRed/salirAvisandoPendientes';
 import { HojaDelSobrenombre } from '../features/sobrenombre/components/HojaDelSobrenombre';
@@ -13,8 +14,7 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
-  Pressable,
+    Pressable,
   Platform,
   TextInput,
 } from 'react-native';
@@ -862,7 +862,7 @@ export default function YoScreen() {
       {/* 1. PANTALLA PRINCIPAL "YO" (DISEÑO ORIGINAL 100% INTACTO)                 */}
       {/* ========================================================================= */}
       {activeView === 'main' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1087,14 +1087,14 @@ export default function YoScreen() {
               onPress={() => setActiveView('hub')}
             />
           </View>
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 2. CENTRO DE PERFIL ORGANIZADO EN 4 FASES/CAJONES EJECUTIVOS              */}
       {/* ========================================================================= */}
       {activeView === 'hub' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1266,14 +1266,14 @@ export default function YoScreen() {
               />
             </GrupoDeAjustes>
           </View>
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* SUB-VISTA: LO QUE RENASIA RECUERDA DE TI (D-167)                          */}
       {/* ========================================================================= */}
       {activeView === 'memoria_renasia' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1297,14 +1297,14 @@ export default function YoScreen() {
             onOlvidarTodo={() => void memoriaRenasia.olvidarTodo()}
             onReintentar={() => void memoriaRenasia.recargar()}
           />
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 3. SUB-VISTA: 🎙️ MI ONBOARDING (2 ETAPAS)                                */}
       {/* ========================================================================= */}
       {activeView === 'onboarding' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1455,12 +1455,12 @@ export default function YoScreen() {
               </Presionable>
             ) : null}
           </View>
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* Spec 027 (FR-023): los términos que aceptó, en solo lectura: versión, día, firma y texto. */}
       {activeView === 'terminos' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1482,14 +1482,14 @@ export default function YoScreen() {
               {terminosAceptados ? 'No pudimos leer tus términos. Vuelve a Mis documentos e inténtalo de nuevo.' : 'Cargando tus términos…'}
             </Text>
           )}
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 4. SUB-VISTA: 📜 EL PACTO DE RENACIMIENTO (CON FIRMA)                     */}
       {/* ========================================================================= */}
       {activeView === 'pacto' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1606,14 +1606,14 @@ export default function YoScreen() {
               />
             </>
           )}
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 5. SUB-VISTA: 📸 REGISTRO DE EVIDENCIAS                                   */}
       {/* ========================================================================= */}
       {activeView === 'evidencias' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1729,14 +1729,14 @@ export default function YoScreen() {
               </View>
             )}
           </View>
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 8. SUB-VISTA: 👤 EDITAR PERFIL                                            */}
       {/* ========================================================================= */}
       {activeView === 'editar_perfil' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1888,14 +1888,14 @@ export default function YoScreen() {
             disabled={guardandoPerfil}
             style={{ width: '100%', marginBottom: 28 }}
           />
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 10. SUB-VISTA: ✨ EL MÉTODO RENASER                                       */}
       {/* ========================================================================= */}
       {activeView === 'metodo' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1914,14 +1914,14 @@ export default function YoScreen() {
 
             <Text style={[t.small, { color: c.textSoft, paddingRight: entradaParaElLanzador(horizontalPadding) }]}>{`${metodoFases.length} fases en ${duracionDelPrograma} días: verte sin filtros, desarmar el sabotaje, elegir desde el gozo y ejecutar.`}</Text>
           </View>
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 12. SUB-VISTA: 🔔 NOTIFICACIONES                                          */}
       {/* ========================================================================= */}
       {activeView === 'notificaciones' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1937,14 +1937,14 @@ export default function YoScreen() {
         >
           {/* Spec 065: «Avisos de tus hábitos» es solo para quien ya terminó su programa. */}
           <InterruptoresDeAvisos terminoSuPrograma={user?.finDelPrograma?.completado === true} />
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* 13. SUB-VISTA: ALARMAS (2026-09-26, E-10)                                  */}
       {/* ========================================================================= */}
       {activeView === 'alarmas' && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -1959,7 +1959,7 @@ export default function YoScreen() {
           showsVerticalScrollIndicator={false}
         >
           {user?.id ? <SeccionAlarmas userId={user.id} pagos={miIngreso.ingreso?.pagos ?? null} /> : null}
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       <ElegirHabitoParaFotoModal

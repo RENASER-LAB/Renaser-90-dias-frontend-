@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
@@ -107,7 +108,7 @@ export function CategoriasDeHabitoAdminScreen({
         onVolver={onVolver}
         accion={enTodas ? undefined : { etiqueta: 'Nueva', onPress: () => { setError(null); setEditando({ clave: null }); } }}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -154,7 +155,7 @@ export function CategoriasDeHabitoAdminScreen({
             onBajar={() => void mover(categoria.key, 1)}
           />
         ))}
-      </ScrollView>
+      </ScrollBajoLaBarra>
 
       <HojaDeLaCategoria
         visible={editando !== null}

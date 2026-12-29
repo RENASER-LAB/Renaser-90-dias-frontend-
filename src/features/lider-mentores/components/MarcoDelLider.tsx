@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CabeceraAdmin } from '../../admin/components/CabeceraAdmin';
@@ -43,7 +44,7 @@ export function MarcoDelLider({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <BarraDelLider titulo={titulo} onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -60,7 +61,7 @@ export function MarcoDelLider({
         }}
       >
         {children}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

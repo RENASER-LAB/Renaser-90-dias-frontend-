@@ -1,3 +1,4 @@
+import { ScrollBajoLaBarra } from '../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { tituloEnTipoOracion } from '../features/habits/utils/tituloEnTipoOracion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, RefreshControl, useWindowDimensions } from 'react-native';
@@ -394,7 +395,7 @@ export default function HoyScreen() {
 
   return (
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         ref={scrollRef}
         contentContainerStyle={[
@@ -537,7 +538,7 @@ export default function HoyScreen() {
             onAbrirEvento={abrirEvento}
           />
         </EntradaDePantalla>
-      </ScrollView>
+      </ScrollBajoLaBarra>
       {chatDeVoz}
       {/* D-163: la hoja de acción de la voz. Flotante y una sola a la vez: la voz no llena la pantalla. */}
       <AccionDelAcompanante

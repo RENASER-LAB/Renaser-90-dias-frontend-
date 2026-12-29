@@ -1,11 +1,11 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import { SoloConConexion } from '../../sinRed/components/SoloConConexion';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
-  StyleSheet,
+    StyleSheet,
   Text,
   View,
   type NativeScrollEvent,
@@ -389,7 +389,7 @@ function SeccionEventosConRed({
   /** El scroll de la sección. El pull-to-refresh va solo en la lista y en «Mi agenda». */
   const conRefresco = vista.nombre === 'lista' || vista.nombre === 'agenda';
   const envolver = (hijo: React.ReactNode) => (
-    <ScrollView
+    <ScrollBajoLaBarra
       {...barraAlDesplazar}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={estiloDelContenido}
@@ -407,7 +407,7 @@ function SeccionEventosConRed({
       }
     >
       {hijo}
-    </ScrollView>
+    </ScrollBajoLaBarra>
   );
 
   if (vista.nombre === 'formulario') {

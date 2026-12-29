@@ -1,8 +1,9 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { NotasDeLectura } from '../../mentor/components/NotasDeLectura';
 import { tituloEnTipoOracion } from '../../habits/utils/tituloEnTipoOracion';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '../../../components/Alerta';
@@ -252,7 +253,7 @@ export function FichaAprendizScreen({
         onVolver={onVolver}
         accion={{ etiqueta: abriendoChat ? '…' : 'Escribirle', onPress: escribirle }}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -515,7 +516,7 @@ export function FichaAprendizScreen({
         {ofrecerEliminar ? (
           <BotonPeligro etiqueta="Eliminar cuenta" onPress={() => setEliminandoCuenta(true)} estilo={{ marginTop: 12 }} />
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
       <AvisoBreve texto={avisoFinal} onCerrar={cerrarAviso} />
     </SafeAreaView>
   );

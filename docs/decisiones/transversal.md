@@ -1176,3 +1176,13 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
 * **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 17 MB (antes 4,4), que bajan una vez.
 * **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `adelantoDeTerminos.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
 
+## Cambio por pedido del dueño — 2026-12-29 — detrás de la barra de pestañas se ve el contenido
+
+* **Pedido textual:** «esta parte, el fondo, que se transparente como Uber para no bloquear lo que viene más abajo». Tabs autorizados con ese pedido: los
+  cinco, solo en lo que hay detrás y debajo de la barra.
+* **Lo que cambia y nada más:** se quitan la franja del color del fondo y su desvanecido. La píldora flota y las listas llegan hasta el borde del teléfono
+  pasando por detrás (`ScrollBajoLaBarra`, 64 listas), con ese espacio sumado a su relleno final para que lo último se vea y se toque. Al esconderse la
+  barra la pantalla ya no cambia de alto.
+* **Sigue igual:** la píldora, sus íconos, cuándo se esconde, y las pantallas con algo fijo abajo (la caja de escribir, un pie), que conservan su lugar.
+* **Pruebas:** `scrollBajoLaBarra.test.ts` (falla si una lista que esconde la barra vuelve a cortarse en ella), `barraDePestanasPastilla.test.ts`,
+  `TabBar.test.ts`.

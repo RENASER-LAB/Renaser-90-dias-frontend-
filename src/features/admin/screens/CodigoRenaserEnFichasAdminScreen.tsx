@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmacionEnLinea } from '../../../components/ConfirmacionEnLinea';
@@ -78,7 +79,7 @@ export function CodigoRenaserEnFichasAdminScreen({ onVolver }: { onVolver: () =>
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo={TITULO_DE_LA_PANTALLA} subtitulo={SUBTITULO_DE_LA_PANTALLA} onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -126,7 +127,7 @@ export function CodigoRenaserEnFichasAdminScreen({ onVolver }: { onVolver: () =>
             ) : null}
           </View>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

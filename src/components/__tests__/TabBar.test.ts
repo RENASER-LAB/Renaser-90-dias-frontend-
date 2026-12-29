@@ -75,27 +75,25 @@ describe('TabBar al desplazar', () => {
   const barraInterior = (raiz: ReactTestRenderer) => raiz.root.findAll(n => typeof n.props.onLayout === 'function')[0];
   /** La caja de afuera: la madre de la barra, la que reserva el lugar. */
   const estiloDeLaCaja = (raiz: ReactTestRenderer) =>
-    StyleSheet.flatten(raiz.root.findAll(n => n.props.testID === 'caja-de-la-barra')[0].props.style) as { height?: number };
+    StyleSheet.flatten(raiz.root.findAll(n => n.props.testID === 'caja-de-la-barra')[0].props.style) as { position?: string; height?: number; backgroundColor?: string };
 
-  it('escondida, la caja queda del alto del borde seguro y la barra se desliza fuera de la pantalla', () => {
+  it('flota sobre la pantalla sin pintar nada detrás; escondida, se desliza afuera y la pantalla no cambia de alto', () => {
     let raiz!: ReactTestRenderer;
     act(() => {
       raiz = TestRenderer.create(conBarra(0));
     });
     act(() => barraInterior(raiz).props.onLayout({ nativeEvent: { layout: { height: 100 } } }));
-    expect(estiloDeLaCaja(raiz).height).toBe(100);
+    expect(estiloDeLaCaja(raiz)).toMatchObject({ position: 'absolute', bottom: 0 });
+    expect(estiloDeLaCaja(raiz).backgroundColor).toBeUndefined();
+    expect(barra!.espacio()).toBe(72); // lo que tapa: 100 menos lo que se monta (28)
     expect(barra!.altoQueGana.value).toBe(48); // 100 menos el borde seguro (24) y lo que se monta sobre la pantalla (28)
     act(() => barra!.fijarVisible(false));
     act(() => raiz.update(conBarra(0)));
     expect(barra!.escondida.value).toBe(1);
-    expect(estiloDeLaCaja(raiz).height).toBe(24);
+    expect(barra!.espacio()).toBe(72);
     const estilo = StyleSheet.flatten(barraInterior(raiz).props.style) as {
-      position: string;
-      bottom: number;
       transform: Array<{ translateY: number }>;
     };
-    expect(estilo.position).toBe('absolute');
-    expect(estilo.bottom).toBe(0);
     // Su alto entero más lo que asoma el botón de TRAINING: no queda nada a la vista.
     expect(estilo.transform[0].translateY).toBeGreaterThan(100);
     expect(barraInterior(raiz).props.accessibilityElementsHidden).toBe(true);

@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -63,7 +64,7 @@ export function CajaListaScreen({
         onVolver={onVolver}
         accion={{ etiqueta: descargando ? '…' : 'Descargar', onPress: () => void descargar() }}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -141,7 +142,7 @@ export function CajaListaScreen({
         ) : null}
 
         <BotonSecundario etiqueta="Contenido y carta" icono="stack" onPress={onEditarContenido} />
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

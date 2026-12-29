@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -92,7 +93,7 @@ export function MisGruposScreen({
         </Presionable>
       </View>
 
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -140,7 +141,7 @@ export function MisGruposScreen({
             ))}
           </Aparicion>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

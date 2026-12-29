@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonPeligro, BotonPrincipal, BotonSecundario } from '../../../components/Legible';
@@ -154,7 +155,7 @@ export function CajaDetalleScreen({ aprendizId, onVolver }: { aprendizId: string
         subtitulo={detalle ? subtituloDe(detalle) : null}
         onVolver={reportando ? () => setReportando(false) : onVolver}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -231,7 +232,7 @@ export function CajaDetalleScreen({ aprendizId, onVolver }: { aprendizId: string
             <HistorialDeLaCaja historial={detalle.historial} />
           </>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Alert } from '../../../components/Alerta';
@@ -220,7 +221,7 @@ export function FichaDePersona({
 
       {aviso ? <View style={[estilos.aviso, { paddingHorizontal: horizontalPadding, maxWidth: contentMaxWidth, alignSelf: isTablet ? 'center' : 'stretch', width: isTablet ? '100%' : undefined }]}>{aviso}</View> : null}
 
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -350,7 +351,7 @@ export function FichaDePersona({
         {/* 5. Lo de quien abre la ficha: contenido propio y, al final, sus botones. Sin contenido, sin hueco. */}
         {despues ? <View style={estilos.ranura}>{despues}</View> : null}
         {contenidoDelPie ? <View style={estilos.ranura}>{contenidoDelPie}</View> : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
 
       {/* La evidencia de un hábito cumplido: foto, audio, video o texto, con anterior y siguiente dentro del día. */}
       {habitoConEvidencia ? (

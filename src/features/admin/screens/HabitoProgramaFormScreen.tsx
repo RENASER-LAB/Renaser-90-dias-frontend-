@@ -1,3 +1,4 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -233,7 +234,7 @@ export function HabitoProgramaFormScreen({
         subtitulo={`${esNuevo ? 'Del programa, no personal' : habito?.isActive ? 'Activo' : 'Inactivo'} · ${nombreLargoDeFormacion(formacionDelHabito)}`}
         onVolver={() => void salir()}
       />
-      <ScrollView
+      <ScrollBajoLaBarra
         ref={scroll}
         {...barraAlDesplazar}
         style={{ flex: 1 }}
@@ -429,7 +430,7 @@ export function HabitoProgramaFormScreen({
             <Text style={ayuda}>Solo se puede eliminar un hábito que nadie registró todavía.</Text>
           </View>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

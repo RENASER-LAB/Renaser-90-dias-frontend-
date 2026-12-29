@@ -1,6 +1,7 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../../../theme/fuentes';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../components/Icon';
@@ -100,7 +101,7 @@ export function MiCelulaScreen({
         </Presionable>
       </View>
 
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -198,7 +199,7 @@ export function MiCelulaScreen({
             ) : null}
           </>
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
 
       <HojaDeMiEvaluacion
         visible={evaluacionAbierta}

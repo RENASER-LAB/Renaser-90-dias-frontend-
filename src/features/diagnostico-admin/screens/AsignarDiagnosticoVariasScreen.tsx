@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotonPrincipal, BotonSecundario, TituloDeSeccion } from '../../../components/Legible';
@@ -96,7 +97,7 @@ export function AsignarDiagnosticoVariasScreen({ onVolver }: { onVolver: () => v
         </Tarjeta>
       </View>
 
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
@@ -197,7 +198,7 @@ export function AsignarDiagnosticoVariasScreen({ onVolver }: { onVolver: () => v
         {lista.hayMas && !lista.cargando ? (
           <BotonSecundario etiqueta={`Ver más (${lista.personas.length} de ${lista.total ?? '—'})`} onPress={lista.verMas} />
         ) : null}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }

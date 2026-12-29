@@ -1,3 +1,4 @@
+import { FlatListBajoLaBarra, ScrollBajoLaBarra } from '../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import { fuentes } from '../theme/fuentes';
 import { SoloConConexion } from '../features/sinRed/components/SoloConConexion';
 import { alVolverLaConexion } from '../features/sinRed/estadoDeConexion';
@@ -3155,7 +3156,7 @@ function ComunidadPorFormacion({
       {/* Spec 048 fase 2 (FR-018, FR-021): sin señal el Muro sigue abierto para escribir; arriba van las propias que esperan
           señal y, en vez del error rojo, una nota de que el resto se verá al volver la señal. */}
       {seccionActiva === 'muro' && !seccionEnMantenimiento && (
-        <FlatList
+        <FlatListBajoLaBarra
           {...barraAlDesplazar}
           ref={muroListaRef}
           data={publicacionesEnEspera.length ? [...publicacionesEnEspera, ...posts] : posts}
@@ -3360,7 +3361,7 @@ function ComunidadPorFormacion({
       {/* SECCIONES TESTIMONIOS Y RANKING (comparten contenedor de scroll)          */}
       {/* ========================================================================= */}
       {(seccionActiva === 'testimonios' || seccionActiva === 'ranking') && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -3603,7 +3604,7 @@ function ComunidadPorFormacion({
               </SoloConConexion>
             </View>
           )}
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
@@ -3627,7 +3628,7 @@ function ComunidadPorFormacion({
         />
       )}
       {inExclusiveResources && !seccionEnMantenimiento && selectedCourse === null && fullScreenLesson === null && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -3751,14 +3752,14 @@ function ComunidadPorFormacion({
               </Presionable>
             ))}
           </View>
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* VISTA 3.1: DETALLE DEL CURSO (SECCIONES Y RECURSOS)                       */}
       {/* ========================================================================= */}
       {inExclusiveResources && !seccionEnMantenimiento && selectedCourse !== null && fullScreenLesson === null && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
@@ -3915,14 +3916,14 @@ function ComunidadPorFormacion({
 
           {/* D-99/D-255: preguntarle a SER sobre ESTE curso (era Sparkie), al pie de la lista de lecciones. */}
           <ChatDelCurso cursoId={selectedCourse.id} cursoTitulo={selectedCourse.title} diaPrograma={diaPrograma} />
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
       {/* VISTA 3.2: LECCIÓN A PANTALLA COMPLETA (VIDEO, DOC, LINK, ESCRITO)        */}
       {/* ========================================================================= */}
       {inExclusiveResources && !seccionEnMantenimiento && leccionMostrada !== null && (
-        <ScrollView
+        <ScrollBajoLaBarra
           {...barraAlDesplazar}
           keyboardShouldPersistTaps="handled"
           ref={leccionScrollRef}
@@ -4130,7 +4131,7 @@ function ComunidadPorFormacion({
             leccionTitulo={leccionMostrada.title}
             diaPrograma={diaPrograma}
           />
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}
@@ -4162,7 +4163,7 @@ function ComunidadPorFormacion({
             soporte. Eran la misma lista dos veces, una en cada pestaña.
       */}
       {enTribu && activeChat === null && (
-        <ScrollView
+        <ScrollBajoLaBarra
           ref={tribuScrollRef}
           {...barraAlDesplazar}
           onScroll={alDesplazarTribu}
@@ -4547,7 +4548,7 @@ function ComunidadPorFormacion({
           )}
           </>
           )}
-        </ScrollView>
+        </ScrollBajoLaBarra>
       )}
 
       {/* ========================================================================= */}

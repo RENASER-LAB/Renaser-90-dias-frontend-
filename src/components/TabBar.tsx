@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, View, Text, Pressable, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
@@ -100,20 +99,13 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     mostrar?.();
   }, [state.index, ocultaPorLaPantalla, mostrar]);
 
-  /* La barra NO se desmonta. Dos piezas:
-     - La CAJA de afuera está en el flujo y es la que reserva lugar: con la barra a la vista mide lo
-       que la barra; escondida, solo el borde seguro de abajo (pintado de `c.bg`, para que nada
-       quede bajo la barra de gestos), y la pantalla crece en lo mismo. Ese alto cambia UNA vez por
-       vez que la barra se va o vuelve, en JS: ninguna pantalla necesita un relleno distinto para
-       cada estado. Desde el 2026-12-23 la caja se monta `SOLAPE` sobre la pantalla (menos que los 36 de relleno final de
-       la regla §2): el contenido se desvanece detrás de la píldora y al llegar al final no queda nada tapado.
-     - La BARRA va pegada al fondo de la caja y se desliza con `transform` en el hilo de UI
-       (Reanimated): baja su alto entero más lo que asoma el botón de TRAINING (`SOBRESALE`).
-     > **Corregido el 2026-10-02**, el mismo día: la primera versión animaba el ALTO de la caja con
-     > Reanimated cuadro a cuadro. En el emulador la barra quedaba a medio salir (a ~2/3 del camino,
-     > con el botón de TRAINING asomando abajo) y Yoga además aplastaba la barra de adentro, que se
-     > medía cada vez más baja (100 → 37 dp). Animar un alto es una propiedad de layout; un
-     > `transform` no lo es y no tiene esos problemas. */
+  /* La barra NO se desmonta y flota sobre la pantalla (2026-12-29, pedido del dueño: «que se transparente como Uber»): detrás de la píldora no hay
+     nada pintado y las listas pasan por debajo (`ScrollBajoLaBarra`). Lo que tapa se lo dice al proveedor (`espacio`): las pestañas lo reservan
+     como relleno de abajo (`RootNavigator`), para lo que va fijo, y las listas se lo devuelven. Es siempre el mismo, esté a la vista o escondida:
+     ninguna pantalla cambia de alto al esconderse. Se monta `SOLAPE` sobre ese espacio, menos que los 36 de relleno final de la regla §2.
+     Se desliza con `transform` en el hilo de UI (Reanimated): baja su alto entero más `SOBRESALE`.
+     > **Corregido el 2026-12-29.** Antes una caja en el flujo reservaba el lugar, pintada de `c.bg` con un desvanecido encima, y cambiaba de
+     > alto al esconderse la barra. */
   const altoQueGana = barra?.altoQueGana;
   const [altoBarra, setAltoBarra] = useState<number | null>(null);
   const escondidaEnJs = useSyncExternalStore(barra?.suscribir ?? sinSuscripcion, () => barra?.estaEscondida() ?? false);
@@ -122,15 +114,15 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     if (altoQueGana) altoQueGana.value = Math.max(0, alto - inset - SOLAPE);
     if (alto !== altoBarra) setAltoBarra(alto);
   };
+  const fijarEspacio = barra?.fijarEspacio;
+  useEffect(() => {
+    fijarEspacio?.(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE));
+  }, [fijarEspacio, ocultaPorLaPantalla, altoBarra]);
   const escondida = barra?.escondida;
   const estiloDeLaBarra = useAnimatedStyle(() => {
     if (!escondida || !altoQueGana) return {};
     return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOLAPE + SOBRESALE) }] };
   });
-  /* Hasta medirla, la barra va en el flujo como siempre (y de ahí sale su alto). */
-  const caja = altoBarra === null ? null : escondidaEnJs ? { height: inset, backgroundColor: c.bg } : { height: altoBarra, marginTop: -SOLAPE };
-  const pegadaAlFondo = altoBarra === null ? null : styles.pegadaAlFondo;
-
   /* 2026-09-26: una pestaña puede pedir la pantalla entera (una conversación de Comunidad, como en
      WhatsApp) con `tabBarStyle: { display: 'none' }`. Una barra propia no lee esa opción sola, así
      que se mira acá; ver `navigation/pestanasOcultas.ts`. Va después de los hooks a propósito. */
@@ -151,18 +143,14 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
        Arreglo: se pinta `c.bg` opaco de base y `c.cardBg` como capa encima, reproduciendo
        exactamente la composición "tarjeta sobre página" que el token asume. En modo claro no
        cambia nada visible (`bg` #FCFBF9 y `cardBg` #FDFCFA son opacos y casi idénticos). */
-    <View testID="caja-de-la-barra" pointerEvents="box-none" style={[styles.encima, caja]}>
+    <View testID="caja-de-la-barra" pointerEvents="box-none" style={styles.encima}>
       <Animated.View
         onLayout={medir}
         pointerEvents={escondidaEnJs ? 'none' : 'box-none'}
         importantForAccessibility={escondidaEnJs ? 'no-hide-descendants' : 'auto'}
         accessibilityElementsHidden={escondidaEnJs}
-        style={[styles.barOuter, pegadaAlFondo, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
+        style={[styles.barOuter, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
       >
-        {/* La pantalla termina `SOLAPE` por debajo del borde de la barra: el desvanecido tiene que ser opaco justo ahí. Si llega después, en modo
-            oscuro se ve el corte como un rectángulo detrás de la píldora (reporte del dueño, 2026-12-23). */}
-        <LinearGradient testID="desvanecido-de-la-barra" pointerEvents="none" colors={[`${c.bg}00`, c.bg]} style={styles.desvanecido} />
-        <View pointerEvents="none" style={[styles.fondo, { backgroundColor: c.bg }]} />
         <View
           testID="pildora-de-la-barra"
           style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: c.divider }, mode === 'light' && styles.sombra]}
@@ -202,20 +190,14 @@ export function aireDebajoDeLaBarra(bordeSeguro: number, sistema: string = Platf
   return Math.max(bordeSeguro, 10) + AIRE_DEBAJO;
 }
 
-/** Cuánto se monta la barra sobre la pantalla. Menos que los 36 de relleno final de toda pantalla: al llegar al final no tapa nada. */
+/** Cuánto se monta la barra sobre el espacio reservado. Menos que los 36 de relleno final de toda pantalla: al llegar al final no tapa nada. */
 export const SOLAPE = 28;
 
 
 const styles = StyleSheet.create({
   barOuter: { paddingHorizontal: 12, paddingTop: 4 },
-  /* Android dibuja la pantalla por encima de lo que se le monta si esto no sube de capa: sin él se veía solo la píldora (que tiene elevación) y
-     no el desvanecido, y quedaba un corte recto detrás. Sin color de sombra: esa capa dejaba una raya gris de lado a lado encima de la barra. */
-  encima: { zIndex: 1, elevation: 1, shadowColor: 'transparent' },
-  desvanecido: { position: 'absolute', left: 0, right: 0, top: 0, height: SOLAPE },
-  fondo: { position: 'absolute', left: 0, right: 0, top: SOLAPE, bottom: 0 },
-  /* Al fondo de la caja: cuando la caja se achica, la barra no se corre, solo la tapa el
-     deslizamiento (`transform`). */
-  pegadaAlFondo: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  /* Sobre la pantalla. Android dibuja encima lo que tiene elevación si esto no sube de capa; sin color de sombra, porque dejaba una raya gris. */
+  encima: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 1, elevation: 1, shadowColor: 'transparent' },
   bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', borderRadius: 33, borderWidth: 1, padding: 5 },
   relleno: { borderRadius: 33 },
   sombra: { shadowColor: '#3B2A10', shadowOpacity: 0.1, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 5 },

@@ -1,5 +1,6 @@
+import { ScrollBajoLaBarra } from '../../../../navigation/barraAlDesplazar/ScrollBajoLaBarra';
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '../../../../components/Icon';
@@ -32,7 +33,7 @@ export function TerminosAdminScreen({ onVolver, onAbrir }: { onVolver: () => voi
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
       <CabeceraAdmin titulo="Términos y condiciones" subtitulo="Uno por formación" onVolver={onVolver} />
-      <ScrollView
+      <ScrollBajoLaBarra
         {...barraAlDesplazar}
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -79,7 +80,7 @@ export function TerminosAdminScreen({ onVolver, onAbrir }: { onVolver: () => voi
             </Presionable>
           );
         })}
-      </ScrollView>
+      </ScrollBajoLaBarra>
     </SafeAreaView>
   );
 }
