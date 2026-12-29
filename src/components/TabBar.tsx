@@ -108,6 +108,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
      Se desliza con `transform` en el hilo de UI (Reanimated): baja su alto entero más `SOBRESALE`.
      > **Corregido el 2026-12-29.** Antes una caja en el flujo reservaba el lugar, pintada de `c.bg` con un desvanecido encima, y cambiaba de
      > alto al esconderse la barra. */
+  const sube = mode === 'dark' ? SUBE_DE_NOCHE : 0;
   const altoQueGana = barra?.altoQueGana;
   const [altoBarra, setAltoBarra] = useState<number | null>(null);
   const escondidaEnJs = useSyncExternalStore(barra?.suscribir ?? sinSuscripcion, () => barra?.estaEscondida() ?? false);
@@ -117,13 +118,13 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     if (alto !== altoBarra) setAltoBarra(alto);
   };
   useEffect(() => {
-    fijarEspacioDeLaBarra(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE));
-  }, [ocultaPorLaPantalla, altoBarra]);
+    fijarEspacioDeLaBarra(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE + sube));
+  }, [ocultaPorLaPantalla, altoBarra, sube]);
   useEffect(() => () => fijarEspacioDeLaBarra(0), []);
   const escondida = barra?.escondida;
   const estiloDeLaBarra = useAnimatedStyle(() => {
     if (!escondida || !altoQueGana) return {};
-    return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOLAPE + SOBRESALE) }] };
+    return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOLAPE + SOBRESALE + sube) }] };
   });
   /* 2026-09-26: una pestaña puede pedir la pantalla entera (una conversación de Comunidad, como en
      WhatsApp) con `tabBarStyle: { display: 'none' }`. Una barra propia no lee esa opción sola, así
@@ -154,10 +155,10 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         accessibilityElementsHidden={escondidaEnJs}
         style={[styles.barOuter, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
       >
-        <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={velo.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={velo.map(([donde]) => donde) as [number, number, ...number[]]} style={StyleSheet.absoluteFill} />
+        <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={velo.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={velo.map(([donde]) => donde) as [number, number, ...number[]]} style={[StyleSheet.absoluteFill, { top: -sube }]} />
         <View
           testID="pildora-de-la-barra"
-          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? c.border : c.divider }, mode === 'light' && styles.sombra]}
+          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? c.bg : c.divider }, mode === 'light' && styles.sombra]}
         >
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: mode === 'dark' ? c.bg : c.cardBg }]} />
           {state.routes.map((route, i) => {
@@ -185,8 +186,14 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
  * lo taparía). Sin nada, el texto de atrás competía con la barra («no tanto transparente», dueño, 2026-12-29); con la franja de antes no se veía.
  */
 export const VELO: readonly (readonly [number, string])[] = [[0, '00'], [0.4, 'AD'], [1, 'D9']];
-/** De noche casi lo tapa: el texto blanco sobre negro se lee aunque quede poco de él («tener cuidado con esta parte», dueño, 2026-12-29). */
-export const VELO_DE_NOCHE: readonly (readonly [number, string])[] = [[0, '00'], [0.3, 'D9'], [0.6, 'F2'], [1, 'F7']];
+/**
+ * De noche casi lo tapa, porque el texto blanco sobre negro se lee aunque quede poco de él («tener cuidado con esta parte», dueño, 2026-12-29), y empieza
+ * `SUBE_DE_NOCHE` más arriba que la barra: arrancando justo en ella, la tarjeta de atrás se cortaba en una raya al borde de la píldora.
+ */
+export const VELO_DE_NOCHE: readonly (readonly [number, string])[] = [[0, '00'], [0.08, '26'], [0.16, '8C'], [0.24, 'E0'], [0.5, 'F7'], [1, 'FA']];
+
+/** Cuánto sube el velo de noche por encima de la barra. Se suma al espacio reservado, para que no apague lo último de cada pantalla. */
+export const SUBE_DE_NOCHE = 28;
 
 const sinSuscripcion = () => () => undefined;
 

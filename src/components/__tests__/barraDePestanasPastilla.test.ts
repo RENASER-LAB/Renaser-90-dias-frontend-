@@ -19,7 +19,8 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
+import { aireDebajoDeLaBarra, SOLAPE, SUBE_DE_NOCHE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
+import { useEspacioDeLaBarra } from '../../navigation/barraAlDesplazar/espacioDeLaBarra';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
 import { dark, light } from '../../theme/tokens';
@@ -41,6 +42,19 @@ function dibujar(indice: number): ReactTestRenderer {
     raiz = TestRenderer.create(React.createElement(TabBar, props));
   });
   return raiz;
+}
+
+/** Lo que la barra dejó reservado, leído como lo lee una pantalla. */
+function leerEspacioDeLaBarra(): number {
+  let espacio = -1;
+  const Lector = () => {
+    espacio = useEspacioDeLaBarra();
+    return null;
+  };
+  act(() => {
+    TestRenderer.create(React.createElement(Lector));
+  });
+  return espacio;
 }
 
 const pestana = (raiz: ReactTestRenderer, nombre: string): ReactTestInstance =>
@@ -104,17 +118,39 @@ describe('la marca de la pestaña abierta', () => {
   });
 
   // Dueño, 2026-12-29: «la navegación de acuerdo al negro que tenemos». El gris de antes desentonaba.
-  it('de noche la píldora es del mismo negro que la pantalla y se distingue por su borde', () => {
+  it('de noche la píldora es del mismo negro que la pantalla, sin una línea gris alrededor', () => {
     mockModo.mode = 'dark';
     try {
       const [pildora] = dibujar(0).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string');
       const lisos = pildora.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor)).map(n => estilo(n).backgroundColor).filter(color => color !== 'transparent');
       expect(new Set(lisos)).toEqual(new Set([dark.bg]));
-      expect(estilo(pildora)).toMatchObject({ borderColor: dark.border, borderWidth: 1 });
-      expect(dark.border).not.toBe(dark.bg);
+      expect(estilo(pildora)).toMatchObject({ borderColor: dark.bg, borderWidth: 1 });
     } finally {
       mockModo.mode = 'light';
     }
+  });
+
+  // Dueño, 2026-12-29: «no corregiste el borde». El velo arrancaba en la barra y cortaba la tarjeta de atrás en una raya.
+  it('de noche el velo empieza antes que la barra, sube de a poco, y ese alto se reserva', () => {
+    const velo = () => estilo(dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra')[0]).top;
+    const reservado = () => {
+      const raiz = dibujar(0);
+      const caja = raiz.root.findAll(n => typeof n.props.onLayout === 'function' && n.props.accessibilityRole !== 'tab')[0];
+      act(() => caja.props.onLayout({ nativeEvent: { layout: { height: 100 } } }));
+      return leerEspacioDeLaBarra();
+    };
+    expect(velo()).toBeCloseTo(0);
+    const deDia = reservado();
+    mockModo.mode = 'dark';
+    try {
+      expect(velo()).toBe(-SUBE_DE_NOCHE);
+      expect(reservado()).toBe(deDia + SUBE_DE_NOCHE);
+    } finally {
+      mockModo.mode = 'light';
+    }
+    // Ningún salto: en cada tramo de la subida, menos de la mitad de la fuerza.
+    const subida = VELO_DE_NOCHE.filter(([x]) => x <= 0.24).map(([, f]) => parseInt(f, 16) / 255);
+    subida.slice(1).forEach((f, i) => expect(f - subida[i]).toBeLessThan(0.5));
   });
 
   it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {
