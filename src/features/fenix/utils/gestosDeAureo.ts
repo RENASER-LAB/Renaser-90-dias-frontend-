@@ -6,8 +6,29 @@ import type { GestoDeAureo } from '../components/Aureo';
 import type { DiaDelSemaforo } from '../../semaforo/types/semaforo.types';
 import { fechaLocalISO } from '../../objetivos/utils/ventanasDePlanificacion';
 
-/** Lo que dura una vuelta de cada dibujo de `assets/aureo/*.webp` (54 cuadros, medido en los doce). `gestosDeAureo.test.ts` lo comprueba. */
+/** Lo que dura una vuelta de reposo, escucha y habla (54 cuadros). `gestosDeAureo.test.ts` comprueba las duraciones contra los dibujos. */
 export const DURACION_DEL_GESTO_MS = 3618;
+
+/** Lo que dura `llega.webp`, que se ve una sola vez: sube volando, se posa, saluda con el ala, guiña y queda en reposo (86 cuadros). */
+export const DURACION_DE_LA_LLEGADA_MS = 4300;
+
+/** Saluda, celebra y piensa: el movimiento entero, del reposo al reposo (72 cuadros). Hasta el 28/12 se grababan 2 s tarde y salían quietos (#371). */
+const DURACION_DE_UN_GESTO_ENTERO_MS = 3600;
+
+export function duracionDelGesto(gesto: GestoDeAureo): number {
+  if (gesto === 'llega') return DURACION_DE_LA_LLEGADA_MS;
+  return gesto === 'saluda' || gesto === 'celebra' || gesto === 'piensa' ? DURACION_DE_UN_GESTO_ENTERO_MS : DURACION_DEL_GESTO_MS;
+}
+
+/** Cómo se asoma al registrar un hábito: saluda al despertar, al dormir y al compartir; en los demás celebra. */
+export function gestoAlCumplir(dibujo: string | undefined): GestoDeAureo {
+  return dibujo === 'despertar' || dibujo === 'dormir' || dibujo === 'post-diario' ? 'saluda' : 'celebra';
+}
+
+/** Lo que Áureo va haciendo en la Bienvenida mientras la persona la mira, con un descanso entre uno y otro (dueño, 29/12: «tenemos varios movimientos»). */
+const RONDA_DE_LA_BIENVENIDA: readonly GestoDeAureo[] = ['celebra', 'saluda', 'piensa'];
+export const DESCANSO_ENTRE_GESTOS_MS = 2200;
+export const gestoDeLaRonda = (vuelta: number): GestoDeAureo => RONDA_DE_LA_BIENVENIDA[vuelta % RONDA_DE_LA_BIENVENIDA.length];
 
 /** Ayer quedó todo cumplido, según el semáforo del servidor (la misma regla que la tira de la semana). Sin ese dato, no. */
 export function ayerCumplio(ahora: Date, dias?: ReadonlyArray<Pick<DiaDelSemaforo, 'fecha' | 'estado' | 'porcentaje'>> | null): boolean {

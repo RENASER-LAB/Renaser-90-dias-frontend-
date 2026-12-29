@@ -13,7 +13,7 @@ jest.mock('../../../mentor/notificaciones/rutaDeAviso', () => ({ momentoDeLaUlti
 
 import { marcarCapaObligatoria, olvidarCapasObligatorias } from '../../../../navigation/capasObligatorias';
 import { claveDelDia } from '../../../fenix/utils/hitosDelFenix';
-import { CLAVE_DE_LA_BIENVENIDA, ESPERA_A_LOS_AVISOS_MS, useBienvenidaDelDia } from '../useBienvenidaDelDia';
+import { CLAVE_DE_LA_BIENVENIDA, ESPERA_A_LOS_AVISOS_MS, TOPE_PARA_DECIDIR_MS, useBienvenidaDelDia } from '../useBienvenidaDelDia';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -68,6 +68,34 @@ describe('la Bienvenida, una vez al día por persona', () => {
     expect(ultimo.visible).toBe(true);
     expect(espera.mock.calls.some(([, ms]) => typeof ms === 'number' && ms > 0 && ms <= 700)).toBe(false);
     espera.mockRestore();
+  });
+
+  it('mientras decide, Hoy no se dibuja; al decidir, o si el teléfono tarda, sí', async () => {
+    const vistos: string[] = [];
+    function Testigo() {
+      const b = useBienvenidaDelDia('u1');
+      vistos.push(b.decidiendo ? 'fondo' : b.visible ? 'bienvenida' : 'hoy');
+      return null;
+    }
+    await act(async () => void (raiz = TestRenderer.create(React.createElement(Testigo))));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(ESPERA_A_LOS_AVISOS_MS + 50)));
+    expect(vistos).not.toContain('hoy');
+    expect(vistos.at(-1)).toBe('bienvenida');
+    cerrarLaApp();
+    // Ya vista hoy: del fondo a Hoy, sin Bienvenida.
+    vistos.length = 0;
+    await act(async () => void (raiz = TestRenderer.create(React.createElement(Testigo))));
+    expect(vistos.at(-1)).toBe('hoy');
+    expect(vistos).not.toContain('bienvenida');
+    cerrarLaApp();
+    // Almacenamiento trabado: el tope evita el hueco.
+    vistos.length = 0;
+    const trabado = jest.spyOn(AsyncStorage, 'getItem').mockReturnValue(new Promise(() => {}));
+    await act(async () => void (raiz = TestRenderer.create(React.createElement(Testigo))));
+    expect(vistos.at(-1)).toBe('fondo');
+    await act(async () => void (await jest.advanceTimersByTimeAsync(TOPE_PARA_DECIDIR_MS)));
+    expect(vistos.at(-1)).toBe('hoy');
+    trabado.mockRestore();
   });
 
   it('se puede volver a ver a mano desde «Bienvenida»', async () => {

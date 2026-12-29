@@ -1157,6 +1157,21 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
 
 * **Pedido textual:** «en móvil Android la mascota se ve pixeleada, ajustemos eso también».
 * **Causa:** los dibujos medían 260 px y en la Bienvenida se estiraban a 570–800 px; además iban con compresión fuerte.
-* **Lo que cambia y nada más:** los 24 archivos de `assets/aureo/` se volvieron a sacar del dibujo original a 640 px. Mismos gestos, duración, tamaños en
-  pantalla y colores. Pesan 12 MB en total (antes 4,4), que bajan una vez con la actualización.
+* **Lo que cambia y nada más:** los 24 archivos de `assets/aureo/` se volvieron a sacar del dibujo original a 640 px. Mismos tamaños en pantalla y
+  colores.
 * **Prueba:** `gestosDeAureo.test.ts` exige 640 px y un tope de peso por archivo.
+
+## Cambio por pedido del dueño — 2026-12-29 — Áureo llega volando, saluda de verdad y se asoma al registrar un hábito
+
+* **Pedido textual:** «el ícono se ve IA, y la mascota está plana: debe aparecer levantándose, saludando, si tenemos varios movimientos y poses» y «más
+  animaciones, aprovechar las poses que tenemos para registrar». Tabs autorizados con ese pedido: `Hoy` y `Training`, solo en esto.
+* **Causa de lo plano:** `saluda`, `celebra` y `piensa` se habían grabado 2 s tarde, cuando el movimiento ya había pasado: nunca levantaba el ala ni saltaba.
+  Se grabaron de nuevo enteros, del reposo al reposo (3,6 s), y ahora saluda con el ala grande. Cambian en toda la app.
+* **Bienvenida:** sube volando desde abajo, se posa, saluda y guiña (`llega.webp`, 4,3 s, una vez); la frase entra cuando ya pasó; después comenta el día y va
+  alternando gestos con 2,2 s de descanso (sin ronda con «reducir movimiento» ni con la voz de SER abierta). El adorno de la hora usa las ilustraciones
+  pintadas de Entrenar. Al abrir la app ya no se ve Hoy un instante antes: espera la decisión con el fondo, 1,5 s como mucho.
+* **Al registrar un hábito** (`AureoQueAsoma`): se asoma 3 s abajo a la izquierda en un disco, celebra (saluda en Despertar, Dormir y Post diario) y se va. No
+  recibe toques, no se apila, no sale con lo marcado sin señal ni con lo que confirma la cola, y la pantalla de «¡Día completo!» lo reemplaza.
+* **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 18 MB (antes 4,4), que bajan una vez.
+* **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `aureoQueAsoma.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
+

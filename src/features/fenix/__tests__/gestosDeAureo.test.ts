@@ -3,7 +3,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import fs from 'fs';
 import path from 'path';
 
-import { ayerCumplio, comentarioDeLaBienvenida, DURACION_DEL_GESTO_MS, gestoDelCamino } from '../utils/gestosDeAureo';
+import { ayerCumplio, comentarioDeLaBienvenida, duracionDelGesto, gestoDelCamino, gestoDeLaRonda } from '../utils/gestosDeAureo';
 
 /** Suma lo que dura cada cuadro (`ANMF`) de un webp animado. */
 function duracionDe(archivo: string): number {
@@ -28,20 +28,27 @@ describe('los gestos de Áureo', () => {
   it('ningún dibujo se estira en un teléfono: miden 640 px (213 dp a densidad 3) sin pasarse de peso (#371)', () => {
     const carpeta = path.join(__dirname, '../../../../assets/aureo');
     const dibujos = fs.readdirSync(carpeta).filter(f => f.endsWith('.webp'));
-    expect(dibujos).toHaveLength(24);
+    expect(dibujos).toHaveLength(26);
     for (const f of dibujos) {
       const { ancho, alto, kb } = medidasDe(path.join(carpeta, f));
-      expect([f, ancho, alto]).toEqual([f, 640, 640]);
+      const lado = f.startsWith('llega') ? 738 : 640; // la llegada usa un lienzo más ancho, a la misma escala
+      expect([f, ancho, alto]).toEqual([f, lado, lado]);
       // Todos bajan al teléfono con cada actualización que los cambie.
-      expect([f, kb <= (f.includes('quieto') ? 60 : 1200)]).toEqual([f, true]);
+      expect([f, kb <= (f.includes('quieto') ? 60 : f.startsWith('llega') ? 1800 : 1500)]).toEqual([f, true]);
     }
   });
 
-  it('la vuelta declarada es la de los doce dibujos animados', () => {
+  it('la vuelta declarada es la de cada dibujo animado, y la llegada se ve una sola vez', () => {
     const carpeta = path.join(__dirname, '../../../../assets/aureo');
     const animados = fs.readdirSync(carpeta).filter(f => !f.includes('quieto'));
-    expect(animados).toHaveLength(12);
-    for (const f of animados) expect([f, duracionDe(path.join(carpeta, f))]).toEqual([f, DURACION_DEL_GESTO_MS]);
+    expect(animados).toHaveLength(14);
+    for (const f of animados) {
+      const gesto = f.replace(/(-navidad)?\.webp$/, '') as Parameters<typeof duracionDelGesto>[0];
+      expect([f, duracionDe(path.join(carpeta, f))]).toEqual([f, duracionDelGesto(gesto)]);
+      const d = fs.readFileSync(path.join(carpeta, f));
+      // `ANIM`: color de fondo (4) y vueltas (2); 0 = sin fin.
+      expect([f, d.readUInt16LE(d.indexOf('ANIM', 0, 'latin1') + 12)]).toEqual([f, gesto === 'llega' ? 1 : 0]);
+    }
   });
 
   it('en la Bienvenida celebra si ayer cumplió; si no, piensa con el día sin armar; si no, nada', () => {

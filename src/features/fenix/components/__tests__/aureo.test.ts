@@ -11,7 +11,7 @@ jest.mock('expo-image', () => {
   return { Image: (p: object) => R.createElement(View, { testID: 'dibujo', ...p }) };
 });
 
-import { DURACION_DEL_GESTO_MS } from '../../utils/gestosDeAureo';
+import { duracionDelGesto } from '../../utils/gestosDeAureo';
 import { Aureo, type GestoDeAureo } from '../Aureo';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,7 +20,7 @@ const dibujo = (p: Partial<React.ComponentProps<typeof Aureo>>) => {
   act(() => {
     raiz = TestRenderer.create(React.createElement(Aureo, { size: 200, ...p }));
   });
-  return raiz.root.findAll(n => n.props.testID === 'dibujo')[0].props as { source: unknown; autoplay: boolean };
+  return raiz.root.findAll(n => n.props.testID === (p.gesto === 'llega' && !p.quieto ? 'dibujo-de-la-llegada' : 'dibujo'))[0].props as { source: unknown; autoplay: boolean };
 };
 afterEach(() => {
   mockReducido = false;
@@ -32,17 +32,29 @@ const NAVIDAD = new Date(2026, 11, 23, 12);
 // spec 063 FR-003
 describe('Áureo', () => {
   it('se mueve en cada gesto y la foto fija no', () => {
-    for (const gesto of ['reposo', 'saluda', 'escucha', 'piensa', 'habla', 'celebra'] as GestoDeAureo[]) {
+    for (const gesto of ['llega', 'reposo', 'saluda', 'escucha', 'piensa', 'habla', 'celebra'] as GestoDeAureo[]) {
       expect(dibujo({ gesto, ahora: VERANO }).autoplay).toBe(true);
       expect(dibujo({ gesto, ahora: VERANO, quieto: true }).autoplay).toBe(false);
     }
   });
 
   it('lleva gorro solo en la temporada de Navidad, en cada gesto', () => {
-    for (const gesto of ['reposo', 'saluda', 'escucha', 'piensa', 'habla', 'celebra'] as GestoDeAureo[]) {
+    for (const gesto of ['llega', 'reposo', 'saluda', 'escucha', 'piensa', 'habla', 'celebra'] as GestoDeAureo[]) {
       expect(JSON.stringify(dibujo({ gesto, ahora: NAVIDAD }).source)).toContain(`${gesto}-navidad`);
       expect(JSON.stringify(dibujo({ gesto, ahora: VERANO }).source)).not.toContain('navidad');
     }
+  });
+
+  it('la llegada se queda hasta que el gesto que sigue está dibujado: no se encoge ni deja un hueco', () => {
+    dibujo({ gesto: 'llega', ahora: VERANO });
+    const hay = (id: string) => raiz.root.findAll(n => n.props.testID === id && typeof n.type !== 'string');
+    const lado = () => (hay('dibujo-de-la-llegada')[0].props.style as { width: number }[])[1].width;
+    expect(lado()).toBeCloseTo((200 * 300) / 260);
+    act(() => raiz.update(React.createElement(Aureo, { size: 200, gesto: 'reposo', ahora: VERANO })));
+    expect(lado()).toBeCloseTo((200 * 300) / 260);
+    act(() => (hay('dibujo')[0].props as { onDisplay: () => void }).onDisplay());
+    expect(hay('dibujo-de-la-llegada')).toHaveLength(0);
+    expect(hay('dibujo')).toHaveLength(1);
   });
 
   // Closes #364: con la escala de animación del sistema en 0 toda la app quedaba quieta.
@@ -51,7 +63,7 @@ describe('Áureo', () => {
     jest.useFakeTimers();
     const ahora = () => raiz.root.findAll(n => n.props.testID === 'dibujo')[0].props as { source: unknown; autoplay: boolean };
     expect(dibujo({ gesto: 'celebra', ahora: VERANO }).autoplay).toBe(true);
-    act(() => jest.advanceTimersByTime(DURACION_DEL_GESTO_MS - 1));
+    act(() => jest.advanceTimersByTime(duracionDelGesto('celebra') - 1));
     expect(ahora().autoplay).toBe(true);
     act(() => jest.advanceTimersByTime(1));
     expect(ahora().autoplay).toBe(false);
@@ -61,7 +73,7 @@ describe('Áureo', () => {
     // Otro gesto es otra cosa que pasa: también se hace una vez.
     act(() => raiz.update(React.createElement(Aureo, { size: 200, gesto: 'saluda', ahora: VERANO })));
     expect(ahora().autoplay).toBe(true);
-    act(() => jest.advanceTimersByTime(DURACION_DEL_GESTO_MS));
+    act(() => jest.advanceTimersByTime(duracionDelGesto('saluda')));
     expect(ahora().autoplay).toBe(false);
     act(() => raiz.update(React.createElement(Aureo, { size: 200, gesto: 'piensa', quieto: true, ahora: VERANO })));
     expect(ahora().autoplay).toBe(false);

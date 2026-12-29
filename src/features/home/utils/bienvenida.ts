@@ -2,7 +2,7 @@
  * Las reglas de la Bienvenida de Hoy (spec 063 FR-004): una vez al día por persona, solo al abrir la app en Hoy y nunca si la trajo un aviso,
  * una alarma, el widget o un enlace. Puras; el almacenamiento y la pantalla van aparte.
  */
-import type { IconName } from '../../../components/Icon';
+import type { IdDeIlustracion } from '../../habits/utils/ilustracionDeHabito';
 
 /** ¿La URL con la que arrancó la app es un enlace que lleva a algún lado? La del cliente de desarrollo y la raíz de la web no lo son. */
 export function esUnaLlegadaPorEnlace(url: string | null | undefined): boolean {
@@ -19,11 +19,11 @@ export function tocaLaBienvenida({ vistaEl, hoy, llegoPorOtroLado }: { vistaEl: 
   return !llegoPorOtroLado && vistaEl !== hoy;
 }
 
-/** El adorno de la hora del día (no es el clima): amanece, sol o luna. */
-export function adornoDeLaHora(hora: number): IconName {
-  if (hora >= 5 && hora < 12) return 'sunrise';
-  if (hora >= 12 && hora < 18) return 'sun';
-  return 'moon';
+/** El adorno de la hora del día (no es el clima): amanece, sol o luna, con las ilustraciones pintadas de Entrenar (dueño, 29/12: el de línea «se ve IA»). */
+export function adornoDeLaHora(hora: number): IdDeIlustracion {
+  if (hora >= 5 && hora < 12) return 'ritual-manana';
+  if (hora >= 12 && hora < 18) return 'ritual-mediodia';
+  return 'ritual-noche';
 }
 
 /** Cuánto del recorrido hay que arrastrar, o a qué velocidad (dp/ms) soltar, para empezar. */

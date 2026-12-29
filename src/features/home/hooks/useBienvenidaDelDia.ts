@@ -11,6 +11,8 @@ import { esUnaLlegadaPorEnlace, tocaLaBienvenida } from '../utils/bienvenida';
 export const CLAVE_DE_LA_BIENVENIDA = 'hoy.bienvenida.';
 /** Lo que se espera a que un aviso tocado llegue a anotarse antes de decidir. */
 export const ESPERA_A_LOS_AVISOS_MS = 700;
+/** Lo más que Hoy puede quedar sin dibujarse mientras se decide: si el teléfono tarda, se ve Hoy y no un hueco. */
+export const TOPE_PARA_DECIDIR_MS = 1500;
 
 /** Cuándo arrancó la app. Al abrirla, la espera cuenta desde acá y no desde que se dibuja Hoy: así Hoy no se ve un instante antes de la Bienvenida. */
 const ARRANQUE = Date.now();
@@ -37,10 +39,12 @@ async function llegoPorOtroLado(desde: number): Promise<boolean> {
 /**
  * La Bienvenida de Hoy. Se decide al montar Hoy y cuando la app vuelve a primer plano en otro día; se anota en el momento de mostrarla (si la
  * app se cierra a la mitad, no vuelve). Con una capa obligatoria encima (Código Renaser, arranque guiado, recorrido) no se dibuja, y si la
- * persona sale de Hoy se descarta. Sin almacenamiento no se muestra: es un extra, nunca algo que pueda trabar la app.
+ * persona sale de Hoy se descarta. `decidiendo` es cierto solo al abrir la app, hasta saber si toca: Hoy espera sin dibujarse, para no
+ * verse un instante antes de la Bienvenida (29/12). Sin almacenamiento no se muestra: es un extra, nunca algo que pueda trabar la app.
  */
-export function useBienvenidaDelDia(usuarioId: string | null | undefined): { visible: boolean; abrir: () => void; cerrar: () => void } {
+export function useBienvenidaDelDia(usuarioId: string | null | undefined): { visible: boolean; decidiendo: boolean; abrir: () => void; cerrar: () => void } {
   const [pendiente, setPendiente] = useState(false);
+  const [decidiendo, setDecidiendo] = useState(Boolean(usuarioId));
   const enfocada = useIsFocused();
   const enfocadaRef = useRef(enfocada);
   enfocadaRef.current = enfocada;
@@ -62,10 +66,17 @@ export function useBienvenidaDelDia(usuarioId: string | null | undefined): { vis
         setPendiente(true);
       } catch {
         // Sin almacenamiento no hay bienvenida.
+      } finally {
+        if (mio === turno.current) setDecidiendo(false);
       }
     },
     [usuarioId],
   );
+
+  useEffect(() => {
+    const tope = setTimeout(() => setDecidiendo(false), TOPE_PARA_DECIDIR_MS);
+    return () => clearTimeout(tope);
+  }, []);
 
   useEffect(() => {
     void revisar(0);
@@ -84,5 +95,5 @@ export function useBienvenidaDelDia(usuarioId: string | null | undefined): { vis
 
   const abrir = useCallback(() => setPendiente(true), []);
   const cerrar = useCallback(() => setPendiente(false), []);
-  return { visible: pendiente && enfocada && !hayCapa, abrir, cerrar };
+  return { visible: pendiente && enfocada && !hayCapa, decidiendo: decidiendo && !hayCapa, abrir, cerrar };
 }

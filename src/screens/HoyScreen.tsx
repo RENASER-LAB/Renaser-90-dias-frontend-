@@ -54,6 +54,7 @@ import { vistaDeLaAccionDeHoy } from '../features/home/utils/vistaDeLaAccionDeHo
 import { minutosDeAhora } from '../features/training/utils/listaDelDia';
 import { AccionDelAcompanante } from '../features/renasia/components/AccionDelAcompanante';
 import { escucharPropuestaConfirmada } from '../features/renasia/events/avisoPropuestaConfirmada';
+import { marcarSerEnLaCabecera } from '../features/renasia/state/serEnLaCabecera';
 import { RenasiaPanel } from '../features/renasia/screens/RenasiaPanel';
 import { tocarEmpiezaAEscuchar } from '../features/renasia/utils/rotuloDelOrbe';
 import { useVozDelOrbe } from '../features/renasia/hooks/useVozDelOrbe';
@@ -328,9 +329,12 @@ export default function HoyScreen() {
   /* La Bienvenida (spec 063 FR-004): una vez al día. Es un estado de Hoy con la barra de pestañas escondida. */
   const bienvenida = useBienvenidaDelDia(user?.id);
   const bienvenidaALaVista = bienvenida.visible && !diagnosticoAbierto;
+  const { decidiendo } = bienvenida;
   useEffect(() => {
-    (navigation as any).setOptions?.({ tabBarStyle: bienvenidaALaVista ? { display: 'none' } : undefined });
-  }, [navigation, bienvenidaALaVista]);
+    (navigation as any).setOptions?.({ tabBarStyle: bienvenidaALaVista || decidiendo ? { display: 'none' } : undefined });
+  }, [navigation, bienvenidaALaVista, decidiendo]);
+  /* Ni la barra ni el botón de SER asoman antes que la Bienvenida. */
+  useEffect(() => (decidiendo ? marcarSerEnLaCabecera() : undefined), [decidiendo]);
   /* Lo que SER propone o pide se contesta en Hoy: la Bienvenida se quita de en medio. */
   const serPideAlgo = Boolean(voz.propuestas?.length || voz.pedidosDeFoto?.length);
   const { cerrar: cerrarBienvenida } = bienvenida;
@@ -386,6 +390,9 @@ export default function HoyScreen() {
       </>
     );
   }
+
+  /* Recién abierta la app, mientras se sabe si toca la Bienvenida: solo el fondo, un instante. */
+  if (decidiendo) return <View testID="hoy-decidiendo" style={{ flex: 1, backgroundColor: c.bg }} />;
 
   return (
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
