@@ -698,3 +698,13 @@ no hizo, recién sale la alarma y suena hasta que pare o deslice»; «si hizo, y
 > **Revierte** la spec 062 FR-006 («el último aviso del día es la pantalla completa»), que con un solo aviso de 30 minutos abría la alarma media hora antes.
 
 Pruebas: Jest con marca `spec 062 FR-030` a `FR-033`; flujos `alarma-pantalla/07` y `08`. Issues #361, #362 y #363.
+
+## Corrección por pedido del dueño — 2026-12-29 — deslizar la alarma llega antes al registro
+
+* **Pedido textual:** «el tiempo de deslizar hacia cumplir el hábito demora mucho en abrir la app y cargar todo; veo mucha latencia».
+* **Causa:** con la app cerrada, arrancaba en Hoy, que pedía todo lo suyo, y recién después saltaba a Entrenar y cargaba de nuevo.
+* **Lo que cambia y nada más:** si la abrió un aviso o una alarma, arranca en la pestaña de ese aviso (`pestanaDelAvisoEnEspera`). Qué se abre en ella y cuándo
+  (después del Código Renaser, por ejemplo) sigue igual. Medido en el emulador, de que arranca el código a poder registrar: 4,0 s → 2,5 s.
+* **Prueba:** `abrirAviso.test.ts`.
+* **Pendiente, exige compilar (#375):** con el volumen de alarma en 0 la alarma se abre muda y los botones mueven el de la música. Está hecho en la rama
+  `alarma-con-volumen-en-cero`, con el tope de 30 minutos.
