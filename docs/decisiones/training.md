@@ -706,3 +706,19 @@ corrección del 2026-10-17 cada foco borraba los registros y los pedía de cero.
 * **Lo que cambia y nada más:** en la lista «Por hora», la fila «Acción · Cuerpo» (o Negocio, o Relaciones) lleva una diana con flecha dibujada en el
   mismo estilo que los hábitos (`assets/practicas/accion.png`), en vez del círculo con la diana de línea. Sin hora, su raya va gris como en las demás filas.
 * **Pruebas:** `src/features/training/components/__tests__/dibujoDeLaAccion.test.ts`.
+
+## Corrección — 2026-12-28 — la lista de Entrenar no se dibuja de nuevo si no llegó nada nuevo
+
+* **Pedido del dueño:** «con poca conexión se demora en cargar el tab de Muro, Plan y Entrenar» y, tras ver la especificación de los
+  redibujos, «sí bro, procede ahora sí, siguiendo el arnés» (issue #368). Antes había descartado mostrar datos guardados por riesgo.
+* **Lo que pasaba:** al abrirse, la lista de hoy se dibujaba 5 veces para mostrar lo mismo que con 1: dos por la evidencia de las acciones, una por
+  los eventos y una por el audio de la Pastilla, aunque no trajeran nada nuevo.
+* **Lo que cambia y nada más:** la evidencia y los eventos iguales conservan lo que ya se tenía (`sinCambios.ts`), y la lista solo se dibuja si
+  cambia algo suyo (`ListaDeHoy` con `memo`; sus funciones y el contexto de los pasos conservan su identidad, `useFuncionEstable`).
+* **No cambian** los pedidos al servidor, los textos, el orden, las animaciones, el reloj de 30 s de la lista ni las alarmas. Una foto nueva, un
+  evento nuevo, movido o cancelado se ven como antes.
+* **Pruebas:** `trainingSinRedibujos.test.ts` (cuenta los dibujos con la pantalla de verdad), `sinCambios.test.ts`, `useFuncionEstable.test.ts` y
+  `useEventosDeLaSemana.test.ts`.
+* **Medido** en el emulador con wifi, 4 vueltas de cada una: las trabas después de recibir los datos bajan de 1.006 a 738 ms (medianas) y de 5 o 6 a 3.
+  Queda una de ~220 ms cuando llega el audio: ya no son las filas (se dibujan una vez), es la pantalla con sus hojas cerradas. No se tocó.
+* Solo JavaScript: no necesita compilación nueva ni cambios en el servidor.

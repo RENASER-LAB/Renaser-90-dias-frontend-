@@ -35,6 +35,7 @@ import { fechaDelDiaUno, partesDelTitulo, semanaDe, sePuedeLeerElDia, tituloDelD
 import { vistaDeOtroDia } from '../utils/vistaDeOtroDia';
 import { HojaConectarPasos } from '../../pasos/components/HojaConectarPasos';
 import { HojaDeKilometros } from '../../pasos/components/HojaDeKilometros';
+import { useFuncionEstable } from '../../../hooks/useFuncionEstable';
 import { ProveedorDePasosDeLaLista, type PasosDeLaLista } from '../../pasos/components/PasosDeLaLista';
 import type { PasosEnTraining } from '../../pasos/hooks/usePasosDelDia';
 import { abreLaHojaDeKilometros } from '../../pasos/utils/vistaDeKilometros';
@@ -255,6 +256,15 @@ export function TrainingPorHora({
     [onAbrirEvento, onRegistrar, pasos, esLaFilaDeLaCarrera],
   );
   const alTocarLaFila = useCallback((item: ItemDelDia, modo: ModoDeLaFila) => abrirFila(item, modo, esHoy), [abrirFila, esHoy]);
+  /* Issue #368: lo que recibe `ListaDeHoy` (con `memo`) conserva su identidad; la pantalla crea sus funciones de nuevo en cada dibujo. */
+  const abrirEstable = useFuncionEstable(alTocarLaFila);
+  const marcarEstable = useFuncionEstable((item: ItemDelDia) => {
+    if (item.habit) onMarcar(item.habit);
+  });
+  const subirEstable = useFuncionEstable((item: ItemDelDia) => {
+    if (item.habit) onRegistrar(item.habit);
+  });
+  const verResaltadoEstable = useFuncionEstable((y: number) => alVerResaltado?.(y));
 
   const alElegirLaAccion = useCallback(
     (item: ItemDelDia, accion: AccionDeLaHoja) => {
@@ -348,20 +358,26 @@ export function TrainingPorHora({
   }, [esHoy, dia.iso, dia.relacion, hoyIso, diaPrograma, contexto, ocurrencias, planHabits, preferencias, acciones, estadoDe(dia.iso)]);
 
   /* Lo que la fila de «Kilómetros diarios» necesita de los pasos (contexto de la lista de hoy). */
+  /* Por sus valores y no por el objeto `pasos`, que es nuevo en cada dibujo: todas las filas escuchan este contexto (issue #368). */
+  const actualizarPasos = useFuncionEstable(() => void pasos?.actualizar());
+  const registrarPasos = useFuncionEstable(() => void pasos?.registrar());
+  const registroDeLosPasos = pasos?.registroId ?? null;
+  const vistaDeLosPasos = pasos?.vista ?? null;
+  const registrandoLosPasos = pasos?.registrando ?? false;
   const pasosDeLaLista = useMemo<PasosDeLaLista | null>(
     () =>
-      pasos && pasos.registroId
+      registroDeLosPasos && vistaDeLosPasos
         ? {
-            registroId: pasos.registroId,
-            vista: pasos.vista,
-            registrando: pasos.registrando,
+            registroId: registroDeLosPasos,
+            vista: vistaDeLosPasos,
+            registrando: registrandoLosPasos,
             onConectar: () => setConectarAbierta(true),
-            onActualizar: () => void pasos.actualizar(),
-            onRegistrar: () => void pasos.registrar(),
+            onActualizar: actualizarPasos,
+            onRegistrar: registrarPasos,
             carrera: ofrecerCarrera,
           }
         : null,
-    [pasos, ofrecerCarrera],
+    [registroDeLosPasos, vistaDeLosPasos, registrandoLosPasos, actualizarPasos, registrarPasos, ofrecerCarrera],
   );
   const itemDeKilometros = pasos?.registroId ? itemsHoy.find(x => x.habit?.id === pasos.registroId) ?? null : null;
   /** La captura de siempre: se abre cuando la hoja de los pasos ya se fue (en Android una ventana apilada se come los toques). */
@@ -461,7 +477,7 @@ export function TrainingPorHora({
             </View>
           ) : esHoy ? (
             <ProveedorDePasosDeLaLista value={pasosDeLaLista}>
-              <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={alVerResaltado} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={alTocarLaFila} onMarcar={item => item.habit && onMarcar(item.habit)} onSubir={item => item.habit && onRegistrar(item.habit)} />
+              <ListaDeHoy habitoResaltado={habitoResaltado} alVerResaltado={verResaltadoEstable} items={itemsHoy} ahoraMs={ahoraMs} retenidos={retenidos} onAbrir={abrirEstable} onMarcar={marcarEstable} onSubir={subirEstable} />
             </ProveedorDePasosDeLaLista>
           ) : otroDia && otroDia.estado === 'cargando' ? (
             <Text style={[t.body, estilos.cargando, { color: c.textSoft }]} accessibilityLiveRegion="polite">

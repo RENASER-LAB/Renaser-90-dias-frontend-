@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Icon, TAMANO_ICONO } from '../../../components/Icon';
@@ -22,8 +22,11 @@ import { FilaDelDia } from './FilaDelDia';
  *
  * Lo hecho sale con un fundido y la lista se acomoda (`FilaDelDia`). Los que se acaban de cumplir (`retenidos`)
  * se quedan en su lugar el tiempo justo para que el check se llene y suba su «+N».
+ *
+ * Con `memo` (issue #368): la pantalla se dibuja por cosas que la lista no usa (llegó el audio de la Pastilla, se abrió una hoja) y arrastraba a
+ * todas las filas. Quien la monta le pasa funciones que conservan su identidad (`useFuncionEstable`).
  */
-export function ListaDeHoy({
+export const ListaDeHoy = memo(function ListaDeHoy({
   items,
   ahoraMs,
   retenidos,
@@ -128,7 +131,7 @@ export function ListaDeHoy({
       ) : null}
     </View>
   );
-}
+});
 
 const estilos = StyleSheet.create({
   grupo: {},
