@@ -158,7 +158,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={velo.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={velo.map(([donde]) => donde) as [number, number, ...number[]]} style={[StyleSheet.absoluteFill, { top: -sube }]} />
         <View
           testID="pildora-de-la-barra"
-          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? c.bg : c.divider }, mode === 'light' && styles.sombra]}
+          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? FILO_DE_NOCHE : c.divider }, mode === 'light' && styles.sombra]}
         >
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: mode === 'dark' ? c.bg : c.cardBg }]} />
           {state.routes.map((route, i) => {
@@ -194,6 +194,12 @@ export const VELO_DE_NOCHE: readonly (readonly [number, string])[] = [[0, '00'],
 
 /** Cuánto sube el velo de noche por encima de la barra. Se suma al espacio reservado, para que no apague lo último de cada pantalla. */
 export const SUBE_DE_NOCHE = 28;
+
+/**
+ * El borde de la píldora de noche. Es negra como la pantalla y sin él se perdía («que se note más esta parte», dueño, 2026-12-29). Más claro que
+ * `border` a propósito, y translúcido para que sirva igual sobre el azul de Plan.
+ */
+export const FILO_DE_NOCHE = 'rgba(255,255,255,0.27)';
 
 const sinSuscripcion = () => () => undefined;
 

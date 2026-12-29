@@ -19,7 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, SOLAPE, SUBE_DE_NOCHE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
+import { aireDebajoDeLaBarra, FILO_DE_NOCHE, SOLAPE, SUBE_DE_NOCHE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
 import { useEspacioDeLaBarra } from '../../navigation/barraAlDesplazar/espacioDeLaBarra';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
@@ -118,13 +118,16 @@ describe('la marca de la pestaña abierta', () => {
   });
 
   // Dueño, 2026-12-29: «la navegación de acuerdo al negro que tenemos». El gris de antes desentonaba.
-  it('de noche la píldora es del mismo negro que la pantalla, sin una línea gris alrededor', () => {
+  it('de noche la píldora es del mismo negro que la pantalla y se nota por su filo claro', () => {
     mockModo.mode = 'dark';
     try {
       const [pildora] = dibujar(0).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string');
       const lisos = pildora.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor)).map(n => estilo(n).backgroundColor).filter(color => color !== 'transparent');
       expect(new Set(lisos)).toEqual(new Set([dark.bg]));
-      expect(estilo(pildora)).toMatchObject({ borderColor: dark.bg, borderWidth: 1 });
+      expect(estilo(pildora)).toMatchObject({ borderColor: FILO_DE_NOCHE, borderWidth: 1 });
+      // Se distingue del negro bastante más que el borde de una tarjeta.
+      const claridad = 255 * Number(/([\d.]+)\)$/.exec(FILO_DE_NOCHE)?.[1]);
+      expect(claridad).toBeGreaterThan(1.5 * parseInt(dark.border.slice(1, 3), 16));
     } finally {
       mockModo.mode = 'light';
     }
