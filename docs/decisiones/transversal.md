@@ -1183,10 +1183,10 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
 * **Pedido textual:** «esta parte, el fondo, que se transparente como Uber para no bloquear lo que viene más abajo». Tabs autorizados con ese pedido: los
   cinco, solo en lo que hay detrás y debajo de la barra.
 * **Ajuste, el mismo día:** al verlo sin nada detrás, «no tanto transparente». Queda un velo del color del fondo que va de 0 a 85 % (`VELO`, en `TabBar`): el
-  contenido se nota, pero no compite con la barra. De noche es más fuerte (`VELO_DE_NOCHE`, hasta 97 %) porque sobre negro el
-  texto de atrás se leía («tener cuidado con esta parte»). La píldora es del mismo negro que la pantalla
-  («la navegación de acuerdo al negro que tenemos») con un filo claro (`FILO_DE_NOCHE`) para que no se pierda («que se note más esta parte») y el velo empieza
-  recién a la mitad de la píldora: más arriba, el gris de una tarjeta saltaba a negro y dejaba una raya («revisa el rectángulo que se genera»).
+  contenido se nota, pero no compite con la barra. Eso es solo de día.
+* **De noche, sin velo:** se probó más fuerte y más escondido, y sobre el gris de una tarjeta siempre se notaba un rectángulo: «que sea totalmente
+  transparente». La píldora es del mismo negro que la pantalla («la navegación de acuerdo al negro que tenemos») con un filo claro (`FILO_DE_NOCHE`)
+  para que no se pierda («que se note más esta parte»).
 * **Lo que cambia y nada más:** se quita la franja opaca del color del fondo. La píldora flota y las listas llegan hasta el borde del teléfono
   pasando por detrás (`ScrollBajoLaBarra`, 64 listas), con ese espacio sumado a su relleno final para que lo último se vea y se toque. Al esconderse la
   barra la pantalla ya no cambia de alto.

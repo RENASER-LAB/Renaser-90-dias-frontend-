@@ -19,7 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, FILO_DE_NOCHE, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
+import { aireDebajoDeLaBarra, FILO_DE_NOCHE, SOLAPE, TabBar, VELO } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
 import { dark, light } from '../../theme/tokens';
@@ -91,18 +91,6 @@ describe('la marca de la pestaña abierta', () => {
     expect(velo.props.pointerEvents).toBe('none');
   });
 
-  // Dueño, 2026-12-29: «tener cuidado con esta parte», sobre el modo oscuro.
-  it('de noche, debajo de la píldora, el velo es más fuerte y tampoco llega a tapar', () => {
-    const en = (velo: typeof VELO, x: number) => {
-      const i = velo.findIndex(([d]) => d >= x);
-      const [[d0, f0], [d1, f1]] = [velo[Math.max(0, i - 1)], velo[i]];
-      const [a, b] = [parseInt(f0, 16), parseInt(f1, 16)];
-      return d1 === d0 ? b : a + ((b - a) * (x - d0)) / (d1 - d0);
-    };
-    for (const x of [0.65, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
-    expect(en(VELO_DE_NOCHE, 1)).toBeLessThan(255);
-  });
-
   // Dueño, 2026-12-29: «la navegación de acuerdo al negro que tenemos». El gris de antes desentonaba.
   it('de noche la píldora es del mismo negro que la pantalla y se nota por su filo claro', () => {
     mockModo.mode = 'dark';
@@ -119,16 +107,15 @@ describe('la marca de la pestaña abierta', () => {
     }
   });
 
-  // Dueño, 2026-12-29: «revisa el rectángulo que se genera en el modo oscuro». El gris de una tarjeta salta a negro apenas se lo oscurece.
-  it('de noche el velo empieza detrás de la píldora, para no dejar una raya a la vista', () => {
-    const [velo] = dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
-    expect(estilo(velo).top).toBeCloseTo(0);
-    const empieza = Math.max(...VELO_DE_NOCHE.filter(([, f]) => f === '00').map(([x]) => x));
-    // La píldora va de 4 a 69,5 y debajo lleva el aire: 32 con gestos, 56 con los tres botones.
-    for (const aire of [32, 56]) {
-      const donde = empieza * (69.5 + aire);
-      expect(donde).toBeGreaterThan(4 + 20);
-      expect(donde).toBeLessThan(69.5 - 20);
+  // Dueño, 2026-12-29: «la parte de abajo se nota; para el modo oscuro, que sea totalmente transparente».
+  it('de noche no hay nada detrás de la píldora: lo de atrás se ve entero', () => {
+    const velos = () => dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
+    expect(velos().length).toBeGreaterThan(0);
+    mockModo.mode = 'dark';
+    try {
+      expect(velos()).toHaveLength(0);
+    } finally {
+      mockModo.mode = 'light';
     }
   });
 
