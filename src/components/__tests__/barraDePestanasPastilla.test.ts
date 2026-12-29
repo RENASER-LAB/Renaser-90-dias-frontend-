@@ -8,10 +8,11 @@ import { StyleSheet, Text } from 'react-native';
 import { Circle, Path, Rect } from 'react-native-svg';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
+const mockModo: { mode: 'light' | 'dark' } = { mode: 'light' };
 jest.mock('../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../theme/tokens')>('../../theme/tokens');
   return {
-    useTheme: () => ({ mode: 'light', c: tokens.light, t: tokens.type, space: tokens.space, toggle: () => undefined, setMode: () => undefined }),
+    useTheme: () => ({ mode: mockModo.mode, c: tokens[mockModo.mode], t: tokens.type, space: tokens.space, toggle: () => undefined, setMode: () => undefined }),
   };
 });
 jest.mock('react-native-safe-area-context', () => ({
@@ -21,7 +22,7 @@ jest.mock('react-native-safe-area-context', () => ({
 import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
-import { light } from '../../theme/tokens';
+import { dark, light } from '../../theme/tokens';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -100,6 +101,20 @@ describe('la marca de la pestaña abierta', () => {
     };
     for (const x of [0.2, 0.4, 0.6, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
     expect(en(VELO_DE_NOCHE, 1)).toBeLessThan(255);
+  });
+
+  // Dueño, 2026-12-29: «la navegación de acuerdo al negro que tenemos». El gris de antes desentonaba.
+  it('de noche la píldora es del mismo negro que la pantalla y se distingue por su borde', () => {
+    mockModo.mode = 'dark';
+    try {
+      const [pildora] = dibujar(0).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string');
+      const lisos = pildora.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor)).map(n => estilo(n).backgroundColor).filter(color => color !== 'transparent');
+      expect(new Set(lisos)).toEqual(new Set([dark.bg]));
+      expect(estilo(pildora)).toMatchObject({ borderColor: dark.border, borderWidth: 1 });
+      expect(dark.border).not.toBe(dark.bg);
+    } finally {
+      mockModo.mode = 'light';
+    }
   });
 
   it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {

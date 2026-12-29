@@ -159,7 +159,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
           testID="pildora-de-la-barra"
           style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? c.border : c.divider }, mode === 'light' && styles.sombra]}
         >
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: mode === 'dark' ? c.discoNeutro : c.cardBg }]} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: mode === 'dark' ? c.bg : c.cardBg }]} />
           {state.routes.map((route, i) => {
             const focused = state.index === i;
             const color = focused ? c.goldInk : c.tabInactive;
