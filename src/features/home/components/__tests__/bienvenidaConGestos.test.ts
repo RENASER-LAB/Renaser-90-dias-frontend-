@@ -39,7 +39,7 @@ describe('los gestos de la Bienvenida', () => {
     expect(gesto()).toBe('llega');
     act(() => raiz.update(React.createElement(BienvenidaDeHoy, { ...base, comentario: 'celebra' as const })));
     expect(gesto()).toBe('llega');
-    unaVuelta(4300);
+    unaVuelta(2320);
     expect(gesto()).toBe('celebra');
     unaVuelta();
     expect(gesto()).toBe('reposo');
@@ -48,10 +48,10 @@ describe('los gestos de la Bienvenida', () => {
   it('sin nada que comentar, de la llegada pasa a reposo y después va alternando gestos con un descanso', () => {
     jest.useFakeTimers();
     act(() => void (raiz = TestRenderer.create(React.createElement(BienvenidaDeHoy, base))));
-    unaVuelta(4300);
+    unaVuelta(2320);
     expect(gesto()).toBe('reposo');
     for (const esperado of ['celebra', 'saluda', 'piensa', 'celebra']) {
-      unaVuelta(2200);
+      unaVuelta(1800);
       expect(gesto()).toBe(esperado);
       unaVuelta();
       expect(gesto()).toBe('reposo');
@@ -62,7 +62,7 @@ describe('los gestos de la Bienvenida', () => {
     jest.useFakeTimers();
     mockReducido = true;
     act(() => void (raiz = TestRenderer.create(React.createElement(BienvenidaDeHoy, base))));
-    unaVuelta(4300);
+    unaVuelta(2320);
     unaVuelta(20_000);
     expect(gesto()).toBe('reposo');
     mockReducido = false;

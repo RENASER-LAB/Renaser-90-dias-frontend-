@@ -1161,17 +1161,18 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
   colores.
 * **Prueba:** `gestosDeAureo.test.ts` exige 640 px y un tope de peso por archivo.
 
-## Cambio por pedido del dueño — 2026-12-29 — Áureo llega volando, saluda de verdad y se asoma al registrar un hábito
+## Cambio por pedido del dueño — 2026-12-29 — Áureo llega volando, saluda de verdad y la app abre sin espera en blanco
 
-* **Pedido textual:** «el ícono se ve IA, y la mascota está plana: debe aparecer levantándose, saludando, si tenemos varios movimientos y poses» y «más
-  animaciones, aprovechar las poses que tenemos para registrar». Tabs autorizados con ese pedido: `Hoy` y `Training`, solo en esto.
+* **Pedido textual:** «el ícono se ve IA, y la mascota está plana: debe aparecer levantándose, saludando, si tenemos varios movimientos y poses» y, al ver el
+  video, «que sea más rápido, porque el usuario se aburre». Tab autorizado con ese pedido: `Hoy`, solo en esto.
 * **Causa de lo plano:** `saluda`, `celebra` y `piensa` se habían grabado 2 s tarde, cuando el movimiento ya había pasado: nunca levantaba el ala ni saltaba.
   Se grabaron de nuevo enteros, del reposo al reposo (3,6 s), y ahora saluda con el ala grande. Cambian en toda la app.
-* **Bienvenida:** sube volando desde abajo, se posa, saluda y guiña (`llega.webp`, 4,3 s, una vez); la frase entra cuando ya pasó; después comenta el día y va
-  alternando gestos con 2,2 s de descanso (sin ronda con «reducir movimiento» ni con la voz de SER abierta). El adorno de la hora usa las ilustraciones
+* **Bienvenida:** sube volando desde abajo, se posa, saluda y guiña (`llega.webp`, 2,3 s, una vez; sube en 0,56 s); la frase entra cuando ya pasó; después comenta el día y va
+  alternando gestos con 1,8 s de descanso (sin ronda con «reducir movimiento» ni con la voz de SER abierta). El adorno de la hora usa las ilustraciones
   pintadas de Entrenar. Al abrir la app ya no se ve Hoy un instante antes: espera la decisión con el fondo, 1,5 s como mucho.
-* **Al registrar un hábito** (`AureoQueAsoma`): se asoma 3 s abajo a la izquierda en un disco, celebra (saluda en Despertar, Dormir y Post diario) y se va. No
-  recibe toques, no se apila, no sale con lo marcado sin señal ni con lo que confirma la cola, y la pantalla de «¡Día completo!» lo reemplaza.
+* **Arranque sin blanco:** el logo nativo se queda hasta que la app dibuja lo suyo y `PantallaDeArranque` lo releva, igual y en el mismo sitio, mientras se sabe
+  quién entra. Los términos se piden a la vez que la sesión (`adelantoDeTerminos.ts`): una ida y vuelta menos.
+* **Probado y descartado por el dueño:** que Áureo se asomara al registrar cada hábito («no, para nada eso»). No volver a proponerlo.
 * **No cambia:** los puntos, las fases de voz, la pantalla de celebración ni cuándo sale. `assets/aureo/` pesa 18 MB (antes 4,4), que bajan una vez.
-* **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `aureoQueAsoma.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
+* **Pruebas:** `gestosDeAureo.test.ts`, `aureo.test.ts`, `adelantoDeTerminos.test.ts`, `bienvenidaConGestos.test.ts`, `useBienvenidaDelDia.test.ts`.
 

@@ -29,10 +29,19 @@ import { SincronizadorDePagos } from './src/features/pagos/components/Sincroniza
 import { AnfitrionDeCelebraciones } from './src/features/fenix/components/AnfitrionDeCelebraciones';
 import { AnfitrionDeLaCarrera } from './src/features/carrera/components/AnfitrionDeLaCarrera';
 import { AnfitrionSinRed } from './src/features/sinRed/components/AnfitrionSinRed';
+import * as SplashScreen from 'expo-splash-screen';
 import { FormacionProvider } from './src/features/formaciones/context/FormacionContext';
 import { SincronizadorDeLaFormacionDeLaComunidad } from './src/features/formaciones/components/SincronizadorDeLaFormacionDeLaComunidad';
 import { FuncionalidadesProvider } from './src/features/plataforma/estado/FuncionalidadesProvider';
 import { FranjaVerComo, SinBordeDeArriba } from './src/features/soporte-ti/verComo/FranjaVerComo';
+
+/* El logo del arranque nativo se queda hasta que la app dibuja lo suyo: sin esto se iba al cargar el código y se veía blanco mientras llegaban las
+   letras. Si el módulo no está (web, Expo Go), no pasa nada. */
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+SplashScreen.setOptions({ fade: false });
+/** Se suelta con la primera vista medida; el reloj es el seguro para que nunca se quede puesto. */
+const soltarElLogo = () => void SplashScreen.hideAsync().catch(() => undefined);
+setTimeout(soltarElLogo, 6000);
 
 function Shell() {
   const { mode, c } = useTheme();
@@ -43,7 +52,7 @@ function Shell() {
     /* «Ver como» (spec 002, fase 2): mientras Soporte TI ve la app como otro rol, la franja fija va arriba, en el flujo,
        y todo lo demás debajo (sin borde seguro de arriba: lo pone la franja). Sin «ver como» la franja no dibuja nada y
        la app queda exactamente como antes. */
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }} onLayout={soltarElLogo}>
     <FranjaVerComo />
     <SinBordeDeArriba>
     {/* La `ref` la usa el arranque guiado para llevar al Muro desde fuera del arbol de navegacion

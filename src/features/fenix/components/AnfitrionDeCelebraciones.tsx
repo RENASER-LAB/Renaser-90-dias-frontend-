@@ -5,7 +5,6 @@ import { alCumplirUnHabito } from '../../habits/eventos/habitoCumplido';
 import { obtenerResumenHome } from '../../home/api/homeApi';
 import { cerrarMomentoGrande, useMomentoGrande } from '../estado/momentoGrande';
 import { ESPERA_TRAS_UN_HABITO_MS, revisarHitosDelDia } from '../estado/revisarHitosDelDia';
-import { AureoQueAsoma } from './AureoQueAsoma';
 import { PantallaDeCelebracion } from './PantallaDeCelebracion';
 
 /**
@@ -15,7 +14,7 @@ import { PantallaDeCelebracion } from './PantallaDeCelebracion';
  *
  * Después de cada hábito cumplido (aviso `habitoCumplido`) vuelve a leer `/home` —una petición, cuando el momento chico
  * del hábito ya se vio— y revisa los hitos. Varios hábitos seguidos piden una sola vez. Un hábito suelto que no cierra
- * el día ni lleva la racha a 7 o 30 no abre la pantalla: ahí Áureo se asoma (`AureoQueAsoma`, 29/12).
+ * el día ni lleva la racha a 7 o 30 no muestra nada.
  */
 export function AnfitrionDeCelebraciones() {
   const { user, isAuthenticated, isOnboardingCompleted } = useAuth();
@@ -40,7 +39,6 @@ export function AnfitrionDeCelebraciones() {
     };
   }, [usuarioId]);
 
-  if (!usuarioId) return null;
-  if (!momento) return <AureoQueAsoma />;
+  if (!momento || !usuarioId) return null;
   return <PantallaDeCelebracion momento={momento} onCerrar={cerrarMomentoGrande} />;
 }

@@ -87,7 +87,7 @@ export function BienvenidaDeHoy({
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={[estilos.pantalla, { backgroundColor: c.bg }]} testID="bienvenida-de-hoy">
-      <Animated.View entering={FadeIn.duration(220).reduceMotion(ReduceMotion.System)} style={estilos.pantalla}>
+      <Animated.View entering={FadeIn.duration(140).reduceMotion(ReduceMotion.System)} style={estilos.pantalla}>
         <ScrollView
           contentContainerStyle={[estilos.contenido, { paddingHorizontal: horizontalPadding + 6 }]}
           showsVerticalScrollIndicator={false}

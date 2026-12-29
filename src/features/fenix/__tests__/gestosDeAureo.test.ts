@@ -34,7 +34,7 @@ describe('los gestos de Áureo', () => {
       const lado = f.startsWith('llega') ? 738 : 640; // la llegada usa un lienzo más ancho, a la misma escala
       expect([f, ancho, alto]).toEqual([f, lado, lado]);
       // Todos bajan al teléfono con cada actualización que los cambie.
-      expect([f, kb <= (f.includes('quieto') ? 60 : f.startsWith('llega') ? 1800 : 1500)]).toEqual([f, true]);
+      expect([f, kb <= (f.includes('quieto') ? 60 : 1500)]).toEqual([f, true]);
     }
   });
 

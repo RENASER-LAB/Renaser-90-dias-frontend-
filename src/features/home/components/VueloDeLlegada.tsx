@@ -2,11 +2,11 @@ import React, { useCallback, useEffect } from 'react';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 
 /** Lo que tarda en subir: mientras tanto el dibujo (`llega.webp`) tiene las alas abiertas; se posa justo después. */
-const SUBIDA_MS = 1150;
+const SUBIDA_MS = 560;
 /** Si el dibujo tarda en cargar (teléfono lento), Áureo aparece igual: nunca queda un hueco. */
-const ESPERA_MAXIMA_MS = 900;
+const ESPERA_MAXIMA_MS = 400;
 /** Cuando las palabras entran, él ya pasó por encima de donde van. */
-const DEMORA_DE_LAS_PALABRAS_MS = 520;
+const DEMORA_DE_LAS_PALABRAS_MS = 240;
 
 /**
  * La llegada de Áureo a la Bienvenida: sube volando en curva desde abajo y a un lado hasta su sitio (dueño, 29/12: «debe aparecer
@@ -19,8 +19,8 @@ export function VueloDeLlegada({ lado, palabras, children }: { lado: number; pal
   const visible = useSharedValue(reducido ? 1 : 0);
   const empezar = useCallback(() => {
     if (visible.get() > 0) return;
-    visible.set(withTiming(1, { duration: 180, easing: Easing.out(Easing.quad) }));
-    palabras.set(withDelay(DEMORA_DE_LAS_PALABRAS_MS, withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) })));
+    visible.set(withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }));
+    palabras.set(withDelay(DEMORA_DE_LAS_PALABRAS_MS, withTiming(1, { duration: 200, easing: Easing.out(Easing.quad) })));
     avance.set(withTiming(1, { duration: SUBIDA_MS, easing: Easing.out(Easing.cubic) }));
   }, [avance, visible, palabras]);
   useEffect(() => {

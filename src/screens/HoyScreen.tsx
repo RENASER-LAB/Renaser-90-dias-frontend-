@@ -31,6 +31,7 @@ import { TiraDeLaSemana } from '../features/home/components/TiraDeLaSemana';
 import { TituloDeSeccionDeHoy } from '../features/home/components/TituloDeSeccionDeHoy';
 import { BloqueDeVoz } from '../features/home/components/BloqueDeVoz';
 import { BotonHablarConSer } from '../features/home/components/BotonHablarConSer';
+import { PantallaDeArranque } from '../components/PantallaDeArranque';
 import { BienvenidaDeHoy } from '../features/home/components/BienvenidaDeHoy';
 import { ComunidadEnHoy, separarCuando } from '../features/home/components/ComunidadEnHoy';
 import { useBienvenidaDelDia } from '../features/home/hooks/useBienvenidaDelDia';
@@ -54,7 +55,6 @@ import { vistaDeLaAccionDeHoy } from '../features/home/utils/vistaDeLaAccionDeHo
 import { minutosDeAhora } from '../features/training/utils/listaDelDia';
 import { AccionDelAcompanante } from '../features/renasia/components/AccionDelAcompanante';
 import { escucharPropuestaConfirmada } from '../features/renasia/events/avisoPropuestaConfirmada';
-import { marcarSerEnLaCabecera } from '../features/renasia/state/serEnLaCabecera';
 import { RenasiaPanel } from '../features/renasia/screens/RenasiaPanel';
 import { tocarEmpiezaAEscuchar } from '../features/renasia/utils/rotuloDelOrbe';
 import { useVozDelOrbe } from '../features/renasia/hooks/useVozDelOrbe';
@@ -333,8 +333,6 @@ export default function HoyScreen() {
   useEffect(() => {
     (navigation as any).setOptions?.({ tabBarStyle: bienvenidaALaVista || decidiendo ? { display: 'none' } : undefined });
   }, [navigation, bienvenidaALaVista, decidiendo]);
-  /* Ni la barra ni el botón de SER asoman antes que la Bienvenida. */
-  useEffect(() => (decidiendo ? marcarSerEnLaCabecera() : undefined), [decidiendo]);
   /* Lo que SER propone o pide se contesta en Hoy: la Bienvenida se quita de en medio. */
   const serPideAlgo = Boolean(voz.propuestas?.length || voz.pedidosDeFoto?.length);
   const { cerrar: cerrarBienvenida } = bienvenida;
@@ -391,8 +389,8 @@ export default function HoyScreen() {
     );
   }
 
-  /* Recién abierta la app, mientras se sabe si toca la Bienvenida: solo el fondo, un instante. */
-  if (decidiendo) return <View testID="hoy-decidiendo" style={{ flex: 1, backgroundColor: c.bg }} />;
+  /* Recién abierta la app, mientras se sabe si toca la Bienvenida: sigue el logo del arranque. */
+  if (decidiendo) return <PantallaDeArranque />;
 
   return (
     <SafeAreaView edges={BORDES_DE_UNA_PESTANA} style={{ flex: 1, backgroundColor: c.bg }}>
