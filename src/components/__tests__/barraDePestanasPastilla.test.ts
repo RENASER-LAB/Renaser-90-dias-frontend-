@@ -19,8 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, FILO_DE_NOCHE, SOLAPE, SUBE_DE_NOCHE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
-import { useEspacioDeLaBarra } from '../../navigation/barraAlDesplazar/espacioDeLaBarra';
+import { aireDebajoDeLaBarra, FILO_DE_NOCHE, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
 import { dark, light } from '../../theme/tokens';
@@ -42,19 +41,6 @@ function dibujar(indice: number): ReactTestRenderer {
     raiz = TestRenderer.create(React.createElement(TabBar, props));
   });
   return raiz;
-}
-
-/** Lo que la barra dejó reservado, leído como lo lee una pantalla. */
-function leerEspacioDeLaBarra(): number {
-  let espacio = -1;
-  const Lector = () => {
-    espacio = useEspacioDeLaBarra();
-    return null;
-  };
-  act(() => {
-    TestRenderer.create(React.createElement(Lector));
-  });
-  return espacio;
 }
 
 const pestana = (raiz: ReactTestRenderer, nombre: string): ReactTestInstance =>
@@ -106,14 +92,14 @@ describe('la marca de la pestaña abierta', () => {
   });
 
   // Dueño, 2026-12-29: «tener cuidado con esta parte», sobre el modo oscuro.
-  it('de noche el velo es más fuerte en todo el recorrido, y tampoco llega a tapar', () => {
+  it('de noche, debajo de la píldora, el velo es más fuerte y tampoco llega a tapar', () => {
     const en = (velo: typeof VELO, x: number) => {
       const i = velo.findIndex(([d]) => d >= x);
       const [[d0, f0], [d1, f1]] = [velo[Math.max(0, i - 1)], velo[i]];
       const [a, b] = [parseInt(f0, 16), parseInt(f1, 16)];
       return d1 === d0 ? b : a + ((b - a) * (x - d0)) / (d1 - d0);
     };
-    for (const x of [0.2, 0.4, 0.6, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
+    for (const x of [0.65, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
     expect(en(VELO_DE_NOCHE, 1)).toBeLessThan(255);
   });
 
@@ -133,27 +119,17 @@ describe('la marca de la pestaña abierta', () => {
     }
   });
 
-  // Dueño, 2026-12-29: «no corregiste el borde». El velo arrancaba en la barra y cortaba la tarjeta de atrás en una raya.
-  it('de noche el velo empieza antes que la barra, sube de a poco, y ese alto se reserva', () => {
-    const velo = () => estilo(dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra')[0]).top;
-    const reservado = () => {
-      const raiz = dibujar(0);
-      const caja = raiz.root.findAll(n => typeof n.props.onLayout === 'function' && n.props.accessibilityRole !== 'tab')[0];
-      act(() => caja.props.onLayout({ nativeEvent: { layout: { height: 100 } } }));
-      return leerEspacioDeLaBarra();
-    };
-    expect(velo()).toBeCloseTo(0);
-    const deDia = reservado();
-    mockModo.mode = 'dark';
-    try {
-      expect(velo()).toBe(-SUBE_DE_NOCHE);
-      expect(reservado()).toBe(deDia + SUBE_DE_NOCHE);
-    } finally {
-      mockModo.mode = 'light';
+  // Dueño, 2026-12-29: «revisa el rectángulo que se genera en el modo oscuro». El gris de una tarjeta salta a negro apenas se lo oscurece.
+  it('de noche el velo empieza detrás de la píldora, para no dejar una raya a la vista', () => {
+    const [velo] = dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
+    expect(estilo(velo).top).toBeCloseTo(0);
+    const empieza = Math.max(...VELO_DE_NOCHE.filter(([, f]) => f === '00').map(([x]) => x));
+    // La píldora va de 4 a 69,5 y debajo lleva el aire: 32 con gestos, 56 con los tres botones.
+    for (const aire of [32, 56]) {
+      const donde = empieza * (69.5 + aire);
+      expect(donde).toBeGreaterThan(4 + 20);
+      expect(donde).toBeLessThan(69.5 - 20);
     }
-    // Ningún salto: en cada tramo de la subida, menos de la mitad de la fuerza.
-    const subida = VELO_DE_NOCHE.filter(([x]) => x <= 0.24).map(([, f]) => parseInt(f, 16) / 255);
-    subida.slice(1).forEach((f, i) => expect(f - subida[i]).toBeLessThan(0.5));
   });
 
   it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {

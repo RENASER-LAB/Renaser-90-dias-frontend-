@@ -108,7 +108,6 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
      Se desliza con `transform` en el hilo de UI (Reanimated): baja su alto entero más `SOBRESALE`.
      > **Corregido el 2026-12-29.** Antes una caja en el flujo reservaba el lugar, pintada de `c.bg` con un desvanecido encima, y cambiaba de
      > alto al esconderse la barra. */
-  const sube = mode === 'dark' ? SUBE_DE_NOCHE : 0;
   const altoQueGana = barra?.altoQueGana;
   const [altoBarra, setAltoBarra] = useState<number | null>(null);
   const escondidaEnJs = useSyncExternalStore(barra?.suscribir ?? sinSuscripcion, () => barra?.estaEscondida() ?? false);
@@ -118,13 +117,13 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     if (alto !== altoBarra) setAltoBarra(alto);
   };
   useEffect(() => {
-    fijarEspacioDeLaBarra(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE + sube));
-  }, [ocultaPorLaPantalla, altoBarra, sube]);
+    fijarEspacioDeLaBarra(ocultaPorLaPantalla || altoBarra === null ? 0 : Math.max(0, altoBarra - SOLAPE));
+  }, [ocultaPorLaPantalla, altoBarra]);
   useEffect(() => () => fijarEspacioDeLaBarra(0), []);
   const escondida = barra?.escondida;
   const estiloDeLaBarra = useAnimatedStyle(() => {
     if (!escondida || !altoQueGana) return {};
-    return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOLAPE + SOBRESALE + sube) }] };
+    return { transform: [{ translateY: escondida.value * (altoQueGana.value + inset + SOLAPE + SOBRESALE) }] };
   });
   /* 2026-09-26: una pestaña puede pedir la pantalla entera (una conversación de Comunidad, como en
      WhatsApp) con `tabBarStyle: { display: 'none' }`. Una barra propia no lee esa opción sola, así
@@ -155,7 +154,7 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         accessibilityElementsHidden={escondidaEnJs}
         style={[styles.barOuter, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
       >
-        <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={velo.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={velo.map(([donde]) => donde) as [number, number, ...number[]]} style={[StyleSheet.absoluteFill, { top: -sube }]} />
+        <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={velo.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={velo.map(([donde]) => donde) as [number, number, ...number[]]} style={StyleSheet.absoluteFill} />
         <View
           testID="pildora-de-la-barra"
           style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? FILO_DE_NOCHE : c.divider }, mode === 'light' && styles.sombra]}
@@ -187,13 +186,11 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
  */
 export const VELO: readonly (readonly [number, string])[] = [[0, '00'], [0.4, 'AD'], [1, 'D9']];
 /**
- * De noche casi lo tapa, porque el texto blanco sobre negro se lee aunque quede poco de él («tener cuidado con esta parte», dueño, 2026-12-29), y empieza
- * `SUBE_DE_NOCHE` más arriba que la barra: arrancando justo en ella, la tarjeta de atrás se cortaba en una raya al borde de la píldora.
+ * De noche no hace nada hasta la mitad de la píldora y debajo casi lo tapa, porque el texto blanco sobre negro se lee aunque quede poco de él. El gris
+ * de las tarjetas está tan cerca del negro que muchas pantallas lo saltan de golpe: un velo que empiece a la vista deja una raya de lado a lado
+ * («revisa el rectángulo que se genera», dueño, 2026-12-29). Empezando detrás de la píldora, ella la cubre.
  */
-export const VELO_DE_NOCHE: readonly (readonly [number, string])[] = [[0, '00'], [0.08, '26'], [0.16, '8C'], [0.24, 'E0'], [0.5, 'F7'], [1, 'FA']];
-
-/** Cuánto sube el velo de noche por encima de la barra. Se suma al espacio reservado, para que no apague lo último de cada pantalla. */
-export const SUBE_DE_NOCHE = 28;
+export const VELO_DE_NOCHE: readonly (readonly [number, string])[] = [[0, '00'], [0.34, '00'], [0.62, 'E0'], [0.75, 'F7'], [1, 'FA']];
 
 /**
  * El borde de la píldora de noche. Es negra como la pantalla y sin él se perdía («que se note más esta parte», dueño, 2026-12-29). Más claro que
