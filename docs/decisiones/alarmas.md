@@ -706,5 +706,14 @@ Pruebas: Jest con marca `spec 062 FR-030` a `FR-033`; flujos `alarma-pantalla/07
 * **Lo que cambia y nada más:** si la abrió un aviso o una alarma, arranca en la pestaña de ese aviso (`pestanaDelAvisoEnEspera`). Qué se abre en ella y cuándo
   (después del Código Renaser, por ejemplo) sigue igual. Medido en el emulador, de que arranca el código a poder registrar: 4,0 s → 2,5 s.
 * **Prueba:** `abrirAviso.test.ts`.
-* **Pendiente, exige compilar (#375):** con el volumen de alarma en 0 la alarma se abre muda y los botones mueven el de la música. Está hecho en la rama
-  `alarma-con-volumen-en-cero`, con el tope de 30 minutos.
+
+## 2026-12-29 — La alarma no se queda muda al subir el volumen (#375, spec 062)
+
+* **Pedido textual:** «si la persona tiene la alarma en modo silencio o volumen 0 y me sale la alarma, pero subo el volumen, no se escucha el sonido».
+* **Causa, dos cosas:** los botones movían el volumen de la música, no el de la alarma; y Android toma un botón de volumen como «ya la escuché» y
+  calla el aviso. También calla para siempre la que se publicó con el volumen en 0.
+* **Lo que cambia:** los botones mueven el volumen de alarma; si está en 0 o casi, la pantalla lo dice; y si la alarma se calló sin que nadie la
+  atendiera, vuelve a sonar un segundo después (`seCallo`). Suena hasta que se desliza o se pospone, con 30 minutos de tope.
+* **Lo que no se puede:** con el teléfono bloqueado y en «No molestar» sin alarmas, Android no deja abrir la pantalla.
+* **Pruebas:** `pantallaDeAlarmaNativa.test.ts` y a mano en el emulador con el volumen en el mínimo y en 0. Es nativo: llega con un AAB, no por
+  actualización rápida.
