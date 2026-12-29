@@ -11,7 +11,9 @@ beforeEach(() => {
   mockLeer.mockClear();
   olvidarElAdelanto();
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 describe('el adelanto de los términos', () => {
   it('se toma una sola vez y ahorra el segundo pedido', () => {
