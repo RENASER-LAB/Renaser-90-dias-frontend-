@@ -990,3 +990,11 @@ Autorización del dueño el 30/11: tocar **Comunidad** y **el chat** (y, en Admi
 * **No cambian**: los cinco tabs, SER, el chat de soporte, lo que ven el mentor, el líder o Administración por su rol, ni las pantallas de las otras pestañas.
 * **Fase 2 (avisada, no hecha)**: «Ver mensaje» sobre el mensaje de una persona bloqueada (el servidor ya manda la leyenda y la app vieja y la nueva la muestran), la cola sin conexión y la revisión de fotos.
 * **Spec:** `061-denunciar-y-bloquear` (backend). **Pruebas:** Jest bajo `src/features/moderacion/` y `denunciarYBloquearEnTodoElUGC.test.ts`; Maestro `.maestro/denunciar-y-bloquear/` (escritos, sin correr). Solo JavaScript: no necesita build nativa, pero las tiendas deben revisar el binario nuevo.
+
+## Corrección — 2026-12-29 — tab `Comunidad` → Cursos: los símbolos del texto de una lección se convierten una sola vez
+
+* **Pedido del dueño:** «1 y 2 más los arreglos de seguridad» (issue #370, dos alertas de CodeQL).
+* **Lo que cambia y nada más:** en el texto de una lección, `&amp;lt;` se lee `&lt;` (salía «<»), y la limpieza de etiquetas se repite hasta que no queda
+  ninguna. Los textos normales salen igual que antes.
+* **No cambian** el diseño, el video, los recursos ni la Clase diaria. El texto se muestra como texto, nunca como HTML: no se ejecutaba nada.
+* **Pruebas:** `textoDeLaLeccion.test.ts`.
