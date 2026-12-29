@@ -9,7 +9,7 @@ import {
 
 /**
  * Las ilustraciones del rediseño de Entrenar (2026-12-21). Son PNG con fondo transparente de 220 px de ancho: sobre el fondo
- * claro y sobre `#181714` se ven igual, así que no llevan disco ni borde (el mockup tampoco).
+ * claro y sobre negro se ven igual, así que no llevan disco ni borde (el mockup tampoco).
  */
 const FUENTES: Readonly<Record<IdDeIlustracion, ImageSourcePropType>> = {
   despertar: require('../../../../assets/practicas/despertar.png'),

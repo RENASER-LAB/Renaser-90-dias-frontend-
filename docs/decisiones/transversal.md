@@ -1190,3 +1190,12 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
 * **Sigue igual:** la píldora, sus íconos, cuándo se esconde, y las pantallas con algo fijo abajo (la caja de escribir, un pie), que conservan su lugar.
 * **Pruebas:** `scrollBajoLaBarra.test.ts` (falla si una lista que esconde la barra vuelve a cortarse en ella), `barraDePestanasPastilla.test.ts`,
   `TabBar.test.ts`.
+
+## Cambio por pedido del dueño — 2026-12-29 — el modo oscuro pasa a negro puro
+
+* **Pedido textual:** «el modo oscuro como que no me gusta, no hace ver lo elegante que es la app en modo claro». Vio tres opciones en su propia app (negro
+  elegante, negro puro, noche azul) y eligió: «B, negro puro».
+* **Lo que cambia y nada más:** los colores de `dark` en `theme/tokens.ts`: fondo `#000000`, tarjetas `#111113`, texto `#FFFFFF`, secundario `#A3A3AA`, líneas
+  `#1F1F22`, dorado de texto `#FFC766`. Antes, un negro amarronado con textos crema. El modo claro, los tamaños y la noche de Navidad de Plan no cambian.
+* **Además:** el fondo de Plan llega hasta el borde del teléfono; de noche se veía un corte negro debajo del azul.
+* **Prueba:** `modoOscuroNegroPuro.test.ts` (negro y grises neutros, sin marrón; contraste de 4,5 : 1 o más).
