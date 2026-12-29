@@ -5,13 +5,16 @@ import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.Log
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -24,6 +27,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.min
+
+/** Lo que se espera antes de decidir que la alarma se calló: arrancar el tono toma un instante, y así varios toques seguidos la retoman una vez. */
+private const val ESPERA_DEL_SONIDO_MS = 1_000L
 
 /**
  * La pantalla de la alarma (spec 062). Nativa porque React Native en frío tarda. Dos caras: «sonando» (hora, dial,
@@ -38,6 +44,10 @@ class AlarmaActivity : Activity() {
   private var actualizar: () -> Unit = {}
   /** Se apagó una y se abre la que quedó sonando detrás: tiene que volver a oírse. */
   private var vieneOtra = false
+  /** Cuándo comprobar que se siga oyendo (0 = no hace falta): un rato después de abrirse, de cambiar el volumen o de apretar sus botones. */
+  private var comprobarEn = 0L
+  private var volumenVisto = -1
+  private var apretoVolumen = false
 
   private val tic = object : Runnable {
     override fun run() {
@@ -56,6 +66,8 @@ class AlarmaActivity : Activity() {
       window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    // Los botones del costado mueven el volumen de alarma; sin esto movían el de la música y la alarma seguía igual (#375).
+    volumeControlStream = AudioManager.STREAM_ALARM
     estilo = Estilo(this)
     if (!recibir(intent)) finish()
   }
@@ -89,6 +101,29 @@ class AlarmaActivity : Activity() {
     super.onPause()
   }
 
+  /** Apretar un botón de volumen calla cualquier aviso en Android. El volumen lo sigue moviendo el sistema; acá solo se anota para retomarla. */
+  override fun dispatchKeyEvent(tecla: KeyEvent): Boolean {
+    if (tecla.keyCode == KeyEvent.KEYCODE_VOLUME_UP || tecla.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || tecla.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
+      apretoVolumen = true
+      comprobarEn = SystemClock.elapsedRealtime() + ESPERA_DEL_SONIDO_MS
+    }
+    return super.dispatchKeyEvent(tecla)
+  }
+
+  /** La alarma suena hasta que se desliza o se pospone: si se calló sola, la retoma. */
+  private fun seguirOyendose() {
+    val ahora = SystemClock.elapsedRealtime()
+    val volumen = PantallaDeAlarma.volumen(this)
+    if (volumen != volumenVisto) {
+      volumenVisto = volumen
+      comprobarEn = ahora + ESPERA_DEL_SONIDO_MS
+    }
+    if (comprobarEn == 0L || ahora < comprobarEn) return
+    comprobarEn = 0L
+    if (PantallaDeAlarma.seCallo(this, aviso.tag, apretoVolumen)) PantallaDeAlarma.seguirSonando(this, aviso)
+    apretoVolumen = false
+  }
+
   /** La alarma no se va con «atrás»: se desliza o se pospone. Pospuesta, «atrás» sale y sigue programada. */
   @Deprecated("Deprecated in Java")
   override fun onBackPressed() {
@@ -105,6 +140,7 @@ class AlarmaActivity : Activity() {
       mostrandoPospuesta = estado.pospuesta
       pintar(if (estado.pospuesta) pospuesta(estado.suenaEn) else sonando())
     }
+    if (!estado.pospuesta) seguirOyendose()
     actualizar()
   }
 
@@ -184,6 +220,12 @@ class AlarmaActivity : Activity() {
     pantalla.addView(Encaje(this, columna), LinearLayout.LayoutParams(-1, 0, 1f))
 
     val abajo = columna().apply { setPadding(estilo.dp(22), estilo.dp(16), estilo.dp(22), estilo.dp(34)) }
+    val volumen = estilo.letrero(15f, estilo.texto, fuerte = true).apply {
+      gravity = Gravity.CENTER
+      setPadding(0, 0, 0, estilo.dp(14))
+      visibility = View.GONE
+    }
+    abajo.addView(volumen, fila())
     abajo.addView(
       estilo.boton("Posponer 5 minutos", 17f, estilo.tarjeta, estilo.texto, 17f, 54) {
         PantallaDeAlarma.posponer(this, aviso)
@@ -200,6 +242,9 @@ class AlarmaActivity : Activity() {
       val calendario = Calendar.getInstance()
       hora.text = PantallaDeAlarma.horaDe(ahora.time)
       fecha.text = SimpleDateFormat("EEEE d 'de' MMMM", es).format(ahora).replaceFirstChar { it.titlecase(es) }
+      val nivel = PantallaDeAlarma.volumen(this)
+      volumen.visibility = if (nivel <= 1) View.VISIBLE else View.GONE
+      volumen.text = if (nivel == 0) "Tu volumen de alarma está en 0. Súbelo con los botones." else "Tu volumen de alarma está muy bajo. Súbelo con los botones."
       dial.hora = calendario.get(Calendar.HOUR_OF_DAY) + calendario.get(Calendar.MINUTE) / 60f
     }
     return pantalla

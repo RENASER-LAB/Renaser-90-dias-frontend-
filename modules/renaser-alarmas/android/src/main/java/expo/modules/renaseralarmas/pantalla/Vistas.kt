@@ -40,12 +40,12 @@ class Estilo(val contexto: Context) {
     ((contexto.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
 
   val claro = !oscuro
-  val fondo = Color.parseColor(if (oscuro) "#181714" else "#FFFFFF")
-  val texto = Color.parseColor(if (oscuro) "#FAF5EB" else "#242321")
-  val secundario = Color.parseColor(if (oscuro) "#C0B6A8" else "#676560")
-  val dorado = Color.parseColor(if (oscuro) "#EFA930" else "#FFA90D")
-  val tarjeta = Color.parseColor(if (oscuro) "#25221C" else "#F6F3EC")
-  val raya = Color.parseColor(if (oscuro) "#4A443A" else "#DCD7CB")
+  val fondo = Color.parseColor(if (oscuro) "#000000" else "#FFFFFF")
+  val texto = Color.parseColor(if (oscuro) "#FFFFFF" else "#242321")
+  val secundario = Color.parseColor(if (oscuro) "#A3A3AA" else "#676560")
+  val dorado = Color.parseColor(if (oscuro) "#FFB733" else "#FFA90D")
+  val tarjeta = Color.parseColor(if (oscuro) "#1A1A1D" else "#F6F3EC")
+  val raya = Color.parseColor(if (oscuro) "#3A3A3F" else "#DCD7CB")
   val boton = Color.parseColor("#FFBE50")
   val sobreBoton = Color.parseColor("#241A06")
 
