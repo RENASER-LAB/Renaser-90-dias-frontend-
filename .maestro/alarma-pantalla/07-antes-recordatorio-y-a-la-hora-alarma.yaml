@@ -1,6 +1,6 @@
 # 07 — Un hábito con SOLO «2 min antes»: antes sale una notificación con su nombre, sin pantalla; a la hora, la alarma. Al deslizarla sin
 # registrar queda «Te falta registrar».
-# corrido: 2026-12-28
+# corrido: 2026-12-29
 # cuenta: aprendiz
 # antes: .maestro/alarma-pantalla/preparar.sh GYM permitir 2
 # spec 062 FR-030
