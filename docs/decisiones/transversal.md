@@ -1152,3 +1152,11 @@ JavaScript: no hace falta APK.
 > **Revierte** el punto dorado del 2026-12-23.
 
 Pruebas: `barraDePestanasPastilla.test.ts`.
+
+## Corrección por pedido del dueño — 2026-12-29 — Áureo se ve nítido en los teléfonos (#371)
+
+* **Pedido textual:** «en móvil Android la mascota se ve pixeleada, ajustemos eso también».
+* **Causa:** los dibujos medían 260 px y en la Bienvenida se estiraban a 570–800 px; además iban con compresión fuerte.
+* **Lo que cambia y nada más:** los 24 archivos de `assets/aureo/` se volvieron a sacar del dibujo original a 640 px. Mismos gestos, duración, tamaños en
+  pantalla y colores. Pesan 12 MB en total (antes 4,4), que bajan una vez con la actualización.
+* **Prueba:** `gestosDeAureo.test.ts` exige 640 px y un tope de peso por archivo.

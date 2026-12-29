@@ -17,7 +17,26 @@ function duracionDe(archivo: string): number {
   return total;
 }
 
+/** Ancho y alto del lienzo (`VP8X`), y el peso. */
+function medidasDe(archivo: string): { ancho: number; alto: number; kb: number } {
+  const d = fs.readFileSync(archivo);
+  if (d.toString('latin1', 12, 16) !== 'VP8X') throw new Error(`${archivo}: sin cabecera VP8X (¿perdió la transparencia?)`);
+  return { ancho: d.readUIntLE(24, 3) + 1, alto: d.readUIntLE(27, 3) + 1, kb: Math.round(d.length / 1024) };
+}
+
 describe('los gestos de Áureo', () => {
+  it('ningún dibujo se estira en un teléfono: miden 640 px (213 dp a densidad 3) sin pasarse de peso (#371)', () => {
+    const carpeta = path.join(__dirname, '../../../../assets/aureo');
+    const dibujos = fs.readdirSync(carpeta).filter(f => f.endsWith('.webp'));
+    expect(dibujos).toHaveLength(24);
+    for (const f of dibujos) {
+      const { ancho, alto, kb } = medidasDe(path.join(carpeta, f));
+      expect([f, ancho, alto]).toEqual([f, 640, 640]);
+      // Todos bajan al teléfono con cada actualización que los cambie.
+      expect([f, kb <= (f.includes('quieto') ? 60 : 1200)]).toEqual([f, true]);
+    }
+  });
+
   it('la vuelta declarada es la de los doce dibujos animados', () => {
     const carpeta = path.join(__dirname, '../../../../assets/aureo');
     const animados = fs.readdirSync(carpeta).filter(f => !f.includes('quieto'));
