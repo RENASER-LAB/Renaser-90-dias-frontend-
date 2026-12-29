@@ -8,20 +8,21 @@ import { StyleSheet, Text } from 'react-native';
 import { Circle, Path, Rect } from 'react-native-svg';
 import TestRenderer, { act, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
+const mockModo: { mode: 'light' | 'dark' } = { mode: 'light' };
 jest.mock('../../theme/ThemeContext', () => {
   const tokens = jest.requireActual<typeof import('../../theme/tokens')>('../../theme/tokens');
   return {
-    useTheme: () => ({ mode: 'light', c: tokens.light, t: tokens.type, space: tokens.space, toggle: () => undefined, setMode: () => undefined }),
+    useTheme: () => ({ mode: mockModo.mode, c: tokens[mockModo.mode], t: tokens.type, space: tokens.space, toggle: () => undefined, setMode: () => undefined }),
   };
 });
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }),
 }));
 
-import { aireDebajoDeLaBarra, SOLAPE, TabBar, VELO, VELO_DE_NOCHE } from '../TabBar';
+import { aireDebajoDeLaBarra, FILO_DE_NOCHE, SOLAPE, TabBar, VELO } from '../TabBar';
 import { Icon } from '../Icon';
 import { fuentes } from '../../theme/fuentes';
-import { light } from '../../theme/tokens';
+import { dark, light } from '../../theme/tokens';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -90,16 +91,32 @@ describe('la marca de la pestaña abierta', () => {
     expect(velo.props.pointerEvents).toBe('none');
   });
 
-  // Dueño, 2026-12-29: «tener cuidado con esta parte», sobre el modo oscuro.
-  it('de noche el velo es más fuerte en todo el recorrido, y tampoco llega a tapar', () => {
-    const en = (velo: typeof VELO, x: number) => {
-      const i = velo.findIndex(([d]) => d >= x);
-      const [[d0, f0], [d1, f1]] = [velo[Math.max(0, i - 1)], velo[i]];
-      const [a, b] = [parseInt(f0, 16), parseInt(f1, 16)];
-      return d1 === d0 ? b : a + ((b - a) * (x - d0)) / (d1 - d0);
-    };
-    for (const x of [0.2, 0.4, 0.6, 0.8, 1]) expect(en(VELO_DE_NOCHE, x)).toBeGreaterThan(en(VELO, x));
-    expect(en(VELO_DE_NOCHE, 1)).toBeLessThan(255);
+  // Dueño, 2026-12-29: «la navegación de acuerdo al negro que tenemos». El gris de antes desentonaba.
+  it('de noche la píldora es del mismo negro que la pantalla y se nota por su filo claro', () => {
+    mockModo.mode = 'dark';
+    try {
+      const [pildora] = dibujar(0).root.findAll(n => n.props.testID === 'pildora-de-la-barra' && typeof n.type === 'string');
+      const lisos = pildora.findAll(n => typeof n.type === 'string' && Boolean(estilo(n)?.backgroundColor)).map(n => estilo(n).backgroundColor).filter(color => color !== 'transparent');
+      expect(new Set(lisos)).toEqual(new Set([dark.bg]));
+      expect(estilo(pildora)).toMatchObject({ borderColor: FILO_DE_NOCHE, borderWidth: 1 });
+      // Se distingue del negro bastante más que el borde de una tarjeta.
+      const claridad = 255 * Number(/([\d.]+)\)$/.exec(FILO_DE_NOCHE)?.[1]);
+      expect(claridad).toBeGreaterThan(1.5 * parseInt(dark.border.slice(1, 3), 16));
+    } finally {
+      mockModo.mode = 'light';
+    }
+  });
+
+  // Dueño, 2026-12-29: «la parte de abajo se nota; para el modo oscuro, que sea totalmente transparente».
+  it('de noche no hay nada detrás de la píldora: lo de atrás se ve entero', () => {
+    const velos = () => dibujar(0).root.findAll(n => n.props.testID === 'velo-de-la-barra');
+    expect(velos().length).toBeGreaterThan(0);
+    mockModo.mode = 'dark';
+    try {
+      expect(velos()).toHaveLength(0);
+    } finally {
+      mockModo.mode = 'light';
+    }
   });
 
   it('fuera de la píldora no hay ningún color liso, en ninguna pestaña', () => {

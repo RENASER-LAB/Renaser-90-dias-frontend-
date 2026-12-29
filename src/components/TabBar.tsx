@@ -132,7 +132,6 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
     return null;
   }
 
-  const velo = mode === 'dark' ? VELO_DE_NOCHE : VELO;
   const iconSize = rs(22);
   const maxBarWidth = isTablet ? 420 : 356;
 
@@ -154,12 +153,14 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         accessibilityElementsHidden={escondidaEnJs}
         style={[styles.barOuter, { paddingBottom: aireDebajoDeLaBarra(insets.bottom) }, estiloDeLaBarra]}
       >
-        <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={velo.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={velo.map(([donde]) => donde) as [number, number, ...number[]]} style={StyleSheet.absoluteFill} />
+        {mode === 'light' && (
+          <LinearGradient testID="velo-de-la-barra" pointerEvents="none" colors={VELO.map(([, fuerza]) => `${c.bg}${fuerza}`) as [string, string, ...string[]]} locations={VELO.map(([donde]) => donde) as [number, number, ...number[]]} style={StyleSheet.absoluteFill} />
+        )}
         <View
           testID="pildora-de-la-barra"
-          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? c.border : c.divider }, mode === 'light' && styles.sombra]}
+          style={[styles.bar, { maxWidth: maxBarWidth, backgroundColor: c.bg, borderColor: mode === 'dark' ? FILO_DE_NOCHE : c.divider }, mode === 'light' && styles.sombra]}
         >
-          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: mode === 'dark' ? c.discoNeutro : c.cardBg }]} />
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.relleno, { backgroundColor: mode === 'dark' ? c.bg : c.cardBg }]} />
           {state.routes.map((route, i) => {
             const focused = state.index === i;
             const color = focused ? c.goldInk : c.tabInactive;
@@ -182,11 +183,15 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
 
 /**
  * Lo que suaviza el contenido detrás de la barra: dónde (0 = arriba de la barra, 1 = borde del teléfono) y cuánto del color del fondo (hexadecimal, FF
- * lo taparía). Sin nada, el texto de atrás competía con la barra («no tanto transparente», dueño, 2026-12-29); con la franja de antes no se veía.
+ * lo taparía). Solo de día: de noche cualquier velo sobre el gris de una tarjeta se nota como un rectángulo («que sea totalmente transparente», dueño,
+ * 2026-12-29). Sin nada, el texto de atrás competía con la barra («no tanto transparente», dueño, 2026-12-29); con la franja de antes no se veía.
  */
 export const VELO: readonly (readonly [number, string])[] = [[0, '00'], [0.4, 'AD'], [1, 'D9']];
-/** De noche casi lo tapa: el texto blanco sobre negro se lee aunque quede poco de él («tener cuidado con esta parte», dueño, 2026-12-29). */
-export const VELO_DE_NOCHE: readonly (readonly [number, string])[] = [[0, '00'], [0.3, 'D9'], [0.6, 'F2'], [1, 'F7']];
+/**
+ * El borde de la píldora de noche. Es negra como la pantalla y sin él se perdía («que se note más esta parte», dueño, 2026-12-29). Más claro que
+ * `border` a propósito, y translúcido para que sirva igual sobre el azul de Plan.
+ */
+export const FILO_DE_NOCHE = 'rgba(255,255,255,0.27)';
 
 const sinSuscripcion = () => () => undefined;
 
