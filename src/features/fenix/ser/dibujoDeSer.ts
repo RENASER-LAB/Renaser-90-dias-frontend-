@@ -7,8 +7,8 @@
 export type Trazo = number[];
 
 /** Los colores van por su número, para no convertir texto en cada cuadro. */
-export const PALETA = ['#FFB020', '#F28A00', '#FF6B2C', '#FFE3A3', '#3A2417', '#1FB5A8', '#FFFFFF', '#8A1F14', '#FF8A80', '#D9382B', '#00000024'] as const;
-export const COLOR = { oro: 0, sombra: 1, fuego: 2, luz: 3, tinta: 4, agua: 5, blanco: 6, boca: 7, lengua: 8, rojo: 9, piso: 10 } as const;
+export const PALETA = ['#FFB020', '#F28A00', '#FF6B2C', '#FFE3A3', '#3A2417', '#1FB5A8', '#FFFFFF', '#8A1F14', '#FF8A80', '#D9382B', '#00000024', '#E1EAEF'] as const;
+export const COLOR = { oro: 0, sombra: 1, fuego: 2, luz: 3, tinta: 4, agua: 5, blanco: 6, boca: 7, lengua: 8, rojo: 9, piso: 10, nieve: 11 } as const;
 
 /** De la escritura de SVG (`M`, `C`, `L` y `Z` con coordenadas absolutas) a un trazo. Se usa una vez, al cargar el archivo. */
 export function trazoDe(svg: string): Trazo {
@@ -72,11 +72,11 @@ export const SER = {
     ),
     pieza(COLOR.agua, 'M467 606 C480 635 470 660 445 672 C435 680 432 684 429 687 C405 665 405 638 435 627 C450 620 460 614 467 606 Z', 0.5),
   ],
-  /** El gorro de Navidad (`temporadas.ts`): de lado, para que la llama siga libre. */
+  /** El gorro de Navidad (`temporadas.ts`): de lado, para que la llama siga libre. Su blanco es un gris muy claro: sobre el fondo blanco de la app se perdía. */
   gorro: [
     pieza(COLOR.rojo, 'M262 322 C235 240 205 175 132 150 C215 92 345 110 428 216 Z', 0.3),
-    pieza(COLOR.blanco, 'M236 330 C222 306 236 288 258 274 L398 188 C424 172 446 178 456 198 C466 220 456 238 434 251 L292 338 C268 352 248 350 236 330 Z', 0.35),
-    pieza(COLOR.blanco, 'M92 152 C92 127 111 110 134 110 C157 110 176 128 176 152 C176 176 157 194 134 194 C111 194 92 176 92 152 Z', 0.3),
+    pieza(COLOR.nieve, 'M236 330 C222 306 236 288 258 274 L398 188 C424 172 446 178 456 198 C466 220 456 238 434 251 L292 338 C268 352 248 350 236 330 Z', 0.35),
+    pieza(COLOR.nieve, 'M92 152 C92 127 111 110 134 110 C157 110 176 128 176 152 C176 176 157 194 134 194 C111 194 92 176 92 152 Z', 0.3),
   ],
   /** Cada ojo: centro, medio ancho, medio alto y cuánto mira hacia el pico en reposo. */
   ojos: [
