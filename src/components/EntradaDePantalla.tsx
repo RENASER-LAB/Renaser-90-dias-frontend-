@@ -92,7 +92,8 @@ function Bloque({ pantalla, indice, lista, style, children }: Required<Pick<Reac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [empezo]);
 
-  const asentada = useEntradaAsentada(retardo + duracion, empezo);
+  const asentada = useEntradaAsentada(progreso, retardo + duracion, empezo);
   const estilo = useAnimatedStyle(() => ({ opacity: progreso.get(), transform: [{ translateY: (1 - progreso.get()) * recorrido }] }));
-  return <Animated.View style={[style, asentada ? VISIBLE : estilo]}>{children}</Animated.View>;
+  // El animado nunca se quita: ver `useEntradaAsentada`.
+  return <Animated.View style={[style, asentada && VISIBLE, estilo]}>{children}</Animated.View>;
 }

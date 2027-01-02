@@ -11,7 +11,14 @@ jest.unmock('../hooks/useEntradaAsentada');
 jest.mock('react-native-reanimated', () => {
   const doble = require('react-native-reanimated/mock');
   // La animación que nunca avanza: el valor se queda en 0.
-  return { ...doble, useReducedMotion: () => false, withDelay: () => 0, withTiming: () => 0 };
+  const { useRef } = require('react');
+  return {
+    ...doble,
+    useReducedMotion: () => false,
+    useSharedValue: (inicial: number) => useRef(doble.useSharedValue(inicial)).current,
+    withDelay: () => 0,
+    withTiming: () => 0,
+  };
 });
 
 import { EntradaEscalonada } from '../components/EntradaEscalonada';

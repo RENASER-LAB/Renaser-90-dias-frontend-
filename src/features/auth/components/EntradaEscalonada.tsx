@@ -51,12 +51,13 @@ export function EntradaEscalonada({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const asentada = useEntradaAsentada(retardo + duracion);
+  const asentada = useEntradaAsentada(progreso, retardo + duracion);
 
   const estilo = useAnimatedStyle(() => ({
     opacity: progreso.get(),
     transform: [{ translateY: (1 - progreso.get()) * recorrido }],
   }));
 
-  return <Animated.View style={[style, asentada ? VISIBLE : estilo]}>{children}</Animated.View>;
+  // El animado nunca se quita: ver `useEntradaAsentada`.
+  return <Animated.View style={[style, asentada && VISIBLE, estilo]}>{children}</Animated.View>;
 }
