@@ -12,7 +12,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 const mockAnimales = jest.fn<() => Promise<unknown[]>>();
 jest.mock('../../../yo/api/animalesDeFaseApi', () => ({ leerAnimalesDeFase: () => mockAnimales() }));
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true, useFocusEffect: () => undefined }));
+jest.mock('@react-navigation/native', () => ({ NavigationContext: jest.requireActual<typeof import('react')>('react').createContext(undefined), useIsFocused: () => true, useFocusEffect: () => undefined }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }), SafeAreaView: 'SafeAreaView' }));
 
 import { TabBar } from '../../../../components/TabBar';

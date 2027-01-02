@@ -333,7 +333,7 @@ describe('«Solicitar acceso» por pasos', () => {
     expect(titulo(r)).toBe('Iniciar sesión');
     expect(tocable(r, 'Ingresar')).toBeDefined();
     expect(tocable(r, 'Recuperar la contraseña')).toBeDefined();
-    expect(r.root.findAll(n => (n.type as unknown) === 'ExpoImage')).toHaveLength(1);
+    expect(r.root.findAll(n => typeof n.type === 'string' && n.props.testID === 'aureo')).toHaveLength(1);
   });
 });
 

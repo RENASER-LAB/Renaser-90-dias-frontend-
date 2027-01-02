@@ -8,7 +8,7 @@ jest.mock('../../../../theme/ThemeContext', () => {
   return { useTheme: () => ({ mode: 'light', c: tokens.light, t: tokens.type, space: tokens.space }) };
 });
 jest.mock('expo-image', () => ({ Image: () => null }));
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ NavigationContext: jest.requireActual<typeof import('react')>('react').createContext(undefined), useIsFocused: () => true }));
 jest.mock('../../../plataforma/estado/useFuncionalidad', () => ({ useFuncionalidad: () => ({ prendida: true, disponible: true }) }));
 jest.mock('../../../../utils/tacto', () => ({ tacto: { seleccion: () => undefined, mantener: () => undefined } }));
 jest.mock('react-native-safe-area-context', () => {

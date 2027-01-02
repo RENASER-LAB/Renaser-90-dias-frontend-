@@ -132,7 +132,7 @@ describe('el login', () => {
     // Áureo saluda arriba.
     const aureo = r.root.findAll(n => n.props.gesto === 'saluda')[0];
     expect(aureo.props.etiqueta).toBe('Áureo te saluda');
-    expect(r.root.findAll(n => (n.type as unknown) === 'ExpoImage')).toHaveLength(1);
+    expect(r.root.findAll(n => typeof n.type === 'string' && n.props.testID === 'aureo')).toHaveLength(1);
   });
 
   it('ya no tiene la luna, ni Google «Próximamente», ni «o accede con», ni las pestañas', () => {

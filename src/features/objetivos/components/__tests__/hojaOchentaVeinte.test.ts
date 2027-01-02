@@ -15,7 +15,7 @@ jest.mock('../../../../theme/ThemeContext', () => {
   };
 });
 jest.mock('../../../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
-jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }), useFocusEffect: () => undefined }));
+jest.mock('@react-navigation/native', () => ({ NavigationContext: jest.requireActual<typeof import('react')>('react').createContext(undefined), useNavigation: () => ({ navigate: jest.fn() }), useFocusEffect: () => undefined }));
 type PropsDeHoja = { visible?: boolean; titulo?: string; children?: React.ReactNode };
 jest.mock('../../../../components/hojaDesdeAbajo/HojaDesdeAbajo', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');

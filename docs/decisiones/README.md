@@ -49,6 +49,7 @@ también en el texto (`grep -n "Plan" docs/decisiones/*.md`). Si dos entradas ch
 
 | Fecha | Tabs | Tipo | Entrada | Archivo | Corregida |
 |---|---|---|---|---|---|
+| 2027-01-02 | Hoy, Plan, Training, Comunidad, Yo | Cambio | SER es «Llama» en toda la app, y se mueve con resortes (spec 067) | [transversal.md](transversal.md) | |
 | 2026-12-29 | Training | Corrección | Deslizar la alarma llega antes al registro del hábito | [alarmas.md](alarmas.md) | |
 | 2026-12-29 | Hoy, Plan, Training, Comunidad, Yo | Cambio | El modo oscuro pasa a negro puro | [transversal.md](transversal.md) | |
 | 2026-12-29 | Hoy, Plan, Training, Comunidad, Yo | Cambio | Detrás de la barra de pestañas se ve el contenido, como en Uber | [transversal.md](transversal.md) | |
