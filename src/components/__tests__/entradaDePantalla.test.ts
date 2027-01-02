@@ -85,6 +85,18 @@ describe('la entrada de una pantalla', () => {
   });
 });
 
+// Closes #384: en un teléfono lento, cambiar el estilo animado por uno fijo lo congelaba en su último valor y Hoy quedaba en blanco para siempre.
+describe('el estilo animado nunca se quita', () => {
+  it.each(['components/EntradaDePantalla.tsx', 'features/auth/components/EntradaEscalonada.tsx'])('%s', archivo => {
+    const fuente = fs.readFileSync(path.join(__dirname, '../..', archivo), 'utf-8');
+    expect(fuente).toContain('<Animated.View style={[style, asentada && VISIBLE, estilo]}>');
+    expect(fuente).toContain('useEntradaAsentada(progreso, ');
+  });
+  it('el seguro termina la animación, no la reemplaza', () => {
+    expect(fs.readFileSync(path.join(__dirname, '../../features/auth/hooks/useEntradaAsentada.ts'), 'utf-8')).toContain('progreso.set(1);');
+  });
+});
+
 describe('las tres pantallas la usan', () => {
   it.each([
     ['screens/HoyScreen.tsx', 'hoy', 6],
