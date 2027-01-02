@@ -1202,3 +1202,12 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
   `#1F1F22`, dorado de texto `#FFC766`. Antes, un negro amarronado con textos crema. El modo claro, los tamaños y la noche de Navidad de Plan no cambian.
 * **Además:** el fondo de Plan llega hasta el borde del teléfono; de noche se veía un corte negro debajo del azul.
 * **Prueba:** `modoOscuroNegroPuro.test.ts` (negro y grises neutros, sin marrón; contraste de 4,5 : 1 o más).
+
+## 2027-01-02 — Hoy, Plan y Entrenar nunca quedan en blanco al abrir la app (#384)
+
+* **Qué pasaba:** en un teléfono lento, lo que entra con animación al abrir la app podía quedar invisible para siempre. Hoy salía entero en blanco.
+* **Causa:** el seguro de la entrada cambiaba el estilo animado por uno fijo cuando se cumplía su tiempo. Si la animación iba atrasada, Reanimated dejaba
+  de actualizar la vista y su último valor (opacidad 0) tapaba al de React.
+* **Lo que cambia y nada más:** el seguro termina la animación (`progreso.set(1)`) sin quitar el estilo animado. Vale también para el login (#317).
+* **Comprobado** trabando 900 ms el hilo de la interfaz: antes, Hoy en blanco un minuto después; ahora, Hoy, Plan y Entrenar completos.
+* **Pruebas:** `entradaDePantalla.test.ts` y `entradaEscalonadaSiempreVisible.test.ts`. Solo JavaScript.
