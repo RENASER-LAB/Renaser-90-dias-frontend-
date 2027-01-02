@@ -1,0 +1,37 @@
+# SLL01 — SER es «Llama»: saluda vivo en la cabecera de Hoy, vuelve a quedar quieto sin dejar un hueco, y es el mismo en el panel de SER y en «Tu 80/20».
+# sin correr
+# cuenta: aprendiz
+appId: com.renaser.app
+---
+- runFlow: ../comun/ya-adentro.yaml
+- tapOn: "HOY"
+- extendedWaitUntil:
+    visible: "Saludar a Áureo"
+    timeout: 30000
+# spec 067 FR-008
+- takeScreenshot: SLL01a-hoy-quieto
+# spec 067 FR-003
+- tapOn: "Saludar a Áureo"
+- takeScreenshot: SLL01b-hoy-saluda
+# Cambiar de gesto a la mitad: tocarlo otra vez no lo corta ni lo borra.
+- tapOn: "Saludar a Áureo"
+- takeScreenshot: SLL01c-hoy-saluda-otra-vez
+- assertVisible: "Saludar a Áureo"
+# spec 067 FR-009: se va a otra pestaña en pleno saludo y al volver sigue ahí.
+- tapOn: "Saludar a Áureo"
+- tapOn: "PLAN"
+- extendedWaitUntil:
+    visible: "Planificar"
+    timeout: 30000
+# spec 067 FR-001
+- takeScreenshot: SLL01d-plan
+- tapOn: "HOY"
+- extendedWaitUntil:
+    visible: "Saludar a Áureo"
+    timeout: 20000
+- takeScreenshot: SLL01e-hoy-al-volver
+- tapOn: "Hablar con SER, tu acompañante"
+- extendedWaitUntil:
+    visible: "SER.*"
+    timeout: 20000
+- takeScreenshot: SLL01f-panel-de-ser

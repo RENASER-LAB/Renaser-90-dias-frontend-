@@ -35,7 +35,6 @@ export type PiezaDePlan = keyof typeof PIEZAS_DE_PLAN;
 export const PIEZAS_DE_NAVIDAD = {
   acebo: require('../../../../assets/plan/navidad/acebo.webp'),
   arbol: require('../../../../assets/plan/navidad/arbol.webp'),
-  aureo: require('../../../../assets/plan/navidad/aureo.webp'),
   pino: require('../../../../assets/plan/navidad/pino.webp'),
   regalo: require('../../../../assets/plan/navidad/regalo.webp'),
 } as const satisfies Record<string, ImageSourcePropType>;

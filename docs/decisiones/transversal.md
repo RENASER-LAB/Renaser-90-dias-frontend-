@@ -1202,3 +1202,21 @@ Pruebas: `barraDePestanasPastilla.test.ts`.
   `#1F1F22`, dorado de texto `#FFC766`. Antes, un negro amarronado con textos crema. El modo claro, los tamaños y la noche de Navidad de Plan no cambian.
 * **Además:** el fondo de Plan llega hasta el borde del teléfono; de noche se veía un corte negro debajo del azul.
 * **Prueba:** `modoOscuroNegroPuro.test.ts` (negro y grises neutros, sin marrón; contraste de 4,5 : 1 o más).
+
+## Cambio por pedido del dueño — 2027-01-02 — SER es «Llama» en toda la app, y se mueve con resortes
+
+* **Pedido textual:** «me gustaría que SER no tenga ese diseño […] el tema de la animación y el movimiento […] aquí en SER lo siento forzado y que no
+  va; quiero premium». De tres propuestas: «me quedo con Llama, pásalo a la app con Skia + Reanimated» (spec 067).
+* **Lo que cambia y nada más:** el dibujo de SER y cómo se mueve, en los mismos lugares, con los mismos tamaños y los mismos siete gestos de antes:
+  ingreso, Bienvenida, cabecera de Hoy, camino de Plan, «Tu 80/20», semáforo, celebraciones, SER y su botón, y Yo. Ninguna pantalla cambió: todas
+  usan `Aureo`, y lo nuevo está adentro (`src/features/fenix/ser/`).
+* **Cómo se mueve:** no es una grabación. Un motor propio lleva cada parte con un resorte y corre en el hilo de la interfaz (`motorDeSer.ts`); los
+  gestos son listas de momentos (`gestosDeSer.ts`). En el teléfono lo pinta Skia, en la web SVG, y quieto es SVG. Se detiene fuera de la vista.
+* **Los 12 videos de la celebración de Plan** se grabaron otra vez con «Llama», con el mismo motor; la escena, la duración y la música son las de antes.
+* **Se van** los 26 archivos de `assets/aureo/` (5,3 MB) y una pieza navideña que ya no se usaba. Reemplaza a «Áureo dorado» (2026-12-23) y a los
+  dibujos a 640 px (#371).
+* **No cambian:** el nombre que oye el lector de pantalla, cuándo sale cada gesto, «reducir movimiento» (un gesto una vez y la foto) ni el gorro en
+  Navidad.
+* **Fuera:** «Manos y calor» y «Espejo», ideas del mockup sin pantalla decidida.
+* **Pruebas:** `src/features/fenix/ser/__tests__/motorDeSer.test.ts` y `components/__tests__/aureo.test.ts`. Solo JavaScript: Skia ya está en la app
+  desde el 2026-09-23.
